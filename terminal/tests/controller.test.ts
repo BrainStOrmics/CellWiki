@@ -920,6 +920,237 @@ describe("TuiController", () => {
     expect(controller.state.picker).toBeNull();
   });
 
+  it("reports when there is no active conversation to delete", async () => {
+    const client = new FakeClient([
+      { run_id: "run_1", thread_id: "thread_1", status: "succeeded" },
+    ]);
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    await controller.submit("/delete");
+
+    const line = controller.state.transcript.at(-1);
+    expect(line).toMatchObject({
+      text: "no active conversation to delete",
+      tone: "dim",
+    });
+    expect(controller.state.pendingDeleteThreadId).toBeNull();
+  });
+
+  it("confirms deletion of the current conversation and resets it", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "cellwiki-delete-"));
+    const filePath = join(workspace, "paper.txt");
+    writeFileSync(filePath, "paper");
+    const client = new FakeClient(
+      [
+        { run_id: "run_1", thread_id: "thread_1", status: "running" },
+        { run_id: "run_1", thread_id: "thread_1", status: "succeeded" },
+      ],
+      {
+        threads: [{ thread_id: "thread_1", title: "First" }],
+        events: {
+          run_1: [
+            {
+              run_id: "run_1",
+              sequence: 1,
+              type: "final_response",
+              message: "answer",
+            },
+          ],
+        },
+      },
+    );
+    const controller = new TuiController(workspace, {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    await controller.connect();
+    await controller.submit("/resume 1");
+    await controller.submit("hello");
+    expect(await controller.waitIdle()).toBe(true);
+    await controller.submit("/attach paper.txt");
+    expect(controller.state.stagedAttachments).toHaveLength(1);
+
+    await controller.submit("/delete");
+
+    expect(controller.state.pendingDeleteThreadId).toBe("thread_1");
+    expect(
+      controller.state.transcript.some(
+        (line) =>
+          line.tone === "warning" &&
+          line.text ===
+            "confirm permanent deletion of thread_1 (First): run /delete confirm to delete, or /delete cancel to abort",
+      ),
+    ).toBe(true);
+
+    await controller.submit("/delete confirm");
+
+    expect(client.deletedThreads).toEqual(["thread_1"]);
+    expect(controller.state.threadId).toBeNull();
+    expect(controller.state.threadTitle).toBe("");
+    expect(controller.state.stagedAttachments).toEqual([]);
+    expect(controller.state.contextLabel).toBe("");
+    expect(controller.state.contextDetail).toBe("");
+    expect(controller.state.runId).toBeNull();
+    expect(controller.state.lastRunId).toBeNull();
+    expect(controller.state.runStatus).toBe("idle");
+    expect(controller.state.gate).toBeNull();
+    expect(controller.state.streaming).toBe("");
+    expect(controller.state.reasoning).toBe("");
+    expect(controller.state.tools).toEqual([]);
+    expect(controller.state.usageLabel).toBe("");
+    expect(controller.state.queue).toEqual([]);
+    expect(controller.state.welcome).toBe(true);
+    expect(controller.state.threads).toEqual([]);
+    expect(controller.state.pendingDeleteThreadId).toBeNull();
+    expect(controller.state.transcript).toEqual([
+      expect.objectContaining({
+        text: "deleted conversation thread_1 (1 run(s))",
+        tone: "success",
+      }),
+    ]);
+  });
+
+  it("deletes a historical conversation without changing the current one", async () => {
+    const client = new FakeClient(
+      [{ run_id: "run_1", thread_id: "thread_1", status: "succeeded" }],
+      {
+        threads: [
+          { thread_id: "thread_1", title: "First" },
+          { thread_id: "thread_2", title: "Second" },
+        ],
+      },
+    );
+    client.messages.thread_2 = [
+      { role: "assistant", content: "keep this conversation" },
+    ];
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/resume 2");
+
+    await controller.submit("/delete 1");
+
+    expect(controller.state.pendingDeleteThreadId).toBe("thread_1");
+    expect(
+      controller.state.transcript.some((line) =>
+        line.text.includes(
+          "confirm permanent deletion of thread_1 (First)",
+        ),
+      ),
+    ).toBe(true);
+
+    await controller.submit("/delete confirm");
+
+    expect(client.deletedThreads).toEqual(["thread_1"]);
+    expect(controller.state.threadId).toBe("thread_2");
+    expect(controller.state.threadTitle).toBe("Second");
+    expect(controller.state.welcome).toBe(false);
+    expect(controller.state.threads.map((thread) => thread.thread_id)).toEqual([
+      "thread_2",
+    ]);
+    expect(
+      controller.state.transcript.some(
+        (line) => line.text === "keep this conversation",
+      ),
+    ).toBe(true);
+    expect(
+      controller.state.transcript.some(
+        (line) =>
+          line.text === "deleted conversation thread_1 (1 run(s))" &&
+          line.tone === "success",
+      ),
+    ).toBe(true);
+  });
+
+  it("cancels a pending conversation deletion", async () => {
+    const client = new FakeClient(
+      [{ run_id: "run_1", thread_id: "thread_1", status: "succeeded" }],
+      { threads: [{ thread_id: "thread_1", title: "First" }] },
+    );
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/delete 1");
+    expect(controller.state.pendingDeleteThreadId).toBe("thread_1");
+
+    await controller.submit("/delete cancel");
+
+    expect(controller.state.pendingDeleteThreadId).toBeNull();
+    expect(client.deletedThreads).toEqual([]);
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "thread deletion cancelled",
+      tone: "dim",
+    });
+  });
+
+  it("rejects conversation deletion while a run is active", async () => {
+    class HoldClient extends FakeClient {
+      private stopped = false;
+
+      override async getRun(runId: string): Promise<AgentRun> {
+        return this.stopped
+          ? { run_id: runId, thread_id: "thread_1", status: "unfinished" }
+          : { run_id: runId, thread_id: "thread_1", status: "running" };
+      }
+
+      override async cancelRun(runId: string): Promise<AgentRun> {
+        this.stopped = true;
+        return super.cancelRun(runId);
+      }
+    }
+
+    const client = new HoldClient(
+      [{ run_id: "run_1", thread_id: "thread_1", status: "running" }],
+      { threads: [{ thread_id: "thread_1", title: "First" }] },
+    );
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("long task");
+    await waitFor(() => controller.state.runId === "run_1");
+
+    await controller.submit("/delete");
+
+    expect(controller.state.pendingDeleteThreadId).toBeNull();
+    expect(client.deletedThreads).toEqual([]);
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "a run is active; finish or interrupt it first",
+      tone: "warning",
+    });
+
+    await controller.escape();
+    expect(await controller.waitIdle()).toBe(true);
+  });
+
+  it("clears a pending deletion when the backend returns 409", async () => {
+    class ConflictClient extends FakeClient {
+      override async deleteThread(
+        _threadId: string,
+      ): Promise<{ thread_id: string; deleted_runs: number }> {
+        throw new DaemonRequestError(
+          "daemon request failed (409): conversation has an active run",
+          409,
+        );
+      }
+    }
+
+    const client = new ConflictClient(
+      [{ run_id: "run_1", thread_id: "thread_1", status: "succeeded" }],
+      { threads: [{ thread_id: "thread_1", title: "First" }] },
+    );
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/delete 1");
+
+    await controller.submit("/delete confirm");
+
+    expect(controller.state.pendingDeleteThreadId).toBeNull();
+    expect(controller.state.threads).toHaveLength(1);
+    const text = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(text).toContain("cannot delete conversation thread_1");
+    expect(text).toContain("conversation has an active run");
+  });
+
   it("previews and applies a theme from the picker", async () => {
     const saved: string[] = [];
     const client = new FakeClient([

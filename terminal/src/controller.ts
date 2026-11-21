@@ -12,6 +12,7 @@ import type {
   AgentEvent,
   AgentRun,
   ContextUsage,
+  DeleteThreadResult,
   MessageRecord,
   ModelCatalog,
   ModelSelection,
@@ -44,6 +45,7 @@ import { listWorkspaceFiles } from "./workspace/files";
 export interface ClientLike {
   listThreads(): Promise<ThreadRecord[]>;
   createThread(): Promise<string>;
+  deleteThread(threadId: string): Promise<DeleteThreadResult>;
   listMessages(threadId: string): Promise<MessageRecord[]>;
   startRun(
     threadId: string,
@@ -147,6 +149,7 @@ export interface TuiState {
   theme: Theme;
   modelSelection: ModelSelection | null;
   welcome: boolean;
+  pendingDeleteThreadId: string | null;
   pendingDiffId: string | null;
   pendingDiffRunId: string | null;
   queue: string[];
@@ -243,6 +246,7 @@ export class TuiController {
       theme: resolveTheme(themeId, this.env),
       modelSelection: null,
       welcome: true,
+      pendingDeleteThreadId: null,
       pendingDiffId: null,
       pendingDiffRunId: null,
       queue: [],
@@ -277,6 +281,7 @@ export class TuiController {
         threadTitle: "",
         stagedAttachments: [],
         welcome: true,
+        pendingDeleteThreadId: null,
         versionMismatch: null,
       });
       await this.refreshModel();
@@ -715,7 +720,7 @@ export class TuiController {
         threadId = await client.createThread();
         this.update({ threadId, threadTitle: "" });
       }
-      this.update({ welcome: false });
+      this.update({ welcome: false, pendingDeleteThreadId: null });
       this.commit(message, "user");
       const attachmentIds = this.state.stagedAttachments.map(
         (attachment) => attachment.attachment_id,
@@ -1299,6 +1304,7 @@ export class TuiController {
           tools: [],
           usageLabel: "",
           queue: [],
+          pendingDeleteThreadId: null,
           welcome: true,
         });
         return;
@@ -1307,6 +1313,9 @@ export class TuiController {
         return;
       case "/attachments":
         await this.manageAttachments(parsed.argument);
+        return;
+      case "/delete":
+        await this.deleteConversation(parsed.argument);
         return;
       case "/resume":
         await this.resumeSession(parsed.argument);
@@ -1463,6 +1472,135 @@ export class TuiController {
     );
   }
 
+  private async deleteConversation(argument: string): Promise<void> {
+    const normalized = argument.trim().toLowerCase();
+    if (normalized === "cancel" || normalized === "no") {
+      if (this.state.pendingDeleteThreadId) {
+        this.update({ pendingDeleteThreadId: null });
+        this.commit("thread deletion cancelled", "dim");
+      } else {
+        this.commit("no pending thread deletion", "dim");
+      }
+      return;
+    }
+    if (normalized === "confirm" || normalized === "yes") {
+      await this.confirmDeleteConversation();
+      return;
+    }
+    if (this.runActive()) {
+      this.commit("a run is active; finish or interrupt it first", "warning");
+      return;
+    }
+
+    if (!argument) {
+      const threadId = this.state.threadId;
+      if (!threadId) {
+        this.commit("no active conversation to delete", "dim");
+        return;
+      }
+      this.promptDeleteConversation(threadId, this.state.threadTitle);
+      return;
+    }
+
+    let threads: ThreadRecord[];
+    try {
+      threads = await this.requireClient().listThreads();
+      this.update({ threads });
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+
+    if (/^[1-9]\d*$/.test(argument)) {
+      const thread = threads[Number(argument) - 1];
+      if (!thread) {
+        this.commit("session number out of range", "warning");
+        return;
+      }
+      this.promptDeleteConversation(thread.thread_id, thread.title ?? "");
+      return;
+    }
+
+    const thread = threads.find(
+      (candidate) => candidate.thread_id === argument,
+    );
+    this.promptDeleteConversation(argument, thread?.title ?? "");
+  }
+
+  private promptDeleteConversation(threadId: string, title: string): void {
+    this.update({ pendingDeleteThreadId: threadId });
+    const label = title ? ` (${title})` : "";
+    this.commit(
+      `confirm permanent deletion of ${threadId}${label}: run /delete confirm to delete, or /delete cancel to abort`,
+      "warning",
+    );
+  }
+
+  private async confirmDeleteConversation(): Promise<void> {
+    const threadId = this.state.pendingDeleteThreadId;
+    if (!threadId) {
+      this.commit(
+        "no pending thread deletion; run /delete [n|thread_id] first",
+        "warning",
+      );
+      return;
+    }
+    if (this.runActive()) {
+      this.commit("a run is active; finish or interrupt it first", "warning");
+      return;
+    }
+
+    let result: DeleteThreadResult;
+    try {
+      result = await this.requireClient().deleteThread(threadId);
+    } catch (error) {
+      if (
+        error instanceof DaemonRequestError &&
+        (error.status === 409 || error.status === 404)
+      ) {
+        this.update({ pendingDeleteThreadId: null });
+        this.reportError(
+          new Error(`cannot delete conversation ${threadId}: ${error.message}`),
+        );
+      } else {
+        this.reportError(error);
+      }
+      return;
+    }
+
+    const deletingCurrent = this.state.threadId === threadId;
+    this.update({
+      pendingDeleteThreadId: null,
+      threads: this.state.threads.filter(
+        (thread) => thread.thread_id !== threadId,
+      ),
+      ...(deletingCurrent
+        ? {
+            threadId: null,
+            threadTitle: "",
+            stagedAttachments: [],
+            contextLabel: "",
+            contextDetail: "",
+            runId: null,
+            lastRunId: null,
+            runStatus: "idle",
+            gate: null,
+            streaming: "",
+            reasoning: "",
+            tools: [],
+            usageLabel: "",
+            queue: [],
+            welcome: true,
+            transcript: [],
+          }
+        : {}),
+    });
+    this.commit(
+      `deleted conversation ${threadId} (${result.deleted_runs} run(s))`,
+      "success",
+    );
+  }
+
   private async showAttachments(): Promise<void> {
     const staged = this.state.stagedAttachments;
     if (!this.state.threadId && staged.length === 0) {
@@ -1613,6 +1751,7 @@ export class TuiController {
       transcript: [],
       picker: null,
       welcome: false,
+      pendingDeleteThreadId: null,
     });
     const messages = await this.requireClient().listMessages(thread.thread_id);
     for (const message of messages.slice(-20)) {
@@ -1729,6 +1868,7 @@ const HELP_LINES = [
   "/new             start a new conversation",
   "/attach <path>   stage a file for the next message",
   "/attachments     list, remove, or clear staged files",
+  "/delete [n|id]   permanently delete a conversation",
   "/resume [n]      choose a conversation (or switch by number)",
   "/theme           choose a color theme",
   "/clear           clear the transcript view",

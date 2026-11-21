@@ -6,6 +6,7 @@ import type {
   AgentEvent,
   AgentRun,
   ContextUsage,
+  DeleteThreadResult,
   MessageRecord,
   ModelCatalog,
   ModelSelection,
@@ -43,6 +44,13 @@ export class DaemonClient {
       "/api/agent/threads",
     );
     return payload.thread_id;
+  }
+
+  async deleteThread(threadId: string): Promise<DeleteThreadResult> {
+    return this.request<DeleteThreadResult>(
+      "DELETE",
+      `/api/agent/threads/${encodeURIComponent(threadId)}`,
+    );
   }
 
   async listMessages(threadId: string): Promise<MessageRecord[]> {

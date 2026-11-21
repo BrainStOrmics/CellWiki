@@ -8,6 +8,11 @@ export interface ThreadRecord {
   updated_at?: string | null;
 }
 
+export interface DeleteThreadResult {
+  thread_id: string;
+  deleted_runs: number;
+}
+
 export interface MessageRecord {
   role?: string;
   content?: string;

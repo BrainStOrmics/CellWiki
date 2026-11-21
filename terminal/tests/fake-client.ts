@@ -5,6 +5,7 @@ import type {
   AgentEvent,
   AgentRun,
   ContextUsage,
+  DeleteThreadResult,
   MessageRecord,
   ModelCatalog,
   ModelSelection,
@@ -51,6 +52,7 @@ export class FakeClient implements ClientLike {
   startedAttachmentIds: string[][] = [];
   uploadedAttachments: Array<[string, string]> = [];
   deletedAttachments: string[] = [];
+  deletedThreads: string[] = [];
   attachmentLists: Record<string, ThreadAttachment[]>;
   models: Array<ModelSelection | null> = [];
   answers: Array<[unknown, boolean]> = [];
@@ -113,6 +115,14 @@ export class FakeClient implements ClientLike {
   async createThread(): Promise<string> {
     this.createdThreads += 1;
     return "thread_new";
+  }
+
+  async deleteThread(threadId: string): Promise<DeleteThreadResult> {
+    this.deletedThreads.push(threadId);
+    this.threads = this.threads.filter(
+      (thread) => thread.thread_id !== threadId,
+    );
+    return { thread_id: threadId, deleted_runs: 1 };
   }
 
   async listMessages(threadId: string): Promise<MessageRecord[]> {

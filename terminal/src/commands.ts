@@ -3,6 +3,7 @@ export const COMMANDS = [
   "/new",
   "/attach",
   "/attachments",
+  "/delete",
   "/resume",
   "/theme",
   "/clear",

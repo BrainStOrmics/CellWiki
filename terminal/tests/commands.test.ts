@@ -13,6 +13,7 @@ describe("commands", () => {
     expect(filterCommands("/re")).toEqual(["/resume", "/retry"]);
     expect(filterCommands("/")).toContain("/model");
     expect(filterCommands("/att")).toEqual(["/attach", "/attachments"]);
+    expect(filterCommands("/del")).toEqual(["/delete"]);
     expect(filterCommands("/th")).toEqual(["/theme"]);
   });
 
@@ -20,6 +21,7 @@ describe("commands", () => {
     expect(isKnownCommand("/attach")).toBe(true);
     expect(isKnownCommand("/attachments")).toBe(true);
     expect(isKnownCommand("/context")).toBe(true);
+    expect(isKnownCommand("/delete")).toBe(true);
     expect(isKnownCommand("/theme")).toBe(true);
     expect(isKnownCommand("/nope")).toBe(false);
   });

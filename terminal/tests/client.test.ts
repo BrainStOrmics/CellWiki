@@ -234,4 +234,25 @@ describe("DaemonClient", () => {
     );
     expect(calls[1]?.[1].method).toBe("DELETE");
   });
+
+  it("deletes a conversation and parses the result", async () => {
+    const result = { thread_id: "thread/1", deleted_runs: 3 };
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.deleteThread("thread/1")).resolves.toEqual(result);
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe(
+      "http://127.0.0.1:1/api/agent/threads/thread%2F1",
+    );
+    expect(call[1].method).toBe("DELETE");
+  });
 });
