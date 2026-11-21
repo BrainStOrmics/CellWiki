@@ -21,6 +21,7 @@ import {
   type VisualLine,
 } from "../render/viewport";
 import { Composer } from "./Composer";
+import { DiffViewer } from "./DiffViewer";
 import { GateView } from "./GateView";
 import { LiveView } from "./LiveView";
 import { ModelPicker } from "./ModelPicker";
@@ -196,6 +197,17 @@ export function App({ controller, mode = "fullscreen", viewport }: AppProps) {
   }
 
   if (state.picker) {
+    if (state.picker.kind === "diff") {
+      return (
+        <DiffViewer
+          controller={controller}
+          state={state}
+          size={size}
+          fullscreen={mode === "fullscreen"}
+          theme={state.theme}
+        />
+      );
+    }
     if (state.picker.kind === "theme") {
       return (
         <ThemePicker

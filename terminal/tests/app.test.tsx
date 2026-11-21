@@ -186,6 +186,70 @@ describe("App", () => {
     unmount();
   });
 
+  it("renders the full diff viewer and accepts from it", async () => {
+    const patch = [
+      "diff --git a/wiki/one.md b/wiki/one.md",
+      "--- a/wiki/one.md",
+      "+++ b/wiki/one.md",
+      "@@ -0,0 +1,3 @@",
+      "+one",
+      "+two",
+      "+three",
+      "diff --git a/wiki/two.md b/wiki/two.md",
+      "--- a/wiki/two.md",
+      "+++ b/wiki/two.md",
+      "@@ -1 +1 @@",
+      "-old",
+      "+new",
+      "",
+    ].join("\n");
+    const client = new FakeClient(
+      [{ run_id: "run_1", thread_id: "thread_1", status: "succeeded" }],
+      {
+        patch,
+        pendingDiffs: [
+          { diff_id: "diff_1", run_id: "run_1", status: "pending" },
+        ],
+      },
+    );
+    const controller = new TuiController("/tmp/cellwiki-app-test", {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    const { stdin, lastFrame, unmount } = render(
+      <App
+        controller={controller}
+        mode="fullscreen"
+        viewport={{ rows: 16, columns: 100 }}
+      />,
+    );
+    await waitFor(() => controller.state.connected);
+    await controller.submit("/diff view");
+    await waitFor(() => lastFrame()?.includes("Diff diff_1") ?? false);
+
+    let frame = lastFrame() ?? "";
+    expect(frame).toContain("wiki/one.md +3/-0");
+    expect(frame).toContain("wiki/two.md +1/-1");
+    expect(frame).toContain("+one");
+    expect(frame).toContain("lines 1-7 of 7");
+    expect(frame).toContain("1 accept");
+    expect(frame).toContain("2 reject");
+
+    stdin.write("\t");
+    await waitFor(() => {
+      const picker = controller.state.picker;
+      return picker?.kind === "diff" && picker.fileIndex === 1;
+    });
+    await waitFor(() => lastFrame()?.includes("-old") ?? false);
+    frame = lastFrame() ?? "";
+    expect(frame).toContain("+new");
+
+    stdin.write("1");
+    await waitFor(() => client.accepted.includes("diff_1"));
+    expect(controller.state.picker).toBeNull();
+    unmount();
+  });
+
   it("runs a fully typed slash command on the first Enter", async () => {
     const client = new FakeClient([
       { run_id: "run_1", thread_id: "thread_1", status: "succeeded" },

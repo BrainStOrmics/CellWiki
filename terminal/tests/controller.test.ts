@@ -505,9 +505,13 @@ describe("TuiController", () => {
     await controller.submit("edit");
     await waitFor(() => controller.state.gate?.kind === "diff");
     await controller.submit("3");
+    expect(controller.state.picker?.kind).toBe("diff");
     expect(
       controller.state.transcript.some((line) => line.text.includes("diff --git")),
-    ).toBe(true);
+    ).toBe(false);
+    await controller.escape();
+    expect(controller.state.picker).toBeNull();
+    expect(controller.state.gate?.kind).toBe("diff");
     await controller.escape();
     expect(controller.state.gate).toBeNull();
     expect(controller.state.pendingDiffId).toBe("diff_1");
@@ -520,6 +524,91 @@ describe("TuiController", () => {
     expect(controller.state.gate).toBeNull();
     expect(controller.state.pendingDiffId).toBeNull();
     expect(controller.state.runStatus).toBe("succeeded");
+  });
+
+  it("opens the full diff viewer and navigates files and scroll", async () => {
+    const patch = [
+      "diff --git a/one.md b/one.md",
+      "--- a/one.md",
+      "+++ b/one.md",
+      "@@ -0,0 +1,3 @@",
+      "+one",
+      "+two",
+      "+three",
+      "diff --git a/two.md b/two.md",
+      "--- a/two.md",
+      "+++ b/two.md",
+      "@@ -1 +1 @@",
+      "-old",
+      "+new",
+      "",
+    ].join("\n");
+    const client = new FakeClient(
+      [{ run_id: "run_1", thread_id: "thread_1", status: "succeeded" }],
+      {
+        patch,
+        pendingDiffs: [
+          { diff_id: "diff_1", run_id: "run_1", status: "pending" },
+        ],
+      },
+    );
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/diff view");
+    await waitFor(() => controller.state.picker?.kind === "diff");
+
+    expect(controller.state.gate?.kind).toBe("diff");
+    controller.scrollDiffViewer(2, 5);
+    expect(controller.state.picker).toMatchObject({
+      kind: "diff",
+      fileIndex: 0,
+      scrollOffset: 2,
+    });
+    controller.scrollDiffViewer(10, 3);
+    expect(controller.state.picker).toMatchObject({ scrollOffset: 3 });
+    controller.moveDiffFile(1);
+    expect(controller.state.picker).toMatchObject({
+      fileIndex: 1,
+      scrollOffset: 0,
+    });
+    controller.moveDiffFile(1);
+    expect(controller.state.picker).toMatchObject({ fileIndex: 0 });
+
+    controller.scrollDiffViewer(1, 1);
+    await controller.submit("2");
+    expect(await controller.waitIdle()).toBe(true);
+    expect(controller.state.picker).toBeNull();
+    expect(client.rejected).toEqual(["diff_1"]);
+  });
+
+  it("redacts secrets in the full diff viewer patch", async () => {
+    const client = new FakeClient(
+      [{ run_id: "run_1", thread_id: "thread_1", status: "succeeded" }],
+      {
+        patch: [
+          "diff --git a/config.env b/config.env",
+          "--- a/config.env",
+          "+++ b/config.env",
+          "@@ -0,0 +1 @@",
+          "+api_key=super-secret",
+          "",
+        ].join("\n"),
+        pendingDiffs: [
+          { diff_id: "diff_1", run_id: "run_1", status: "pending" },
+        ],
+      },
+    );
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.openDiffViewer();
+
+    const picker = controller.state.picker;
+    expect(picker?.kind).toBe("diff");
+    if (picker?.kind !== "diff") {
+      return;
+    }
+    expect(picker.patch).toContain("api_key=<redacted>");
+    expect(picker.patch).not.toContain("super-secret");
   });
 
   it("refreshes a stale approval preview when the unit grew", async () => {
@@ -546,11 +635,15 @@ describe("TuiController", () => {
       "diff --git a/notes/language.md b/notes/language.md\n+new file\n";
     await controller.submit("3");
 
+    const picker = controller.state.picker;
+    expect(
+      picker?.kind === "diff" && picker.patch.includes("notes/language.md"),
+    ).toBe(true);
     expect(
       controller.state.transcript.some((line) =>
         line.text.includes("notes/language.md"),
       ),
-    ).toBe(true);
+    ).toBe(false);
     const gate = controller.state.gate;
     expect(gate?.kind === "diff" && gate.patch.includes("notes/language.md")).toBe(
       true,

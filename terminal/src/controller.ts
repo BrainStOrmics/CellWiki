@@ -23,6 +23,7 @@ import type {
 } from "./api/types";
 import { parseCommand } from "./commands";
 import { redactSecrets } from "./redact";
+import { parseDiffFiles } from "./render/diff";
 import {
   resolveTheme,
   themeChoices,
@@ -119,7 +120,16 @@ export interface TranscriptLine {
 export type PickerState =
   | { kind: "resume"; query: string; index: number }
   | { kind: "theme"; index: number; originalThemeId: string }
-  | { kind: "model"; query: string; index: number };
+  | { kind: "model"; query: string; index: number }
+  | {
+      kind: "diff";
+      diffId: string;
+      runId: string;
+      title?: string;
+      patch: string;
+      fileIndex: number;
+      scrollOffset: number;
+    };
 
 export type ModelPickerItem =
   | { kind: "default" }
@@ -334,6 +344,25 @@ export class TuiController {
     if (!text) {
       return;
     }
+    const diffPicker =
+      this.state.picker?.kind === "diff" ? this.state.picker : null;
+    if (diffPicker && (text === "1" || text === "2")) {
+      const gate = this.state.gate;
+      this.update({
+        gate:
+          gate?.kind === "diff" && gate.diffId === diffPicker.diffId
+            ? gate
+            : {
+                kind: "diff",
+                runId: diffPicker.runId,
+                diffId: diffPicker.diffId,
+                patch: diffPicker.patch,
+              },
+        picker: null,
+      });
+      await this.handleGateInput(text);
+      return;
+    }
     if (this.state.gate) {
       await this.handleGateInput(text);
       return;
@@ -408,6 +437,54 @@ export class TuiController {
         kind: "model",
         query: "",
         index: this.currentModelPickerIndex(items),
+      },
+    });
+  }
+
+  async openDiffViewer(diffId?: string, runId?: string): Promise<void> {
+    const gate = this.state.gate;
+    let targetDiffId =
+      diffId?.trim() ||
+      (gate?.kind === "diff" ? gate.diffId : this.state.pendingDiffId) ||
+      "";
+    let targetRunId =
+      runId?.trim() ||
+      (gate?.kind === "diff" && gate.diffId === targetDiffId
+        ? gate.runId
+        : this.state.pendingDiffRunId ?? this.state.runId ?? "");
+
+    if (!targetDiffId) {
+      const pending = await this.fetchPendingDiffs();
+      const newest = pending[0];
+      if (!newest) {
+        this.commit("no pending diff", "dim");
+        return;
+      }
+      targetDiffId = newest.diff_id;
+      targetRunId = newest.run_id ?? targetRunId;
+    }
+
+    const freshPatch = await this.requireClient().pendingDiffPatch(targetDiffId);
+    const safePatch = redactSecrets(freshPatch);
+    const title = this.state.threadTitle.trim();
+    this.update({
+      pendingDiffId: targetDiffId,
+      pendingDiffRunId: targetRunId || null,
+      runStatus: "waiting_approval",
+      gate: {
+        kind: "diff",
+        runId: targetRunId,
+        diffId: targetDiffId,
+        patch: freshPatch,
+      },
+      picker: {
+        kind: "diff",
+        diffId: targetDiffId,
+        runId: targetRunId,
+        ...(title ? { title } : {}),
+        patch: safePatch,
+        fileIndex: 0,
+        scrollOffset: 0,
       },
     });
   }
@@ -511,7 +588,10 @@ export class TuiController {
 
   setPickerQuery(query: string): void {
     const picker = this.state.picker;
-    if (!picker || (picker.kind !== "resume" && picker.kind !== "model")) {
+    if (!picker || picker.kind === "diff") {
+      return;
+    }
+    if (picker.kind !== "resume" && picker.kind !== "model") {
       return;
     }
     this.update({ picker: { ...picker, query, index: 0 } });
@@ -543,6 +623,9 @@ export class TuiController {
       this.update({ picker: { ...picker, index } });
       return;
     }
+    if (picker.kind !== "resume") {
+      return;
+    }
     const count = filterThreads(this.state.threads, picker.query).length;
     if (count === 0) {
       this.update({ picker: { ...picker, index: 0 } });
@@ -550,6 +633,38 @@ export class TuiController {
     }
     const index = (picker.index + delta + count) % count;
     this.update({ picker: { ...picker, index } });
+  }
+
+  moveDiffFile(delta: number): void {
+    const picker = this.state.picker;
+    if (picker?.kind !== "diff" || !Number.isFinite(delta)) {
+      return;
+    }
+    const count = parseDiffFiles(picker.patch).length;
+    if (count === 0) {
+      return;
+    }
+    const fileIndex =
+      (picker.fileIndex + Math.trunc(delta) + count) % count;
+    this.update({
+      picker: { ...picker, fileIndex, scrollOffset: 0 },
+    });
+  }
+
+  scrollDiffViewer(delta: number, maxOffset?: number): void {
+    const picker = this.state.picker;
+    if (picker?.kind !== "diff" || !Number.isFinite(delta)) {
+      return;
+    }
+    const upperBound =
+      maxOffset === undefined
+        ? Number.POSITIVE_INFINITY
+        : Math.max(0, Math.trunc(maxOffset));
+    const scrollOffset = Math.min(
+      upperBound,
+      Math.max(0, picker.scrollOffset + Math.trunc(delta)),
+    );
+    this.update({ picker: { ...picker, scrollOffset } });
   }
 
   async confirmPicker(): Promise<void> {
@@ -575,6 +690,9 @@ export class TuiController {
         return;
       }
       this.setModelSelection(item.kind === "model" ? item.choice.selection : null);
+      return;
+    }
+    if (picker.kind !== "resume") {
       return;
     }
     const threads = filterThreads(this.state.threads, picker.query);
@@ -1225,7 +1343,18 @@ export class TuiController {
       }
       if (text === "3") {
         const fresh = await this.refreshDiffPatch(gate.diffId, gate.patch);
-        this.commit(redactSecrets(fresh), "dim");
+        const title = this.state.threadTitle.trim();
+        this.update({
+          picker: {
+            kind: "diff",
+            diffId: gate.diffId,
+            runId: gate.runId,
+            ...(title ? { title } : {}),
+            patch: redactSecrets(fresh),
+            fileIndex: 0,
+            scrollOffset: 0,
+          },
+        });
         return;
       }
       this.commit("choose 1 accept, 2 reject, 3 view diff, or Esc later", "dim");
@@ -1339,7 +1468,12 @@ export class TuiController {
         await this.cancelBlockingRun(parsed.argument);
         return;
       case "/diff":
-        if (this.state.pendingDiffId) {
+        if (
+          parsed.argument.toLowerCase() === "full" ||
+          parsed.argument.toLowerCase() === "view"
+        ) {
+          await this.openDiffViewer();
+        } else if (this.state.pendingDiffId) {
           await this.openDiffGate(
             this.state.pendingDiffRunId ?? this.state.runId ?? "",
             this.state.pendingDiffId,

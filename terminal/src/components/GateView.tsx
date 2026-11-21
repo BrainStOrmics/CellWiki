@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import type { Gate } from "../controller";
 import { redactSecrets } from "../redact";
+import { parseDiffFiles } from "../render/diff";
 import { truncateToWidth } from "../render/text";
 import type { Theme } from "../theme/themes";
 
@@ -92,17 +93,16 @@ export function GateView({
 
   const safePatch = redactSecrets(gate.patch);
   const lines = safePatch.split("\n");
-  const blocks = patchBlocks(safePatch);
-  const scaffoldBlocks = blocks.filter((block) => SCAFFOLD_FILES.has(block.path));
-  const contentBlocks = blocks.filter((block) => !SCAFFOLD_FILES.has(block.path));
+  const blocks = parseDiffFiles(safePatch);
+  const scaffoldBlocks = blocks.filter((block) => block.isScaffold);
+  const contentBlocks = blocks.filter((block) => !block.isScaffold);
   const orderedLines = blocks.length
     ? contentBlocks.flatMap((block) => block.lines)
     : lines;
   const preview = orderedLines.slice(0, Math.max(0, previewLines));
-  const files = blocks.length
-    ? [...contentBlocks, ...scaffoldBlocks].map((block) => block.path)
-    : diffFiles(safePatch);
-  const [added, removed] = diffCounts(safePatch);
+  const files = blocks.map((block) => block.path);
+  const added = blocks.reduce((total, block) => total + block.added, 0);
+  const removed = blocks.reduce((total, block) => total + block.removed, 0);
   const scaffoldNote =
     scaffoldBlocks.length > 0
       ? ` · scaffold ${scaffoldBlocks.length} file${
@@ -144,58 +144,6 @@ export function GateView({
       <Text bold>1 accept · 2 reject · 3 view full diff · Esc later</Text>
     </Box>
   );
-}
-
-const SCAFFOLD_FILES = new Set([
-  ".gitignore",
-  "audit_report.md",
-  "log.md",
-  "overview.md",
-  "statistics.md",
-]);
-
-function patchBlocks(patch: string): Array<{ path: string; lines: string[] }> {
-  const blocks: Array<{ path: string; lines: string[] }> = [];
-  let current: { path: string; lines: string[] } | null = null;
-  for (const line of patch.split("\n")) {
-    if (line.startsWith("diff --git ")) {
-      const parts = line.split(" ");
-      const raw = parts[3] ?? "";
-      const path = raw.startsWith("b/") ? raw.slice(2) : raw;
-      current = { path, lines: [line] };
-      blocks.push(current);
-      continue;
-    }
-    current?.lines.push(line);
-  }
-  return blocks;
-}
-
-function diffFiles(patch: string): string[] {
-  const files: string[] = [];
-  for (const line of patch.split("\n")) {
-    if (line.startsWith("diff --git ")) {
-      const parts = line.split(" ");
-      const path = parts[3];
-      if (path) {
-        files.push(path.startsWith("b/") ? path.slice(2) : path);
-      }
-    }
-  }
-  return files;
-}
-
-function diffCounts(patch: string): [number, number] {
-  let added = 0;
-  let removed = 0;
-  for (const line of patch.split("\n")) {
-    if (line.startsWith("+") && !line.startsWith("+++")) {
-      added += 1;
-    } else if (line.startsWith("-") && !line.startsWith("---")) {
-      removed += 1;
-    }
-  }
-  return [added, removed];
 }
 
 function diffColor(line: string, theme: Theme): string | undefined {
