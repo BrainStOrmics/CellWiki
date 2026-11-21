@@ -1,3 +1,5 @@
+import { basename } from "node:path";
+
 import { DaemonRequestError } from "../src/api/client";
 import type {
   AgentEvent,
@@ -8,6 +10,7 @@ import type {
   ModelSelection,
   PendingDiffSummary,
   PendingQuestion,
+  ThreadAttachment,
   ThreadRecord,
 } from "../src/api/types";
 import type { ClientLike } from "../src/controller";
@@ -25,6 +28,7 @@ export interface FakeClientOptions {
   pendingDiffVisibleAfter?: number;
   failStreamOnce?: boolean;
   threads?: ThreadRecord[];
+  attachments?: Record<string, ThreadAttachment[]>;
   /** Runs the daemon would report as occupying the workspace's serial gate. */
   blockingRuns?: AgentRun[];
 }
@@ -44,6 +48,10 @@ export class FakeClient implements ClientLike {
   blockingRuns: AgentRun[];
   messages: Record<string, MessageRecord[]>;
   started: Array<[string, string]> = [];
+  startedAttachmentIds: string[][] = [];
+  uploadedAttachments: Array<[string, string]> = [];
+  deletedAttachments: string[] = [];
+  attachmentLists: Record<string, ThreadAttachment[]>;
   models: Array<ModelSelection | null> = [];
   answers: Array<[unknown, boolean]> = [];
   accepted: string[] = [];
@@ -53,6 +61,7 @@ export class FakeClient implements ClientLike {
   resumed: string[] = [];
   streamCalls = 0;
   createdThreads = 0;
+  private nextAttachmentId = 1;
 
   constructor(runs: AgentRun[], options: FakeClientOptions = {}) {
     this.runs = runs.map((run) => ({ ...run }));
@@ -89,6 +98,12 @@ export class FakeClient implements ClientLike {
         { role: "assistant", content: "hi" },
       ],
     };
+    this.attachmentLists = Object.fromEntries(
+      Object.entries(options.attachments ?? {}).map(([threadId, attachments]) => [
+        threadId,
+        attachments.map((attachment) => ({ ...attachment })),
+      ]),
+    );
   }
 
   async listThreads(): Promise<ThreadRecord[]> {
@@ -109,14 +124,66 @@ export class FakeClient implements ClientLike {
     message: string,
     _requestId: string,
     model?: ModelSelection | null,
+    attachmentIds?: string[],
   ): Promise<AgentRun> {
     this.started.push([threadId, message]);
     this.models.push(model ?? null);
+    this.startedAttachmentIds.push([...(attachmentIds ?? [])]);
     return {
       run_id: `run_${this.started.length}`,
       thread_id: threadId,
       status: "running",
     };
+  }
+
+  async uploadAttachment(
+    threadId: string,
+    filePath: string,
+  ): Promise<ThreadAttachment[]> {
+    this.uploadedAttachments.push([threadId, filePath]);
+    const attachment: ThreadAttachment = {
+      attachment_id: `att_${this.nextAttachmentId++}`,
+      thread_id: threadId,
+      original_name: basename(filePath),
+      media_type: "application/octet-stream",
+      size_bytes: 0,
+      text_available: true,
+      est_tokens: 12,
+      preview: null,
+      path: null,
+      promoted_source_id: null,
+      created_at: "2026-11-22T00:00:00Z",
+    };
+    this.attachmentLists[threadId] = [
+      attachment,
+      ...(this.attachmentLists[threadId] ?? []),
+    ];
+    return [{ ...attachment }];
+  }
+
+  async listAttachments(threadId: string): Promise<ThreadAttachment[]> {
+    return (this.attachmentLists[threadId] ?? []).map((attachment) => ({
+      ...attachment,
+    }));
+  }
+
+  async deleteAttachment(
+    threadId: string,
+    attachmentId: string,
+  ): Promise<{ deleted: boolean }> {
+    const attachments = this.attachmentLists[threadId] ?? [];
+    const index = attachments.findIndex(
+      (attachment) => attachment.attachment_id === attachmentId,
+    );
+    if (index < 0) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): attachment not found",
+        404,
+      );
+    }
+    attachments.splice(index, 1);
+    this.deletedAttachments.push(attachmentId);
+    return { deleted: true };
   }
 
   async getRun(runId: string): Promise<AgentRun> {

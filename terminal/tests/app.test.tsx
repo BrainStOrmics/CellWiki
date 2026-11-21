@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { App } from "../src/components/App";
 import { LiveView } from "../src/components/LiveView";
+import { COMMANDS } from "../src/commands";
 import { TuiController } from "../src/controller";
 import { findTheme } from "../src/theme/themes";
 import { FakeClient } from "./fake-client";
@@ -284,7 +285,7 @@ describe("App", () => {
     await waitFor(() => controller.state.connected);
     stdin.write("/");
     await waitFor(() => lastFrame()?.includes("/help") ?? false);
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 1; index < COMMANDS.length; index += 1) {
       stdin.write("\u001b[B");
       await new Promise((resolve) => setTimeout(resolve, 5));
     }

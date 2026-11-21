@@ -35,6 +35,12 @@ export function StatusBar({
   if (state.queue.length > 0) {
     parts.push({ text: `queued ${state.queue.length}`, optional: true });
   }
+  if (state.stagedAttachments.length > 0) {
+    parts.push({
+      text: `attachments ${state.stagedAttachments.length} staged`,
+      optional: true,
+    });
+  }
   if (state.pendingDiffId && !state.gate) {
     parts.push({
       text: `diff ${state.pendingDiffId} (/diff)`,

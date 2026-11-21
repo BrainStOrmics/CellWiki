@@ -1,10 +1,27 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DaemonClient } from "../src/api/client";
 
+const tempDirs: string[] = [];
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  for (const dir of tempDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
+
+function tempFile(name: string, contents: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "cellwiki-client-"));
+  tempDirs.push(dir);
+  const path = join(dir, name);
+  writeFileSync(path, contents);
+  return path;
+}
 
 describe("DaemonClient", () => {
   it("unwraps the pending-diff envelope", async () => {
@@ -93,6 +110,33 @@ describe("DaemonClient", () => {
     });
   });
 
+  it("sends attachment ids when starting a run", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            run_id: "run_1",
+            thread_id: "thread_1",
+            status: "running",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+    await client.startRun("thread_1", "hi", "req_1", null, [
+      "att_1",
+      "att_2",
+    ]);
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body))).toMatchObject({
+      thread_id: "thread_1",
+      message: "hi",
+      request_id: "req_1",
+      attachment_ids: ["att_1", "att_2"],
+    });
+  });
+
   it("omits the model field without a session override", async () => {
     const fetchMock = vi.fn(
       async () =>
@@ -107,8 +151,87 @@ describe("DaemonClient", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const client = new DaemonClient("http://127.0.0.1:1", "token");
-    await client.startRun("thread_1", "hi", "req_1");
+    await client.startRun("thread_1", "hi", "req_1", null, []);
     const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(call[1].body))).not.toHaveProperty("model");
+    expect(JSON.parse(String(call[1].body))).not.toHaveProperty(
+      "attachment_ids",
+    );
+  });
+
+  it("uploads one file as multipart form data", async () => {
+    const filePath = tempFile("note.txt", "attachment body");
+    const record = {
+      attachment_id: "att_1",
+      thread_id: "thread/1",
+      original_name: "note.txt",
+      est_tokens: 4,
+    };
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify([record]), {
+          status: 201,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.uploadAttachment("thread/1", filePath)).resolves.toEqual([
+      record,
+    ]);
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe(
+      "http://127.0.0.1:1/api/agent/threads/thread%2F1/attachments",
+    );
+    expect(call[1].method).toBe("POST");
+    const headers = new Headers(call[1].headers);
+    expect(headers.get("authorization")).toBe("Bearer token");
+    expect(headers.has("content-type")).toBe(false);
+    const form = call[1].body as FormData;
+    expect(form).toBeInstanceOf(FormData);
+    const file = form.get("files") as Blob & { name?: string };
+    expect(file.name).toBe("note.txt");
+    await expect(file.text()).resolves.toBe("attachment body");
+  });
+
+  it("lists and deletes thread attachments", async () => {
+    const record = {
+      attachment_id: "att/1",
+      thread_id: "thread 1",
+      original_name: "note.txt",
+    };
+    const fetchMock = vi.fn(
+      async (_input: unknown, init?: RequestInit) =>
+        init?.method === "GET"
+          ? new Response(JSON.stringify([record]), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            })
+          : new Response(JSON.stringify({ deleted: true }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.listAttachments("thread 1")).resolves.toEqual([record]);
+    await expect(
+      client.deleteAttachment("thread 1", "att/1"),
+    ).resolves.toEqual({ deleted: true });
+
+    const calls = fetchMock.mock.calls as unknown as Array<
+      [string, RequestInit]
+    >;
+    expect(calls[0]?.[0]).toBe(
+      "http://127.0.0.1:1/api/agent/threads/thread%201/attachments",
+    );
+    expect(calls[0]?.[1].method).toBe("GET");
+    expect(calls[1]?.[0]).toBe(
+      "http://127.0.0.1:1/api/agent/threads/thread%201/attachments/att%2F1",
+    );
+    expect(calls[1]?.[1].method).toBe("DELETE");
   });
 });

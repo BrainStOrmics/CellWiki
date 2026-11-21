@@ -173,6 +173,204 @@ describe("TuiController", () => {
     expect(client.started).toEqual([["thread_new", "hello"]]);
   });
 
+  it("uploads a relative attachment path and stages it", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "cellwiki-attach-"));
+    const filePath = join(workspace, "notes with space.txt");
+    writeFileSync(filePath, "attachment body");
+    const client = new FakeClient([
+      { run_id: "run_1", thread_id: "thread_new", status: "succeeded" },
+    ]);
+    const controller = new TuiController(workspace, {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    await controller.connect();
+
+    await controller.submit('/attach "notes with space.txt"');
+
+    expect(client.createdThreads).toBe(1);
+    expect(controller.state.threadId).toBe("thread_new");
+    expect(client.uploadedAttachments).toEqual([["thread_new", filePath]]);
+    expect(controller.state.stagedAttachments).toHaveLength(1);
+    const attachment = controller.state.stagedAttachments[0]!;
+    const transcript = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(transcript).toContain(
+      `attached notes with space.txt (${attachment.attachment_id}, ~12 tokens)`,
+    );
+    expect(transcript).toContain("promote_attachment");
+
+    await controller.submit("/status");
+    expect(
+      controller.state.transcript.some(
+        (line) => line.text === "attachments: 1 staged",
+      ),
+    ).toBe(true);
+  });
+
+  it("sends staged attachment ids and clears them after the run starts", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "cellwiki-attach-"));
+    writeFileSync(join(workspace, "paper.txt"), "paper");
+    const client = new FakeClient(
+      [
+        { run_id: "run_1", thread_id: "thread_new", status: "running" },
+        { run_id: "run_1", thread_id: "thread_new", status: "succeeded" },
+      ],
+      { events: { run_1: [] } },
+    );
+    const controller = new TuiController(workspace, {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    await controller.connect();
+    await controller.submit("/attach paper.txt");
+    const attachmentId = controller.state.stagedAttachments[0]!.attachment_id;
+
+    await controller.submit("read the paper");
+
+    expect(client.startedAttachmentIds).toEqual([[attachmentId]]);
+    expect(controller.state.stagedAttachments).toEqual([]);
+    expect(await controller.waitIdle()).toBe(true);
+  });
+
+  it("keeps staged attachments when starting the run fails", async () => {
+    class FailingStartClient extends FakeClient {
+      override async startRun(): Promise<AgentRun> {
+        throw new Error("start failed");
+      }
+    }
+
+    const workspace = mkdtempSync(join(tmpdir(), "cellwiki-attach-"));
+    writeFileSync(join(workspace, "paper.txt"), "paper");
+    const client = new FailingStartClient([
+      { run_id: "run_1", thread_id: "thread_new", status: "succeeded" },
+    ]);
+    const controller = new TuiController(workspace, {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    await controller.connect();
+    await controller.submit("/attach paper.txt");
+
+    await controller.submit("send it");
+
+    expect(controller.state.stagedAttachments).toHaveLength(1);
+    expect(
+      controller.state.transcript.some((line) => line.text === "start failed"),
+    ).toBe(true);
+  });
+
+  it("lists and removes staged attachments by index", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "cellwiki-attach-"));
+    writeFileSync(join(workspace, "paper.txt"), "paper");
+    const client = new FakeClient([
+      { run_id: "run_1", thread_id: "thread_new", status: "succeeded" },
+    ]);
+    const controller = new TuiController(workspace, {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    await controller.connect();
+    await controller.submit("/attach paper.txt");
+    const attachmentId = controller.state.stagedAttachments[0]!.attachment_id;
+    client.attachmentLists.thread_new!.push({
+      attachment_id: "att_sent",
+      thread_id: "thread_new",
+      original_name: "sent.txt",
+      promoted_source_id: "src_1",
+    });
+
+    await controller.submit("/attachments");
+
+    const transcript = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(transcript).toContain(
+      `1. paper.txt (${attachmentId}) [staged]`,
+    );
+    expect(transcript).toContain(
+      "2. sent.txt (att_sent) [promoted: src_1]",
+    );
+
+    await controller.submit("/attachments remove 1");
+
+    expect(client.deletedAttachments).toEqual([attachmentId]);
+    expect(controller.state.stagedAttachments).toEqual([]);
+    expect(
+      controller.state.transcript.some((line) =>
+        line.text.includes(`removed attachment paper.txt (${attachmentId})`),
+      ),
+    ).toBe(true);
+  });
+
+  it("deletes attachments by id and clears all staged attachments", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "cellwiki-attach-"));
+    writeFileSync(join(workspace, "one.txt"), "one");
+    writeFileSync(join(workspace, "two.txt"), "two");
+    const client = new FakeClient([
+      { run_id: "run_1", thread_id: "thread_new", status: "succeeded" },
+    ]);
+    const controller = new TuiController(workspace, {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    await controller.connect();
+    await controller.submit("/attach one.txt");
+    const firstId = controller.state.stagedAttachments[0]!.attachment_id;
+
+    await controller.submit(`/attachments delete ${firstId}`);
+    expect(client.deletedAttachments).toEqual([firstId]);
+    expect(controller.state.stagedAttachments).toEqual([]);
+
+    await controller.submit("/attach one.txt");
+    await controller.submit("/attach two.txt");
+    const stagedIds = controller.state.stagedAttachments.map(
+      (attachment) => attachment.attachment_id,
+    );
+    await controller.submit("/attachments clear");
+
+    expect(client.deletedAttachments.slice(1)).toEqual(stagedIds);
+    expect(controller.state.stagedAttachments).toEqual([]);
+  });
+
+  it("reports a sent attachment conflict on delete", async () => {
+    class SentAttachmentClient extends FakeClient {
+      override async deleteAttachment(
+        _threadId: string,
+        attachmentId: string,
+      ): Promise<{ deleted: boolean }> {
+        throw new DaemonRequestError(
+          `daemon request failed (409): attachment ${attachmentId} was already sent with a message`,
+          409,
+        );
+      }
+    }
+
+    const workspace = mkdtempSync(join(tmpdir(), "cellwiki-attach-"));
+    writeFileSync(join(workspace, "sent.txt"), "sent");
+    const client = new SentAttachmentClient([
+      { run_id: "run_1", thread_id: "thread_new", status: "succeeded" },
+    ]);
+    const controller = new TuiController(workspace, {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    await controller.connect();
+    await controller.submit("/attach sent.txt");
+
+    await controller.submit("/attachments remove 1");
+
+    expect(
+      controller.state.transcript.some(
+        (line) =>
+          line.text.includes("already sent with a message") &&
+          line.text.includes("cannot be deleted"),
+      ),
+    ).toBe(true);
+    expect(controller.state.stagedAttachments).toHaveLength(1);
+  });
+
   it("clears the transcript when starting a new conversation", async () => {
     const client = new FakeClient(
       [{ run_id: "run_1", thread_id: "thread_1", status: "succeeded" }],

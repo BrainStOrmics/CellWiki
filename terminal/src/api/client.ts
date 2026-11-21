@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
+
 import { SseParser } from "./sse";
 import type {
   AgentEvent,
@@ -8,6 +11,7 @@ import type {
   ModelSelection,
   PendingDiffSummary,
   PendingQuestion,
+  ThreadAttachment,
   ThreadRecord,
 } from "./types";
 
@@ -53,13 +57,56 @@ export class DaemonClient {
     message: string,
     requestId: string,
     model?: ModelSelection | null,
+    attachmentIds?: string[],
   ): Promise<AgentRun> {
     return this.request<AgentRun>("POST", "/api/agent/runs", {
       thread_id: threadId,
       message,
       request_id: requestId,
       ...(model?.provider_id && model.model_id ? { model } : {}),
+      ...(attachmentIds && attachmentIds.length > 0
+        ? { attachment_ids: attachmentIds }
+        : {}),
     });
+  }
+
+  async uploadAttachment(
+    threadId: string,
+    filePath: string,
+  ): Promise<ThreadAttachment[]> {
+    const buffer = await readFile(filePath);
+    const form = new FormData();
+    form.append("files", new Blob([buffer]), basename(filePath));
+    const response = await fetch(
+      `${this.baseUrl}/api/agent/threads/${encodeURIComponent(threadId)}/attachments`,
+      {
+        method: "POST",
+        headers: this.headers(),
+        body: form,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      },
+    );
+    if (!response.ok) {
+      throw await this.toError(response);
+    }
+    return (await response.json()) as ThreadAttachment[];
+  }
+
+  async listAttachments(threadId: string): Promise<ThreadAttachment[]> {
+    return this.request<ThreadAttachment[]>(
+      "GET",
+      `/api/agent/threads/${encodeURIComponent(threadId)}/attachments`,
+    );
+  }
+
+  async deleteAttachment(
+    threadId: string,
+    attachmentId: string,
+  ): Promise<{ deleted: boolean }> {
+    return this.request<{ deleted: boolean }>(
+      "DELETE",
+      `/api/agent/threads/${encodeURIComponent(threadId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    );
   }
 
   async getRun(runId: string): Promise<AgentRun> {

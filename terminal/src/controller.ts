@@ -1,3 +1,6 @@
+import { stat as statFile } from "node:fs/promises";
+import { resolve as resolvePath } from "node:path";
+
 import { DaemonClient, DaemonRequestError } from "./api/client";
 import {
   findModelChoice,
@@ -14,6 +17,7 @@ import type {
   ModelSelection,
   PendingDiffSummary,
   PendingQuestion,
+  ThreadAttachment,
   ThreadRecord,
 } from "./api/types";
 import { parseCommand } from "./commands";
@@ -46,7 +50,17 @@ export interface ClientLike {
     message: string,
     requestId: string,
     model?: ModelSelection | null,
+    attachmentIds?: string[],
   ): Promise<AgentRun>;
+  uploadAttachment(
+    threadId: string,
+    filePath: string,
+  ): Promise<ThreadAttachment[]>;
+  listAttachments(threadId: string): Promise<ThreadAttachment[]>;
+  deleteAttachment(
+    threadId: string,
+    attachmentId: string,
+  ): Promise<{ deleted: boolean }>;
   getRun(runId: string): Promise<AgentRun>;
   listRuns(limit?: number): Promise<AgentRun[]>;
   listEvents(runId: string, after?: number): Promise<AgentEvent[]>;
@@ -116,6 +130,7 @@ export interface TuiState {
   modelLabel: string;
   threadId: string | null;
   threadTitle: string;
+  stagedAttachments: ThreadAttachment[];
   threads: ThreadRecord[];
   runId: string | null;
   lastRunId: string | null;
@@ -211,6 +226,7 @@ export class TuiController {
       modelLabel: "unknown",
       threadId: null,
       threadTitle: "",
+      stagedAttachments: [],
       threads: [],
       runId: null,
       lastRunId: null,
@@ -259,6 +275,7 @@ export class TuiController {
         threads,
         threadId: null,
         threadTitle: "",
+        stagedAttachments: [],
         welcome: true,
         versionMismatch: null,
       });
@@ -700,11 +717,15 @@ export class TuiController {
       }
       this.update({ welcome: false });
       this.commit(message, "user");
+      const attachmentIds = this.state.stagedAttachments.map(
+        (attachment) => attachment.attachment_id,
+      );
       const run = await client.startRun(
         threadId,
         message,
         `tui_${Date.now()}_${Math.random().toString(16).slice(2)}`,
         this.state.modelSelection,
+        attachmentIds,
       );
       this.update({
         runId: run.run_id,
@@ -715,6 +736,7 @@ export class TuiController {
         reasoning: "",
         tools: [],
         error: null,
+        ...(attachmentIds.length > 0 ? { stagedAttachments: [] } : {}),
       });
       this.startDriver(run.run_id);
     } catch (error) {
@@ -1264,6 +1286,7 @@ export class TuiController {
         this.update({
           threadId: null,
           threadTitle: "",
+          stagedAttachments: [],
           contextLabel: "",
           contextDetail: "",
           transcript: [],
@@ -1278,6 +1301,12 @@ export class TuiController {
           queue: [],
           welcome: true,
         });
+        return;
+      case "/attach":
+        await this.attachFile(parsed.argument);
+        return;
+      case "/attachments":
+        await this.manageAttachments(parsed.argument);
         return;
       case "/resume":
         await this.resumeSession(parsed.argument);
@@ -1336,6 +1365,223 @@ export class TuiController {
     }
   }
 
+  private async attachFile(argument: string): Promise<void> {
+    const cleaned = stripSurroundingQuotes(argument);
+    if (!cleaned) {
+      this.commit("usage: /attach <file-path>", "warning");
+      return;
+    }
+    if (this.runActive()) {
+      this.commit("a run is active; finish or interrupt it first", "warning");
+      return;
+    }
+
+    const filePath = resolvePath(this.workspace, cleaned);
+    let fileStat;
+    try {
+      fileStat = await statFile(filePath);
+    } catch (error) {
+      const code =
+        error && typeof error === "object" && "code" in error
+          ? String(error.code)
+          : "";
+      const message =
+        code === "ENOENT"
+          ? `attachment not found: ${filePath}`
+          : `cannot inspect attachment ${filePath}: ${
+              error instanceof Error ? error.message : String(error)
+            }`;
+      this.commit(message, "warning");
+      return;
+    }
+    if (!fileStat.isFile()) {
+      this.commit(`attachment is not a regular file: ${filePath}`, "warning");
+      return;
+    }
+
+    try {
+      const client = this.requireClient();
+      let threadId = this.state.threadId;
+      if (!threadId) {
+        threadId = await client.createThread();
+        this.update({ threadId, threadTitle: "" });
+      }
+      const uploaded = await client.uploadAttachment(threadId, filePath);
+      if (uploaded.length === 0) {
+        this.commit("attachment upload returned no records", "warning");
+        return;
+      }
+      const knownIds = new Set(
+        this.state.stagedAttachments.map(
+          (attachment) => attachment.attachment_id,
+        ),
+      );
+      const additions: ThreadAttachment[] = [];
+      for (const attachment of uploaded) {
+        if (!knownIds.has(attachment.attachment_id)) {
+          knownIds.add(attachment.attachment_id);
+          additions.push(attachment);
+        }
+      }
+      if (additions.length > 0) {
+        this.update({
+          stagedAttachments: [...this.state.stagedAttachments, ...additions],
+        });
+      }
+      for (const attachment of uploaded) {
+        this.commit(formatAttachmentConfirmation(attachment), "success");
+      }
+      this.commit(
+        "sending the next message will include it automatically; to promote it to a formal raw/<source_id>/ source, ask the Agent to call promote_attachment.",
+        "dim",
+      );
+    } catch (error) {
+      this.reportError(error);
+    }
+  }
+
+  private async manageAttachments(argument: string): Promise<void> {
+    const trimmed = argument.trim();
+    if (!trimmed || trimmed.toLowerCase() === "list") {
+      await this.showAttachments();
+      return;
+    }
+    const match = /^(\S+)(?:\s+([\s\S]*))?$/.exec(trimmed);
+    const subcommand = (match?.[1] ?? "").toLowerCase();
+    const target = (match?.[2] ?? "").trim();
+    if (subcommand === "remove" || subcommand === "delete") {
+      await this.removeAttachment(target, subcommand);
+      return;
+    }
+    if (subcommand === "clear") {
+      await this.clearStagedAttachments();
+      return;
+    }
+    this.commit(
+      "usage: /attachments [list|remove <id|index>|delete <id|index>|clear]",
+      "warning",
+    );
+  }
+
+  private async showAttachments(): Promise<void> {
+    const staged = this.state.stagedAttachments;
+    if (!this.state.threadId && staged.length === 0) {
+      this.commit("no attachments in this conversation", "dim");
+      return;
+    }
+
+    let listed: ThreadAttachment[] = [];
+    if (this.state.threadId) {
+      try {
+        listed = await this.requireClient().listAttachments(
+          this.state.threadId,
+        );
+      } catch {
+        // keep the locally staged records available when listing fails
+      }
+    }
+    const attachments = mergeAttachments(listed, staged);
+    if (attachments.length === 0) {
+      this.commit("no attachments in this conversation", "dim");
+      return;
+    }
+    attachments.forEach((attachment, index) => {
+      this.commit(
+        `${index + 1}. ${attachment.original_name} (${attachment.attachment_id}) ${attachmentStatus(attachment, staged)}`,
+        "dim",
+      );
+    });
+  }
+
+  private async removeAttachment(
+    argument: string,
+    subcommand: string,
+  ): Promise<void> {
+    if (!argument) {
+      this.commit(`usage: /attachments ${subcommand} <id|index>`, "warning");
+      return;
+    }
+    const threadId = this.state.threadId;
+    if (!threadId) {
+      this.commit("no attachments in this conversation", "dim");
+      return;
+    }
+
+    let listed: ThreadAttachment[] = [];
+    try {
+      listed = await this.requireClient().listAttachments(threadId);
+    } catch {
+      // staged records are still enough for id and index matching
+    }
+    const target = findAttachmentTarget(
+      argument,
+      this.state.stagedAttachments,
+      listed,
+    );
+    if (!target) {
+      this.commit(`attachment not found: ${argument}`, "warning");
+      return;
+    }
+
+    try {
+      await this.requireClient().deleteAttachment(
+        threadId,
+        target.attachment_id,
+      );
+      this.update({
+        stagedAttachments: this.state.stagedAttachments.filter(
+          (attachment) => attachment.attachment_id !== target.attachment_id,
+        ),
+      });
+      this.commit(
+        `removed attachment ${target.original_name} (${target.attachment_id})`,
+        "success",
+      );
+    } catch (error) {
+      if (error instanceof DaemonRequestError && error.status === 409) {
+        this.commit(
+          `attachment ${target.original_name} (${target.attachment_id}) was already sent with a message and cannot be deleted`,
+          "warning",
+        );
+        return;
+      }
+      this.reportError(error);
+    }
+  }
+
+  private async clearStagedAttachments(): Promise<void> {
+    const staged = [...this.state.stagedAttachments];
+    if (staged.length === 0) {
+      this.commit("no staged attachments", "dim");
+      return;
+    }
+    const threadId = this.state.threadId;
+    if (threadId) {
+      for (const attachment of staged) {
+        try {
+          await this.requireClient().deleteAttachment(
+            threadId,
+            attachment.attachment_id,
+          );
+          this.commit(
+            `removed attachment ${attachment.original_name} (${attachment.attachment_id})`,
+            "success",
+          );
+        } catch (error) {
+          if (error instanceof DaemonRequestError && error.status === 409) {
+            this.commit(
+              `attachment ${attachment.original_name} (${attachment.attachment_id}) was already sent with a message and cannot be deleted`,
+              "warning",
+            );
+          } else {
+            this.reportError(error);
+          }
+        }
+      }
+    }
+    this.update({ stagedAttachments: [] });
+  }
+
   private async resumeSession(argument: string): Promise<void> {
     if (this.runActive()) {
       this.commit("a run is active; finish or interrupt it first", "warning");
@@ -1363,6 +1609,7 @@ export class TuiController {
     this.update({
       threadId: thread.thread_id,
       threadTitle: thread.title ?? "",
+      stagedAttachments: [],
       transcript: [],
       picker: null,
       welcome: false,
@@ -1426,6 +1673,12 @@ export class TuiController {
     if (this.state.contextLabel) {
       this.commit(`context: ${this.state.contextLabel}`, "dim");
     }
+    if (this.state.stagedAttachments.length > 0) {
+      this.commit(
+        `attachments: ${this.state.stagedAttachments.length} staged`,
+        "dim",
+      );
+    }
     if (this.state.pendingDiffId) {
       this.commit(`pending diff: ${this.state.pendingDiffId} (/diff)`, "dim");
     }
@@ -1474,6 +1727,8 @@ export class TuiController {
 const HELP_LINES = [
   "/help            show this help",
   "/new             start a new conversation",
+  "/attach <path>   stage a file for the next message",
+  "/attachments     list, remove, or clear staged files",
   "/resume [n]      choose a conversation (or switch by number)",
   "/theme           choose a color theme",
   "/clear           clear the transcript view",
@@ -1600,6 +1855,100 @@ export function filterThreads(
       .toLowerCase()
       .includes(normalized),
   );
+}
+
+function stripSurroundingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length < 2) {
+    return trimmed;
+  }
+  const first = trimmed[0];
+  const last = trimmed[trimmed.length - 1];
+  if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+function mergeAttachments(
+  listed: ThreadAttachment[],
+  staged: ThreadAttachment[],
+): ThreadAttachment[] {
+  const merged: ThreadAttachment[] = [];
+  const seen = new Set<string>();
+  for (const attachment of [...listed, ...staged]) {
+    if (!seen.has(attachment.attachment_id)) {
+      seen.add(attachment.attachment_id);
+      merged.push(attachment);
+    }
+  }
+  return merged;
+}
+
+function attachmentStatus(
+  attachment: ThreadAttachment,
+  staged: ThreadAttachment[],
+): string {
+  if (
+    staged.some(
+      (candidate) => candidate.attachment_id === attachment.attachment_id,
+    )
+  ) {
+    return "[staged]";
+  }
+  if (attachment.promoted_source_id) {
+    return `[promoted: ${attachment.promoted_source_id}]`;
+  }
+  return "[sent]";
+}
+
+function findAttachmentTarget(
+  argument: string,
+  staged: ThreadAttachment[],
+  listed: ThreadAttachment[],
+): ThreadAttachment | null {
+  const normalized = argument.trim();
+  const direct = [...staged, ...listed].find(
+    (attachment) => attachment.attachment_id === normalized,
+  );
+  if (direct) {
+    return direct;
+  }
+  if (!/^\d+$/.test(normalized)) {
+    return null;
+  }
+  const index = Number(normalized) - 1;
+  return staged[index] ?? listed[index] ?? null;
+}
+
+function formatAttachmentConfirmation(attachment: ThreadAttachment): string {
+  const details = [attachment.attachment_id];
+  if (
+    typeof attachment.est_tokens === "number" &&
+    attachment.est_tokens > 0
+  ) {
+    details.push(`~${attachment.est_tokens} tokens`);
+  } else if (typeof attachment.size_bytes === "number") {
+    details.push(formatAttachmentBytes(attachment.size_bytes));
+  }
+  return `attached ${attachment.original_name} (${details.join(", ")})`;
+}
+
+function formatAttachmentBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return "unknown size";
+  }
+  if (bytes < 1_024) {
+    return `${bytes} B`;
+  }
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1_024;
+  let unit = units[0]!;
+  for (let index = 1; index < units.length && value >= 1_024; index += 1) {
+    value /= 1_024;
+    unit = units[index]!;
+  }
+  return `${value >= 10 ? value.toFixed(0) : value.toFixed(1)} ${unit}`;
 }
 
 export function formatProviderError(message: string): string {

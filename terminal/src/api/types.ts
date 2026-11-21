@@ -13,6 +13,20 @@ export interface MessageRecord {
   content?: string;
 }
 
+export interface ThreadAttachment {
+  attachment_id: string;
+  thread_id: string;
+  original_name: string;
+  media_type?: string;
+  size_bytes?: number;
+  text_available?: boolean;
+  est_tokens?: number;
+  preview?: string | null;
+  path?: string | null;
+  promoted_source_id?: string | null;
+  created_at?: string;
+}
+
 export interface AgentEvent {
   event_id?: string;
   run_id: string;
