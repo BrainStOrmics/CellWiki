@@ -32,6 +32,25 @@ export interface ThreadAttachment {
   created_at?: string;
 }
 
+export interface WorkspaceTreeEntry {
+  name: string;
+  path: string;
+  kind: "dir" | "file";
+  type: string;
+  size?: number | null;
+}
+
+export interface WorkspaceSearchHit {
+  document_id: string;
+  type: string;
+  title: string;
+  snippet: string;
+  score: number;
+  page_id?: string | null;
+  source_id?: string | null;
+  locator?: string | null;
+}
+
 export interface AgentEvent {
   event_id?: string;
   run_id: string;

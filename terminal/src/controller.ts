@@ -20,6 +20,8 @@ import type {
   PendingQuestion,
   ThreadAttachment,
   ThreadRecord,
+  WorkspaceSearchHit,
+  WorkspaceTreeEntry,
 } from "./api/types";
 import { parseCommand } from "./commands";
 import { redactSecrets } from "./redact";
@@ -83,6 +85,9 @@ export interface ClientLike {
   rejectPendingDiff(diffId: string): Promise<unknown>;
   listModelProviders(): Promise<ModelCatalog>;
   contextUsage(threadId: string): Promise<ContextUsage>;
+  workspaceTree(): Promise<WorkspaceTreeEntry[]>;
+  workspaceFile(path: string): Promise<string>;
+  searchWorkspace(query: string, limit?: number): Promise<WorkspaceSearchHit[]>;
   streamEvents(
     runId: string,
     after?: number,
@@ -217,6 +222,8 @@ export class TuiController {
   private nextLineId = 1;
   private abortController: AbortController | null = null;
   private fileCache: string[] | null = null;
+  private workspaceTreeCache: WorkspaceTreeEntry[] | null = null;
+  private lastSearchHits: WorkspaceSearchHit[] = [];
   private modelCatalog: ModelCatalog | null = null;
   private reasoningBuffer = "";
   private reasoningTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1443,6 +1450,15 @@ export class TuiController {
       case "/attachments":
         await this.manageAttachments(parsed.argument);
         return;
+      case "/tree":
+        await this.showWorkspaceTree(parsed.argument);
+        return;
+      case "/search":
+        await this.runWorkspaceSearch(parsed.argument);
+        return;
+      case "/open":
+        await this.openWorkspaceFile(parsed.argument);
+        return;
       case "/delete":
         await this.deleteConversation(parsed.argument);
         return;
@@ -1506,6 +1522,180 @@ export class TuiController {
       default:
         this.commit(`unknown command: ${parsed.name}; /help for the list`, "warning");
     }
+  }
+
+  private async showWorkspaceTree(argument: string): Promise<void> {
+    const prefix = normalizeWorkspacePath(argument);
+    let entries: WorkspaceTreeEntry[];
+    try {
+      entries = await this.requireClient().workspaceTree();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    entries = entries.map((entry) => ({ ...entry }));
+    this.workspaceTreeCache = entries;
+    this.mergeWorkspaceFileCache(entries);
+
+    const matching = prefix
+      ? entries.filter((entry) => {
+          const path = normalizeWorkspacePath(entry.path).toLowerCase();
+          const normalizedPrefix = prefix.toLowerCase();
+          return (
+            path === normalizedPrefix ||
+            path.startsWith(`${normalizedPrefix}/`)
+          );
+        })
+      : entries;
+    if (matching.length === 0) {
+      if (prefix) {
+        this.commit(`no workspace files matching: ${prefix}`, "warning");
+      } else {
+        this.commit("workspace tree is empty", "dim");
+      }
+      return;
+    }
+
+    const ordered = [...matching].sort((left, right) =>
+      left.path.localeCompare(right.path, undefined, { sensitivity: "base" }),
+    );
+    this.commit(
+      prefix ? `workspace tree matching: ${prefix}` : "workspace tree:",
+      "dim",
+    );
+    for (const entry of ordered) {
+      this.commit(
+        formatWorkspaceTreeEntry(entry),
+        entry.kind === "dir" ? "dim" : undefined,
+      );
+    }
+    this.commit("use /open <path> to view a file", "dim");
+  }
+
+  private async runWorkspaceSearch(argument: string): Promise<void> {
+    const query = stripSurroundingQuotes(argument).trim();
+    if (!query) {
+      this.commit("usage: /search <query>", "warning");
+      return;
+    }
+
+    let hits: WorkspaceSearchHit[];
+    try {
+      hits = await this.requireClient().searchWorkspace(query);
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    this.lastSearchHits = hits.map((hit) => ({ ...hit }));
+    if (hits.length === 0) {
+      this.commit(`no results for: ${query}`, "dim");
+      return;
+    }
+
+    this.commit(`search results for: ${query}`, "dim");
+    hits.forEach((hit, index) => {
+      this.commit(
+        formatWorkspaceSearchHit(index, hit, this.searchHitPath(hit)),
+      );
+    });
+    this.commit(
+      "use /open <number|path> to view a search result or workspace file",
+      "dim",
+    );
+  }
+
+  private async openWorkspaceFile(argument: string): Promise<void> {
+    const requested = normalizeWorkspacePath(argument);
+    if (!requested) {
+      this.commit("usage: /open <path|search-number>", "warning");
+      return;
+    }
+
+    let target = requested;
+    if (/^[1-9]\d*$/.test(requested)) {
+      const hit = this.lastSearchHits[Number(requested) - 1];
+      if (hit) {
+        target = this.searchHitPath(hit) || requested;
+      }
+    }
+
+    if (target.toLowerCase().endsWith(".pdf")) {
+      this.commit(
+        `PDF preview is not supported in TUI; open ${target} in desktop or external viewer`,
+        "warning",
+      );
+      return;
+    }
+
+    let content: string;
+    try {
+      content = await this.requireClient().workspaceFile(target);
+    } catch (error) {
+      if (error instanceof DaemonRequestError && error.status === 404) {
+        this.commit(`workspace file not found: ${target}`, "warning");
+        return;
+      }
+      if (error instanceof DaemonRequestError && error.status === 422) {
+        this.commit(`cannot open ${target}: ${error.message}`, "warning");
+        return;
+      }
+      this.reportError(error);
+      return;
+    }
+
+    this.commit(
+      `─── ${target} (${countTextLines(content)} lines) ───`,
+      "dim",
+    );
+    this.commit(redactSecrets(content) || "(empty file)");
+  }
+
+  private mergeWorkspaceFileCache(entries: WorkspaceTreeEntry[]): void {
+    const discovered = entries
+      .filter((entry) => entry.kind === "file")
+      .map((entry) => normalizeWorkspacePath(entry.path))
+      .filter(Boolean)
+      .sort((left, right) =>
+        left.localeCompare(right, undefined, { sensitivity: "base" }),
+      );
+    const merged = new Set(this.fileCache ?? []);
+    for (const path of discovered) {
+      merged.add(path);
+    }
+    this.fileCache = [...merged].sort((left, right) =>
+      left.localeCompare(right, undefined, { sensitivity: "base" }),
+    );
+  }
+
+  private searchHitPath(hit: WorkspaceSearchHit): string {
+    const pageId = normalizeWorkspacePath(hit.page_id ?? hit.document_id ?? "");
+    if (!pageId) {
+      return "";
+    }
+    const knownFiles = (this.workspaceTreeCache ?? [])
+      .filter((entry) => entry.kind === "file")
+      .map((entry) => normalizeWorkspacePath(entry.path));
+    const direct = knownFiles.find((path) => path === pageId);
+    if (direct) {
+      return direct;
+    }
+    if (pageId.toLowerCase().endsWith(".md")) {
+      return pageId;
+    }
+
+    const relative = pageId.startsWith("wiki/")
+      ? `${pageId}.md`
+      : `wiki/${pageId}.md`;
+    const exact = knownFiles.find((path) => path === relative);
+    if (exact) {
+      return exact;
+    }
+    const suffix = `/${pageId}.md`;
+    return (
+      knownFiles.find(
+        (path) => path.startsWith("wiki/") && path.endsWith(suffix),
+      ) ?? relative
+    );
   }
 
   private async attachFile(argument: string): Promise<void> {
@@ -2002,6 +2192,9 @@ const HELP_LINES = [
   "/new             start a new conversation",
   "/attach <path>   stage a file for the next message",
   "/attachments     list, remove, or clear staged files",
+  "/tree [path]     browse workspace files",
+  "/search <query>  full-text search the workspace",
+  "/open <path>     view a workspace file or search result number",
   "/delete [n|id]   permanently delete a conversation",
   "/resume [n]      choose a conversation (or switch by number)",
   "/theme           choose a color theme",
@@ -2142,6 +2335,64 @@ function stripSurroundingQuotes(value: string): string {
     return trimmed.slice(1, -1);
   }
   return trimmed;
+}
+
+function normalizeWorkspacePath(value: string): string {
+  let normalized = stripSurroundingQuotes(value).trim().replaceAll("\\", "/");
+  if (normalized.startsWith("@")) {
+    normalized = stripSurroundingQuotes(normalized.slice(1)).trim();
+  }
+  while (normalized.startsWith("./")) {
+    normalized = normalized.slice(2);
+  }
+  return normalized.replace(/^\/+|\/+$/g, "");
+}
+
+function formatWorkspaceTreeEntry(entry: WorkspaceTreeEntry): string {
+  const path = normalizeWorkspacePath(entry.path);
+  if (entry.kind === "dir") {
+    return `  ${path}/  [dir]`;
+  }
+  const type = entry.type.trim();
+  const details = [
+    type ? `[${type}]` : "",
+    typeof entry.size === "number"
+      ? `(${formatAttachmentBytes(entry.size)})`
+      : "",
+  ].filter(Boolean);
+  return `  ${path}${details.length > 0 ? `  ${details.join(" ")}` : ""}`;
+}
+
+function formatWorkspaceSearchHit(
+  index: number,
+  hit: WorkspaceSearchHit,
+  path: string,
+): string {
+  const type = hit.type.trim() || "result";
+  const title = hit.title.trim() || hit.document_id;
+  const location = path || hit.document_id;
+  const snippet = formatSearchSnippet(hit.snippet);
+  return `${index + 1}. [${type}] ${title} | ${location}${
+    snippet ? ` | ${snippet}` : ""
+  }`;
+}
+
+function formatSearchSnippet(value: string): string {
+  const collapsed = redactSecrets(value).replace(/\s+/g, " ").trim();
+  return collapsed.length > 180
+    ? `${collapsed.slice(0, 177)}...`
+    : collapsed;
+}
+
+function countTextLines(value: string): number {
+  if (!value) {
+    return 0;
+  }
+  const lines = value.replaceAll("\r\n", "\n").split("\n");
+  if (lines.at(-1) === "") {
+    lines.pop();
+  }
+  return lines.length;
 }
 
 function mergeAttachments(

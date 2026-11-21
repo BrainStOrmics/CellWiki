@@ -4,7 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { DaemonRequestError } from "../src/api/client";
-import type { AgentRun } from "../src/api/types";
+import type {
+  AgentRun,
+  WorkspaceSearchHit,
+  WorkspaceTreeEntry,
+} from "../src/api/types";
 import {
   filterThreads,
   formatCompactionEvent,
@@ -1514,6 +1518,213 @@ describe("TuiController", () => {
     });
     expect(controller.mentionCandidates("foxp3")).toContain("wiki/foxp3.md");
     expect(controller.mentionCandidates("")).not.toContain(".env");
+  });
+
+  it("browses and filters the workspace tree while refreshing @ candidates", async () => {
+    const tree: WorkspaceTreeEntry[] = [
+      {
+        name: "raw",
+        path: "raw",
+        kind: "dir",
+        type: "dir",
+        size: null,
+      },
+      {
+        name: "notes.txt",
+        path: "raw/notes.txt",
+        kind: "file",
+        type: "txt",
+        size: 12,
+      },
+      {
+        name: "wiki",
+        path: "wiki",
+        kind: "dir",
+        type: "dir",
+        size: null,
+      },
+      {
+        name: "cell_types",
+        path: "wiki/cell_types",
+        kind: "dir",
+        type: "dir",
+        size: null,
+      },
+      {
+        name: "alpha.md",
+        path: "wiki/cell_types/alpha.md",
+        kind: "file",
+        type: "md",
+        size: 1_229,
+      },
+    ];
+    const client = new FakeClient([], { workspaceTreeEntries: tree });
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    await controller.submit("/tree");
+
+    const text = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(client.workspaceTreeCalls).toBe(1);
+    expect(text).toContain("workspace tree:");
+    expect(text).toContain("wiki/");
+    expect(text).toContain("wiki/cell_types/alpha.md");
+    expect(text).toContain("[md]");
+    expect(text).toContain("(1.2 KB)");
+    expect(text).toContain("use /open <path> to view a file");
+    expect(controller.mentionCandidates("")).toEqual([
+      "raw/notes.txt",
+      "wiki/cell_types/alpha.md",
+    ]);
+    expect(controller.mentionCandidates("alpha")).toEqual([
+      "wiki/cell_types/alpha.md",
+    ]);
+
+    const beforeFilter = controller.state.transcript.length;
+    await controller.submit("/tree wiki/cell_types");
+    const filtered = controller.state.transcript
+      .slice(beforeFilter)
+      .map((line) => line.text)
+      .join("\n");
+    expect(filtered).toContain("wiki/cell_types/alpha.md");
+    expect(filtered).not.toContain("raw/notes.txt");
+
+    await controller.submit("/tree missing");
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "no workspace files matching: missing",
+      tone: "warning",
+    });
+  });
+
+  it("searches the workspace and opens the first cached hit", async () => {
+    const tree: WorkspaceTreeEntry[] = [
+      {
+        name: "cell_types",
+        path: "wiki/cell_types",
+        kind: "dir",
+        type: "dir",
+        size: null,
+      },
+      {
+        name: "alpha.md",
+        path: "wiki/cell_types/alpha.md",
+        kind: "file",
+        type: "md",
+        size: 64,
+      },
+    ];
+    const hit: WorkspaceSearchHit = {
+      document_id: "alpha",
+      type: "page",
+      title: "Alpha Cell",
+      snippet: "FOXP3 is a marker.\nMore detail.",
+      score: 12,
+      page_id: "cell_types/alpha",
+    };
+    const client = new FakeClient([], {
+      workspaceTreeEntries: tree,
+      workspaceSearchHits: [hit],
+      workspaceFileContents: {
+        "wiki/cell_types/alpha.md":
+          "# Alpha\nFOXP3 marker\nOPENAI_API_KEY=sk-test-secret\n",
+      },
+    });
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/tree");
+
+    await controller.submit("/search");
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "usage: /search <query>",
+      tone: "warning",
+    });
+
+    await controller.submit("/search FOXP3");
+
+    const searchText = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(client.searchWorkspaceCalls).toEqual([
+      { query: "FOXP3", limit: 20 },
+    ]);
+    expect(searchText).toContain("1. [page] Alpha Cell");
+    expect(searchText).toContain("wiki/cell_types/alpha.md");
+    expect(searchText).toContain("FOXP3 is a marker. More detail.");
+    expect(searchText).toContain("use /open <number|path>");
+
+    await controller.submit("/open 1");
+
+    expect(client.workspaceFileCalls).toEqual(["wiki/cell_types/alpha.md"]);
+    const openText = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(openText).toContain(
+      "─── wiki/cell_types/alpha.md (3 lines) ───",
+    );
+    expect(openText).toContain("# Alpha\nFOXP3 marker");
+    expect(openText).toContain("OPENAI_API_KEY=<redacted>");
+    expect(openText).not.toContain("sk-test-secret");
+  });
+
+  it("reports an empty workspace search", async () => {
+    const client = new FakeClient([], { workspaceSearchHits: [] });
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    await controller.submit("/search absent");
+
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "no results for: absent",
+      tone: "dim",
+    });
+  });
+
+  it("opens @ paths and explains PDF and file errors", async () => {
+    const client = new FakeClient([], {
+      workspaceFileContents: {
+        "wiki/notes.txt": "# Notes\nbody\n",
+      },
+      workspaceFileErrors: {
+        "wiki/archive.bin": new DaemonRequestError(
+          "binary or PDF file cannot be opened as plain text in terminal",
+          422,
+        ),
+      },
+    });
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    await controller.submit("/open @wiki/notes.txt");
+
+    const openText = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(client.workspaceFileCalls).toEqual(["wiki/notes.txt"]);
+    expect(openText).toContain("─── wiki/notes.txt (2 lines) ───");
+    expect(openText).toContain("# Notes\nbody");
+
+    await controller.submit("/open wiki/paper.pdf");
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text:
+        "PDF preview is not supported in TUI; open wiki/paper.pdf in desktop or external viewer",
+      tone: "warning",
+    });
+    expect(client.workspaceFileCalls).toEqual(["wiki/notes.txt"]);
+
+    await controller.submit("/open wiki/missing.md");
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "workspace file not found: wiki/missing.md",
+      tone: "warning",
+    });
+
+    await controller.submit("/open wiki/archive.bin");
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text:
+        "cannot open wiki/archive.bin: binary or PDF file cannot be opened as plain text in terminal",
+      tone: "warning",
+    });
   });
 
   it("formats provider SSE error payloads", async () => {

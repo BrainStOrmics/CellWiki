@@ -14,6 +14,8 @@ import type {
   PendingQuestion,
   ThreadAttachment,
   ThreadRecord,
+  WorkspaceSearchHit,
+  WorkspaceTreeEntry,
 } from "./types";
 
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -246,6 +248,44 @@ export class DaemonClient {
     return this.request<ContextUsage>(
       "GET",
       `/api/agent/threads/${encodeURIComponent(threadId)}/context-usage`,
+    );
+  }
+
+  async workspaceTree(): Promise<WorkspaceTreeEntry[]> {
+    return this.request<WorkspaceTreeEntry[]>("GET", "/api/workspace/tree");
+  }
+
+  async workspaceFile(path: string): Promise<string> {
+    const response = await fetch(
+      `${this.baseUrl}/api/workspace/file?path=${encodeURIComponent(path)}`,
+      {
+        headers: this.headers(),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      },
+    );
+    if (!response.ok) {
+      throw await this.toError(response);
+    }
+    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+    if (
+      contentType.includes("application/pdf") ||
+      contentType.includes("application/octet-stream")
+    ) {
+      throw new DaemonRequestError(
+        "binary or PDF file cannot be opened as plain text in terminal",
+        422,
+      );
+    }
+    return response.text();
+  }
+
+  async searchWorkspace(
+    query: string,
+    limit = 20,
+  ): Promise<WorkspaceSearchHit[]> {
+    return this.request<WorkspaceSearchHit[]>(
+      "GET",
+      `/api/search?q=${encodeURIComponent(query)}&limit=${limit}`,
     );
   }
 

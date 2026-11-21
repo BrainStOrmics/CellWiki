@@ -15,6 +15,9 @@ describe("commands", () => {
     expect(filterCommands("/att")).toEqual(["/attach", "/attachments"]);
     expect(filterCommands("/del")).toEqual(["/delete"]);
     expect(filterCommands("/th")).toEqual(["/theme"]);
+    expect(filterCommands("/tr")).toEqual(["/tree"]);
+    expect(filterCommands("/sea")).toEqual(["/search"]);
+    expect(filterCommands("/op")).toEqual(["/open"]);
   });
 
   it("recognizes known commands", () => {
@@ -23,6 +26,9 @@ describe("commands", () => {
     expect(isKnownCommand("/context")).toBe(true);
     expect(isKnownCommand("/delete")).toBe(true);
     expect(isKnownCommand("/theme")).toBe(true);
+    expect(isKnownCommand("/tree")).toBe(true);
+    expect(isKnownCommand("/search")).toBe(true);
+    expect(isKnownCommand("/open")).toBe(true);
     expect(isKnownCommand("/nope")).toBe(false);
   });
 });

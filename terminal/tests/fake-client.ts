@@ -13,6 +13,8 @@ import type {
   PendingQuestion,
   ThreadAttachment,
   ThreadRecord,
+  WorkspaceSearchHit,
+  WorkspaceTreeEntry,
 } from "../src/api/types";
 import type { ClientLike } from "../src/controller";
 
@@ -30,6 +32,10 @@ export interface FakeClientOptions {
   failStreamOnce?: boolean;
   threads?: ThreadRecord[];
   attachments?: Record<string, ThreadAttachment[]>;
+  workspaceTreeEntries?: WorkspaceTreeEntry[];
+  workspaceFileContents?: Record<string, string>;
+  workspaceSearchHits?: WorkspaceSearchHit[];
+  workspaceFileErrors?: Record<string, Error>;
   /** Runs the daemon would report as occupying the workspace's serial gate. */
   blockingRuns?: AgentRun[];
 }
@@ -61,8 +67,15 @@ export class FakeClient implements ClientLike {
   cancelled: string[] = [];
   retried: string[] = [];
   resumed: string[] = [];
+  workspaceTreeCalls = 0;
+  workspaceFileCalls: string[] = [];
+  searchWorkspaceCalls: Array<{ query: string; limit: number }> = [];
   streamCalls = 0;
   createdThreads = 0;
+  private workspaceTreeEntries: WorkspaceTreeEntry[];
+  private workspaceFileContents: Record<string, string>;
+  private workspaceSearchHits: WorkspaceSearchHit[];
+  private workspaceFileErrors: Record<string, Error>;
   private nextAttachmentId = 1;
 
   constructor(runs: AgentRun[], options: FakeClientOptions = {}) {
@@ -106,6 +119,14 @@ export class FakeClient implements ClientLike {
         attachments.map((attachment) => ({ ...attachment })),
       ]),
     );
+    this.workspaceTreeEntries = (options.workspaceTreeEntries ?? []).map(
+      (entry) => ({ ...entry }),
+    );
+    this.workspaceFileContents = { ...(options.workspaceFileContents ?? {}) };
+    this.workspaceSearchHits = (options.workspaceSearchHits ?? []).map((hit) => ({
+      ...hit,
+    }));
+    this.workspaceFileErrors = { ...(options.workspaceFileErrors ?? {}) };
   }
 
   async listThreads(): Promise<ThreadRecord[]> {
@@ -319,6 +340,36 @@ export class FakeClient implements ClientLike {
 
   async contextUsage(threadId: string): Promise<ContextUsage> {
     return { thread_id: threadId, used_tokens: 12_000 };
+  }
+
+  async workspaceTree(): Promise<WorkspaceTreeEntry[]> {
+    this.workspaceTreeCalls += 1;
+    return this.workspaceTreeEntries.map((entry) => ({ ...entry }));
+  }
+
+  async workspaceFile(path: string): Promise<string> {
+    this.workspaceFileCalls.push(path);
+    const configuredError = this.workspaceFileErrors[path];
+    if (configuredError) {
+      throw configuredError;
+    }
+    if (!Object.hasOwn(this.workspaceFileContents, path)) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): file not found",
+        404,
+      );
+    }
+    return this.workspaceFileContents[path]!;
+  }
+
+  async searchWorkspace(
+    query: string,
+    limit = 20,
+  ): Promise<WorkspaceSearchHit[]> {
+    this.searchWorkspaceCalls.push({ query, limit });
+    return this.workspaceSearchHits
+      .slice(0, limit)
+      .map((hit) => ({ ...hit }));
   }
 
   async *streamEvents(

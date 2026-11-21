@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DaemonClient } from "../src/api/client";
+import { DaemonClient, DaemonRequestError } from "../src/api/client";
 
 const tempDirs: string[] = [];
 
@@ -254,5 +254,125 @@ describe("DaemonClient", () => {
       "http://127.0.0.1:1/api/agent/threads/thread%2F1",
     );
     expect(call[1].method).toBe("DELETE");
+  });
+
+  it("lists workspace tree entries", async () => {
+    const entries = [
+      {
+        name: "wiki",
+        path: "wiki",
+        kind: "dir",
+        type: "dir",
+        size: null,
+      },
+      {
+        name: "alpha.md",
+        path: "wiki/alpha.md",
+        kind: "file",
+        type: "md",
+        size: 42,
+      },
+    ];
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify(entries), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.workspaceTree()).resolves.toEqual(entries);
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe("http://127.0.0.1:1/api/workspace/tree");
+    expect(call[1].method).toBe("GET");
+    expect(new Headers(call[1].headers).get("authorization")).toBe(
+      "Bearer token",
+    );
+  });
+
+  it("reads a workspace text file", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response("# Alpha\nFOXP3 marker\n", {
+          status: 200,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(
+      client.workspaceFile("wiki/cell_types/alpha.md"),
+    ).resolves.toBe("# Alpha\nFOXP3 marker\n");
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe(
+      "http://127.0.0.1:1/api/workspace/file?path=wiki%2Fcell_types%2Falpha.md",
+    );
+    expect(new Headers(call[1].headers).get("authorization")).toBe(
+      "Bearer token",
+    );
+  });
+
+  it("rejects PDF and binary workspace files as terminal text", async () => {
+    for (const contentType of [
+      "application/pdf",
+      "application/octet-stream",
+    ]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response("binary", {
+              status: 200,
+              headers: { "content-type": contentType },
+            }),
+        ),
+      );
+      const client = new DaemonClient("http://127.0.0.1:1", "token");
+      await expect(client.workspaceFile("raw/source.bin")).rejects.toMatchObject(
+        {
+          name: "DaemonRequestError",
+          status: 422,
+          message:
+            "binary or PDF file cannot be opened as plain text in terminal",
+        } satisfies Partial<DaemonRequestError>,
+      );
+    }
+  });
+
+  it("searches the workspace with an encoded query and limit", async () => {
+    const hits = [
+      {
+        document_id: "alpha",
+        type: "page",
+        title: "Alpha Cell",
+        snippet: "FOXP3 marker",
+        score: 12,
+        page_id: "alpha",
+      },
+    ];
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify(hits), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.searchWorkspace("FOXP3 marker", 25)).resolves.toEqual(
+      hits,
+    );
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe(
+      "http://127.0.0.1:1/api/search?q=FOXP3%20marker&limit=25",
+    );
+    expect(call[1].method).toBe("GET");
   });
 });
