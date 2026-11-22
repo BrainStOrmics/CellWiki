@@ -7,6 +7,9 @@ import type {
   AppSettings,
   ContextUsage,
   DeleteThreadResult,
+  MemoryEntryDetail,
+  MemoryOverview,
+  MemoryViewContent,
   MessageRecord,
   ModelCatalog,
   ModelSelection,
@@ -46,6 +49,9 @@ export interface FakeClientOptions {
   getSettingsError?: Error;
   updateSettingsError?: Error;
   updateSettingsRestartRequired?: boolean;
+  memory?: MemoryOverview;
+  memoryViewContents?: Record<string, string>;
+  memoryBodies?: Record<string, string>;
 }
 
 export class FakeClient implements ClientLike {
@@ -91,6 +97,13 @@ export class FakeClient implements ClientLike {
   private updateSettingsError: Error | undefined;
   private updateSettingsRestartRequired: boolean;
   settings: AppSettings;
+  memory: MemoryOverview | null;
+  private memoryViewContents: Record<string, string>;
+  private memoryBodies: Record<string, string>;
+  memoryListCalls = 0;
+  memoryViewCalls: string[] = [];
+  memoryEntryCalls: string[] = [];
+  deletedMemory: string[] = [];
   settingsGetCalls = 0;
   settingsUpdates: Record<string, unknown>[] = [];
   private nextAttachmentId = 1;
@@ -154,6 +167,9 @@ export class FakeClient implements ClientLike {
     this.updateSettingsError = options.updateSettingsError;
     this.updateSettingsRestartRequired =
       options.updateSettingsRestartRequired ?? false;
+    this.memory = options.memory ? cloneMemory(options.memory) : emptyMemory();
+    this.memoryViewContents = { ...(options.memoryViewContents ?? {}) };
+    this.memoryBodies = { ...(options.memoryBodies ?? {}) };
     this.settings = {
       openai_base_url: "",
       openai_model: "gpt-5",
@@ -427,6 +443,67 @@ export class FakeClient implements ClientLike {
     return { thread_id: threadId, used_tokens: 12_000 };
   }
 
+  async listMemory(): Promise<MemoryOverview> {
+    this.memoryListCalls += 1;
+    if (!this.memory) {
+      throw new DaemonRequestError("daemon request failed (404): memory unavailable", 404);
+    }
+    return cloneMemory(this.memory);
+  }
+
+  async readMemoryView(fileName: string): Promise<MemoryViewContent> {
+    this.memoryViewCalls.push(fileName);
+    if (!Object.hasOwn(this.memoryViewContents, fileName)) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): memory view not found",
+        404,
+      );
+    }
+    const view = this.memory?.views.find(
+      (candidate) => candidate.file_name === fileName,
+    );
+    return {
+      file_name: fileName,
+      read_only: true,
+      exists: true,
+      updated_at: view?.updated_at ?? null,
+      content: this.memoryViewContents[fileName]!,
+    };
+  }
+
+  async readMemoryEntry(memoryId: string): Promise<MemoryEntryDetail> {
+    this.memoryEntryCalls.push(memoryId);
+    const entry = this.memory?.entries.find(
+      (candidate) => candidate.memory_id === memoryId,
+    );
+    if (!entry) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): memory entry not found",
+        404,
+      );
+    }
+    return { ...entry, body: this.memoryBodies[memoryId] ?? "" };
+  }
+
+  async deleteMemory(memoryId: string): Promise<{ deleted: string }> {
+    const memory = this.memory;
+    const entry = memory?.entries.find(
+      (candidate) => candidate.memory_id === memoryId,
+    );
+    if (!memory || !entry) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): memory entry not found",
+        404,
+      );
+    }
+    memory.entries = memory.entries.filter(
+      (candidate) => candidate.memory_id !== memoryId,
+    );
+    memory.count = memory.entries.length;
+    this.deletedMemory.push(memoryId);
+    return { deleted: memoryId };
+  }
+
   async workspaceTree(): Promise<WorkspaceTreeEntry[]> {
     this.workspaceTreeCalls += 1;
     return this.workspaceTreeEntries.map((entry) => ({ ...entry }));
@@ -495,4 +572,53 @@ export class FakeClient implements ClientLike {
       }
     }
   }
+}
+
+function emptyMemory(): MemoryOverview {
+  return {
+    entries: [],
+    count: 0,
+    views: [
+      {
+        file_name: "memory_summary.md",
+        read_only: true,
+        exists: false,
+        updated_at: null,
+      },
+      {
+        file_name: "MEMORY.md",
+        read_only: true,
+        exists: false,
+        updated_at: null,
+      },
+    ],
+    status: {
+      enabled: true,
+      auto_extract: true,
+      min_idle_hours: 4,
+      debounce_minutes: 10,
+      daily_extractions: 24,
+      pending_candidates: 0,
+      jobs_pending: 0,
+      jobs_leased: 0,
+      jobs_failed: 0,
+      next_job_at: null,
+      last_job_status: null,
+      last_job_error: null,
+      last_job_updated_at: null,
+      last_consolidated_at: null,
+    },
+  };
+}
+
+function cloneMemory(memory: MemoryOverview): MemoryOverview {
+  return {
+    ...memory,
+    entries: memory.entries.map((entry) => ({
+      ...entry,
+      source_refs: [...entry.source_refs],
+    })),
+    views: memory.views.map((view) => ({ ...view })),
+    status: { ...memory.status },
+  };
 }

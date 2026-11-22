@@ -21,6 +21,9 @@ import type {
   AppSettings,
   ContextUsage,
   DeleteThreadResult,
+  MemoryEntryDetail,
+  MemoryOverview,
+  MemoryViewContent,
   MessageRecord,
   ModelCatalog,
   ModelSelection,
@@ -107,6 +110,10 @@ export interface ClientLike {
     body: Record<string, unknown>,
   ): Promise<AppSettings & { restart_required?: boolean }>;
   contextUsage(threadId: string): Promise<ContextUsage>;
+  listMemory(): Promise<MemoryOverview>;
+  readMemoryView(fileName: string): Promise<MemoryViewContent>;
+  readMemoryEntry(memoryId: string): Promise<MemoryEntryDetail>;
+  deleteMemory(memoryId: string): Promise<{ deleted: string }>;
   workspaceTree(): Promise<WorkspaceTreeEntry[]>;
   workspaceFile(path: string): Promise<string>;
   workspaceEdit(path: string, content: string): Promise<WorkspaceEditResult>;
@@ -195,6 +202,8 @@ export interface TuiState {
     key: EditableSettingKey;
     value: unknown;
   } | null;
+  memory?: MemoryOverview | null;
+  pendingMemoryDeleteId?: string | null;
   queue: string[];
   transcript: TranscriptLine[];
   contextLabel: string;
@@ -297,6 +306,8 @@ export class TuiController {
       pendingDiffRunId: null,
       settings: null,
       pendingSettingsChange: null,
+      memory: null,
+      pendingMemoryDeleteId: null,
       queue: [],
       transcript: [],
       contextLabel: "",
@@ -402,7 +413,8 @@ export class TuiController {
       return;
     }
     if (this.state.gate) {
-      if (parseCommand(text)?.name === "/edit") {
+      const commandName = parseCommand(text)?.name;
+      if (commandName === "/edit" || commandName === "/memory") {
         await this.handleCommand(text);
         return;
       }
@@ -1476,6 +1488,7 @@ export class TuiController {
           usageLabel: "",
           queue: [],
           pendingDeleteThreadId: null,
+          pendingMemoryDeleteId: null,
           welcome: true,
         });
         return;
@@ -1556,6 +1569,9 @@ export class TuiController {
       }
       case "/settings":
         await this.handleSettings(parsed.argument);
+        return;
+      case "/memory":
+        await this.handleMemory(parsed.argument);
         return;
       case "/quit":
         this.requestExit();
@@ -1775,6 +1791,244 @@ export class TuiController {
       return value ? "true" : "false";
     }
     return String(value);
+  }
+
+  private async handleMemory(argument: string): Promise<void> {
+    if (this.runActive() || this.state.gate) {
+      this.commit("a run is active; finish or interrupt it first", "warning");
+      return;
+    }
+    const trimmed = argument.trim();
+    const spaceIndex = trimmed.indexOf(" ");
+    const subcommand =
+      spaceIndex < 0 ? trimmed.toLowerCase() : trimmed.slice(0, spaceIndex).toLowerCase();
+    const rest = spaceIndex < 0 ? "" : trimmed.slice(spaceIndex + 1).trim();
+    if (!subcommand || subcommand === "list") {
+      await this.showMemoryOverview();
+      return;
+    }
+    switch (subcommand) {
+      case "view":
+        await this.viewMemory(rest);
+        return;
+      case "delete":
+        await this.prepareMemoryDelete(rest);
+        return;
+      case "confirm":
+        await this.confirmMemoryDelete();
+        return;
+      case "cancel":
+        this.cancelMemoryDelete();
+        return;
+      case "status":
+        await this.showMemoryStatus();
+        return;
+      default:
+        this.commit(
+          "usage: /memory [list|view|delete|confirm|cancel|status]",
+          "warning",
+        );
+    }
+  }
+
+  private async showMemoryOverview(): Promise<void> {
+    let memory: MemoryOverview;
+    try {
+      memory = await this.loadMemory();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    this.commit(`enabled: ${memory.status.enabled}`, "dim");
+    this.commit(`pending candidates: ${memory.status.pending_candidates}`, "dim");
+    this.commit(
+      `jobs pending/leased/failed: ${memory.status.jobs_pending}/${memory.status.jobs_leased}/${memory.status.jobs_failed}`,
+      "dim",
+    );
+    for (const view of memory.views) {
+      this.commit(
+        `${view.file_name}: exists=${view.exists}, updated_at=${view.updated_at ?? "never"}`,
+        "dim",
+      );
+    }
+    if (memory.entries.length === 0) {
+      this.commit("no memory entries", "dim");
+    } else {
+      memory.entries.forEach((entry, index) => {
+        const edited = entry.user_edited ? " [user-edited]" : "";
+        this.commit(
+          `${index + 1}. [${entry.kind}] ${entry.title} - ${entry.updated_at}${edited}`,
+        );
+      });
+    }
+    this.commit(
+      "/memory view <n|summary|index> \u00b7 /memory delete <n|memory_id>",
+      "dim",
+    );
+  }
+
+  private async viewMemory(argument: string): Promise<void> {
+    const target = argument.trim();
+    if (!target) {
+      this.commit("usage: /memory view <n|summary|index>", "warning");
+      return;
+    }
+    const normalized = target.toLowerCase();
+    if (normalized === "summary" || normalized === "memory_summary.md") {
+      await this.showMemoryFile("memory_summary.md");
+      return;
+    }
+    if (normalized === "index" || normalized === "memory.md") {
+      await this.showMemoryFile("MEMORY.md");
+      return;
+    }
+    const index = memoryOrdinal(target);
+    if (index === null) {
+      this.commit("usage: /memory view <n|summary|index>", "warning");
+      return;
+    }
+    let memory: MemoryOverview;
+    try {
+      memory = await this.ensureMemory();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    const entry = memory.entries[index - 1];
+    if (!entry) {
+      this.commit("memory entry number out of range", "warning");
+      return;
+    }
+    try {
+      const detail = await this.requireClient().readMemoryEntry(entry.memory_id);
+      this.commit(
+        redactSecrets(`memory ${detail.memory_id} - ${detail.title}`),
+        "dim",
+      );
+      this.commit(redactSecrets(detail.body));
+    } catch (error) {
+      if (this.isNotFound(error)) {
+        this.commit("memory entry no longer exists", "warning");
+        return;
+      }
+      this.reportError(error);
+    }
+  }
+
+  private async showMemoryFile(fileName: string): Promise<void> {
+    try {
+      const view = await this.requireClient().readMemoryView(fileName);
+      this.commit(redactSecrets(view.file_name), "dim");
+      this.commit(redactSecrets(view.content));
+    } catch (error) {
+      if (this.isNotFound(error)) {
+        this.commit(`${fileName} has not been generated yet`, "dim");
+        return;
+      }
+      this.reportError(error);
+    }
+  }
+
+  private async prepareMemoryDelete(argument: string): Promise<void> {
+    const target = argument.trim();
+    if (!target) {
+      this.commit("usage: /memory delete <n|memory_id>", "warning");
+      return;
+    }
+    let memory: MemoryOverview;
+    try {
+      memory = await this.ensureMemory();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    const index = memoryOrdinal(target);
+    const entry =
+      index === null
+        ? memory.entries.find((candidate) => candidate.memory_id === target)
+        : memory.entries[index - 1];
+    if (!entry) {
+      this.commit(`unknown memory entry: ${target}`, "warning");
+      return;
+    }
+    this.update({ pendingMemoryDeleteId: entry.memory_id });
+    this.commit(
+      `confirm deletion of memory ${entry.memory_id} (${entry.title}): run /memory confirm to delete, or /memory cancel to abort`,
+      "warning",
+    );
+  }
+
+  private async confirmMemoryDelete(): Promise<void> {
+    const memoryId = this.state.pendingMemoryDeleteId;
+    if (!memoryId) {
+      this.commit("no pending memory deletion", "dim");
+      return;
+    }
+    try {
+      await this.requireClient().deleteMemory(memoryId);
+      const memory = this.state.memory;
+      if (memory) {
+        const entries = memory.entries.filter(
+          (entry) => entry.memory_id !== memoryId,
+        );
+        this.update({
+          memory: { ...memory, entries, count: entries.length },
+          pendingMemoryDeleteId: null,
+        });
+      } else {
+        this.update({ pendingMemoryDeleteId: null });
+      }
+      this.commit(`deleted memory ${memoryId}`, "success");
+    } catch (error) {
+      if (this.isNotFound(error)) {
+        this.update({ pendingMemoryDeleteId: null });
+        this.commit("memory entry no longer exists", "warning");
+        return;
+      }
+      this.reportError(error);
+    }
+  }
+
+  private cancelMemoryDelete(): void {
+    this.update({ pendingMemoryDeleteId: null });
+    this.commit("memory deletion cancelled", "dim");
+  }
+
+  private async showMemoryStatus(): Promise<void> {
+    let memory: MemoryOverview;
+    try {
+      memory = await this.ensureMemory();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    const status = memory.status;
+    this.commit(`enabled: ${status.enabled}`, "dim");
+    this.commit(`auto_extract: ${status.auto_extract}`, "dim");
+    this.commit(`pending_candidates: ${status.pending_candidates}`, "dim");
+    this.commit(`jobs_pending: ${status.jobs_pending}`, "dim");
+    this.commit(`jobs_leased: ${status.jobs_leased}`, "dim");
+    this.commit(`jobs_failed: ${status.jobs_failed}`, "dim");
+    this.commit(`last_job_status: ${status.last_job_status ?? "none"}`, "dim");
+    this.commit(`last_job_error: ${status.last_job_error ?? "none"}`, "dim");
+    this.commit(
+      `last_consolidated_at: ${status.last_consolidated_at ?? "never"}`,
+      "dim",
+    );
+  }
+
+  private async loadMemory(): Promise<MemoryOverview> {
+    const memory = await this.requireClient().listMemory();
+    this.update({ memory });
+    return memory;
+  }
+
+  private async ensureMemory(): Promise<MemoryOverview> {
+    return this.state.memory ?? (await this.loadMemory());
+  }
+
+  private isNotFound(error: unknown): boolean {
+    return error instanceof DaemonRequestError && error.status === 404;
   }
 
   private async showWorkspaceTree(argument: string): Promise<void> {
@@ -2438,6 +2692,7 @@ export class TuiController {
       picker: null,
       welcome: false,
       pendingDeleteThreadId: null,
+      pendingMemoryDeleteId: null,
     });
     const messages = await this.requireClient().listMessages(thread.thread_id);
     for (const message of messages.slice(-20)) {
@@ -2570,6 +2825,7 @@ const HELP_LINES = [
   "/model [id]      choose a model for this session",
   "/context         show context usage",
   "/settings [key value|confirm|cancel]  view or edit workspace settings",
+  "/memory [list|view|delete|confirm|cancel|status]  inspect workspace memory",
   "/quit            leave the TUI (the daemon keeps running)",
   "↑/↓             scroll the conversation (fullscreen)",
   "PgUp/PgDn       scroll half a page (fullscreen)",
@@ -2905,4 +3161,12 @@ export function formatProviderError(message: string): string {
 
 function truncate(value: string, limit = 300): string {
   return value.length > limit ? `${value.slice(0, limit)}…` : value;
+}
+
+function memoryOrdinal(value: string): number | null {
+  if (!/^\d+$/.test(value)) {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }

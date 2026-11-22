@@ -176,3 +176,60 @@ export interface AppSettings {
   agent_memory_daily_extractions?: number;
   auto_accept_pending_diffs?: boolean;
 }
+
+export interface MemoryEntryRecord {
+  memory_id: string;
+  kind: string;
+  topic_family: string;
+  title: string;
+  file_name: string;
+  origin_thread_id?: string | null;
+  origin_run_id?: string | null;
+  source_refs: string[];
+  user_edited: boolean;
+  auto_update: boolean;
+  updated_at: string;
+}
+
+export interface MemoryViewRecord {
+  file_name: string;
+  read_only: true;
+  exists: boolean;
+  updated_at: string | null;
+}
+
+export interface MemoryStatus {
+  enabled: boolean;
+  auto_extract: boolean;
+  min_idle_hours: number;
+  debounce_minutes: number;
+  daily_extractions: number;
+  pending_candidates: number;
+  jobs_pending: number;
+  jobs_leased: number;
+  jobs_failed: number;
+  next_job_at: string | null;
+  last_job_status: string | null;
+  last_job_error: string | null;
+  last_job_updated_at: string | null;
+  last_consolidated_at: string | null;
+}
+
+export interface MemoryOverview {
+  entries: MemoryEntryRecord[];
+  count: number;
+  views: MemoryViewRecord[];
+  status: MemoryStatus;
+}
+
+export interface MemoryViewContent {
+  file_name: string;
+  read_only: true;
+  exists: boolean;
+  updated_at: string | null;
+  content: string;
+}
+
+export interface MemoryEntryDetail extends MemoryEntryRecord {
+  body: string;
+}

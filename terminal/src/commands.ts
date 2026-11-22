@@ -18,6 +18,7 @@ export const COMMANDS = [
   "/diff",
   "/model",
   "/context",
+  "/memory",
   "/settings",
   "/quit",
 ] as const;

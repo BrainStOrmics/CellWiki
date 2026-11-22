@@ -19,6 +19,7 @@ describe("commands", () => {
     expect(filterCommands("/sea")).toEqual(["/search"]);
     expect(filterCommands("/op")).toEqual(["/open"]);
     expect(filterCommands("/ed")).toEqual(["/edit"]);
+    expect(filterCommands("/mem")).toEqual(["/memory"]);
   });
 
   it("recognizes known commands", () => {
@@ -26,6 +27,7 @@ describe("commands", () => {
     expect(isKnownCommand("/attachments")).toBe(true);
     expect(isKnownCommand("/context")).toBe(true);
     expect(isKnownCommand("/settings")).toBe(true);
+    expect(isKnownCommand("/memory")).toBe(true);
     expect(isKnownCommand("/delete")).toBe(true);
     expect(isKnownCommand("/theme")).toBe(true);
     expect(isKnownCommand("/tree")).toBe(true);

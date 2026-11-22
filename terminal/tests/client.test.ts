@@ -480,4 +480,101 @@ describe("DaemonClient", () => {
     expect(JSON.parse(String(call[1].body))).toEqual(body);
   });
 
+  it("calls the memory endpoints with encoded identifiers", async () => {
+    const overview = {
+      entries: [
+        {
+          memory_id: "mem/1",
+          kind: "fact",
+          topic_family: "immunology",
+          title: "Alpha",
+          file_name: "memory/fact/mem_1.md",
+          origin_thread_id: "thread_1",
+          origin_run_id: "run_1",
+          source_refs: ["wiki/a.md"],
+          user_edited: false,
+          auto_update: false,
+          updated_at: "2026-11-21T10:00:00Z",
+        },
+      ],
+      count: 1,
+      views: [
+        {
+          file_name: "memory_summary.md",
+          read_only: true,
+          exists: true,
+          updated_at: "2026-11-21T11:00:00Z",
+        },
+        {
+          file_name: "MEMORY.md",
+          read_only: true,
+          exists: false,
+          updated_at: null,
+        },
+      ],
+      status: {
+        enabled: true,
+        auto_extract: true,
+        min_idle_hours: 4,
+        debounce_minutes: 10,
+        daily_extractions: 24,
+        pending_candidates: 1,
+        jobs_pending: 0,
+        jobs_leased: 0,
+        jobs_failed: 0,
+        next_job_at: null,
+        last_job_status: "succeeded",
+        last_job_error: null,
+        last_job_updated_at: "2026-11-21T11:00:00Z",
+        last_consolidated_at: "2026-11-21T11:00:00Z",
+      },
+    };
+    const view = {
+      file_name: "memory summary.md",
+      read_only: true,
+      exists: true,
+      updated_at: "2026-11-21T11:00:00Z",
+      content: "# Summary",
+    };
+    const detail = { ...overview.entries[0], body: "Entry body" };
+    const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      let payload: unknown = overview;
+      if (url.includes("/api/memory/views/")) {
+        payload = view;
+      } else if (url.includes("/api/memory/mem%2F1")) {
+        payload = init?.method === "DELETE" ? { deleted: "mem/1" } : detail;
+      }
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.listMemory()).resolves.toEqual(overview);
+    await expect(client.readMemoryView("memory summary.md")).resolves.toEqual(
+      view,
+    );
+    await expect(client.readMemoryEntry("mem/1")).resolves.toEqual(detail);
+    await expect(client.deleteMemory("mem/1")).resolves.toEqual({
+      deleted: "mem/1",
+    });
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => [init.method, url])).toEqual([
+      ["GET", "http://127.0.0.1:1/api/memory"],
+      [
+        "GET",
+        "http://127.0.0.1:1/api/memory/views/memory%20summary.md",
+      ],
+      ["GET", "http://127.0.0.1:1/api/memory/mem%2F1"],
+      ["DELETE", "http://127.0.0.1:1/api/memory/mem%2F1"],
+    ]);
+    expect(new Headers(calls[0]![1].headers).get("authorization")).toBe(
+      "Bearer token",
+    );
+  });
+
 });

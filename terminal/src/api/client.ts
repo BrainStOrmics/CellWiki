@@ -8,6 +8,9 @@ import type {
   AppSettings,
   ContextUsage,
   DeleteThreadResult,
+  MemoryEntryDetail,
+  MemoryOverview,
+  MemoryViewContent,
   MessageRecord,
   ModelCatalog,
   ModelSelection,
@@ -264,6 +267,31 @@ export class DaemonClient {
     return this.request<ContextUsage>(
       "GET",
       `/api/agent/threads/${encodeURIComponent(threadId)}/context-usage`,
+    );
+  }
+
+  async listMemory(): Promise<MemoryOverview> {
+    return this.request<MemoryOverview>("GET", "/api/memory");
+  }
+
+  async readMemoryView(fileName: string): Promise<MemoryViewContent> {
+    return this.request<MemoryViewContent>(
+      "GET",
+      `/api/memory/views/${encodeURIComponent(fileName)}`,
+    );
+  }
+
+  async readMemoryEntry(memoryId: string): Promise<MemoryEntryDetail> {
+    return this.request<MemoryEntryDetail>(
+      "GET",
+      `/api/memory/${encodeURIComponent(memoryId)}`,
+    );
+  }
+
+  async deleteMemory(memoryId: string): Promise<{ deleted: string }> {
+    return this.request<{ deleted: string }>(
+      "DELETE",
+      `/api/memory/${encodeURIComponent(memoryId)}`,
     );
   }
 
