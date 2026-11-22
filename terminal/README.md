@@ -66,7 +66,8 @@ OPENAI_API_PROTOCOL=chat_completions
 - `/delete [n|thread_id]` 删除会话，需 `/delete confirm` 二次确认，`/delete cancel` 取消。
 - `/tree [path]` 浏览工作区文件树，`/search <query>` 全文搜索，`/open <path|number>` 只读查看文件。
 - `/edit <path>` 用 `$VISUAL` / `$EDITOR`（Windows 无则 `notepad`）编辑 md/txt，保存后进入待审 diff。
-- `/settings [key value|confirm|cancel]` 查看与修改设置；`/memory [list|view|delete|confirm|cancel|status]` 管理记忆。
+- `/settings [key value|confirm|cancel]` 查看与修改设置；`/settings agent_context_max_tokens` 打开四档上下文窗口选择器（200K / 400K / 512K / 1M）。
+- `/memory [list|view|delete|confirm|cancel|status]` 管理记忆。
 
 ### 审批与提问
 

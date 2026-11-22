@@ -6,6 +6,7 @@
 
 ### Added
 
+- 终端客户端 `/settings agent_context_max_tokens` 改为四档上下文窗口选择器（200K / 400K / 512K / 1M），非预设值在客户端拦截，不再触发后端 422。
 - 终端客户端补齐桌面端对齐的 P1 命令：`/attach` 与 `/attachments` 管理会话附件并随 run 发送，
   `/delete` 删除会话，`/tree`、`/search`、`/open` 浏览与只读查看工作区，`/edit` 经外部编辑器
   提交受控编辑并进入待审 diff，`/settings` 查看与修改设置，`/memory` 查看记忆与删除条目；
