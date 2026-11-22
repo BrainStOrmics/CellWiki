@@ -21,6 +21,7 @@ import {
   type VisualLine,
 } from "../render/viewport";
 import { Composer } from "./Composer";
+import { ContextPresetPicker } from "./ContextPresetPicker";
 import { DiffViewer } from "./DiffViewer";
 import { GateView } from "./GateView";
 import { LiveView } from "./LiveView";
@@ -221,6 +222,16 @@ export function App({ controller, mode = "fullscreen", viewport }: AppProps) {
     if (state.picker.kind === "model") {
       return (
         <ModelPicker
+          controller={controller}
+          state={state}
+          size={size}
+          fullscreen={mode === "fullscreen"}
+        />
+      );
+    }
+    if (state.picker.kind === "context-preset") {
+      return (
+        <ContextPresetPicker
           controller={controller}
           state={state}
           size={size}

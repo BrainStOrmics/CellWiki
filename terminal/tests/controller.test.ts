@@ -14,6 +14,7 @@ import {
   formatCompactionEvent,
   formatContextDetail,
   formatContextLabel,
+  formatContextPresetLabel,
   formatRunSummary,
   TuiController,
   type ControllerOptions,
@@ -77,6 +78,19 @@ async function waitFor(
   }
   throw new Error("timed out waiting for the TUI condition");
 }
+
+describe("formatContextPresetLabel", () => {
+  it("labels the server presets", () => {
+    expect(formatContextPresetLabel(200_000)).toBe("200K");
+    expect(formatContextPresetLabel(400_000)).toBe("400K");
+    expect(formatContextPresetLabel(512_000)).toBe("512K");
+    expect(formatContextPresetLabel(1_000_000)).toBe("1M");
+  });
+
+  it("falls back to the raw value for non-standard input", () => {
+    expect(formatContextPresetLabel(300_000)).toBe("300000");
+  });
+});
 
 describe("TuiController", () => {
   it("streams an answer into the transcript", async () => {
@@ -1285,6 +1299,120 @@ describe("TuiController", () => {
     await controller.escape();
     expect(controller.state.themeId).toBe("dark");
     expect(controller.state.picker).toBeNull();
+  });
+
+  it("opens the context preset picker at the current value", async () => {
+    const client = new FakeClient([]);
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    await controller.submit("/settings agent_context_max_tokens");
+
+    expect(client.settingsGetCalls).toBe(1);
+    expect(controller.state.picker).toEqual({
+      kind: "context-preset",
+      index: 2,
+    });
+  });
+
+  it("cycles through the context presets in both directions", async () => {
+    const client = new FakeClient([]);
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/settings agent_context_max_tokens");
+
+    controller.movePicker(1);
+    expect(controller.state.picker).toEqual({
+      kind: "context-preset",
+      index: 3,
+    });
+    controller.movePicker(1);
+    expect(controller.state.picker).toEqual({
+      kind: "context-preset",
+      index: 0,
+    });
+    controller.movePicker(-1);
+    expect(controller.state.picker).toEqual({
+      kind: "context-preset",
+      index: 3,
+    });
+  });
+
+  it("applies the selected context preset and preserves the settings body", async () => {
+    const client = new FakeClient([], {
+      settings: { agent_context_max_tokens: 200_000 },
+      updateSettingsRestartRequired: true,
+    });
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/settings agent_context_max_tokens");
+
+    controller.movePicker(2);
+    await controller.confirmPicker();
+
+    expect(client.settingsUpdates).toHaveLength(1);
+    expect(client.settingsUpdates[0]).toMatchObject({
+      openai_model: "gpt-5",
+      openai_base_url: "",
+      log_level: "INFO",
+      app_language: "zh-CN",
+      agent_context_max_tokens: 512_000,
+      openai_api_key: null,
+      clear_openai_api_key: false,
+    });
+    expect(controller.state.settings).toMatchObject({
+      agent_context_max_tokens: 512_000,
+    });
+    const output = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(output).toContain("updated agent_context_max_tokens = 512K");
+    expect(output).toContain(
+      "restart required for some changes to take effect",
+    );
+  });
+
+  it("closes the context preset picker without writing settings", async () => {
+    const client = new FakeClient([]);
+    const controller = controllerFor(client);
+    await controller.connect();
+    await controller.submit("/settings agent_context_max_tokens");
+
+    controller.closePicker();
+
+    expect(controller.state.picker).toBeNull();
+    expect(client.settingsGetCalls).toBe(1);
+    expect(client.settingsUpdates).toHaveLength(0);
+  });
+
+  it("rejects a non-preset context window before calling the API", async () => {
+    const client = new FakeClient([]);
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    await controller.submit("/settings agent_context_max_tokens 65536");
+
+    const output = controller.state.transcript
+      .map((line) => line.text)
+      .join("\n");
+    expect(output).toContain(
+      "context window must be one of: 200K, 400K, 512K, 1M; run /settings agent_context_max_tokens to choose",
+    );
+    expect(client.settingsUpdates).toHaveLength(0);
+  });
+
+  it("writes a valid context preset directly", async () => {
+    const client = new FakeClient([]);
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    await controller.submit("/settings agent_context_max_tokens 400000");
+
+    expect(client.settingsUpdates).toHaveLength(1);
+    expect(client.settingsUpdates[0]).toMatchObject({
+      openai_model: "gpt-5",
+      agent_context_max_tokens: 400_000,
+    });
   });
 
   it("picks a session model from the /model picker", async () => {

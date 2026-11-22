@@ -188,7 +188,7 @@ describe("/settings", () => {
       "invalid log_level: value must be a non-empty string",
     );
     expect(output).toContain(
-      "invalid agent_context_max_tokens: expected an integer between 8000 and 2000000",
+      "context window must be one of: 200K, 400K, 512K, 1M; run /settings agent_context_max_tokens to choose",
     );
     expect(output).toContain(
       "invalid auto_accept_pending_diffs: expected true or false",

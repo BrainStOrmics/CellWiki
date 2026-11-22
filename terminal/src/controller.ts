@@ -66,6 +66,44 @@ import {
 export { EDITABLE_SETTING_KEYS } from "./settings/update-body";
 export type { EditableSettingKey } from "./settings/update-body";
 
+export const DEFAULT_CONTEXT_MAX_TOKEN_PRESETS: readonly number[] = [
+  200_000,
+  400_000,
+  512_000,
+  1_000_000,
+];
+
+const CONTEXT_PRESET_LABELS: Record<number, string> = {
+  200_000: "200K",
+  400_000: "400K",
+  512_000: "512K",
+  1_000_000: "1M",
+};
+
+export function formatContextPresetLabel(value: number): string {
+  const known = CONTEXT_PRESET_LABELS[value];
+  if (known) {
+    return known;
+  }
+  if (!Number.isFinite(value) || value <= 0) {
+    return String(value);
+  }
+  const units: ReadonlyArray<{ size: number; suffix: string }> = [
+    { size: 1_024 * 1_024, suffix: "M" },
+    { size: 1_024, suffix: "K" },
+  ];
+  for (const { size, suffix } of units) {
+    if (value >= size) {
+      const scaled = value / size;
+      if (Number.isInteger(scaled)) {
+        return `${scaled}${suffix}`;
+      }
+      return String(value);
+    }
+  }
+  return String(value);
+}
+
 export interface ClientLike {
   listThreads(): Promise<ThreadRecord[]>;
   createThread(): Promise<string>;
@@ -156,6 +194,7 @@ export type PickerState =
   | { kind: "resume"; query: string; index: number }
   | { kind: "theme"; index: number; originalThemeId: string }
   | { kind: "model"; query: string; index: number }
+  | { kind: "context-preset"; index: number }
   | {
       kind: "diff";
       diffId: string;
@@ -477,6 +516,44 @@ export class TuiController {
     return themeChoices(this.env);
   }
 
+  async openContextPresetPicker(): Promise<void> {
+    const settings = await this.ensureSettings();
+    if (!settings) {
+      return;
+    }
+    const presets = this.contextPresetValues();
+    const current = settings.agent_context_max_tokens;
+    const currentIndex =
+      typeof current === "number" ? presets.indexOf(current) : -1;
+    this.update({
+      picker: {
+        kind: "context-preset",
+        index: currentIndex >= 0 ? currentIndex : 0,
+      },
+    });
+  }
+
+  private contextPresetValues(): readonly number[] {
+    const presets = this.state.settings?.agent_context_max_token_presets;
+    return Array.isArray(presets) && presets.length > 0
+      ? presets
+      : DEFAULT_CONTEXT_MAX_TOKEN_PRESETS;
+  }
+
+  private async ensureSettings(): Promise<AppSettings | null> {
+    if (this.state.settings) {
+      return this.state.settings;
+    }
+    try {
+      const settings = await this.requireClient().getSettings();
+      this.update({ settings });
+      return settings;
+    } catch (error) {
+      this.reportError(error);
+      return null;
+    }
+  }
+
   async openModelPicker(): Promise<void> {
     try {
       this.modelCatalog = await this.requireClient().listModelProviders();
@@ -634,6 +711,10 @@ export class TuiController {
     if (!picker) {
       return;
     }
+    if (picker.kind === "context-preset") {
+      this.update({ picker: null });
+      return;
+    }
     if (picker.kind === "theme") {
       this.previewTheme(picker.originalThemeId);
     }
@@ -654,6 +735,12 @@ export class TuiController {
   movePicker(delta: number): void {
     const picker = this.state.picker;
     if (!picker) {
+      return;
+    }
+    if (picker.kind === "context-preset") {
+      const count = this.contextPresetValues().length;
+      const index = (picker.index + delta + count) % count;
+      this.update({ picker: { ...picker, index } });
       return;
     }
     if (picker.kind === "theme") {
@@ -724,6 +811,19 @@ export class TuiController {
   async confirmPicker(): Promise<void> {
     const picker = this.state.picker;
     if (!picker) {
+      return;
+    }
+    if (picker.kind === "context-preset") {
+      const presets = this.contextPresetValues();
+      const value = presets[picker.index] ?? presets[0];
+      this.update({ picker: null });
+      if (value === undefined) {
+        return;
+      }
+      await this.sendSettingsUpdate(
+        { key: "agent_context_max_tokens", value },
+        formatContextPresetLabel(value),
+      );
       return;
     }
     if (picker.kind === "theme") {
@@ -1603,6 +1703,10 @@ export class TuiController {
       return;
     }
     const editableKey = key as EditableSettingKey;
+    if (editableKey === "agent_context_max_tokens") {
+      await this.handleContextPresetSetting(value);
+      return;
+    }
     const parsed = this.parseSettingValue(editableKey, value);
     if (!parsed.ok) {
       this.commit(parsed.message, "warning");
@@ -1619,6 +1723,32 @@ export class TuiController {
       return;
     }
     await this.sendSettingsUpdate({ key: editableKey, value: parsed.value });
+  }
+
+  private async handleContextPresetSetting(value: string): Promise<void> {
+    if (!value) {
+      await this.openContextPresetPicker();
+      return;
+    }
+    const settings = await this.ensureSettings();
+    if (!settings) {
+      return;
+    }
+    const presets = this.contextPresetValues();
+    const tokens = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+    if (!Number.isSafeInteger(tokens) || !presets.includes(tokens)) {
+      this.commit(this.contextPresetWarning(presets), "warning");
+      return;
+    }
+    await this.sendSettingsUpdate({
+      key: "agent_context_max_tokens",
+      value: tokens,
+    });
+  }
+
+  private contextPresetWarning(presets: readonly number[]): string {
+    const labels = presets.map(formatContextPresetLabel).join(", ");
+    return `context window must be one of: ${labels}; run /settings agent_context_max_tokens to choose`;
   }
 
   private async showSettings(): Promise<void> {
@@ -1690,21 +1820,6 @@ export class TuiController {
             "invalid auto_accept_pending_diffs: expected true or false",
         };
       }
-      case "agent_context_max_tokens": {
-        const invalid = {
-          ok: false as const,
-          message:
-            "invalid agent_context_max_tokens: expected an integer between 8000 and 2000000",
-        };
-        if (!/^\d+$/.test(raw)) {
-          return invalid;
-        }
-        const tokens = Number(raw);
-        if (!Number.isInteger(tokens) || tokens < 8_000 || tokens > 2_000_000) {
-          return invalid;
-        }
-        return { ok: true, value: tokens };
-      }
       case "log_level":
       case "app_language": {
         if (raw.length === 0) {
@@ -1723,10 +1838,13 @@ export class TuiController {
     }
   }
 
-  private async sendSettingsUpdate(change: {
-    key: EditableSettingKey;
-    value: unknown;
-  }): Promise<boolean> {
+  private async sendSettingsUpdate(
+    change: {
+      key: EditableSettingKey;
+      value: unknown;
+    },
+    valueLabel?: string,
+  ): Promise<boolean> {
     try {
       let current = this.state.settings ?? null;
       if (!current) {
@@ -1739,7 +1857,7 @@ export class TuiController {
       const result = await this.requireClient().updateSettings(body);
       this.update({ settings: result });
       this.commit(
-        `updated ${change.key} = ${this.formatSettingValue(change.value)}`,
+        `updated ${change.key} = ${valueLabel ?? this.formatSettingValue(change.value)}`,
         "success",
       );
       if (result.restart_required) {

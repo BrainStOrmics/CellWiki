@@ -628,6 +628,37 @@ describe("App", () => {
     unmount();
   });
 
+  it("renders the context preset picker with the active preset", async () => {
+    const client = new FakeClient([
+      { run_id: "run_1", thread_id: "thread_1", status: "succeeded" },
+    ]);
+    const controller = new TuiController("/tmp/cellwiki-app-test", {
+      clientFactory: async () => client,
+      sleep: noSleep,
+    });
+    const { lastFrame, unmount } = render(
+      <App
+        controller={controller}
+        mode="fullscreen"
+        viewport={{ rows: 18, columns: 70 }}
+      />,
+    );
+    await waitFor(() => controller.state.connected);
+    await controller.submit("/settings agent_context_max_tokens");
+    await waitFor(() => lastFrame()?.includes("Context window") ?? false);
+
+    const frame = lastFrame() ?? "";
+    expect(frame).toContain("200K (200000 tokens)");
+    expect(frame).toContain("400K (400000 tokens)");
+    expect(frame).toContain("512K (512000 tokens) (current)");
+    expect(frame).toContain("1M (1000000 tokens)");
+    expect(frame).toContain("\u276f");
+    expect(frame).toContain(
+      "\u2191/\u2193 choose \u00b7 Enter apply \u00b7 Esc cancel",
+    );
+    unmount();
+  });
+
   it("selects a question option with arrows and Enter", async () => {
     const client = new FakeClient(
       [
