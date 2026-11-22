@@ -160,14 +160,17 @@ Agent 的工具面固定为 13 个：`glob`、`grep`、`read_file`、`write_file
 
 ## TUI 命令与按键
 
-终端客户端只覆盖对话、提问、审批、运行控制、模型与上下文显示；附件、线程重命名/删除、
-工作区浏览/搜索/编辑、设置与记忆面板尚未实现。
+终端客户端覆盖对话、提问、审批、运行控制、模型与上下文显示，以及附件、线程删除、
+工作区浏览/搜索/只读查看、受控编辑、设置与记忆面板；线程重命名因后端无端点仍未实现。
 
 - `/help` 命令与按键列表，`/new` 新会话，`/resume` 恢复历史会话，`/status` 运行状态，
   `/context` 上下文读数。
 - `/continue` 续跑中断的 run，`/retry` 重试失败的 run，`/cancel` 放弃占住工作区的 run。
 - `/diff` 重新打开待确认 diff，`/model` 切换本次会话的模型，`/theme` 切换配色，`/quit` 退出
   （daemon 继续在后台运行）。
+- `/attach <path>` 上传附件，`/attachments` 管理待发送附件；`/delete` 删除会话（二次确认）。
+- `/tree [path]`、`/search <query>`、`/open <path>` 浏览与搜索工作区；`/edit <path>` 受控编辑 md/txt。
+- `/settings` 查看修改设置，`/memory` 管理记忆；`/diff` 打开全屏 diff 浏览器。
 - 待确认 diff 与提问是内联数字键：`1` 接受、`2` 拒绝、`3` 查看完整 diff、`Esc` 稍后。
 - `@` 触发工作区文件补全，`Esc` 打断运行，忙时 `Enter` 排队、`Ctrl+U` 撤回。
 - daemon 每个工作区一个常驻进程，只监听 `127.0.0.1`；用

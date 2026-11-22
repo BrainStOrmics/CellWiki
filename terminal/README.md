@@ -62,6 +62,11 @@ OPENAI_API_PROTOCOL=chat_completions
 - `/model [id]` 选择本次会话使用的模型（只作用于当前 TUI 会话，不改工作区默认）。
 - `/theme` 打开主题选择器。
 - `/quit` 退出 TUI，daemon 继续在后台运行。
+- `/attach <path>` 上传本地文件作为当前会话附件；`/attachments [list|remove <n|id>|clear]` 管理待发送附件。
+- `/delete [n|thread_id]` 删除会话，需 `/delete confirm` 二次确认，`/delete cancel` 取消。
+- `/tree [path]` 浏览工作区文件树，`/search <query>` 全文搜索，`/open <path|number>` 只读查看文件。
+- `/edit <path>` 用 `$VISUAL` / `$EDITOR`（Windows 无则 `notepad`）编辑 md/txt，保存后进入待审 diff。
+- `/settings [key value|confirm|cancel]` 查看与修改设置；`/memory [list|view|delete|confirm|cancel|status]` 管理记忆。
 
 ### 审批与提问
 
@@ -127,7 +132,7 @@ cellwiki daemon stop    --workspace /path/to/knowledge-base
 
 ## 尚未覆盖
 
-- 附件上传、线程重命名/删除、工作区浏览/搜索/编辑、设置与记忆面板。
+- 线程重命名（后端与桌面端均无端点）、PDF 终端内预览。
 - 鼠标滚轮、终端内选择与 transcript 视图。
 
 ## 开发

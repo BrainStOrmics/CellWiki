@@ -6,6 +6,10 @@
 
 ### Added
 
+- 终端客户端补齐桌面端对齐的 P1 命令：`/attach` 与 `/attachments` 管理会话附件并随 run 发送，
+  `/delete` 删除会话，`/tree`、`/search`、`/open` 浏览与只读查看工作区，`/edit` 经外部编辑器
+  提交受控编辑并进入待审 diff，`/settings` 查看与修改设置，`/memory` 查看记忆与删除条目；
+  `/diff` 升级为文件列表 + 行级着色的全屏 diff 浏览器。
 - 终端客户端新会话显示欢迎横幅：Claude Code 风格的红色块状像素猫
   （16×16 单色半块字符，眼睛/嘴巴用负形挖空）+ `CellWiki v0.1.0`、
   当前模型、工作区路径与 `| Using … · /model` 提示；发出第一条消息或
