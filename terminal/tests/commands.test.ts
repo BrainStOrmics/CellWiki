@@ -18,6 +18,7 @@ describe("commands", () => {
     expect(filterCommands("/tr")).toEqual(["/tree"]);
     expect(filterCommands("/sea")).toEqual(["/search"]);
     expect(filterCommands("/op")).toEqual(["/open"]);
+    expect(filterCommands("/ed")).toEqual(["/edit"]);
   });
 
   it("recognizes known commands", () => {
@@ -29,6 +30,7 @@ describe("commands", () => {
     expect(isKnownCommand("/tree")).toBe(true);
     expect(isKnownCommand("/search")).toBe(true);
     expect(isKnownCommand("/open")).toBe(true);
+    expect(isKnownCommand("/edit")).toBe(true);
     expect(isKnownCommand("/nope")).toBe(false);
   });
 });

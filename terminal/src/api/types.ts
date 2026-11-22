@@ -51,6 +51,12 @@ export interface WorkspaceSearchHit {
   locator?: string | null;
 }
 
+export interface WorkspaceEditResult {
+  run_id: string;
+  status: string;
+  pending_diff_id?: string | null;
+}
+
 export interface AgentEvent {
   event_id?: string;
   run_id: string;

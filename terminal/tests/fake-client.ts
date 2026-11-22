@@ -13,6 +13,7 @@ import type {
   PendingQuestion,
   ThreadAttachment,
   ThreadRecord,
+  WorkspaceEditResult,
   WorkspaceSearchHit,
   WorkspaceTreeEntry,
 } from "../src/api/types";
@@ -36,6 +37,8 @@ export interface FakeClientOptions {
   workspaceFileContents?: Record<string, string>;
   workspaceSearchHits?: WorkspaceSearchHit[];
   workspaceFileErrors?: Record<string, Error>;
+  workspaceEditResult?: WorkspaceEditResult;
+  workspaceEditError?: Error;
   /** Runs the daemon would report as occupying the workspace's serial gate. */
   blockingRuns?: AgentRun[];
 }
@@ -69,6 +72,7 @@ export class FakeClient implements ClientLike {
   resumed: string[] = [];
   workspaceTreeCalls = 0;
   workspaceFileCalls: string[] = [];
+  workspaceEdits: Array<[string, string]> = [];
   searchWorkspaceCalls: Array<{ query: string; limit: number }> = [];
   streamCalls = 0;
   createdThreads = 0;
@@ -76,6 +80,8 @@ export class FakeClient implements ClientLike {
   private workspaceFileContents: Record<string, string>;
   private workspaceSearchHits: WorkspaceSearchHit[];
   private workspaceFileErrors: Record<string, Error>;
+  private workspaceEditResult: WorkspaceEditResult;
+  private workspaceEditError: Error | undefined;
   private nextAttachmentId = 1;
 
   constructor(runs: AgentRun[], options: FakeClientOptions = {}) {
@@ -127,6 +133,12 @@ export class FakeClient implements ClientLike {
       ...hit,
     }));
     this.workspaceFileErrors = { ...(options.workspaceFileErrors ?? {}) };
+    this.workspaceEditResult = options.workspaceEditResult ?? {
+      run_id: "run_edit",
+      status: "waiting_approval",
+      pending_diff_id: "diff_edit",
+    };
+    this.workspaceEditError = options.workspaceEditError;
   }
 
   async listThreads(): Promise<ThreadRecord[]> {
@@ -360,6 +372,29 @@ export class FakeClient implements ClientLike {
       );
     }
     return this.workspaceFileContents[path]!;
+  }
+
+  async workspaceEdit(
+    path: string,
+    content: string,
+  ): Promise<WorkspaceEditResult> {
+    this.workspaceEdits.push([path, content]);
+    if (this.workspaceEditError) {
+      throw this.workspaceEditError;
+    }
+    this.workspaceFileContents[path] = content;
+    const pendingDiffId = this.workspaceEditResult.pending_diff_id ?? null;
+    if (
+      pendingDiffId &&
+      !this.pendingDiffs.some((diff) => diff.diff_id === pendingDiffId)
+    ) {
+      this.pendingDiffs.push({
+        diff_id: pendingDiffId,
+        run_id: this.workspaceEditResult.run_id,
+        status: "pending",
+      });
+    }
+    return { ...this.workspaceEditResult };
   }
 
   async searchWorkspace(

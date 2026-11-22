@@ -14,6 +14,7 @@ import type {
   PendingQuestion,
   ThreadAttachment,
   ThreadRecord,
+  WorkspaceEditResult,
   WorkspaceSearchHit,
   WorkspaceTreeEntry,
 } from "./types";
@@ -277,6 +278,16 @@ export class DaemonClient {
       );
     }
     return response.text();
+  }
+
+  async workspaceEdit(
+    path: string,
+    content: string,
+  ): Promise<WorkspaceEditResult> {
+    return this.request<WorkspaceEditResult>("POST", "/api/workspace/edit", {
+      path,
+      content,
+    });
   }
 
   async searchWorkspace(

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -16,6 +16,7 @@ import {
   formatContextLabel,
   formatRunSummary,
   TuiController,
+  type ControllerOptions,
 } from "../src/controller";
 import { DaemonVersionMismatch } from "../src/daemon/discovery";
 import { FakeClient } from "./fake-client";
@@ -51,11 +52,15 @@ describe("context compaction labels", () => {
   });
 });
 
-function controllerFor(client: FakeClient): TuiController {
+function controllerFor(
+  client: FakeClient,
+  options: ControllerOptions = {},
+): TuiController {
   const workspace = mkdtempSync(join(tmpdir(), "cellwiki-tui-"));
   return new TuiController(workspace, {
     clientFactory: async () => client,
     sleep: noSleep,
+    ...options,
   });
 }
 
@@ -1725,6 +1730,216 @@ describe("TuiController", () => {
         "cannot open wiki/archive.bin: binary or PDF file cannot be opened as plain text in terminal",
       tone: "warning",
     });
+  });
+
+  it("validates /edit targets", async () => {
+    const client = new FakeClient([], {
+      workspaceFileContents: { "wiki/notes.md": "# Notes\n" },
+    });
+    const controller = controllerFor(client);
+    await controller.connect();
+
+    const cases: Array<[string, string]> = [
+      ["/edit", "usage: /edit <path>"],
+      [
+        "/edit C:/notes.md",
+        "only workspace-relative paths can be edited",
+      ],
+      [
+        "/edit ../notes.md",
+        "only workspace-relative paths can be edited",
+      ],
+      [
+        "/edit .git/config.md",
+        "only workspace-relative paths can be edited",
+      ],
+      [
+        "/edit data/notes.md",
+        "only workspace-relative paths can be edited",
+      ],
+      [
+        "/edit wiki/notes.json",
+        "only .md and .txt files can be edited in the TUI",
+      ],
+    ];
+
+    for (const [command, message] of cases) {
+      await controller.submit(command);
+      expect(controller.state.transcript.at(-1)).toMatchObject({
+        text: message,
+        tone: "warning",
+      });
+    }
+    expect(client.workspaceFileCalls).toEqual([]);
+    expect(client.workspaceEdits).toEqual([]);
+  });
+
+  it("does not submit an unchanged /edit buffer", async () => {
+    const client = new FakeClient([], {
+      workspaceFileContents: { "wiki/NOTES.MD": "# Notes\n" },
+    });
+    let editorPath = "";
+    const controller = controllerFor(client, {
+      editor: async (filePath) => {
+        editorPath = filePath;
+        expect(filePath).toMatch(/cellwiki-edit-[0-9a-f]+\.md$/);
+        expect(readFileSync(filePath, "utf8")).toBe("# Notes\n");
+        return 0;
+      },
+    });
+    await controller.connect();
+
+    await controller.submit("/edit @wiki/NOTES.MD");
+
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "no changes; nothing to submit",
+      tone: "dim",
+    });
+    expect(client.workspaceFileCalls).toEqual(["wiki/NOTES.MD"]);
+    expect(client.workspaceEdits).toEqual([]);
+    expect(existsSync(editorPath)).toBe(false);
+  });
+
+  it("submits a changed /edit buffer and opens the diff gate", async () => {
+    const client = new FakeClient([], {
+      workspaceFileContents: { "wiki/notes.md": "# Notes\n" },
+    });
+    let editorPath = "";
+    const controller = controllerFor(client, {
+      editor: async (filePath) => {
+        editorPath = filePath;
+        writeFileSync(filePath, "# Updated\n");
+        return 0;
+      },
+    });
+    await controller.connect();
+
+    await controller.submit('/edit "wiki/notes.md"');
+
+    expect(client.workspaceEdits).toEqual([
+      ["wiki/notes.md", "# Updated\n"],
+    ]);
+    expect(controller.state.pendingDiffId).toBe("diff_edit");
+    expect(controller.state.pendingDiffRunId).toBe("run_edit");
+    expect(controller.state.gate).toMatchObject({
+      kind: "diff",
+      runId: "run_edit",
+      diffId: "diff_edit",
+    });
+    expect(
+      controller.state.transcript.some(
+        (line) =>
+          line.text === "submitted edit for wiki/notes.md (run run_edit)" &&
+          line.tone === "success",
+      ),
+    ).toBe(true);
+    expect(existsSync(editorPath)).toBe(false);
+  });
+
+  it("warns when an edit publishes no pending diff", async () => {
+    const client = new FakeClient([], {
+      workspaceFileContents: { "wiki/notes.md": "# Notes\n" },
+      workspaceEditResult: {
+        run_id: "run_edit",
+        status: "succeeded",
+        pending_diff_id: null,
+      },
+    });
+    const controller = controllerFor(client, {
+      editor: async (filePath) => {
+        writeFileSync(filePath, "# Updated\n");
+        return 0;
+      },
+    });
+    await controller.connect();
+
+    await controller.submit("/edit wiki/notes.md");
+
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "submitted edit for wiki/notes.md; no pending diff published",
+      tone: "warning",
+    });
+    expect(controller.state.gate).toBeNull();
+  });
+
+  it("does not submit when the editor exits nonzero", async () => {
+    const client = new FakeClient([], {
+      workspaceFileContents: { "wiki/notes.md": "# Notes\n" },
+    });
+    const controller = controllerFor(client, {
+      editor: async () => 3,
+    });
+    await controller.connect();
+
+    await controller.submit("/edit wiki/notes.md");
+
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "editor exited with code 3; no changes submitted",
+      tone: "warning",
+    });
+    expect(client.workspaceEdits).toEqual([]);
+  });
+
+  it("refuses /edit while a run or gate is active", async () => {
+    const client = new FakeClient([], {
+      workspaceFileContents: { "wiki/notes.md": "# Notes\n" },
+    });
+    let editorCalls = 0;
+    const controller = controllerFor(client, {
+      editor: async () => {
+        editorCalls += 1;
+        return 0;
+      },
+    });
+    await controller.connect();
+
+    controller.state.runId = "run_1";
+    await controller.submit("/edit wiki/notes.md");
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "a run is active; finish or interrupt it first",
+      tone: "warning",
+    });
+
+    controller.state.runId = null;
+    controller.state.gate = {
+      kind: "question",
+      runId: "run_1",
+      question: { run_id: "run_1", question: "continue?" },
+    };
+    await controller.submit("/edit wiki/notes.md");
+    expect(controller.state.transcript.at(-1)).toMatchObject({
+      text: "a run is active; finish or interrupt it first",
+      tone: "warning",
+    });
+    expect(editorCalls).toBe(0);
+    expect(client.workspaceEdits).toEqual([]);
+  });
+
+  it("reports workspace edit API conflicts without crashing", async () => {
+    for (const [status, message] of [
+      [409, "a run is active"],
+      [422, "path or content is invalid"],
+    ] as const) {
+      const client = new FakeClient([], {
+        workspaceFileContents: { "wiki/notes.md": "# Notes\n" },
+        workspaceEditError: new DaemonRequestError(
+          "daemon request failed",
+          status,
+        ),
+      });
+      const controller = controllerFor(client, {
+        editor: async (filePath) => {
+          writeFileSync(filePath, "# Updated\n");
+          return 0;
+        },
+      });
+      await controller.connect();
+
+      await controller.submit("/edit wiki/notes.md");
+
+      expect(controller.state.transcript.at(-1)?.tone).toBe("error");
+      expect(controller.state.transcript.at(-1)?.text).toContain(message);
+    }
   });
 
   it("formats provider SSE error payloads", async () => {

@@ -344,6 +344,44 @@ describe("DaemonClient", () => {
     }
   });
 
+  it("submits a workspace edit and parses its result", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            run_id: "run_edit",
+            status: "waiting_approval",
+            pending_diff_id: "diff_edit",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(
+      client.workspaceEdit("wiki/alpha.md", "# Updated\n"),
+    ).resolves.toEqual({
+      run_id: "run_edit",
+      status: "waiting_approval",
+      pending_diff_id: "diff_edit",
+    });
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe("http://127.0.0.1:1/api/workspace/edit");
+    expect(call[1].method).toBe("POST");
+    expect(new Headers(call[1].headers).get("authorization")).toBe(
+      "Bearer token",
+    );
+    expect(new Headers(call[1].headers).get("content-type")).toBe(
+      "application/json",
+    );
+    expect(JSON.parse(String(call[1].body))).toEqual({
+      path: "wiki/alpha.md",
+      content: "# Updated\n",
+    });
+  });
+
   it("searches the workspace with an encoded query and limit", async () => {
     const hits = [
       {

@@ -1,5 +1,12 @@
-import { stat as statFile } from "node:fs/promises";
-import { resolve as resolvePath } from "node:path";
+import { randomBytes } from "node:crypto";
+import {
+  readFile,
+  rm,
+  stat as statFile,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { extname, join, resolve as resolvePath } from "node:path";
 
 import { DaemonClient, DaemonRequestError } from "./api/client";
 import {
@@ -20,6 +27,7 @@ import type {
   PendingQuestion,
   ThreadAttachment,
   ThreadRecord,
+  WorkspaceEditResult,
   WorkspaceSearchHit,
   WorkspaceTreeEntry,
 } from "./api/types";
@@ -43,6 +51,7 @@ import {
   restartDaemon,
   workspaceStateDir,
 } from "./daemon/discovery";
+import { runExternalEditor } from "./workspace/editor";
 import { listWorkspaceFiles } from "./workspace/files";
 
 export interface ClientLike {
@@ -87,6 +96,7 @@ export interface ClientLike {
   contextUsage(threadId: string): Promise<ContextUsage>;
   workspaceTree(): Promise<WorkspaceTreeEntry[]>;
   workspaceFile(path: string): Promise<string>;
+  workspaceEdit(path: string, content: string): Promise<WorkspaceEditResult>;
   searchWorkspace(query: string, limit?: number): Promise<WorkspaceSearchHit[]>;
   streamEvents(
     runId: string,
@@ -183,6 +193,7 @@ export interface ControllerOptions {
   sleep?: (ms: number) => Promise<void>;
   themeStore?: ThemeStore;
   env?: NodeJS.ProcessEnv;
+  editor?: (filePath: string, env: NodeJS.ProcessEnv) => Promise<number>;
 }
 
 const TERMINAL_STATUSES = new Set([
@@ -371,6 +382,10 @@ export class TuiController {
       return;
     }
     if (this.state.gate) {
+      if (parseCommand(text)?.name === "/edit") {
+        await this.handleCommand(text);
+        return;
+      }
       await this.handleGateInput(text);
       return;
     }
@@ -1459,6 +1474,9 @@ export class TuiController {
       case "/open":
         await this.openWorkspaceFile(parsed.argument);
         return;
+      case "/edit":
+        await this.editWorkspaceFile(parsed.argument);
+        return;
       case "/delete":
         await this.deleteConversation(parsed.argument);
         return;
@@ -1648,6 +1666,115 @@ export class TuiController {
       "dim",
     );
     this.commit(redactSecrets(content) || "(empty file)");
+  }
+
+  private async editWorkspaceFile(argument: string): Promise<void> {
+    if (!argument.trim()) {
+      this.commit("usage: /edit <path>", "warning");
+      return;
+    }
+    if (this.runActive() || this.state.gate) {
+      this.commit("a run is active; finish or interrupt it first", "warning");
+      return;
+    }
+
+    const target = normalizeEditPath(argument);
+    if (!target) {
+      this.commit(
+        "only workspace-relative paths can be edited",
+        "warning",
+      );
+      return;
+    }
+    if (!/\.(?:md|txt)$/i.test(target)) {
+      this.commit(
+        "only .md and .txt files can be edited in the TUI",
+        "warning",
+      );
+      return;
+    }
+
+    let original: string;
+    try {
+      original = await this.requireClient().workspaceFile(target);
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+
+    const extension = extname(target).toLowerCase();
+    const tempPath = join(
+      tmpdir(),
+      `cellwiki-edit-${randomBytes(8).toString("hex")}${extension}`,
+    );
+    try {
+      await writeFile(tempPath, original, "utf8");
+      const editor = this.options.editor ?? runExternalEditor;
+      const code = await editor(tempPath, this.env);
+      if (code !== 0) {
+        this.commit(
+          `editor exited with code ${code}; no changes submitted`,
+          "warning",
+        );
+        return;
+      }
+
+      const updated = await readFile(tempPath, "utf8");
+      if (Buffer.from(original, "utf8").equals(Buffer.from(updated, "utf8"))) {
+        this.commit("no changes; nothing to submit", "dim");
+        return;
+      }
+
+      await this.submitWorkspaceEdit(target, updated);
+    } catch (error) {
+      this.reportError(error);
+    } finally {
+      await rm(tempPath, { force: true }).catch(() => undefined);
+    }
+  }
+
+  private async submitWorkspaceEdit(
+    path: string,
+    content: string,
+  ): Promise<void> {
+    let result: WorkspaceEditResult;
+    try {
+      result = await this.requireClient().workspaceEdit(path, content);
+    } catch (error) {
+      if (error instanceof DaemonRequestError && error.status === 409) {
+        this.reportError(
+          new Error(
+            "cannot submit edit: a run is active; finish or interrupt it first",
+          ),
+        );
+        return;
+      }
+      if (error instanceof DaemonRequestError && error.status === 422) {
+        this.reportError(
+          new Error("cannot submit edit: path or content is invalid"),
+        );
+        return;
+      }
+      this.reportError(error);
+      return;
+    }
+
+    this.update({
+      pendingDiffId: result.pending_diff_id ?? null,
+      pendingDiffRunId: result.pending_diff_id ? result.run_id : null,
+    });
+    if (result.pending_diff_id) {
+      await this.openDiffGate(result.run_id, result.pending_diff_id);
+      this.commit(
+        `submitted edit for ${path} (run ${result.run_id})`,
+        "success",
+      );
+      return;
+    }
+    this.commit(
+      `submitted edit for ${path}; no pending diff published`,
+      "warning",
+    );
   }
 
   private mergeWorkspaceFileCache(entries: WorkspaceTreeEntry[]): void {
@@ -2195,6 +2322,7 @@ const HELP_LINES = [
   "/tree [path]     browse workspace files",
   "/search <query>  full-text search the workspace",
   "/open <path>     view a workspace file or search result number",
+  "/edit <path>     edit a local md/txt copy with $VISUAL/$EDITOR",
   "/delete [n|id]   permanently delete a conversation",
   "/resume [n]      choose a conversation (or switch by number)",
   "/theme           choose a color theme",
@@ -2346,6 +2474,36 @@ function normalizeWorkspacePath(value: string): string {
     normalized = normalized.slice(2);
   }
   return normalized.replace(/^\/+|\/+$/g, "");
+}
+
+function normalizeEditPath(value: string): string | null {
+  let candidate = stripSurroundingQuotes(value).trim();
+  if (candidate.startsWith("@")) {
+    candidate = stripSurroundingQuotes(candidate.slice(1)).trim();
+  }
+  if (!candidate) {
+    return null;
+  }
+
+  const normalized = candidate.replaceAll("\\", "/");
+  if (
+    normalized.startsWith("/") ||
+    /^[A-Za-z]:\//.test(normalized)
+  ) {
+    return null;
+  }
+
+  const segments = normalized.split("/").filter((segment) => segment);
+  if (segments.some((segment) => segment === "..")) {
+    return null;
+  }
+  if (segments.some((segment) => segment.toLowerCase() === ".git")) {
+    return null;
+  }
+  if (segments[0]?.toLowerCase() === "data") {
+    return null;
+  }
+  return segments.filter((segment) => segment !== ".").join("/") || null;
 }
 
 function formatWorkspaceTreeEntry(entry: WorkspaceTreeEntry): string {

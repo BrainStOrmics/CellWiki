@@ -6,6 +6,7 @@ export const COMMANDS = [
   "/tree",
   "/search",
   "/open",
+  "/edit",
   "/delete",
   "/resume",
   "/theme",
