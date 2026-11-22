@@ -4,6 +4,7 @@ import { DaemonRequestError } from "../src/api/client";
 import type {
   AgentEvent,
   AgentRun,
+  AppSettings,
   ContextUsage,
   DeleteThreadResult,
   MessageRecord,
@@ -41,6 +42,10 @@ export interface FakeClientOptions {
   workspaceEditError?: Error;
   /** Runs the daemon would report as occupying the workspace's serial gate. */
   blockingRuns?: AgentRun[];
+  settings?: Partial<AppSettings>;
+  getSettingsError?: Error;
+  updateSettingsError?: Error;
+  updateSettingsRestartRequired?: boolean;
 }
 
 export class FakeClient implements ClientLike {
@@ -82,6 +87,12 @@ export class FakeClient implements ClientLike {
   private workspaceFileErrors: Record<string, Error>;
   private workspaceEditResult: WorkspaceEditResult;
   private workspaceEditError: Error | undefined;
+  private getSettingsError: Error | undefined;
+  private updateSettingsError: Error | undefined;
+  private updateSettingsRestartRequired: boolean;
+  settings: AppSettings;
+  settingsGetCalls = 0;
+  settingsUpdates: Record<string, unknown>[] = [];
   private nextAttachmentId = 1;
 
   constructor(runs: AgentRun[], options: FakeClientOptions = {}) {
@@ -139,6 +150,35 @@ export class FakeClient implements ClientLike {
       pending_diff_id: "diff_edit",
     };
     this.workspaceEditError = options.workspaceEditError;
+    this.getSettingsError = options.getSettingsError;
+    this.updateSettingsError = options.updateSettingsError;
+    this.updateSettingsRestartRequired =
+      options.updateSettingsRestartRequired ?? false;
+    this.settings = {
+      openai_base_url: "",
+      openai_model: "gpt-5",
+      openai_api_protocol: "chat_completions",
+      openai_max_input_tokens: null,
+      agent_context_max_tokens: 512_000,
+      agent_context_max_token_presets: [200_000, 400_000, 512_000, 1_000_000],
+      openai_api_key_configured: true,
+      openai_api_key_hint: "sk-...abcd",
+      secret_storage: "env",
+      log_level: "INFO",
+      app_language: "zh-CN",
+      agent_memory_enabled: false,
+      agent_memory_generate: true,
+      agent_memory_use: true,
+      agent_memory_auto_extract: true,
+      agent_memory_debounce_minutes: 10,
+      agent_memory_min_idle_hours: 4,
+      agent_memory_max_age_days: 30,
+      agent_memory_max_threads_per_scan: 5,
+      agent_memory_extract_concurrency: 2,
+      agent_memory_daily_extractions: 24,
+      auto_accept_pending_diffs: false,
+      ...(options.settings ?? {}),
+    };
   }
 
   async listThreads(): Promise<ThreadRecord[]> {
@@ -347,6 +387,39 @@ export class FakeClient implements ClientLike {
           ],
         },
       ],
+    };
+  }
+
+  async getSettings(): Promise<AppSettings> {
+    this.settingsGetCalls += 1;
+    if (this.getSettingsError) {
+      throw this.getSettingsError;
+    }
+    return {
+      ...this.settings,
+      agent_context_max_token_presets: [
+        ...this.settings.agent_context_max_token_presets,
+      ],
+    };
+  }
+
+  async updateSettings(
+    body: Record<string, unknown>,
+  ): Promise<AppSettings & { restart_required?: boolean }> {
+    this.settingsUpdates.push({ ...body });
+    if (this.updateSettingsError) {
+      throw this.updateSettingsError;
+    }
+    const next: Record<string, unknown> = { ...this.settings };
+    for (const [key, value] of Object.entries(body)) {
+      if (key !== "openai_api_key" && key !== "clear_openai_api_key") {
+        next[key] = value;
+      }
+    }
+    this.settings = next as unknown as AppSettings;
+    return {
+      ...this.settings,
+      restart_required: this.updateSettingsRestartRequired,
     };
   }
 

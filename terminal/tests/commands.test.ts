@@ -25,6 +25,7 @@ describe("commands", () => {
     expect(isKnownCommand("/attach")).toBe(true);
     expect(isKnownCommand("/attachments")).toBe(true);
     expect(isKnownCommand("/context")).toBe(true);
+    expect(isKnownCommand("/settings")).toBe(true);
     expect(isKnownCommand("/delete")).toBe(true);
     expect(isKnownCommand("/theme")).toBe(true);
     expect(isKnownCommand("/tree")).toBe(true);

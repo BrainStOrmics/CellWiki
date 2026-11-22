@@ -151,3 +151,28 @@ export interface ContextUsage {
   compaction_threshold?: number;
   retained_tokens?: number;
 }
+
+export interface AppSettings {
+  openai_base_url?: string;
+  openai_model?: string;
+  openai_api_protocol?: string | null;
+  openai_max_input_tokens?: number | null;
+  agent_context_max_tokens?: number | null;
+  agent_context_max_token_presets: number[];
+  openai_api_key_configured?: boolean;
+  openai_api_key_hint?: string;
+  secret_storage?: string;
+  log_level?: string;
+  app_language?: string;
+  agent_memory_enabled?: boolean;
+  agent_memory_generate?: boolean;
+  agent_memory_use?: boolean;
+  agent_memory_auto_extract?: boolean;
+  agent_memory_debounce_minutes?: number;
+  agent_memory_min_idle_hours?: number;
+  agent_memory_max_age_days?: number;
+  agent_memory_max_threads_per_scan?: number;
+  agent_memory_extract_concurrency?: number;
+  agent_memory_daily_extractions?: number;
+  auto_accept_pending_diffs?: boolean;
+}

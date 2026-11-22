@@ -5,6 +5,7 @@ import { SseParser } from "./sse";
 import type {
   AgentEvent,
   AgentRun,
+  AppSettings,
   ContextUsage,
   DeleteThreadResult,
   MessageRecord,
@@ -243,6 +244,20 @@ export class DaemonClient {
 
   async listModelProviders(): Promise<ModelCatalog> {
     return this.request<ModelCatalog>("GET", "/api/model-providers");
+  }
+
+  async getSettings(): Promise<AppSettings> {
+    return this.request<AppSettings>("GET", "/api/settings");
+  }
+
+  async updateSettings(
+    body: Record<string, unknown>,
+  ): Promise<AppSettings & { restart_required?: boolean }> {
+    return this.request<AppSettings & { restart_required?: boolean }>(
+      "POST",
+      "/api/settings",
+      body,
+    );
   }
 
   async contextUsage(threadId: string): Promise<ContextUsage> {

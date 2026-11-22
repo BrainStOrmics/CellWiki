@@ -18,6 +18,7 @@ import {
 import type {
   AgentEvent,
   AgentRun,
+  AppSettings,
   ContextUsage,
   DeleteThreadResult,
   MessageRecord,
@@ -53,6 +54,14 @@ import {
 } from "./daemon/discovery";
 import { runExternalEditor } from "./workspace/editor";
 import { listWorkspaceFiles } from "./workspace/files";
+import {
+  buildSettingsUpdateBody,
+  EDITABLE_SETTING_KEYS,
+  type EditableSettingKey,
+} from "./settings/update-body";
+
+export { EDITABLE_SETTING_KEYS } from "./settings/update-body";
+export type { EditableSettingKey } from "./settings/update-body";
 
 export interface ClientLike {
   listThreads(): Promise<ThreadRecord[]>;
@@ -93,6 +102,10 @@ export interface ClientLike {
   acceptPendingDiff(diffId: string): Promise<unknown>;
   rejectPendingDiff(diffId: string): Promise<unknown>;
   listModelProviders(): Promise<ModelCatalog>;
+  getSettings(): Promise<AppSettings>;
+  updateSettings(
+    body: Record<string, unknown>,
+  ): Promise<AppSettings & { restart_required?: boolean }>;
   contextUsage(threadId: string): Promise<ContextUsage>;
   workspaceTree(): Promise<WorkspaceTreeEntry[]>;
   workspaceFile(path: string): Promise<string>;
@@ -177,6 +190,11 @@ export interface TuiState {
   pendingDeleteThreadId: string | null;
   pendingDiffId: string | null;
   pendingDiffRunId: string | null;
+  settings?: AppSettings | null;
+  pendingSettingsChange?: {
+    key: EditableSettingKey;
+    value: unknown;
+  } | null;
   queue: string[];
   transcript: TranscriptLine[];
   contextLabel: string;
@@ -277,6 +295,8 @@ export class TuiController {
       pendingDeleteThreadId: null,
       pendingDiffId: null,
       pendingDiffRunId: null,
+      settings: null,
+      pendingSettingsChange: null,
       queue: [],
       transcript: [],
       contextLabel: "",
@@ -1534,12 +1554,227 @@ export class TuiController {
         this.commit(`context: ${this.state.contextDetail || "unknown"}`, "dim");
         return;
       }
+      case "/settings":
+        await this.handleSettings(parsed.argument);
+        return;
       case "/quit":
         this.requestExit();
         return;
       default:
         this.commit(`unknown command: ${parsed.name}; /help for the list`, "warning");
     }
+  }
+
+  private async handleSettings(argument: string): Promise<void> {
+    const trimmed = argument.trim();
+    if (!trimmed) {
+      await this.showSettings();
+      return;
+    }
+    const spaceIndex = trimmed.indexOf(" ");
+    const key = spaceIndex < 0 ? trimmed : trimmed.slice(0, spaceIndex);
+    const value = spaceIndex < 0 ? "" : trimmed.slice(spaceIndex + 1).trim();
+    if (key.toLowerCase() === "confirm") {
+      await this.confirmSettingsChange();
+      return;
+    }
+    if (key.toLowerCase() === "cancel") {
+      this.cancelSettingsChange();
+      return;
+    }
+    if (!(EDITABLE_SETTING_KEYS as readonly string[]).includes(key)) {
+      this.commit(`unknown or read-only setting: ${key}`, "warning");
+      return;
+    }
+    const editableKey = key as EditableSettingKey;
+    const parsed = this.parseSettingValue(editableKey, value);
+    if (!parsed.ok) {
+      this.commit(parsed.message, "warning");
+      return;
+    }
+    if (editableKey === "auto_accept_pending_diffs") {
+      this.update({
+        pendingSettingsChange: { key: editableKey, value: parsed.value },
+      });
+      this.commit(
+        "enabling auto-accept lets the system accept published diffs for succeeded/unfinished runs; run /settings confirm to apply, or /settings cancel to abort",
+        "warning",
+      );
+      return;
+    }
+    await this.sendSettingsUpdate({ key: editableKey, value: parsed.value });
+  }
+
+  private async showSettings(): Promise<void> {
+    if (this.runActive() || this.state.gate) {
+      this.commit("a run is active; finish or interrupt it first", "warning");
+      return;
+    }
+    let settings: AppSettings;
+    try {
+      settings = await this.requireClient().getSettings();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    this.update({ settings });
+    this.commit(`model: ${settings.openai_model || "unknown"}`, "dim");
+    this.commit(
+      `base url: ${settings.openai_base_url || "(default)"}`,
+      "dim",
+    );
+    this.commit(
+      `protocol: ${settings.openai_api_protocol ?? "(default)"}`,
+      "dim",
+    );
+    this.commit(
+      `context window: ${settings.agent_context_max_tokens ?? "unknown"}`,
+      "dim",
+    );
+    this.commit(`log level: ${settings.log_level ?? "unknown"}`, "dim");
+    this.commit(`app language: ${settings.app_language ?? "unknown"}`, "dim");
+    this.commit(
+      `memory: ${settings.agent_memory_enabled ? "enabled" : "disabled"}`,
+      "dim",
+    );
+    this.commit(
+      `auto-accept pending diffs: ${settings.auto_accept_pending_diffs ? "enabled" : "disabled"}`,
+      "dim",
+    );
+    this.commit(
+      settings.openai_api_key_configured
+        ? `api key: configured (${settings.openai_api_key_hint ?? ""}, ${settings.secret_storage ?? "unknown"})`
+        : "api key: not configured",
+      "dim",
+    );
+    this.commit(
+      `edit with /settings <key> <value>; editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
+      "dim",
+    );
+  }
+
+  private parseSettingValue(
+    key: EditableSettingKey,
+    raw: string,
+  ):
+    | { ok: true; value: string | number | boolean }
+    | { ok: false; message: string } {
+    switch (key) {
+      case "auto_accept_pending_diffs": {
+        const normalized = raw.toLowerCase();
+        if (normalized === "true") {
+          return { ok: true, value: true };
+        }
+        if (normalized === "false") {
+          return { ok: true, value: false };
+        }
+        return {
+          ok: false,
+          message:
+            "invalid auto_accept_pending_diffs: expected true or false",
+        };
+      }
+      case "agent_context_max_tokens": {
+        const invalid = {
+          ok: false as const,
+          message:
+            "invalid agent_context_max_tokens: expected an integer between 8000 and 2000000",
+        };
+        if (!/^\d+$/.test(raw)) {
+          return invalid;
+        }
+        const tokens = Number(raw);
+        if (!Number.isInteger(tokens) || tokens < 8_000 || tokens > 2_000_000) {
+          return invalid;
+        }
+        return { ok: true, value: tokens };
+      }
+      case "log_level":
+      case "app_language": {
+        if (raw.length === 0) {
+          return {
+            ok: false,
+            message: `invalid ${key}: value must be a non-empty string`,
+          };
+        }
+        return { ok: true, value: raw };
+      }
+      default:
+        return {
+          ok: false,
+          message: `unknown or read-only setting: ${String(key)}`,
+        };
+    }
+  }
+
+  private async sendSettingsUpdate(change: {
+    key: EditableSettingKey;
+    value: unknown;
+  }): Promise<boolean> {
+    try {
+      let current = this.state.settings ?? null;
+      if (!current) {
+        current = await this.requireClient().getSettings();
+        this.update({ settings: current });
+      }
+      const body = buildSettingsUpdateBody(current, {
+        [change.key]: change.value,
+      });
+      const result = await this.requireClient().updateSettings(body);
+      this.update({ settings: result });
+      this.commit(
+        `updated ${change.key} = ${this.formatSettingValue(change.value)}`,
+        "success",
+      );
+      if (result.restart_required) {
+        this.commit(
+          "restart required for some changes to take effect",
+          "warning",
+        );
+      }
+      return true;
+    } catch (error) {
+      if (error instanceof DaemonRequestError && error.status === 409) {
+        this.commit(
+          "cannot update settings while a run is active",
+          "warning",
+        );
+        return false;
+      }
+      if (error instanceof DaemonRequestError && error.status === 422) {
+        this.commit(
+          `settings validation failed: ${error.message}`,
+          "warning",
+        );
+        return false;
+      }
+      this.reportError(error);
+      return false;
+    }
+  }
+
+  private async confirmSettingsChange(): Promise<void> {
+    const pending = this.state.pendingSettingsChange;
+    if (!pending) {
+      this.commit("no pending settings change", "dim");
+      return;
+    }
+    const updated = await this.sendSettingsUpdate(pending);
+    if (updated) {
+      this.update({ pendingSettingsChange: null });
+    }
+  }
+
+  private cancelSettingsChange(): void {
+    this.update({ pendingSettingsChange: null });
+    this.commit("settings change cancelled", "dim");
+  }
+
+  private formatSettingValue(value: unknown): string {
+    if (typeof value === "boolean") {
+      return value ? "true" : "false";
+    }
+    return String(value);
   }
 
   private async showWorkspaceTree(argument: string): Promise<void> {
@@ -2334,6 +2569,7 @@ const HELP_LINES = [
   "/diff            reopen the pending diff approval",
   "/model [id]      choose a model for this session",
   "/context         show context usage",
+  "/settings [key value|confirm|cancel]  view or edit workspace settings",
   "/quit            leave the TUI (the daemon keeps running)",
   "↑/↓             scroll the conversation (fullscreen)",
   "PgUp/PgDn       scroll half a page (fullscreen)",

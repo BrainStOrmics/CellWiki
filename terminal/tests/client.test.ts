@@ -413,4 +413,71 @@ describe("DaemonClient", () => {
     );
     expect(call[1].method).toBe("GET");
   });
+
+  it("reads workspace settings", async () => {
+    const settings = {
+      openai_model: "gpt-5",
+      agent_context_max_tokens: 512_000,
+      agent_context_max_token_presets: [200_000, 512_000],
+      log_level: "INFO",
+    };
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify(settings), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.getSettings()).resolves.toEqual(settings);
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe("http://127.0.0.1:1/api/settings");
+    expect(call[1].method).toBe("GET");
+  });
+
+  it("posts a full settings update body as JSON", async () => {
+    const body = {
+      openai_base_url: "",
+      openai_model: "gpt-5",
+      openai_api_protocol: null,
+      log_level: "DEBUG",
+      app_language: "zh-CN",
+      agent_context_max_tokens: 512_000,
+      openai_api_key: null,
+      clear_openai_api_key: false,
+    };
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            ...body,
+            agent_context_max_token_presets: [200_000, 512_000],
+            restart_required: true,
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(client.updateSettings(body)).resolves.toMatchObject({
+      log_level: "DEBUG",
+      restart_required: true,
+    });
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe("http://127.0.0.1:1/api/settings");
+    expect(call[1].method).toBe("POST");
+    expect(new Headers(call[1].headers).get("content-type")).toBe(
+      "application/json",
+    );
+    expect(JSON.parse(String(call[1].body))).toEqual(body);
+  });
+
 });
