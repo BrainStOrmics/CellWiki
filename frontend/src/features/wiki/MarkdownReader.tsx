@@ -131,6 +131,9 @@ export function MarkdownReader({
           },
           h3: ({ children }) => <h3 id={slug(children)}>{children}</h3>,
           a: ({ href, children }) => {
+            if (href?.startsWith("#")) {
+              return <a href={href}>{children}</a>;
+            }
             const pageId = wikiTargetFor(href);
             if (pageId) {
               return <button className="wiki-inline-link" onClick={() => onWikiLink?.(pageId)}>{children}</button>;

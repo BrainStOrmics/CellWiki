@@ -73,6 +73,25 @@ describe("MarkdownReader", () => {
     expect(wikiTargetFor("")).toBeNull();
   });
 
+  it("keeps in-page anchors inside the reader", () => {
+    render(
+      <LanguageProvider>
+        <MarkdownReader markdown={"[References](#references)\n\n[DOI](https://doi.org/10.1000/x)"} />
+      </LanguageProvider>,
+    );
+
+    const anchor = screen.getByRole("link", { name: "References" });
+    expect(anchor).toHaveAttribute("href", "#references");
+    expect(anchor).not.toHaveAttribute("target");
+    expect(anchor.querySelector("svg")).toBeNull();
+
+    const external = screen.getByRole("link", { name: /DOI/ });
+    expect(external).toHaveAttribute("href", "https://doi.org/10.1000/x");
+    expect(external).toHaveAttribute("target", "_blank");
+    expect(external).toHaveAttribute("rel", "noreferrer");
+    expect(external.querySelector("svg")).not.toBeNull();
+  });
+
   it("sanitizes executable HTML", () => {
     const { container } = render(
       <LanguageProvider>
