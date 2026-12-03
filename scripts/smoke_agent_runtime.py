@@ -4,17 +4,40 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
+import re
 import time
 from pathlib import Path
+from typing import Any
 
 from cellwiki.config import settings
 from cellwiki.domain.contracts import WikiAgentContext
 from cellwiki.domain.runs import AgentEventType, AgentRunStatus, RunBudget
-from cellwiki.evaluation import cited_paths
 from cellwiki.services.agent_runtime import AgentRuntimeManager
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# 反斜杠也要纳入匹配：Windows 上模型常引用 wiki\cell_types\x.md，统一归一为正斜杠。
+_PATH_TOKEN = re.compile(r"[A-Za-z0-9_./\u4e00-\u9fff\\-]+\.md")
+
+
+def _norm_path(value: Any) -> str:
+    return posixpath.normpath(str(value or "").strip().replace("\\", "/").lstrip("/"))
+
+
+def cited_paths(answer: str) -> list[str]:
+    """Extract workspace-relative Markdown citations from a plain-text answer.
+
+    Only directory-qualified tokens count; bare filenames and page-relative
+    ``../`` links are excluded because the runtime contract uses workspace-relative paths.
+    """
+
+    found: list[str] = []
+    for token in _PATH_TOKEN.findall(answer or ""):
+        path = _norm_path(token)
+        if "/" in path and not path.startswith("../") and path not in found:
+            found.append(path)
+    return found
 TERMINAL = {
     AgentRunStatus.SUCCEEDED,
     AgentRunStatus.WAITING_APPROVAL,

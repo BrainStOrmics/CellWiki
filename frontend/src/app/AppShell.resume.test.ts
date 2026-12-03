@@ -152,7 +152,7 @@ describe("停止是暂停而不是死结（composer 单按钮合并）", () => {
     expect(cancel).toContain("setResumableAgentRunId(null);");
     expect(cancel).toContain("setRetryableAgentRunId(null);");
     // 新 run 起来时同样要失效：runAgent 早就清了 retryable，resumable 不能漏。
-    const runAgent = sliceBetween("async function runAgent(", "async function resumeAgent(");
+    const runAgent = sliceBetween("async function runAgent(", "async function resumeAfterAnswer(");
     expect(runAgent).toContain("setResumableAgentRunId(null);");
   });
 

@@ -116,6 +116,8 @@
 
 ### Removed
 
+- 移除旧 Agent 评测模块与脚本（`src/cellwiki/evaluation/`、`evals/` v1/v2 套件、BFCL 校准脚本及失效的 `scripts/evaluate_ingest_model.py`），后续重新设计评测体系；`scripts/smoke_agent_runtime.py` 改为内联路径引用提取逻辑。
+- 清理前端遗留死代码（`AgentReviewCard`、未读状态 `pendingInterrupt`、未调用函数 `resumeAgent` 及无引用翻译键 `chat.tracing` / `chat.sourcePlaceholder`）。
 - 删除旧治理链（ChangeSet / Approval / CentralWriter / snapshot / ingest 管线 / memory / research / TaskRouter / SearchIndex / KnowledgeGraph）及旧 CLI、顶层兼容壳和 `:2024` LangGraph 调试入口；当前版本以 git 承载版本与审批。
 - Wiki renderer 不再生成指向已退役 `relationships.json`、`graph.dot`、`graph.mmd` 的链接。
 - 删除无调用者的读工具 `get_project_status`、`search_wiki`、`read_wiki_page`（自 git 治理重构后就不在白名单与组装列表里）；前端三张工具卡保留，仅供历史 transcript 渲染。

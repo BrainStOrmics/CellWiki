@@ -321,7 +321,6 @@ export function AppShell() {
   const [resumableAgentRunId, setResumableAgentRunId] = useState<string | null>(null);
   const [agentActivity, setAgentActivity] = useState("");
   const [attachments, setAttachments] = useState<AttachmentRecord[]>([]);
-  const [pendingInterrupt, setPendingInterrupt] = useState(null as { threadId: string; runId: string; changeSetId: string } | null);
   const [workflow, setWorkflow] = useState<{ phase: string; message: string; error?: string }>({ phase: "idle", message: t("workflow.ready") });
   const [attachmentUploadBusy, setAttachmentUploadBusy] = useState(false);
   const [apiOnline, setApiOnline] = useState(false);
@@ -756,13 +755,6 @@ export function AppShell() {
     return { threadId, runId: run.run_id, status };
   }
 
-  async function resumeAgent(runId: string, decision: "approve" | "reject") {
-    await postJson<AgentRun>(`/api/agent/runs/${encodeURIComponent(runId)}/resume`, { decision });
-    setActiveAgentRunId(runId);
-    if (agentThreadIdRef.current) window.localStorage.setItem(agentRunStorageKey(agentThreadIdRef.current), runId);
-    return subscribeToAgentRun(runId);
-  }
-
   /** 答题后的续跑：后端只登记答案与状态迁移就返回，进度必须切回直播订阅。 */
   async function resumeAfterAnswer(runId: string) {
     // 答题意味着用户回到现场：续跑段的流式输出要跟随在眼前。
@@ -858,11 +850,6 @@ export function AppShell() {
         // 上下文容量跟着这次 run 的最后一次模型调用一起变；不主动失效的话它会停在
         // 打开会话那一刻的读数（实测 2026-09-24：run 完了一直显示上一轮留下的 105K）。
         queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] });
-        if (status !== "waiting_approval") {
-          setPendingInterrupt((current) => (
-            current?.runId === event.run_id ? null : current
-          ));
-        }
         if (isSettledRunStatus(status)) {
           setActiveAgentRunId(null);
           window.localStorage.removeItem(agentRunStorageKey(event.thread_id));

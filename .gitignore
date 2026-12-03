@@ -26,8 +26,6 @@ cache/
 
 # Generated output
 output/
-evals/agent/runs/
-evals/agent_v2/runs/
 
 # Derived data
 extractions/
@@ -37,14 +35,6 @@ raw/
 # directory has to be re-included or its source files silently stay untracked.
 wiki/
 !frontend/src/features/wiki/
-# The evaluation fixture is a knowledge base on purpose: its wiki/ and raw/
-# content must be versioned even though both patterns match at any depth.
-!evals/agent/workspace/wiki/
-!evals/agent/workspace/raw/
-# Same for the v2 fixtures under evals/agent_v2/ (suite fixtures carry real
-# workspace trees); their runs/ directory stays ignored via the rule above.
-!evals/agent_v2/**/workspace/wiki/
-!evals/agent_v2/**/workspace/raw/
 
 # Runtime data (can be regenerated)
 data/extraction/

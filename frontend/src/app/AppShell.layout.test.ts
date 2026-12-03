@@ -28,7 +28,7 @@ describe("Agent sidebar layout", () => {
 
   it("commits the composer only after the Agent run is accepted", () => {
     const runStart = appShellSource.indexOf("async function runAgent(");
-    const runEnd = appShellSource.indexOf("async function resumeAgent", runStart);
+    const runEnd = appShellSource.indexOf("async function resumeAfterAnswer", runStart);
     const runSource = appShellSource.slice(runStart, runEnd);
     const sendStart = appShellSource.indexOf("async function sendMessage()");
     const sendEnd = appShellSource.indexOf("async function cancelActiveAgentRun", sendStart);
