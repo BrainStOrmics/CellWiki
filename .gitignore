@@ -88,3 +88,17 @@ HANDOFF.md
 
 # Ingest test data (large, local-only)
 data/ingest/
+
+# In-project knowledge store (IPKS) - agent-facing docs, never committed
+.in-project-knowledge-store/
+
+# Additional AI agent scratch dirs (upstream already covers .claude/, .zcode/,
+# .superpowers, .workbuddy/, .dsh-vision-toolkit/)
+.dsh/
+.codex/
+.cursor/
+.gemini/
+.aider*
+.continue/
+.openhands/
+.windsurf/
