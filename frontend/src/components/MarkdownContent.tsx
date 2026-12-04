@@ -1,5 +1,8 @@
+import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+const REMARK_PLUGINS = [remarkGfm];
 
 type MarkdownContentProps = {
   content: string;
@@ -7,11 +10,11 @@ type MarkdownContentProps = {
 };
 
 /** Render Agent answers as semantic GFM Markdown without enabling raw HTML. */
-export function MarkdownContent({ content, className = "" }: MarkdownContentProps) {
+export const MarkdownContent = memo(function MarkdownContent({ content, className = "" }: MarkdownContentProps) {
   return (
     <div className={`markdown-content ${className}`.trim()}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={REMARK_PLUGINS}
         components={{
           a: ({ href, children }) => (
             <a href={href} target="_blank" rel="noreferrer">
@@ -33,4 +36,4 @@ export function MarkdownContent({ content, className = "" }: MarkdownContentProp
       </ReactMarkdown>
     </div>
   );
-}
+});

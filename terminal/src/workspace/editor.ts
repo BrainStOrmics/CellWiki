@@ -1,8 +1,91 @@
 import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
+import { delimiter, extname, isAbsolute, join } from "node:path";
 
 export interface EditorCommand {
   command: string;
   args: string[];
+}
+
+function isFile(candidate: string): boolean {
+  try {
+    return statSync(candidate).isFile();
+  } catch {
+    return false;
+  }
+}
+
+export function resolveWindowsExecutable(
+  command: string,
+  env: NodeJS.ProcessEnv,
+): string {
+  const pathExtRaw = env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD";
+  const extensions = pathExtRaw
+    .split(";")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean);
+  const hasKnownExt = extensions.includes(extname(command).toLowerCase());
+  const candidatesFor = (base: string): string[] =>
+    hasKnownExt ? [base] : [...extensions.map((ext) => `${base}${ext}`), base];
+
+  if (isAbsolute(command) || command.includes("\\") || command.includes("/")) {
+    for (const candidate of candidatesFor(command)) {
+      if (isFile(candidate)) {
+        return candidate;
+      }
+    }
+    return command;
+  }
+
+  const pathVar = env.PATH ?? env.Path ?? "";
+  for (const dir of pathVar.split(delimiter)) {
+    const trimmed = dir.trim().replace(/^"(.*)"$/, "$1");
+    if (!trimmed) {
+      continue;
+    }
+    for (const candidate of candidatesFor(join(trimmed, command))) {
+      if (isFile(candidate)) {
+        return candidate;
+      }
+    }
+  }
+  return command;
+}
+
+function quoteCmdArgument(value: string): string {
+  if (value.length === 0) {
+    return '""';
+  }
+  const escaped = value.replace(/"/g, '""');
+  return /[\s&|<>()^%!"]/.test(value) ? `"${escaped}"` : escaped;
+}
+
+export function buildEditorSpawn(
+  editor: EditorCommand,
+  filePath: string,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform = process.platform,
+): {
+  command: string;
+  args: string[];
+  windowsVerbatimArguments?: boolean;
+} {
+  if (platform === "win32") {
+    const resolved = resolveWindowsExecutable(editor.command, env);
+    if (/\.(?:cmd|bat)$/i.test(resolved)) {
+      const line = [resolved, ...editor.args, filePath]
+        .map(quoteCmdArgument)
+        .join(" ");
+      return {
+        command: env.ComSpec ?? env.COMSPEC ?? "cmd.exe",
+        // cmd.exe /s /c strips one outer quote pair when present.
+        args: ["/d", "/s", "/c", `"${line}"`],
+        windowsVerbatimArguments: true,
+      };
+    }
+    return { command: resolved, args: [...editor.args, filePath] };
+  }
+  return { command: editor.command, args: [...editor.args, filePath] };
 }
 
 export function parseEditorCommand(raw: string): EditorCommand {
@@ -80,17 +163,21 @@ export async function runExternalEditor(
   filePath: string,
   env: NodeJS.ProcessEnv,
 ): Promise<number> {
-  try {
-    const editor = resolveEditorCommand(env);
-    const result = spawnSync(editor.command, [...editor.args, filePath], {
-      stdio: "inherit",
-      env,
-    });
-    if (result.error) {
-      return 1;
-    }
-    return result.status ?? 1;
-  } catch {
-    return 1;
+  const editor = resolveEditorCommand(env);
+  const spec = buildEditorSpawn(editor, filePath, env);
+  const result = spawnSync(spec.command, spec.args, {
+    stdio: "inherit",
+    env,
+    ...(spec.windowsVerbatimArguments
+      ? { windowsVerbatimArguments: true }
+      : {}),
+  });
+  if (result.error) {
+    const code = (result.error as NodeJS.ErrnoException).code;
+    const suffix = code ? ` (${code})` : "";
+    throw new Error(
+      `failed to launch editor "${editor.command}"${suffix}: ${result.error.message}`,
+    );
   }
+  return result.status ?? 1;
 }

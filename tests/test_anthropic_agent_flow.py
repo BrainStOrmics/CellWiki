@@ -355,7 +355,13 @@ def test_anthropic_coordinator_run_round_trips_tool_use_through_stub(tmp_path: P
 
     # 2026-09-15 起 Anthropic 协调器也走流式请求：请求体带 stream=true，
     # 正文与 thinking 都以增量事件落地（thinking 不再是整块或缺失）。
-    assert all(request.get("stream") is True for request in stub.requests)
+    # 首供应商自动设为默认后，后台一次性 UnitNamingService 命名调用不带 system/tools 且走非流式，
+    # 此处仅断言协调器自身的对话请求。
+    coordinator_requests = [
+        request for request in stub.requests if request.get("tools") or request.get("system")
+    ]
+    assert len(coordinator_requests) >= 2
+    assert all(request.get("stream") is True for request in coordinator_requests)
     message_deltas = [
         event for event in events if event.type == AgentEventType.MESSAGE_DELTA
     ]

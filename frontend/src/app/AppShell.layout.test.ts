@@ -124,7 +124,7 @@ describe("Agent sidebar layout", () => {
     expect(escStart, "missing anchor: stopRunOnEscape").toBeGreaterThan(-1);
     const escSource = appShellSource.slice(
       escStart,
-      appShellSource.indexOf("}, [agentBusy, waitingOnQuestion, commandPaletteOpen]);", escStart),
+      appShellSource.indexOf("}, [agentBusy, waitingOnQuestion, commandPaletteOpen, activeAgentRunId]);", escStart),
     );
 
     // 命令面板自己的 Esc 关面板且不 stopPropagation，事件照样冒到 window。
@@ -132,7 +132,7 @@ describe("Agent sidebar layout", () => {
     // 提问态下 Esc 不该顺手毁掉一个待答问题；中断态下也不绑"放弃"——误触一下就把
     // 一个可续跑的 run 打成终态，代价太大。
     expect(escSource).toContain("if (!agentBusy || waitingOnQuestion) return;");
-    expect(escSource).toContain("void cancelActiveAgentRun();");
+    expect(escSource).toContain("void cancelActiveAgentRunRef.current();");
   });
 
   it("运行开始时重置活动条，不让上一个 run 的终态文案漏进新 run", () => {

@@ -31,22 +31,40 @@ export function createAgentEventScheduler(
   cancel: (handle: number) => void = (handle) => window.cancelAnimationFrame(handle),
 ): AgentEventScheduler {
   const queue: Array<() => void> = [];
+  let head = 0;
   let frame: number | null = null;
+
+  function size(): number {
+    return queue.length - head;
+  }
+
+  function compactIfEmpty(): void {
+    if (head >= queue.length) {
+      queue.length = 0;
+      head = 0;
+    } else if (head >= 256 && head * 2 >= queue.length) {
+      queue.splice(0, head);
+      head = 0;
+    }
+  }
 
   function drain() {
     frame = null;
     try {
-      const batch = queue.length >= COALESCE_ALL
-        ? queue.length
-        : Math.max(1, Math.ceil(queue.length / DRAIN_FRAMES));
+      const remaining = size();
+      const batch = remaining >= COALESCE_ALL
+        ? remaining
+        : Math.max(1, Math.ceil(remaining / DRAIN_FRAMES));
       for (let index = 0; index < batch; index += 1) {
-        const apply = queue.shift();
-        if (!apply) break;
-        apply();
+        if (head >= queue.length) break;
+        const apply = queue[head];
+        head += 1;
+        apply?.();
       }
+      compactIfEmpty();
     } finally {
       // 某次渲染抛错也不能让队列永久停摆：剩下的继续排队等下一帧。
-      if (queue.length > 0 && frame === null) frame = schedule(drain);
+      if (size() > 0 && frame === null) frame = schedule(drain);
     }
   }
 
@@ -60,7 +78,13 @@ export function createAgentEventScheduler(
         cancel(frame);
         frame = null;
       }
-      while (queue.length > 0) queue.shift()?.();
+      while (head < queue.length) {
+        const apply = queue[head];
+        head += 1;
+        apply?.();
+      }
+      queue.length = 0;
+      head = 0;
     },
     dispose() {
       if (frame !== null) {
@@ -68,8 +92,9 @@ export function createAgentEventScheduler(
         frame = null;
       }
       queue.length = 0;
+      head = 0;
     },
-    pending: () => queue.length,
+    pending: () => size(),
   };
 }
 

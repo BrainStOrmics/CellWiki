@@ -8,6 +8,7 @@ import {
   List,
   MessageSquareText,
   PanelLeft,
+  Pencil,
   Play,
   RefreshCw,
   CirclePlus,
@@ -304,7 +305,11 @@ export function AppShell() {
   const [detail, setDetail] = useState<PageDetail>(emptyPageDetail);
   const [filter, setFilter] = useState("");
   const [workspaceFile, setWorkspaceFile] = useState<WorkspaceTreeEntry | null>(null);
+  const [workspaceFileInitialEdit, setWorkspaceFileInitialEdit] = useState(false);
   const [diffPanelOpen, setDiffPanelOpen] = useState(false);
+  const pendingChatEventsRef = useRef<Array<{ threadId: string; event: AgentEvent }>>([]);
+  const pendingChatScheduledRef = useRef(false);
+  const cancelActiveAgentRunRef = useRef<() => Promise<boolean>>(async () => false);
   // 记录打开 diff 审查前正在查看的页面/文件，关闭时恢复
   const diffReturnRef = useRef<{ workspaceFile: WorkspaceTreeEntry | null; selectedId: string }>({
     workspaceFile: null,
@@ -466,6 +471,7 @@ export function AppShell() {
     try {
       await Promise.allSettled([
         workspaceQuery.refetch(),
+        queryClient.invalidateQueries({ queryKey: ["wiki-page"] }),
         loadPendingDiffCount(),
         queryClient.invalidateQueries({ queryKey: ["agent-threads"] }),
       ]);
@@ -544,7 +550,7 @@ export function AppShell() {
     // Only the message viewport moves; the Agent header and composer remain fixed.
     // activeView 必须在依赖里：设置/搜索页会整块卸载工作台，回来时滚动位置随 DOM
     // 一起丢，转录落回第一条消息（实测 2026-09-13）。视图回来了就重新贴底。
-    window.requestAnimationFrame(() => {
+    const frame = window.requestAnimationFrame(() => {
       const node = chatScrollRef.current;
       if (!node) return;
       // 视口换了 DOM 节点（切视图回来）等于重新打开会话：贴底并恢复跟随。
@@ -555,7 +561,21 @@ export function AppShell() {
       if (!chatPinnedToBottomRef.current) return;
       node.scrollTop = node.scrollHeight;
     });
+    return () => window.cancelAnimationFrame(frame);
   }, [messages, agentBusy, activeView]);
+
+  useEffect(() => {
+    const node = chatScrollRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (!chatPinnedToBottomRef.current) return;
+      node.scrollTop = node.scrollHeight;
+    });
+    for (const child of node.children) {
+      observer.observe(child);
+    }
+    return () => observer.disconnect();
+  }, [activeView, messages.length]);
 
   function handleChatScroll() {
     const node = chatScrollRef.current;
@@ -623,6 +643,7 @@ export function AppShell() {
   const orphanRunActions = runActionsFor(orphanActionRunId);
 
   // 这个 effect 必须排在 waitingOnQuestion 之后：依赖数组在渲染期求值，放前面会撞 TDZ。
+  cancelActiveAgentRunRef.current = cancelActiveAgentRun;
   useEffect(() => {
     const stopRunOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -633,11 +654,11 @@ export function AppShell() {
       // 显式的键（见 chat.abandon）。
       if (!agentBusy || waitingOnQuestion) return;
       event.preventDefault();
-      void cancelActiveAgentRun();
+      void cancelActiveAgentRunRef.current();
     };
     window.addEventListener("keydown", stopRunOnEscape);
     return () => window.removeEventListener("keydown", stopRunOnEscape);
-  }, [agentBusy, waitingOnQuestion, commandPaletteOpen]);
+  }, [agentBusy, waitingOnQuestion, commandPaletteOpen, activeAgentRunId]);
 
   function beginResize(side: ResizeSide, event: MouseEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -783,17 +804,28 @@ export function AppShell() {
     agentEventSequenceRef.current = Math.max(agentEventSequenceRef.current, event.sequence);
     if (renderChat) {
       const eventThread = agentThreadIdRef.current;
-      const render = () => {
-        // 会话已切走：这条积压作废，不能被 reduce 进另一个会话的记录里。
-        if (agentThreadIdRef.current !== eventThread) return;
-        setMessages((current) => reduceAgentRunMessages(current, event, agentRunLabels()));
+      const drainBatchedChatEvents = () => {
+        pendingChatScheduledRef.current = false;
+        const queued = pendingChatEventsRef.current;
+        if (queued.length === 0) return;
+        const batch = queued.splice(0, queued.length);
+        const activeThread = agentThreadIdRef.current;
+        const matching = batch.filter((item) => item.threadId === activeThread);
+        if (matching.length === 0) return;
+        const labels = agentRunLabels();
+        setMessages((current) => matching.reduce(
+          (acc, item) => reduceAgentRunMessages(acc, item.event, labels),
+          current,
+        ));
       };
+      pendingChatEventsRef.current.push({ threadId: eventThread, event });
       // 稳定态事件先投完积压再落地自己，否则终态画面会缺最后一段 delta。
       if (flushesChatImmediately(event)) {
         agentChatScheduler.flush();
-        render();
-      } else {
-        agentChatScheduler.enqueue(render);
+        drainBatchedChatEvents();
+      } else if (!pendingChatScheduledRef.current) {
+        pendingChatScheduledRef.current = true;
+        agentChatScheduler.enqueue(drainBatchedChatEvents);
       }
     }
     if (event.type === "error" && event.data.retryable === true) {
@@ -803,7 +835,12 @@ export function AppShell() {
     if (event.type === "tool_completed") setAgentActivity(t("chat.toolCompleted"));
     if (event.type === "subagent_completed") setAgentActivity(t("chat.subagentCompleted"));
     if (event.type === "verification") setAgentActivity(t("chat.verifying"));
-    if (event.type === "progress" && event.message) setAgentActivity(event.message);
+    if (event.type === "progress" && event.message) {
+      setAgentActivity(event.message);
+      if (event.data?.maintenance || event.data?.auto_accepted || event.message.includes("自动接受") || event.message.includes("maintenance")) {
+        void loadPendingDiffCount();
+      }
+    }
     if (event.type === "run_status") {
       const status = event.data.status as AgentRunStatus | undefined;
       // 运行开始必须把活动条重置成中性态：它此前只被 tool/subagent/verification/
@@ -844,9 +881,18 @@ export function AppShell() {
       }
       if (status && terminalAgentStatuses.has(status)) {
         setAgentBusy(false);
-        // Agent 运行结束（含 ingest 完成）后刷新文件树/页面/待审徽标
+        // Agent 运行结束（含 ingest 完成）后刷新文件树/页面/待审徽标；
+        // 后端自动接受与异步会话命名在终态事件之后完成，补两次轻量延迟刷新避免陈旧徽标/标题。
         void refreshWorkspaceState();
         queryClient.invalidateQueries({ queryKey: ["agent-threads"] });
+        window.setTimeout(() => {
+          void loadPendingDiffCount();
+          void queryClient.invalidateQueries({ queryKey: ["agent-threads"] });
+        }, 1200);
+        window.setTimeout(() => {
+          void loadPendingDiffCount();
+          void queryClient.invalidateQueries({ queryKey: ["agent-threads"] });
+        }, 4000);
         // 上下文容量跟着这次 run 的最后一次模型调用一起变；不主动失效的话它会停在
         // 打开会话那一刻的读数（实测 2026-09-24：run 完了一直显示上一轮留下的 105K）。
         queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] });
@@ -858,7 +904,11 @@ export function AppShell() {
           // 那里 activeAgentRunId 已被清空、直接 return false——新消息被静默丢掉，
           // 界面上什么都没发生（2026-09-20 实测：succeeded 的 run 让输入框发不出消息）。
           setResumableAgentRunId((current) => (current === event.run_id ? null : current));
-          setRetryableAgentRunId((current) => (current === event.run_id ? null : current));
+          if (status === "failed" && event.data.retryable === true) {
+            setRetryableAgentRunId(event.run_id);
+          } else if (status !== "failed" || event.data.retryable === false) {
+            setRetryableAgentRunId((current) => (current === event.run_id ? null : current));
+          }
         }
       }
     }
@@ -1591,6 +1641,7 @@ export function AppShell() {
   // 工作区文件树打开：wiki 页面走现有阅读器，其余文件走工作区查看器
   function openWorkspaceFile(entry: WorkspaceTreeEntry) {
     if (diffPanelOpen) leaveDiffPanelForNavigation();
+    setWorkspaceFileInitialEdit(false);
     setActiveView("wiki");
     if (entry.kind === "file" && entry.type === "md" && entry.path.startsWith("wiki/")) {
       const page = pages.find((candidate) => candidate.path === entry.path);
@@ -1755,7 +1806,28 @@ export function AppShell() {
                   <span key={`${part}-${index}`}>{part}{index < parts.length - 1 && <ChevronRight size={12} />}</span>
                 ))}
               </div>
-              <span className="published-state"><i />{t("reader.published")}</span>
+              <div className="reader-toolbar-actions">
+                {!diffPanelOpen && activeView !== "search" && !workspaceFile && selectedId && selectedPath.startsWith("wiki/") && (
+                  <button
+                    type="button"
+                    className="reader-edit-button"
+                    onClick={() => {
+                      setWorkspaceFileInitialEdit(true);
+                      setWorkspaceFile({
+                        name: selectedPath.split("/").pop() ?? selectedPath,
+                        path: selectedPath,
+                        kind: "file",
+                        type: "md",
+                        size: null,
+                      });
+                    }}
+                    title={t("viewer.edit")}
+                  >
+                    <Pencil size={12} /> {t("viewer.edit")}
+                  </button>
+                )}
+                <span className="published-state"><i />{t("reader.published")}</span>
+              </div>
             </div>
 
             <div className="reader-scroll">
@@ -1770,9 +1842,15 @@ export function AppShell() {
               ) : workspaceFile ? (
                 <div className="workspace-file-preview">
                   <div className="workspace-file-preview-bar">
-                    <button onClick={() => setWorkspaceFile(null)} title="返回 wiki 阅读器"><X size={13} /> 返回</button>
+                    <button onClick={() => { setWorkspaceFileInitialEdit(false); setWorkspaceFile(null); }} title="返回 wiki 阅读器"><X size={13} /> 返回</button>
                   </div>
-                  <WorkspaceFileViewer entry={workspaceFile} onWikiLink={(pageId) => { void openWikiTarget(pageId); }} />
+                  <WorkspaceFileViewer
+                    entry={workspaceFile}
+                    refreshSignal={treeRefreshSignal}
+                    initialEditing={workspaceFileInitialEdit}
+                    onStagedEdit={() => { void refreshWorkspaceState(); }}
+                    onWikiLink={(pageId) => { setWorkspaceFileInitialEdit(false); void openWikiTarget(pageId); }}
+                  />
                 </div>
               ) : !selectedId ? (
                 <div className="feature-state onboarding-empty">
@@ -2125,9 +2203,22 @@ function legacyTerminalEvent(run: AgentRun, sequence: number): AgentEvent {
   };
 }
 
-function propertyValue(value: unknown): string {
+export function formatPropertyValue(value: unknown): string {
   if (value === null || value === undefined) return "null";
-  if (Array.isArray(value)) return value.map((item) => String(item)).join(", ");
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    const hasObject = value.some((item) => item !== null && typeof item === "object");
+    return value.map((item) => formatPropertyValue(item)).join(hasObject ? " | " : ", ");
+  }
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) return "{}";
+    return entries
+      .map(([k, v]) => `${k}: ${formatPropertyValue(v)}`)
+      .join(", ");
+  }
   return String(value);
 }
 
@@ -2142,10 +2233,10 @@ function PageProperties({ frontmatter, label }: { frontmatter: Record<string, un
         {entries.map(([key, value]) => (
           <div className="doc-property-row" key={key}>
             <span className="doc-property-key">
-              <i>{Array.isArray(value) ? "L" : typeof value === "number" ? "N" : "T"}</i>
+              <i>{Array.isArray(value) ? "L" : typeof value === "number" ? "N" : value !== null && typeof value === "object" ? "O" : "T"}</i>
               {key}
             </span>
-            <span className="doc-property-value">{propertyValue(value)}</span>
+            <span className="doc-property-value">{formatPropertyValue(value)}</span>
           </div>
         ))}
       </div>

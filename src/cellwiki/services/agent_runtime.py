@@ -45,7 +45,7 @@ from cellwiki.agent.app import (
     prompt_cache_policy_for_spec,
     stable_system_prompt_text,
 )
-from cellwiki.config import settings
+from cellwiki.config import Settings, settings
 from cellwiki.domain.contracts import WikiAgentContext
 from cellwiki.domain.model_provider import normalize_wire_protocol
 from cellwiki.domain.model_providers import ModelSelection, ResolvedModelSpec
@@ -388,6 +388,7 @@ class RuntimeSignal:
     cache_creation_input_tokens: int = 0
     model_message: dict[str, Any] | None = None
     tool_calls: int = 0
+    assembled_from_update: bool = False
 
 
 def _message_text(content: Any) -> str:
@@ -1249,6 +1250,7 @@ def _signals_from_stream_item(
                                         # streamed chunk id (lc_run_*), and
                                         # registering it would inflate model
                                         # spans and the per-round call count.
+                                        assembled_from_update=True,
                                     )
                                 )
                                 if model_message is not None:
@@ -1375,10 +1377,12 @@ class AgentRuntimeManager:
         max_retries: int = 2,
         seed: str | None = None,
         model_catalog: ModelCatalogService | None = None,
+        runtime_settings: Settings | None = None,
     ) -> None:
         self.project_root = Path(project_root).resolve()
         self.max_retries = max_retries
         self.seed = seed
+        self._settings_override = runtime_settings
         self.store = RuntimeStore(self.project_root)
         self.adapter = adapter
         # 供应商目录：默认跟随本 manager 的 runtime 根（测试隔离）；生产由
@@ -1456,9 +1460,14 @@ class AgentRuntimeManager:
         # 尚未发布"的窗口里读到无待审单元并放行新 run，绕过阻断式审批门禁。
         # 锁序：本锁在最外层，内部可以再取 _thread_lock / _maintenance_lock；
         # 反向获取一律禁止。
+        self._run_dirty_baselines: dict[str, dict[str, str]] = {}
         self._finalize_lock = RLock()
-        if settings.agent_memory_enabled and settings.agent_memory_auto_extract:
+        if self._cfg.agent_memory_enabled and self._cfg.agent_memory_auto_extract:
             self._start_memory_job_worker()
+
+    @property
+    def _cfg(self) -> Settings:
+        return self._settings_override if self._settings_override is not None else settings
 
     # ---- 公共生命周期 ----
     def _start_memory_job_worker(self) -> None:
@@ -1541,15 +1550,15 @@ class AgentRuntimeManager:
         run_id = _new_run_id()
         snapshot = self._git_snapshot()
         configured_model_call_budget = (
-            settings.agent_max_model_calls
-            if settings.agent_max_model_calls is not None
-            else settings.agent_max_tool_steps
+            self._cfg.agent_max_model_calls
+            if self._cfg.agent_max_model_calls is not None
+            else self._cfg.agent_max_tool_steps
         )
         budget = budget or RunBudget(
             max_model_calls=configured_model_call_budget,
-            max_runtime_seconds=max(settings.agent_run_max_seconds, MAX_RUN_SECONDS_FLOOR),
+            max_runtime_seconds=max(self._cfg.agent_run_max_seconds, MAX_RUN_SECONDS_FLOOR),
         )
-        effective_model_name = (model_name if model_name is not None else settings.openai_model) or ""
+        effective_model_name = (model_name if model_name is not None else self._cfg.openai_model) or ""
         run = AgentRun(
             run_id=run_id,
             thread_id=thread_id,
@@ -1647,7 +1656,7 @@ class AgentRuntimeManager:
         起图、只传 run 作用域状态键，最新 checkpoint 由 LangGraph 自己解析。回滚闸
         （``inmemory``）下没有可查的持久载体，图状态只活在本进程里，因此退回按字段判定。
         """
-        if settings.agent_checkpointer != "sqlite":
+        if self._cfg.agent_checkpointer != "sqlite":
             return bool(run.checkpoint_id)
         return has_run_checkpoint(self.project_root, run.thread_id, run.run_id)
 
@@ -1704,14 +1713,34 @@ class AgentRuntimeManager:
         """Cancel at the next safe event boundary; unfinished/paused-question runs cancel directly."""
         run = self.store.get_run(run_id)
         if run.status == AgentRunStatus.UNFINISHED:
-            return self.store.finalize_run(
+            leftover = self._uncommitted_agent_paths(run.run_id)
+            message = "Unfinished run cancelled by the user."
+            if leftover:
+                preview = ", ".join(leftover[:5])
+                suffix = f" (+{len(leftover) - 5} more)" if len(leftover) > 5 else ""
+                message = (
+                    f"{message} Note: {len(leftover)} uncommitted workspace file(s) "
+                    f"remain on disk: {preview}{suffix}."
+                )
+                with suppress(TerminalRunError):
+                    self.store.append_event(
+                        run.run_id,
+                        AgentEventType.PROGRESS,
+                        message=message,
+                        data={"uncommitted_paths": leftover},
+                    )
+            self._run_dirty_baselines.pop(run.run_id, None)
+            cancelled = self.store.finalize_run(
                 run.run_id,
                 AgentRunOutcome(
                     status=AgentRunStatus.CANCELLED,
-                    message="Unfinished run cancelled by the user.",
+                    message=message,
                 ),
             )
+            self._queue_thread_naming(run.thread_id)
+            return cancelled
         if run.status == AgentRunStatus.QUEUED:
+            self._run_dirty_baselines.pop(run.run_id, None)
             return self.store.finalize_run(
                 run.run_id,
                 AgentRunOutcome(
@@ -1722,14 +1751,33 @@ class AgentRuntimeManager:
         if run.status == AgentRunStatus.WAITING_CONFIRMATION:
             # 用户主动取消挂起在问题上的 run：关闭未回答的问题并直接终结，
             # 串行闸门随即释放（与“超时跳过”不同，这里给明确的无条件取消语义）。
+            leftover = self._uncommitted_agent_paths(run.run_id)
+            message = "Question cancelled by the user."
+            if leftover:
+                preview = ", ".join(leftover[:5])
+                suffix = f" (+{len(leftover) - 5} more)" if len(leftover) > 5 else ""
+                message = (
+                    f"{message} Note: {len(leftover)} uncommitted workspace file(s) "
+                    f"remain on disk: {preview}{suffix}."
+                )
+                with suppress(TerminalRunError):
+                    self.store.append_event(
+                        run.run_id,
+                        AgentEventType.PROGRESS,
+                        message=message,
+                        data={"uncommitted_paths": leftover},
+                    )
+            self._run_dirty_baselines.pop(run.run_id, None)
             self.store.answer_question(run_id, [], timed_out=True)
-            return self.store.finalize_run(
+            cancelled = self.store.finalize_run(
                 run.run_id,
                 AgentRunOutcome(
                     status=AgentRunStatus.CANCELLED,
-                    message="Question cancelled by the user.",
+                    message=message,
                 ),
             )
+            self._queue_thread_naming(run.thread_id)
+            return cancelled
         if run.status in {AgentRunStatus.RUNNING, AgentRunStatus.RETRYING}:
             cancelled = self.store.transition(
                 run_id,
@@ -1743,7 +1791,7 @@ class AgentRuntimeManager:
             # 协作式取消只在分段边界生效，而边界要等模型调用返回才到得了一次。装上
             # 门的同时把看门狗收紧到宽限期：落不定就强制断开模型连接，让退栈沿既有的
             # finally 路径走完（事故背景见 _StreamWatchdog）。
-            self._watchdog.escalate(run_id, settings.agent_cancel_grace_seconds)
+            self._watchdog.escalate(run_id, self._cfg.agent_cancel_grace_seconds)
             return cancelled
         raise InvalidRunTransitionError(
             f"cannot cancel run {run_id}: status {run.status.value}"
@@ -1791,7 +1839,10 @@ class AgentRuntimeManager:
             refs.add(diff.snapshot_commit)
         reviewer = GitExecutor(self.project_root, max_output_bytes=10_000_000)
         return reviewer.diff_between(
-            diff.snapshot_commit, right=right, enabled_refs=frozenset(refs)
+            diff.snapshot_commit,
+            right=right,
+            enabled_refs=frozenset(refs),
+            exclude_paths=tuple(sorted(_SYSTEM_MAINTAINED_FILES)),
         ).patch
 
     @contextmanager
@@ -1888,7 +1939,7 @@ class AgentRuntimeManager:
         终态判一次。失败不吞——单元保持 pending、另发可操作 error 事件，新 run
         门禁照常生效；自动接受是便利，不是必须成功的链路。
         """
-        if not settings.auto_accept_pending_diffs:
+        if not self._cfg.auto_accept_pending_diffs:
             return None
         try:
             run = self.store.get_run(run_id)
@@ -2001,7 +2052,7 @@ class AgentRuntimeManager:
             lambda attachment_id: self.resolve_attachment_path(thread_id, attachment_id),
             self.project_root,
             files._thread_dir(thread_id),
-            settings.agent_attachment_read_budget_chars,
+            self._cfg.agent_attachment_read_budget_chars,
         )
         set_promotion_handler(
             lambda scope_thread_id, attachment_id, source_id: (
@@ -2046,8 +2097,17 @@ class AgentRuntimeManager:
         # 窗口里读到"终态已写、本 run 单元尚未发布"的中间态。
         with self._finalize_lock:
             try:
-                # 段尾兜底发布是只读的（串行门已清，写侧 git 必须已结束）：
-                # 不再做版本化收口，收口由各终态收尾点负责。
+                # 先基于已提交的 agent 变更完成强制 lint 审计快照（若存在待发布单元），
+                # 再把 PendingDiff 写入 SQLite：这样任何等待 diff 出现的调用方（或外部
+                # git 操作）都不会与审计提交竞争 .git/index.lock。
+                collected = self._collect_run_agent_diff(run_id, version_first=False)
+                if collected is not None:
+                    self._forced_lint_audit(
+                        run_id,
+                        diff_id=collected[1],
+                        changed_paths=list(collected[-1].files),
+                    )
+                # 段尾兜底发布不对脏树做自动版本化收口，收口由各终态收尾点负责。
                 self._maybe_publish_pending_diff(run_id, version_first=False)
             except (GitCommandError, OSError, RunVersioningError) as error:
                 # 发布是幂等收尾；git 异常不得掩盖这一段真正的运行结果。收口失败在
@@ -2156,7 +2216,7 @@ class AgentRuntimeManager:
         else:
             model = build_model()
             cache_policy = prompt_cache_policy_for_settings()
-            model_label = settings.openai_model
+            model_label = self._cfg.openai_model
         if cache_policy.input_window_source == "fallback":
             logger.warning(
                 "model %s does not declare max_input_tokens; using conservative "
@@ -2425,7 +2485,7 @@ class AgentRuntimeManager:
         线程的 provider prefix，缓存代价是每线程一次冷启动首调用。
         """
 
-        if not settings.agent_memory_enabled or not settings.agent_memory_use:
+        if not self._cfg.agent_memory_enabled or not self._cfg.agent_memory_use:
             return ""
         if self.store.thread_has_run_context(run.thread_id, exclude_run_id=run.run_id):
             return ""
@@ -2469,7 +2529,7 @@ class AgentRuntimeManager:
         """
 
         if model_spec is None:
-            return ("", settings.openai_model or "")
+            return ("", self._cfg.openai_model or "")
         return (
             model_spec.provider_id,
             model_spec.model_id,
@@ -2553,6 +2613,8 @@ class AgentRuntimeManager:
         with self._thread_lock:
             self._running_run_id = run_id
 
+        if not continue_from_checkpoint and run_id not in self._run_dirty_baselines:
+            self._capture_dirty_baseline(run_id)
         self._equip_run_scope(run)
         adapter = self._ensure_adapter_for_run(run)
         # 墙钟预算跨段累计——续跑段继承已消耗的时间而不是重新计时，
@@ -2657,12 +2719,30 @@ class AgentRuntimeManager:
                 reset_prompt_run_context(prompt_token)
 
     def _replayed_answer(self, run_id: str) -> str:
-        """Concat the run's message_delta events in sequence order: the full answer text."""
-        return "".join(
-            event.message or ""
-            for event in self.store.list_events(run_id)
-            if event.type == AgentEventType.MESSAGE_DELTA
-        )
+        """Concat the run's message_delta events in sequence order with turn breaks."""
+        parts: list[str] = []
+        last_call_id: str | None = None
+        for event in self.store.list_events(run_id):
+            if event.type != AgentEventType.MESSAGE_DELTA:
+                continue
+            chunk = event.message or ""
+            if not chunk:
+                continue
+            call_id_raw = (event.data or {}).get("model_call_id")
+            call_id = str(call_id_raw) if call_id_raw else None
+            if (
+                parts
+                and last_call_id is not None
+                and call_id is not None
+                and call_id != last_call_id
+                and not parts[-1].endswith("\n")
+                and not chunk.startswith("\n")
+            ):
+                parts.append("\n\n")
+            parts.append(chunk)
+            if call_id is not None:
+                last_call_id = call_id
+        return "".join(parts)
 
     def _unpersisted_answer(self, run_id: str, thread_id: str) -> str:
         """Return the tail of the run's streamed text that has no assistant record yet.
@@ -2677,18 +2757,31 @@ class AgentRuntimeManager:
         full = self._replayed_answer(run_id)
         if not full:
             return ""
-        persisted = "".join(
+        persisted_chunks = [
             str(content.get("text") or "")
             for record in self.store.list_model_messages(thread_id)
             if record.get("run_id") == run_id
             and record.get("kind") == "assistant"
             and record.get("message_key") != "assistant_final"
             for content in [record.get("content")]
-            if isinstance(content, dict)
-        )
-        if persisted and full.startswith(persisted):
-            return full[len(persisted) :]
-        return full
+            if isinstance(content, dict) and str(content.get("text") or "")
+        ]
+        if not persisted_chunks:
+            return full
+        persisted = "".join(persisted_chunks)
+        if full.startswith(persisted):
+            return full[len(persisted) :].lstrip("\n") if "\n\n" in full else full[len(persisted) :]
+        # Match persisted chunks across turn-break separators ("\n\n") inserted by _replayed_answer.
+        offset = 0
+        for piece in persisted_chunks:
+            while offset < len(full) and full[offset] == "\n" and not piece.startswith("\n"):
+                offset += 1
+            if not full.startswith(piece, offset):
+                return full
+            offset += len(piece)
+        while offset < len(full) and full[offset] == "\n":
+            offset += 1
+        return full[offset:]
 
     def _replayed_reasoning(self, run_id: str) -> str:
         """Concat the run's reasoning_delta events: the thought stream behind the answer.
@@ -3118,9 +3211,53 @@ class AgentRuntimeManager:
         adapter: Any = None,
     ) -> _ConsumeOutcome:
         """消费一条流：统计用量、收集最终回答、持久化挂起问题，返回结局。"""
+        # Track this segment's own start separately from back-dated cumulative
+        # `started_at` (used solely for wall-clock budget enforcement) so
+        # accumulate=True never doubles prior elapsed_seconds on resume.
+        segment_started_at = time.monotonic()
+        prior_usage = RunUsage()
+        with suppress(Exception):
+            prior_usage = self.store.get_run(run_id).usage.model_copy(deep=True)
         final_answer: str | None = None
         assistant_text_parts: list[str] = []
+        last_text_model_call_id: str | None = None
         last_model_call_id: str | None = None
+        # Coalesce high-frequency streaming delta chunks before SQLite INSERT so
+        # reasoning_delta storms stay compact while preserving exact replay text
+        # and matching the 0.2s SSE poll cadence.
+        reasoning_buf: list[str] = []
+        reasoning_buf_chars = 0
+        reasoning_buf_started = 0.0
+        reasoning_buf_meta: tuple[str, str | None, int, dict[str, Any]] | None = None
+        last_emitted_usage_sig: tuple[int, int, int, int] = (0, 0, 0, 0)
+        last_emitted_usage_at = 0.0
+
+        def _flush_reasoning_buf() -> None:
+            nonlocal reasoning_buf_chars, reasoning_buf_started, reasoning_buf_meta
+            if not reasoning_buf or reasoning_buf_meta is None:
+                return
+            seg_name, mc_id, prog, meta_data = reasoning_buf_meta
+            combined = "".join(reasoning_buf)
+            reasoning_buf.clear()
+            reasoning_buf_chars = 0
+            reasoning_buf_started = 0.0
+            reasoning_buf_meta = None
+            with suppress(TerminalRunError):
+                self.store.append_event(
+                    run_id,
+                    AgentEventType.REASONING_DELTA,
+                    message=combined,
+                    progress=prog,
+                    data=_signal_payload(
+                        seg_name,
+                        combined,
+                        {"source": "reasoning", **meta_data},
+                        model_call_id=mc_id,
+                    ),
+                )
+
+        def _flush_delta_buffers() -> None:
+            _flush_reasoning_buf()
         call_usage: dict[str, list[int]] = {}
         call_diagnostics: dict[str, ModelRequestFingerprint] = {}
         # 分段边界或缺失信号会让指纹留在队列里；它们在 flush 时暂存，
@@ -3159,6 +3296,7 @@ class AgentRuntimeManager:
             if accounting_flushed:
                 return
             accounting_flushed = True
+            _flush_delta_buffers()
             request_context = current_prompt_run_context()
             if request_context is not None:
                 while True:
@@ -3201,7 +3339,7 @@ class AgentRuntimeManager:
                     tool_calls=tool_calls_started,
                     tool_calls_started=tool_calls_started,
                     tool_calls_completed=tool_calls_completed,
-                    elapsed_seconds=time.monotonic() - started_at,
+                    elapsed_seconds=max(0.0, time.monotonic() - segment_started_at),
                     read_chars=read_chars,
                     read_tokens=read_tokens,
                 )
@@ -3232,7 +3370,7 @@ class AgentRuntimeManager:
         # 看门狗在这段流开始时武装。取消门与墙钟预算都只在下面这个循环体里检查，而
         # 循环体要等模型调用吐出东西才进得去——连接挂起时两者永远轮不到。三个
         # _open_stream* 入口全部汇入这里，所以界不会漏装在某个入口上。
-        self._watchdog.arm(run_id, settings.agent_stream_idle_seconds)
+        self._watchdog.arm(run_id, self._cfg.agent_stream_idle_seconds)
         segments = self._iterate_safe(
             stream, budget, started_at, on_finish=_flush_accounting
         )
@@ -3318,6 +3456,61 @@ class AgentRuntimeManager:
                         cache_creation_input_tokens += (
                             signal.cache_creation_input_tokens
                         )
+                    seg_in = input_tokens + sum(value[0] for value in call_usage.values())
+                    seg_out = output_tokens + sum(value[1] for value in call_usage.values())
+                    seg_cached = cached_input_tokens + sum(value[2] for value in call_usage.values())
+                    seg_cache_create = cache_creation_input_tokens + sum(value[3] for value in call_usage.values())
+                    usage_sig = (seg_in, seg_out, seg_cached, seg_cache_create)
+                    now_usage = time.monotonic()
+                    if (
+                        usage_sig != last_emitted_usage_sig
+                        and (seg_in > 0 or seg_out > 0)
+                        and (now_usage - last_emitted_usage_at >= 0.5)
+                    ):
+                        last_emitted_usage_sig = usage_sig
+                        last_emitted_usage_at = now_usage
+                        live_elapsed = max(0.0, now_usage - segment_started_at)
+                        live_segment = RunUsage(
+                            model_calls=steps_at_end,
+                            input_tokens=seg_in,
+                            output_tokens=seg_out,
+                            cached_input_tokens=seg_cached,
+                            cache_creation_input_tokens=seg_cache_create,
+                            tool_calls=tool_calls_started,
+                            tool_calls_started=tool_calls_started,
+                            tool_calls_completed=tool_calls_completed,
+                            elapsed_seconds=live_elapsed,
+                        )
+                        live_cumulative = RunUsage(
+                            model_calls=prior_usage.model_calls + steps_at_end,
+                            input_tokens=prior_usage.input_tokens + seg_in,
+                            output_tokens=prior_usage.output_tokens + seg_out,
+                            cached_input_tokens=prior_usage.cached_input_tokens + seg_cached,
+                            cache_creation_input_tokens=(
+                                prior_usage.cache_creation_input_tokens + seg_cache_create
+                            ),
+                            tool_calls=prior_usage.tool_calls + tool_calls_started,
+                            tool_calls_started=(
+                                prior_usage.tool_calls_started + tool_calls_started
+                            ),
+                            tool_calls_completed=(
+                                prior_usage.tool_calls_completed + tool_calls_completed
+                            ),
+                            elapsed_seconds=prior_usage.elapsed_seconds + live_elapsed,
+                            read_chars=prior_usage.read_chars,
+                            read_tokens=prior_usage.read_tokens,
+                        )
+                        with suppress(Exception):
+                            self.store.append_event(
+                                run_id,
+                                AgentEventType.USAGE_UPDATED,
+                                message="Run usage updated.",
+                                data={
+                                    "segment": live_segment.model_dump(mode="json"),
+                                    "cumulative": live_cumulative.model_dump(mode="json"),
+                                    "live": True,
+                                },
+                            )
                     if signal.type == AgentEventType.CONTEXT_COMPACTION_COMPLETED:
                         self._provider_compaction_pending.pop(run_id, None)
                     if signal.type == AgentEventType.TOOL_STARTED:
@@ -3358,8 +3551,21 @@ class AgentRuntimeManager:
                         question_pending = True
                         break
                     if signal.type == AgentEventType.MESSAGE_DELTA:
+                        _flush_reasoning_buf()
                         if signal.message:
+                            curr_mc = signal.model_call_id
+                            if (
+                                assistant_text_parts
+                                and last_text_model_call_id is not None
+                                and curr_mc is not None
+                                and curr_mc != last_text_model_call_id
+                                and not assistant_text_parts[-1].endswith("\n")
+                                and not signal.message.startswith("\n")
+                            ):
+                                assistant_text_parts.append("\n\n")
                             assistant_text_parts.append(signal.message)
+                            if curr_mc is not None:
+                                last_text_model_call_id = curr_mc
                             self.store.append_event(
                                 run_id,
                                 signal.type,
@@ -3369,7 +3575,7 @@ class AgentRuntimeManager:
                                     segment,
                                     signal.message,
                                     signal.data,
-                                    model_call_id=signal.model_call_id,
+                                    model_call_id=curr_mc,
                                     input_tokens=signal.input_tokens,
                                     output_tokens=signal.output_tokens,
                                 ),
@@ -3377,19 +3583,32 @@ class AgentRuntimeManager:
                         continue
                     if signal.type == AgentEventType.REASONING_DELTA:
                         if signal.message:
-                            self.store.append_event(
-                                run_id,
-                                signal.type,
-                                message=signal.message,
-                                progress=signal.progress,
-                                data=_signal_payload(
+                            now_reason = time.monotonic()
+                            if (
+                                reasoning_buf_meta is not None
+                                and (
+                                    reasoning_buf_meta[0] != segment
+                                    or reasoning_buf_meta[1] != signal.model_call_id
+                                )
+                            ):
+                                _flush_reasoning_buf()
+                            if reasoning_buf_meta is None:
+                                reasoning_buf_started = now_reason
+                                reasoning_buf_meta = (
                                     segment,
-                                    signal.message,
-                                    {"source": "reasoning", **signal.data},
-                                    model_call_id=signal.model_call_id,
-                                ),
-                            )
+                                    signal.model_call_id,
+                                    signal.progress,
+                                    dict(signal.data or {}),
+                                )
+                            reasoning_buf.append(signal.message)
+                            reasoning_buf_chars += len(signal.message)
+                            if (
+                                reasoning_buf_chars >= 1024
+                                or (now_reason - reasoning_buf_started) >= 0.25
+                            ):
+                                _flush_reasoning_buf()
                         continue
+                    _flush_delta_buffers()
                     if (
                         signal.type
                         in {
@@ -3500,9 +3719,10 @@ class AgentRuntimeManager:
                 # 静默之前的最后一条增量，那一格窗口正好把健康的 run 判死。
                 # 已升级（用户点过停止）时 touch 不改界。
                 self._watchdog.touch(
-                    None if tool_open else settings.agent_stream_idle_seconds
+                    None if tool_open else self._cfg.agent_stream_idle_seconds
                 )
                 if question_pending:
+                    _flush_delta_buffers()
                     break
         finally:
             # 挂起/取消段是从循环里 break 出去的：底层图流必须显式关闭，
@@ -3546,6 +3766,7 @@ class AgentRuntimeManager:
                             ),
                         },
                     )
+        _flush_delta_buffers()
         assistant_text = "".join(assistant_text_parts).strip()
         if final_answer is None and assistant_text and not question_pending:
             final_answer = assistant_text
@@ -3667,7 +3888,7 @@ class AgentRuntimeManager:
         recorded = self.store.get_run(run_id)
         model_name = (
             (recorded.model_name if recorded and recorded.model_name else "")
-            or settings.openai_model
+            or self._cfg.openai_model
             or "model"
         )
         for call_id, tokens in call_usage.items():
@@ -3954,6 +4175,7 @@ class AgentRuntimeManager:
         """Bound the stream by model-call budget and wall-clock timeout."""
         model_calls = 0
         seen_model_call_ids: set[str] = set()
+        had_streamed_model_turn = False
         for item in stream:
             if time.monotonic() - started_at > max(
                 budget.max_runtime_seconds, MAX_RUN_SECONDS_FLOOR
@@ -3985,13 +4207,36 @@ class AgentRuntimeManager:
             if model_ids:
                 seen_model_call_ids.update(new_model_ids)
                 model_calls += len(new_model_ids)
-            elif not all(
+                if new_model_ids:
+                    had_streamed_model_turn = True
+            elif all(
                 signal.type in {
                     AgentEventType.TOOL_COMPLETED,
+                    AgentEventType.TOOL_FAILED,
                     AgentEventType.TASK_CONFIRMATION_REQUIRED,
+                    AgentEventType.PROGRESS,
+                    AgentEventType.CONTEXT_COMPACTION_STARTED,
+                    AgentEventType.CONTEXT_COMPACTION_COMPLETED,
                 }
                 for signal in signals
             ):
+                if any(
+                    signal.type in {
+                        AgentEventType.TOOL_COMPLETED,
+                        AgentEventType.TOOL_FAILED,
+                        AgentEventType.TASK_CONFIRMATION_REQUIRED,
+                    }
+                    for signal in signals
+                ):
+                    had_streamed_model_turn = False
+            elif all(signal.assembled_from_update for signal in signals):
+                # Assembled model-node updates mirror tool_calls already
+                # streamed with a model_call_id; only count when an adapter
+                # emits updates without preceding streamed chunks.
+                if not had_streamed_model_turn:
+                    model_calls += 1
+                    had_streamed_model_turn = True
+            else:
                 # Protocol adapters may not expose a model id; retain a safe
                 # one-signal fallback for those adapters.
                 model_calls += 1
@@ -4101,6 +4346,16 @@ class AgentRuntimeManager:
         }:
             return current
         error_type = classify_agent_error(error)
+        adapter = self.adapter or self._built_adapter
+        graph_path = adapter is None or not hasattr(adapter, "execute")
+        if (
+            error_type == AgentErrorType.TIMEOUT
+            and graph_path
+            and self._run_checkpoint_is_resumable(current)
+        ):
+            return self._finalize_unfinished(
+                run_id, AgentErrorType.TIMEOUT, str(error)[:2000]
+            )
         failed = self.store.finalize_run(
             run_id,
             AgentRunOutcome(
@@ -4205,18 +4460,91 @@ class AgentRuntimeManager:
         """Worktree/index paths that differ from HEAD (porcelain v1, any status)."""
         return _porcelain_dirty_paths(git.run("status", "--porcelain"))
 
+    def _expand_dirty_files(self, dirty: list[str]) -> list[str]:
+        expanded: list[str] = []
+        for raw_path in dict.fromkeys(dirty):
+            rel = raw_path.replace("\\", "/").rstrip("/")
+            if not rel:
+                continue
+            target = self.project_root / rel
+            if target.is_dir():
+                for child in sorted(target.rglob("*")):
+                    if child.is_file():
+                        expanded.append(child.relative_to(self.project_root).as_posix())
+            else:
+                expanded.append(rel)
+        return list(dict.fromkeys(expanded))
+
+    def _path_signature(self, rel_path: str) -> str:
+        target = self.project_root / rel_path
+        if not target.exists():
+            return "MISSING"
+        if target.is_dir():
+            return "DIR"
+        try:
+            digest = hashlib.sha256()
+            with target.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(65536), b""):
+                    digest.update(chunk)
+            return f"FILE:{digest.hexdigest()}"
+        except OSError:
+            return "UNREADABLE"
+
+    def _capture_dirty_baseline(self, run_id: str) -> None:
+        """Record pre-existing dirty/untracked files so read-only runs do not hijack them.
+
+        Unborn repositories (no initial HEAD commit yet) intentionally keep an empty
+        baseline so the first run still versions and gates the workspace scaffold.
+        """
+        git = self._git_executor()
+        if git is None:
+            return
+        try:
+            if git.current_head() is None:
+                self._run_dirty_baselines[run_id] = {}
+                return
+            dirty = self._workspace_dirty_paths(git)
+        except GitCommandError:
+            self._run_dirty_baselines[run_id] = {}
+            return
+        files = self._versionable_paths(self._expand_dirty_files(dirty))
+        if not files:
+            self._run_dirty_baselines[run_id] = {}
+            return
+        self._run_dirty_baselines[run_id] = {
+            path: self._path_signature(path) for path in files
+        }
+
+    def _untouched_baseline_paths(
+        self, run_id: str, versionable_files: list[str]
+    ) -> list[str]:
+        baseline = self._run_dirty_baselines.get(run_id)
+        if not baseline:
+            return []
+        untouched: list[str] = []
+        for path in versionable_files:
+            expected = baseline.get(path)
+            if expected is not None and self._path_signature(path) == expected:
+                untouched.append(path)
+        return untouched
+
+    def _uncommitted_agent_paths(self, run_id: str) -> list[str]:
+        git = self._git_executor()
+        if git is None:
+            return []
+        try:
+            dirty = self._workspace_dirty_paths(git)
+        except GitCommandError:
+            return []
+        files = self._versionable_paths(self._expand_dirty_files(dirty))
+        untouched = set(self._untouched_baseline_paths(run_id, files))
+        return [path for path in files if path not in untouched]
+
     def _ensure_run_versioned(self, run_id: str) -> None:
         """不变式 1 收口：run 不得带着未提交的工作区改动离开审批视野。
 
-        发现代码可版本化的脏路径（排除系统维护文件）时，系统以确定性 message
-        代为 add + commit——审批人审的闸门不变，只是版本化不再依赖模型自觉。
-        add/commit 都圈整树排除式 pathspec（``. :(exclude)<系统文件>``）：
-        逐路径 add 对已暂存的删除必现 fatal；commit 用 ``--only`` 与 add 圈定
-        同一范围，index 里预暂存的系统维护文件改动（外来暂存）不卷入 wip
-        commit、留在 index 等用户处置。
-        add/commit 段持有 ``_maintenance_lock``：与判定维护、审计快照、revert
-        的 git 写互斥，避免 index.lock 竞争（本函数会在发布路径被调用）。
-        无法收口（如 ``.git/index.lock``）时抛 :class:`RunVersioningError`。
+        发现代码可版本化的脏路径（排除系统维护文件与 run 启动前即已存在且未被
+        本 run 修改的预置/外部脏文件）时，系统以确定性 message 代为 add + commit。
         """
         git = self._git_executor()
         if git is None:
@@ -4225,7 +4553,9 @@ class AgentRuntimeManager:
             dirty = self._workspace_dirty_paths(git)
         except GitCommandError:
             return  # 连 status 都读不到（非 git 工作区等），无从收口
-        if not self._versionable_paths(dirty):
+        expanded = self._versionable_paths(self._expand_dirty_files(dirty))
+        untouched = set(self._untouched_baseline_paths(run_id, expanded))
+        if not [path for path in expanded if path not in untouched]:
             return
         try:
             with self._maintenance_lock:
@@ -4233,10 +4563,17 @@ class AgentRuntimeManager:
                 # 让后到者在已无版本化路径时直接返回，而不是撞上
                 # "nothing to commit"。
                 dirty = self._workspace_dirty_paths(git)
-                versionable = self._versionable_paths(dirty)
+                expanded = self._versionable_paths(self._expand_dirty_files(dirty))
+                untouched_list = self._untouched_baseline_paths(run_id, expanded)
+                untouched_set = set(untouched_list)
+                versionable = [path for path in expanded if path not in untouched_set]
                 if not versionable:
                     return
-                git.run("add", "--", ".", *_VERSION_EXCLUDE_PATHSPEC)
+                excludes = (
+                    *_VERSION_EXCLUDE_PATHSPEC,
+                    *(f":(exclude){path}" for path in untouched_list),
+                )
+                git.run("add", "--", ".", *excludes)
                 git.run(
                     "commit",
                     "--only",
@@ -4244,7 +4581,7 @@ class AgentRuntimeManager:
                     f"wip(agent): auto-version uncommitted changes from run {run_id}",
                     "--",
                     ".",
-                    *_VERSION_EXCLUDE_PATHSPEC,
+                    *excludes,
                 )
         except GitCommandError as error:
             raise RunVersioningError(
@@ -4348,6 +4685,8 @@ class AgentRuntimeManager:
             enabled_refs=refs,
             exclude_paths=("overview.md", "statistics.md", "log.md", "audit_report.md"),
         )
+        if not diff.files and not diff.patch.strip():
+            return None
         return run, diff_id, baseline, head, agent_commits, diff
 
     def _schema_gate_report(self, changed_paths: Iterable[str]) -> dict[str, Any] | None:
@@ -4646,25 +4985,58 @@ class AgentRuntimeManager:
             run.run_id, "unfinished", commit=outcome.commit_sha
         )
 
-    def _forced_lint_audit(self, run_id: str) -> None:
+    def _forced_lint_audit(
+        self,
+        run_id: str,
+        *,
+        diff_id: str | None = None,
+        changed_paths: list[str] | None = None,
+    ) -> None:
         """Run-end forced lint snapshot appended to audit_report.md (record only)."""
         if self._git_executor() is None:
             return
         with self._maintenance_lock:
-            self._forced_lint_audit_locked(run_id)
+            self._forced_lint_audit_locked(
+                run_id, diff_id=diff_id, changed_paths=changed_paths
+            )
 
-    def _forced_lint_audit_locked(self, run_id: str) -> None:
+    def _forced_lint_audit_locked(
+        self,
+        run_id: str,
+        *,
+        diff_id: str | None = None,
+        changed_paths: list[str] | None = None,
+    ) -> None:
         try:
             run = self.store.get_run(run_id)
         except KeyError:
             return
         try:
-            report = inspect_projection(self.project_root)
+            resolved_diff_id = diff_id
+            resolved_paths = changed_paths
+            if resolved_diff_id is None or resolved_paths is None:
+                matching_diffs = [
+                    item
+                    for item in self.store.list_pending_diffs(limit=50)
+                    if item.run_id == run_id
+                ]
+                latest_diff = matching_diffs[0] if matching_diffs else None
+                if resolved_diff_id is None and latest_diff is not None:
+                    resolved_diff_id = latest_diff.diff_id
+                if resolved_paths is None:
+                    resolved_paths = (
+                        list(latest_diff.files) if latest_diff is not None else []
+                    )
+            report = inspect_projection(
+                self.project_root,
+                changed_paths=resolved_paths,
+            )
             outcome = maintain_after_lint(
                 self.project_root,
                 run_id=run_id,
                 parent_run_id=run.parent_run_id,
                 report=report,
+                diff_id=resolved_diff_id,
             )
         except Exception as error:  # noqa: BLE001
             self._record_maintenance_event(run_id, "lint", error=error)
@@ -4880,6 +5252,11 @@ class AgentRuntimeManager:
             raise ValueError(f"file does not exist: {path}")
         if target.suffix.lower() not in {".md", ".txt"}:
             raise ValueError("only .md and .txt files can be edited")
+        rel_posix = target.relative_to(self.project_root).as_posix()
+        if rel_posix in _SYSTEM_MAINTAINED_FILES:
+            raise ValueError(
+                f"system-maintained file cannot be edited directly: {rel_posix}"
+            )
         active = self._ensure_single_active_run()
         if active is not None:
             raise AgentRunInProgressError(f"another agent run is active: {active.run_id}")
@@ -4907,7 +5284,8 @@ class AgentRuntimeManager:
         self.store.create_run(run)
         self.store.transition(run.run_id, AgentRunStatus.RUNNING, message="Applying workspace edit.")
         try:
-            target.write_text(content, encoding="utf-8")
+            normalized_content = content.replace("\r\n", "\n").replace("\r", "\n")
+            target.write_text(normalized_content, encoding="utf-8", newline="\n")
             git = self._git_executor()
             if git is None:
                 raise ValueError("workspace is not a git repository")

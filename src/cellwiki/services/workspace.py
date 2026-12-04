@@ -135,18 +135,25 @@ def ensure_workspace(root: Path) -> WorkspaceLayout:
     for name in WORKSPACE_FILE_NAMES:
         path = root_resolved / name
         if not path.exists():
-            path.write_text(_file_template(name), encoding="utf-8")
+            path.write_text(
+                _file_template(name).replace("\r\n", "\n"),
+                encoding="utf-8",
+                newline="\n",
+            )
         files[name] = path
 
     # 已存在的 .gitignore 一律不碰：用户可能另有忽略规则，覆盖会吞掉他的意图。
     if not (root_resolved / WORKSPACE_IGNORE_FILE_NAME).exists():
         (root_resolved / WORKSPACE_IGNORE_FILE_NAME).write_text(
-            WORKSPACE_IGNORE_CONTENT, encoding="utf-8"
+            WORKSPACE_IGNORE_CONTENT.replace("\r\n", "\n"),
+            encoding="utf-8",
+            newline="\n",
         )
 
     # git init（仅当目录还不是仓库时）
     if not (root_resolved / ".git").exists():
         _run_git_system(root_resolved, "init")
+        _run_git_system(root_resolved, "config", "core.autocrlf", "false")
         # repo-local 身份：不污染全局 git 配置
         _run_git_system(root_resolved, "config", "user.name", AGENT_GIT_IDENTITY_NAME)
         _run_git_system(

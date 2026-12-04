@@ -66,7 +66,8 @@ def _read_text(path: Path) -> str:
 
 
 def _write_text(path: Path, content: str) -> None:
-    path.write_text(content, encoding="utf-8")
+    normalized = content.replace("\r\n", "\n").replace("\r", "\n")
+    path.write_text(normalized, encoding="utf-8", newline="\n")
 
 
 def _append_section(path: Path, section: str, *, marker: str) -> bool:
@@ -200,6 +201,8 @@ def _audit_section(
     run_id: str,
     parent_run_id: str | None,
     report: dict[str, Any] | None,
+    *,
+    diff_id: str | None = None,
 ) -> str:
     report = report or {}
     levels = report.get("levels", {})
@@ -208,6 +211,10 @@ def _audit_section(
         "## Audit snapshot",
         "",
         f"- run: {run_id}",
+    ]
+    if diff_id:
+        lines.append(f"- diff: {diff_id}")
+    lines.extend([
         f"- parent: {parent_run_id or 'none'}",
         f"- time: {_timestamp()}",
         f"- status: {report.get('status', 'unknown')}",
@@ -215,7 +222,7 @@ def _audit_section(
         f"- issues: {report.get('issue_count', 0)} "
         f"(errors {report.get('error_count', 0)}, warnings {report.get('warning_count', 0)})",
         f"- gating (L0): {gating_status}",
-    ]
+    ])
     return "\n".join(lines) + "\n"
 
 
@@ -267,6 +274,8 @@ def _commit_maintenance(
     run_id: str,
     verdict: str,
     files: tuple[str, ...],
+    *,
+    extra_warnings: tuple[str, ...] = (),
 ) -> str | None:
     """Path-scoped system maintenance commit.
 
@@ -276,7 +285,7 @@ def _commit_maintenance(
     清单通过 ``last_maintenance_warning`` 暴露给调用方写进维护事件。
     """
     git = GitExecutor(root)
-    foreign = _foreign_staged_paths(git, set(files))
+    foreign = list(dict.fromkeys([*_foreign_staged_paths(git, set(files)), *extra_warnings]))
     # 告警暂存必须在每次调用开始时刷新：commit 中途失败时上层 take() 读到的
     # 也必须本次的状态，而不是上一次成功调用的残留。
     _LAST_MAINTENANCE_WARNING[:] = foreign
@@ -301,10 +310,12 @@ def maintain_after_lint(
     run_id: str,
     parent_run_id: str | None = None,
     report: dict[str, Any] | None = None,
+    diff_id: str | None = None,
 ) -> MaintenanceOutcome:
     """Run-end forced lint snapshot -> append one section to audit_report.md."""
-    section = _audit_section(run_id, parent_run_id, report)
-    changed = _append_section(root / "audit_report.md", section, marker=f"- run: {run_id}")
+    section = _audit_section(run_id, parent_run_id, report, diff_id=diff_id)
+    marker = f"- diff: {diff_id}" if diff_id else f"- run: {run_id}"
+    changed = _append_section(root / "audit_report.md", section, marker=marker)
     if not changed:
         return MaintenanceOutcome(skipped=True)
     sha = _commit_maintenance(root, run_id, "lint", ("audit_report.md",))
@@ -323,15 +334,30 @@ def maintain_after_accept(
     snapshot = diff.snapshot_commit if diff is not None else None
     _write_text(root / "overview.md", _overview_content(stats, snapshot))
     _write_text(root / "statistics.md", _statistics_content(stats, snapshot))
-    _inject_index_stats(root / "index.md", _stats_block(stats))
+    git = GitExecutor(root)
+    # index.md body is agent/user-owned: never sweep uncommitted or staged body
+    # edits into a system maintenance commit (which would bypass Pending Diff).
+    index_dirty_before = bool(_paths_with_changes(git, ("index.md",)))
+    extra_warnings: tuple[str, ...] = ()
+    if index_dirty_before:
+        files: tuple[str, ...] = ("overview.md", "statistics.md", "log.md")
+        extra_warnings = ("index.md",)
+    else:
+        index_changed = _inject_index_stats(root / "index.md", _stats_block(stats))
+        files = (
+            ("overview.md", "statistics.md", "index.md", "log.md")
+            if index_changed
+            else ("overview.md", "statistics.md", "log.md")
+        )
     label = verdict_label("accepted", diff)
     _append_section(
         root / "log.md",
         _log_entry("accepted", run_id, parent_run_id, diff),
         marker=f"{label} | run {run_id}",
     )
-    files = ("overview.md", "statistics.md", "index.md", "log.md")
-    sha = _commit_maintenance(root, run_id, "accepted", files)
+    sha = _commit_maintenance(
+        root, run_id, "accepted", files, extra_warnings=extra_warnings
+    )
     return MaintenanceOutcome(files_written=files, commit_sha=sha)
 
 

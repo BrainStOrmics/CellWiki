@@ -171,6 +171,29 @@ def test_grep_finds_literal_matches(tmp_path: Path):
     assert payload["results"][0]["file"] == "wiki/cell_types/alpha-cell.md"
 
 
+def test_grep_supports_regex_alternation_literal_mode_and_error_hint(tmp_path: Path):
+    root = _workspace(tmp_path)
+    (root / "wiki" / "cell_types" / "beta-cell.md").write_text(
+        "marker: VEGFA\naccession: GSE230375\nexpr: a[b(c\n",
+        encoding="utf-8",
+    )
+    tools = _tools(root)
+    alt = json.loads(tools["grep"].invoke({"pattern": "FOXP3|GSE230375"}))
+    matched_files = {item["file"] for item in alt["results"]}
+    assert matched_files == {
+        "wiki/cell_types/alpha-cell.md",
+        "wiki/cell_types/beta-cell.md",
+    }
+
+    lit = json.loads(tools["grep"].invoke({"pattern": "a[b(c", "regex": False}))
+    assert len(lit["results"]) == 1
+    assert lit["results"][0]["file"] == "wiki/cell_types/beta-cell.md"
+
+    invalid = json.loads(tools["grep"].invoke({"pattern": "a[b(c"}))
+    assert "error" in invalid
+    assert "regex=False" in invalid["hint"]
+
+
 def test_git_tool_forwards_to_whitelist_executor(tmp_path: Path):
     root = _workspace(tmp_path)
     from cellwiki.services.workspace import ensure_workspace

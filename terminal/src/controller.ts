@@ -304,6 +304,8 @@ export class TuiController {
   private modelCatalog: ModelCatalog | null = null;
   private reasoningBuffer = "";
   private reasoningTimer: ReturnType<typeof setTimeout> | null = null;
+  private titleRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastContextRefreshAt = 0;
   private pendingCursor = 0;
   private readonly env: NodeJS.ProcessEnv;
   private readonly themeStore: ThemeStore;
@@ -369,7 +371,7 @@ export class TuiController {
     this.update({ connecting: true, error: null });
     try {
       this.client = await this.createClient();
-      const threads = await this.client.listThreads();
+      const threads = visibleThreads(await this.client.listThreads());
       // Entering the TUI starts a new conversation; /resume opens an existing one.
       this.update({
         connected: true,
@@ -489,7 +491,7 @@ export class TuiController {
     }
     let threads: ThreadRecord[];
     try {
-      threads = await this.requireClient().listThreads();
+      threads = visibleThreads(await this.requireClient().listThreads());
     } catch (error) {
       this.reportError(error);
       return;
@@ -901,7 +903,32 @@ export class TuiController {
   }
 
   requestExit(): void {
+    this.clearTitleRefreshTimer();
     this.update({ exitRequested: true });
+  }
+
+  private clearTitleRefreshTimer(): void {
+    if (this.titleRefreshTimer) {
+      clearTimeout(this.titleRefreshTimer);
+      this.titleRefreshTimer = null;
+    }
+  }
+
+  private scheduleTitleRefresh(threadId: string | null): void {
+    this.clearTitleRefreshTimer();
+    if (!threadId) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.titleRefreshTimer = null;
+      if (this.state.threadId === threadId && !this.state.exitRequested) {
+        void this.refreshThreads();
+      }
+    }, 2_500);
+    if (typeof (timer as { unref?: () => void }).unref === "function") {
+      (timer as { unref: () => void }).unref();
+    }
+    this.titleRefreshTimer = timer;
   }
 
   async waitIdle(timeoutMs = 10_000): Promise<boolean> {
@@ -1225,6 +1252,11 @@ export class TuiController {
         if (input || output) {
           this.update({ usageLabel: `tokens ${input}/${output}` });
         }
+        const now = Date.now();
+        if (now - this.lastContextRefreshAt >= 2_000) {
+          this.lastContextRefreshAt = now;
+          void this.refreshContext();
+        }
         return false;
       }
       case "context_compaction_started":
@@ -1232,6 +1264,7 @@ export class TuiController {
         return false;
       case "context_compaction_completed":
         this.commit(`... ${formatCompactionEvent(data)}`, "dim");
+        void this.refreshContext();
         return false;
       case "progress":
         this.commit(`... ${message || "working"}`, "dim");
@@ -1318,6 +1351,7 @@ export class TuiController {
     this.commit(formatRunSummary(run), run.status === "failed" ? "error" : "dim");
     await this.refreshContext();
     await this.refreshThreads();
+    this.scheduleTitleRefresh(this.state.threadId);
     this.update({ usageLabel: "" });
     await this.afterRunSettled(run, true);
   }
@@ -1328,7 +1362,7 @@ export class TuiController {
       return;
     }
     try {
-      const threads = await this.requireClient().listThreads();
+      const threads = visibleThreads(await this.requireClient().listThreads());
       const current = threads.find((thread) => thread.thread_id === threadId);
       this.update({
         threads,
@@ -1571,6 +1605,7 @@ export class TuiController {
           this.commit("a run is active; finish or interrupt it first", "warning");
           return;
         }
+        this.clearTitleRefreshTimer();
         this.update({
           threadId: null,
           threadTitle: "",
@@ -1717,7 +1752,9 @@ export class TuiController {
         pendingSettingsChange: { key: editableKey, value: parsed.value },
       });
       this.commit(
-        "enabling auto-accept lets the system accept published diffs for succeeded/unfinished runs; run /settings confirm to apply, or /settings cancel to abort",
+        parsed.value === true
+          ? "enabling auto-accept lets the system accept published diffs for succeeded/unfinished runs; run /settings confirm to apply, or /settings cancel to abort"
+          : "disabling auto-accept returns future published diffs to manual review; run /settings confirm to apply, or /settings cancel to abort",
         "warning",
       );
       return;
@@ -1764,15 +1801,45 @@ export class TuiController {
       return;
     }
     this.update({ settings });
-    this.commit(`model: ${settings.openai_model || "unknown"}`, "dim");
-    this.commit(
-      `base url: ${settings.openai_base_url || "(default)"}`,
-      "dim",
+    try {
+      this.modelCatalog = await this.requireClient().listModelProviders();
+    } catch {
+      // fall back to cached catalog or legacy .env settings
+    }
+    const selection =
+      this.state.modelSelection ?? this.modelCatalog?.default_selection ?? null;
+    const activeProvider = selection?.provider_id
+      ? (this.modelCatalog?.providers ?? []).find(
+          (provider) => provider.id === selection.provider_id,
+        )
+      : undefined;
+    const useCatalogProvider = Boolean(
+      activeProvider &&
+        (activeProvider.source === "user" ||
+          activeProvider.base_url !== undefined ||
+          activeProvider.protocol !== undefined ||
+          activeProvider.api_key_hint !== undefined),
     );
-    this.commit(
-      `protocol: ${settings.openai_api_protocol ?? "(default)"}`,
-      "dim",
-    );
+    const sessionSuffix = this.state.modelSelection?.model_id ? " (session)" : "";
+    const modelDisplay = useCatalogProvider && selection?.model_id
+      ? `${selection.provider_id}/${selection.model_id}${sessionSuffix}`
+      : settings.openai_model || "unknown";
+    const baseUrlDisplay = useCatalogProvider
+      ? activeProvider?.base_url || "(default)"
+      : settings.openai_base_url || "(default)";
+    const protocolDisplay = useCatalogProvider
+      ? activeProvider?.protocol || "(default)"
+      : settings.openai_api_protocol ?? "(default)";
+    const keyLine = useCatalogProvider
+      ? activeProvider?.api_key_configured
+        ? `api key: configured (${activeProvider.api_key_hint ?? ""}, provider catalog)`
+        : "api key: not configured (provider catalog)"
+      : settings.openai_api_key_configured
+        ? `api key: configured (${settings.openai_api_key_hint ?? ""}, ${settings.secret_storage ?? "unknown"})`
+        : "api key: not configured";
+    this.commit(`model: ${modelDisplay}`, "dim");
+    this.commit(`base url: ${baseUrlDisplay}`, "dim");
+    this.commit(`protocol: ${protocolDisplay}`, "dim");
     this.commit(
       `context window: ${settings.agent_context_max_tokens ?? "unknown"}`,
       "dim",
@@ -1787,12 +1854,7 @@ export class TuiController {
       `auto-accept pending diffs: ${settings.auto_accept_pending_diffs ? "enabled" : "disabled"}`,
       "dim",
     );
-    this.commit(
-      settings.openai_api_key_configured
-        ? `api key: configured (${settings.openai_api_key_hint ?? ""}, ${settings.secret_storage ?? "unknown"})`
-        : "api key: not configured",
-      "dim",
-    );
+    this.commit(keyLine, "dim");
     this.commit(
       `edit with /settings <key> <value>; editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
       "dim",
@@ -2115,7 +2177,7 @@ export class TuiController {
   private async showMemoryStatus(): Promise<void> {
     let memory: MemoryOverview;
     try {
-      memory = await this.ensureMemory();
+      memory = await this.loadMemory();
     } catch (error) {
       this.reportError(error);
       return;
@@ -2127,10 +2189,10 @@ export class TuiController {
     this.commit(`jobs_pending: ${status.jobs_pending}`, "dim");
     this.commit(`jobs_leased: ${status.jobs_leased}`, "dim");
     this.commit(`jobs_failed: ${status.jobs_failed}`, "dim");
-    this.commit(`last_job_status: ${status.last_job_status ?? "none"}`, "dim");
-    this.commit(`last_job_error: ${status.last_job_error ?? "none"}`, "dim");
+    this.commit(`last_job_status: ${status.last_job_status?.trim() || "none"}`, "dim");
+    this.commit(`last_job_error: ${status.last_job_error?.trim() || "none"}`, "dim");
     this.commit(
-      `last_consolidated_at: ${status.last_consolidated_at ?? "never"}`,
+      `last_consolidated_at: ${status.last_consolidated_at?.trim() || "never"}`,
       "dim",
     );
   }
@@ -2261,7 +2323,12 @@ export class TuiController {
         return;
       }
       if (error instanceof DaemonRequestError && error.status === 422) {
-        this.commit(`cannot open ${target}: ${error.message}`, "warning");
+        const cleaned = error.message.replace(/^daemon request failed \(\d+\):\s*/i, "");
+        if (/path does not exist|file not found/i.test(cleaned)) {
+          this.commit(`workspace file not found: ${target}`, "warning");
+          return;
+        }
+        this.commit(`cannot open ${target}: ${cleaned}`, "warning");
         return;
       }
       this.reportError(error);
@@ -2562,7 +2629,7 @@ export class TuiController {
 
     let threads: ThreadRecord[];
     try {
-      threads = await this.requireClient().listThreads();
+      threads = visibleThreads(await this.requireClient().listThreads());
       this.update({ threads });
     } catch (error) {
       this.reportError(error);
@@ -2787,7 +2854,7 @@ export class TuiController {
       await this.openResumePicker();
       return;
     }
-    const threads = await this.requireClient().listThreads();
+    const threads = visibleThreads(await this.requireClient().listThreads());
     if (threads.length === 0) {
       this.commit("no conversations in this workspace", "dim");
       return;
@@ -2802,6 +2869,7 @@ export class TuiController {
   }
 
   private async switchThread(thread: ThreadRecord): Promise<void> {
+    this.clearTitleRefreshTimer();
     this.update({
       threadId: thread.thread_id,
       threadTitle: thread.title ?? "",
@@ -2858,6 +2926,7 @@ export class TuiController {
 
   private async printStatus(): Promise<void> {
     await this.refreshContext();
+    await this.refreshThreads();
     this.commit(`workspace: ${this.state.workspace}`, "dim");
     this.commit(
       `thread: ${this.state.threadTitle || this.state.threadId || "(new)"}`,
@@ -2915,7 +2984,26 @@ export class TuiController {
     }
     try {
       const run = await this.requireClient().cancelRun(target);
-      this.commit(`cancelling ${target} (${run.status})`, "warning");
+      if (run.status === "cancelled") {
+        this.commit(`cancelled ${target}`, "warning");
+        if (run.error_message && /uncommitted workspace file/i.test(run.error_message)) {
+          this.commit(run.error_message, "warning");
+        }
+        const patch: Partial<TuiState> = {};
+        if (this.state.runId === target) {
+          patch.runId = null;
+          patch.gate = null;
+          patch.runStatus = "cancelled";
+        } else if (this.state.lastRunId === target) {
+          patch.runStatus = "cancelled";
+        }
+        if (Object.keys(patch).length > 0) {
+          this.update(patch);
+        }
+        await this.refreshThreads();
+      } else {
+        this.commit(`cancelling ${target} (${run.status})`, "warning");
+      }
     } catch (error) {
       this.reportError(error);
     }
@@ -3017,13 +3105,22 @@ function formatShortTokens(value: number): string {
   return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}k`;
 }
 
+export function formatRunDuration(elapsed: number | undefined): string {
+  if (typeof elapsed !== "number" || !Number.isFinite(elapsed) || elapsed <= 0) {
+    return "";
+  }
+  const totalSeconds = Math.max(1, Math.round(elapsed));
+  if (totalSeconds < 60) {
+    return ` in ${totalSeconds}s`;
+  }
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return seconds > 0 ? ` in ${minutes}m ${seconds}s` : ` in ${minutes}m`;
+}
+
 export function formatRunSummary(run: AgentRun): string {
   const parts: string[] = [];
-  const elapsed = run.usage?.elapsed_seconds;
-  const duration =
-    typeof elapsed === "number" && Number.isFinite(elapsed) && elapsed >= 0
-      ? ` in ${Math.max(1, Math.round(elapsed))}s`
-      : "";
+  const duration = formatRunDuration(run.usage?.elapsed_seconds);
   if (run.status === "succeeded") {
     parts.push(`✻ done${duration}`);
   } else {
@@ -3047,15 +3144,22 @@ export function formatClock(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
+const INTERNAL_THREAD_IDS = new Set(["thread_workspace_edits"]);
+
+export function visibleThreads(threads: ThreadRecord[]): ThreadRecord[] {
+  return threads.filter((thread) => !INTERNAL_THREAD_IDS.has(thread.thread_id));
+}
+
 export function filterThreads(
   threads: ThreadRecord[],
   query: string,
 ): ThreadRecord[] {
+  const visible = visibleThreads(threads);
   const normalized = query.trim().toLowerCase();
   if (!normalized) {
-    return threads;
+    return visible;
   }
-  return threads.filter((thread) =>
+  return visible.filter((thread) =>
     `${thread.title ?? ""} ${thread.thread_id} ${thread.latest_status ?? ""}`
       .toLowerCase()
       .includes(normalized),

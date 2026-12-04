@@ -83,7 +83,10 @@ def test_create_and_public_view_hides_key(
     provider = service.create_provider(**_provider_kwargs(), api_key="sk-secret-1234")
 
     view = service.public_view()
-    assert view["default_selection"] is None
+    assert view["default_selection"] == {
+        "provider_id": provider.id,
+        "model_id": provider.models[0].id,
+    }
     record = view["providers"][0]
     assert record["id"] == provider.id == "gateway-a"
     assert record["api_key_configured"] is True

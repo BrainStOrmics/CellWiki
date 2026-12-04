@@ -65,7 +65,7 @@ def test_workspace_file_reads_md_and_denies_runtime(tmp_path: Path):
     denied = client.get("/api/workspace/file", params={"path": "data/runtime/cellwiki.db"})
     assert denied.status_code == 403
     missing = client.get("/api/workspace/file", params={"path": "wiki/nope.md"})
-    assert missing.status_code in (404, 422)
+    assert missing.status_code == 404
 
 
 def test_workspace_edit_stages_pending_diff_then_gates(tmp_path: Path):

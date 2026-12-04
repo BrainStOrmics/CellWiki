@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import { useI18n } from "../../i18n";
 import type { ChatMessage } from "../../types";
 
@@ -83,7 +83,7 @@ export function activeTurnPosition(turns: ChatTurn[], activeIndex: number | null
  * 悬停或键盘聚焦显示预览（用户消息前几十字 + 该轮回答开头），点击跳回那一轮。
  * 刻度只按顺序均匀铺开、不按滚动比例，所以不需要量任何布局。
  */
-export function ChatTimeline({
+export const ChatTimeline = memo(function ChatTimeline({
   messages,
   onJump,
   scrollRef,
@@ -94,8 +94,7 @@ export function ChatTimeline({
   scrollRef?: RefObject<HTMLDivElement | null>;
 }) {
   const { t } = useI18n();
-  const turns = chatTurns(messages);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const turns = useMemo(() => chatTurns(messages), [messages]);
   const [activePosition, setActivePosition] = useState<number | null>(null);
   const [hoveredPosition, setHoveredPosition] = useState<number | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -103,7 +102,9 @@ export function ChatTimeline({
   useEffect(() => {
     const scroller = scrollRef?.current;
     if (!scroller) return;
-    const update = () => {
+    let rafId: number | null = null;
+    const measure = () => {
+      rafId = null;
       const origin = scroller.getBoundingClientRect().top;
       const anchors = [...scroller.querySelectorAll<HTMLElement>("[data-chat-index]")].flatMap(
         (node) => {
@@ -114,17 +115,22 @@ export function ChatTimeline({
         },
       );
       const current = currentTurnIndex(anchors);
-      setActiveIndex(current);
-      setActivePosition(activeTurnPosition(turns, current));
+      const nextPos = activeTurnPosition(turns, current);
+      setActivePosition((prev) => (prev === nextPos ? prev : nextPos));
     };
-    update();
-    scroller.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(measure);
+    };
+    measure();
+    scroller.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
     return () => {
-      scroller.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      scroller.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
     };
-  }, [scrollRef, messages, turns]);
+  }, [scrollRef, turns]);
 
   // 悬停 = 预演"正在看的那一轮"：镜头跟着指针最近的那枚刻度走，刻度长度随它变，
   // 宽度过渡由 CSS 补间，滑过整条轨时就是连续的变长/回落。
@@ -183,4 +189,4 @@ export function ChatTimeline({
       })}
     </nav>
   );
-}
+});

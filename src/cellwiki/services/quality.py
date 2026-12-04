@@ -627,9 +627,16 @@ def _inspect_page(
             )
         )
 
+    body_start_line = _body_start_line(raw, body)
     issues.extend(
         _missing_wikilink_issues(
-            path, relative, page_id, body, terms, root=root
+            path,
+            relative,
+            page_id,
+            body,
+            terms,
+            root=root,
+            start_line=body_start_line,
         )
     )
     return issues
@@ -1503,6 +1510,20 @@ def _h1_titles(body: str) -> list[str]:
             titles.append(content.strip())
     return titles
 
+_METADATA_KEY_LINE = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]*:\s")
+_FRONTMATTER_BLOCK = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL)
+
+
+def _body_start_line(raw: str, body: str) -> int:
+    """Return 1-based file line number where ``body`` begins in ``raw``."""
+    if not body:
+        return len(raw.splitlines()) + 1
+    offset = raw.find(body)
+    if offset <= 0:
+        return 1
+    return raw.count("\n", 0, offset) + 1
+
+
 def _missing_wikilink_issues(
     path: Path,
     relative: str,
@@ -1511,19 +1532,29 @@ def _missing_wikilink_issues(
     terms: dict[str, list[tuple[str, str]]],
     *,
     root: Path,
+    start_line: int = 1,
 ) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     in_references = False
-    for line_number, line in enumerate(body.splitlines(), start=1):
+    in_fence = False
+    for line_number, line in enumerate(body.splitlines(), start=start_line):
+        stripped = line.lstrip()
+        if stripped.startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
         if _HEADING_H2.match(line):
             in_references = line.strip() == "## References"
             continue
         if in_references or not line.strip():
             continue
-        if line.lstrip().startswith(("#", "|", "```", ">")):
+        if stripped.startswith(("#", "|", ">")):
             continue
         scan_line = _strip_list_marker(line)
         if scan_line.startswith(("**", "Source:", "Evidence:")):
+            continue
+        if _METADATA_KEY_LINE.match(scan_line):
             continue
         without_links = _WIKILINK.sub("", scan_line)
         lowered = without_links.casefold()
@@ -1555,16 +1586,24 @@ def _missing_wikilink_issues(
 def _split_frontmatter(raw: str) -> tuple[dict[str, Any], str, str | None]:
     if not raw.startswith("---"):
         return {}, raw, "Page is missing YAML frontmatter."
-    parts = raw.split("---", 2)
-    if len(parts) != 3:
-        return {}, raw, "YAML frontmatter is not closed with ---."
+    match = _FRONTMATTER_BLOCK.match(raw)
+    if match is None:
+        # Handle empty frontmatter block (`---\n---`)
+        empty_match = re.match(r"\A---[ \t]*\r?\n---[ \t]*(?:\r?\n|\Z)", raw)
+        if empty_match is None:
+            return {}, raw, "YAML frontmatter is not closed with ---."
+        fm_text = ""
+        rest = raw[empty_match.end() :]
+    else:
+        fm_text = match.group(1)
+        rest = raw[match.end() :]
     try:
-        parsed = yaml.load(parts[1], Loader=_StrictFrontmatterLoader) or {}
+        parsed = yaml.load(fm_text, Loader=_StrictFrontmatterLoader) or {}
     except yaml.YAMLError as error:
-        return {}, parts[2].lstrip("\r\n"), f"Invalid YAML frontmatter: {error}"
+        return {}, rest.lstrip("\r\n"), f"Invalid YAML frontmatter: {error}"
     if not isinstance(parsed, dict):
-        return {}, parts[2].lstrip("\r\n"), "YAML frontmatter must be a mapping."
-    return parsed, parts[2].lstrip("\r\n"), None
+        return {}, rest.lstrip("\r\n"), "YAML frontmatter must be a mapping."
+    return parsed, rest.lstrip("\r\n"), None
 
 
 def _section_issue(

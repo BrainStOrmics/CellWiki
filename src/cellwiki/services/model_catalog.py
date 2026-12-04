@@ -367,12 +367,16 @@ class ModelCatalogService:
     ) -> ProviderConfig:
         with self._lock:
             catalog = self._load_locked()
-            provider_id = provider_id or self._slugify(name)
+            existing_ids = {provider.id for provider in catalog.providers}
+            if provider_id is None:
+                provider_id = self._unique_provider_id(
+                    name, base_url=base_url, existing_ids=existing_ids
+                )
             if not PROVIDER_ID_PATTERN.fullmatch(provider_id):
                 raise ModelCatalogError(
                     "provider id must match ^[a-z0-9][a-z0-9._-]{0,63}$"
                 )
-            if any(provider.id == provider_id for provider in catalog.providers):
+            if provider_id in existing_ids:
                 raise ModelCatalogError(f"provider id already exists: {provider_id}")
             provider = ProviderConfig(
                 id=provider_id,
@@ -384,8 +388,21 @@ class ModelCatalogService:
                 request_overrides=dict(request_overrides or {}),
                 source="user",
             )
+            default_selection = catalog.default_selection
+            if default_selection is None and provider.enabled:
+                first_enabled_model = next(
+                    (model for model in provider.models if model.enabled), None
+                )
+                if first_enabled_model is not None:
+                    default_selection = ModelSelection(
+                        provider_id=provider.id,
+                        model_id=first_enabled_model.id,
+                    )
             updated = catalog.model_copy(
-                update={"providers": [*catalog.providers, provider]}
+                update={
+                    "providers": [*catalog.providers, provider],
+                    "default_selection": default_selection,
+                }
             )
             self._save_locked(updated)
             if api_key and api_key.strip():
@@ -657,9 +674,41 @@ class ModelCatalogService:
             raise ProviderNotFoundError(f"provider {provider_id!r} is not configured")
         return provider
 
+    @classmethod
+    def _unique_provider_id(
+        cls,
+        name: str,
+        *,
+        base_url: str = "",
+        existing_ids: set[str],
+    ) -> str:
+        base = cls._slugify(name, base_url=base_url)
+        if base not in existing_ids:
+            return base
+        suffix = 2
+        while True:
+            tag = f"-{suffix}"
+            candidate = f"{base[: 63 - len(tag)].rstrip('-')}{tag}"
+            if candidate not in existing_ids:
+                return candidate
+            suffix += 1
+
     @staticmethod
-    def _slugify(name: str) -> str:
+    def _slugify(name: str, *, base_url: str = "") -> str:
+        from urllib.parse import urlparse
+
         slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+        if not slug and base_url.strip():
+            host = (urlparse(base_url.strip()).hostname or "").lower()
+            host = re.sub(r"^(?:www|api)\.", "", host)
+            labels = [label for label in host.split(".") if label]
+            if len(labels) >= 2:
+                host_stem = "-".join(labels[:-1])
+            elif labels:
+                host_stem = labels[0]
+            else:
+                host_stem = ""
+            slug = re.sub(r"[^a-z0-9]+", "-", host_stem).strip("-")
         slug = slug[:63].strip("-")
         if not slug:
             return "provider"

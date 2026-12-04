@@ -23,10 +23,16 @@ def build_source_tools(project_root: Path) -> list[BaseTool]:
     root = Path(project_root).resolve()
 
     @tool("promote_attachment")
-    def promote_attachment(attachment_id: str, source_type: str = "paper") -> str:
+    def promote_attachment(
+        attachment_id: str,
+        source_type: str = "paper",
+        source_id: str | None = None,
+    ) -> str:
         """Promote one uploaded attachment into the formal raw/<source_id>/ source area.
-        Call only after the user confirmed ingestion via ask_user_question. Copies
-        the original (plus extracted text) into raw/, registers the source, commits
+        Call only after the user confirmed ingestion via ask_user_question. Pass an
+        optional readable ASCII slug in source_id (e.g. 'huo_2023_neurooncol'); when
+        omitted, a readable slug is derived from the file name (falling back to src_<hash>).
+        Copies the original (plus extracted text) into raw/, registers the source, commits
         the change, and removes the runtime copy."""
         resolver, _ws_root, thread_dir = get_attachment_scope()
         if resolver is None:
@@ -38,7 +44,12 @@ def build_source_tools(project_root: Path) -> list[BaseTool]:
         if target is None:
             return _tool_json({"error": "attachment_not_found"})
         try:
-            record = promote_to_raw(root, attachment_path=target, source_type=source_type)
+            record = promote_to_raw(
+                root,
+                attachment_path=target,
+                source_type=source_type,
+                source_id=source_id,
+            )
         except Exception as error:
             return _tool_json({"error": f"promote failed: {str(error)[:300]}"})
         source_id = str(record.get("source_id") or "")

@@ -361,8 +361,12 @@ export function ProviderManager({
       setOpenPanelIndex(null);
       setPanelQuery("");
       setDraft(nextProvider ? draftFromProvider(nextProvider) : emptyDraft());
-      // key / base_url 可能刚改过，旧可用清单作废
-      await queryClient.invalidateQueries({ queryKey: ["provider-available-models", nextId] });
+      // key / base_url 可能刚改过，旧可用清单与模型目录缓存作废
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["provider-available-models", nextId] }),
+        queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
+      ]);
       onNotice({ kind: "ok", text: t("settings.providerSaved") });
     } catch (error) {
       onNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.saveError") });
@@ -382,6 +386,10 @@ export function ProviderManager({
         `/api/model-providers/${encodeURIComponent(id)}`,
       );
       setCatalog(payload);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
+      ]);
       selectProvider(payload.providers[0]?.id ?? null);
     } catch (error) {
       onNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.saveError") });
@@ -419,6 +427,10 @@ export function ProviderManager({
         { provider_id: providerId, model_id: modelId },
       );
       setCatalog(payload);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
+      ]);
     } catch (error) {
       onNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.saveError") });
     }
@@ -693,6 +705,11 @@ export function ProviderManager({
                           <Trash2 size={13} />
                         </button>
                       </div>
+                      {model.id.trim() !== "" && (model.max_input_tokens == null || model.max_input_tokens <= 0) && (
+                        <div className="provider-model-window-hint" role="note">
+                          {t("settings.providerModelWindowFallbackHint")}
+                        </div>
+                      )}
                       {rowResult && (
                         <div className={rowResult.ok ? "provider-test-result ok" : "provider-test-result error"}>
                           {rowResult.ok ? <CheckCircle2 size={14} /> : <XCircle size={14} />}

@@ -36,7 +36,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from cellwiki.config import settings
+from cellwiki.config import Settings, settings
 from cellwiki.api.reader import WikiReader
 from cellwiki.api.annotation import create_annotation_router
 from cellwiki.services.annotation_support import AnnotationSupportService
@@ -264,6 +264,19 @@ def create_app(
     reader = WikiReader(root)
     # .env 定位：显式传入 project_root（测试/嵌入方）时跟随该根，生产默认固定应用根
     resolved_env_root = Path(env_root or (project_root if project_root is not None else settings.project_root)).resolve()
+    env_file_path = resolved_env_root / ".env"
+    scoped_settings: Settings | None = (
+        Settings(_env_file=env_file_path)  # type: ignore[call-arg]
+        if (
+            (env_root is not None or resolved_env_root != settings.project_root.resolve())
+            and env_file_path.is_file()
+        )
+        else None
+    )
+
+    def active_settings() -> Settings:
+        return scoped_settings if scoped_settings is not None else settings
+
     environment = EnvironmentSettingsService(resolved_env_root)
     # 供应商目录与设置同根（.env 同级 data/runtime/）；API 端点与运行时共享
     # 同一实例，run 级模型解析免重启生效。
@@ -283,7 +296,11 @@ def create_app(
         with runtime_lock:
             if runtime is None:
                 try:
-                    runtime = AgentRuntimeManager(root, model_catalog=model_catalog)
+                    runtime = AgentRuntimeManager(
+                        root,
+                        model_catalog=model_catalog,
+                        runtime_settings=scoped_settings,
+                    )
                 except AgentRuntimeBusyError as error:
                     raise HTTPException(
                         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -473,16 +490,17 @@ def create_app(
             (entry.updated_at for entry in entry_records),
             default=None,
         )
+        cfg = active_settings()
         return {
             "entries": entries,
             "count": len(entries),
             "views": views,
             "status": {
-                "enabled": settings.agent_memory_enabled,
-                "auto_extract": settings.agent_memory_auto_extract,
-                "min_idle_hours": settings.agent_memory_min_idle_hours,
-                "debounce_minutes": settings.agent_memory_debounce_minutes,
-                "daily_extractions": settings.agent_memory_daily_extractions,
+                "enabled": cfg.agent_memory_enabled,
+                "auto_extract": cfg.agent_memory_auto_extract,
+                "min_idle_hours": cfg.agent_memory_min_idle_hours,
+                "debounce_minutes": cfg.agent_memory_debounce_minutes,
+                "daily_extractions": cfg.agent_memory_daily_extractions,
                 "pending_candidates": pending_candidates,
                 "jobs_pending": len(pending_jobs),
                 "jobs_leased": len(leased_jobs),
@@ -552,7 +570,7 @@ def create_app(
     def consolidate_memory() -> dict:
         """Run the single-writer consolidation pass on demand."""
 
-        if not settings.agent_memory_enabled:
+        if not active_settings().agent_memory_enabled:
             raise HTTPException(
                 status_code=409, detail="workspace memory is disabled"
             )
@@ -816,15 +834,16 @@ def create_app(
     def _resolve_workspace_file(path: str) -> Path:
         """Validate a readable workspace file; raise HTTPException on violation."""
         try:
-            target = validate_workspace_path(root, path)
+            target = validate_workspace_path(root, path, allow_missing=True)
         except PathGuardError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
-        if not target.is_file():
-            raise HTTPException(status_code=404, detail="file not found")
-        if ".git" in target.parts or "data" in target.parts:
+        rel_parts = target.relative_to(root).parts
+        if ".git" in rel_parts or "data" in rel_parts:
             raise HTTPException(status_code=403, detail="runtime and git files are not readable")
         if target.name.endswith(".staging") or target.name.startswith("."):
             raise HTTPException(status_code=403, detail="hidden or staging files are not readable")
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="file not found")
         if target.suffix.lower() not in _viewable_suffixes:
             raise HTTPException(status_code=422, detail="unsupported file type")
         return target
@@ -1308,7 +1327,7 @@ def create_app(
             # 后续才能按实测数据重新评估要不要加上限。
             "checkpoint": {
                 "id": run.checkpoint_id,
-                "backend": settings.agent_checkpointer,
+                "backend": active_settings().agent_checkpointer,
                 "file_bytes": checkpoint_file_bytes(runtime.project_root),
             },
         }

@@ -129,8 +129,12 @@ export interface ProviderModelRecord {
 export interface ModelProviderRecord {
   id: string;
   name?: string | null;
+  base_url?: string;
+  protocol?: string;
   enabled?: boolean;
   api_key_configured?: boolean;
+  api_key_hint?: string | null;
+  source?: string;
   models?: ProviderModelRecord[];
 }
 

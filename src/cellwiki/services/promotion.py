@@ -20,15 +20,52 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import re
 from cellwiki.services.attachment_store import sanitize_file_name
 
 SOURCE_ID_PARTS = 20  # src_ + 20 hex
+_SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 
 def new_source_id() -> str:
     """Generate a source id matching the existing src_<20hex> registry shape."""
     digest = hashlib.sha256(uuid.uuid4().hex.encode("utf-8")).hexdigest()
     return f"src_{digest[:SOURCE_ID_PARTS]}"
+
+
+def _slugify_source_id(raw: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9_-]+", "_", raw.strip().lower())
+    cleaned = re.sub(r"_+", "_", cleaned).strip("_-")
+    if cleaned.endswith("_complete") and len(cleaned) > len("_complete"):
+        cleaned = cleaned[: -len("_complete")].rstrip("_-")
+    return cleaned[:56].rstrip("_-")
+
+
+def _resolve_source_id(
+    root: Path,
+    *,
+    requested: str | None,
+    display_name: str,
+) -> str:
+    raw_dir = root / "raw"
+    registry_dir = root / "data" / "runtime" / "sources"
+    if requested is not None and requested.strip():
+        candidate = _slugify_source_id(requested)
+        if not candidate or not _SOURCE_ID_RE.fullmatch(candidate):
+            raise ValueError(
+                f"invalid source_id {requested!r}: use ASCII letters, digits, '_' or '-'"
+            )
+        base = candidate
+    else:
+        stem_slug = _slugify_source_id(Path(display_name).stem)
+        base = stem_slug if stem_slug and _SOURCE_ID_RE.fullmatch(stem_slug) else new_source_id()
+    resolved = base
+    suffix = 2
+    while (raw_dir / resolved).exists() or (registry_dir / f"{resolved}.json").exists():
+        tag = f"_{suffix}"
+        resolved = f"{base[: 64 - len(tag)].rstrip('_-')}{tag}"
+        suffix += 1
+    return resolved
 
 
 def _sha256(data: bytes) -> str:
@@ -49,6 +86,7 @@ def promote_to_raw(
     *,
     attachment_path: Path,
     source_type: str = "paper",
+    source_id: str | None = None,
 ) -> dict[str, Any]:
     """Copy an attachment (plus extracted text) into raw/<source_id>/ and register it.
 
@@ -59,11 +97,14 @@ def promote_to_raw(
     raw_dir = root / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
 
-    source_id = new_source_id()
-    dest_dir = raw_dir / source_id
-    dest_dir.mkdir(parents=True, exist_ok=True)
-
     display_name = _display_name(attachment_path)
+    resolved_source_id = _resolve_source_id(
+        root, requested=source_id, display_name=display_name
+    )
+    dest_dir = raw_dir / resolved_source_id
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    source_id = resolved_source_id
+
     safe_name = sanitize_file_name(display_name) or attachment_path.name
     stored = dest_dir / safe_name
     shutil.copy2(attachment_path, stored)

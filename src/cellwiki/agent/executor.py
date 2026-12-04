@@ -740,7 +740,7 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
             return _tool_json({"error": "system-owned file is not writable", "path": _rel_or_name(root, target)})
         if "\x00" in content:
             return _tool_json({"error": "binary content is not allowed"})
-        data = content.encode("utf-8")
+        data = _normalize_newlines(content).encode("utf-8")
         if len(data) > MAX_WRITE_BYTES:
             return _tool_json({"error": f"content exceeds the {MAX_WRITE_BYTES}-byte limit"})
         try:
@@ -900,8 +900,9 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
         path: str = ".",
         case_sensitive: bool = False,
         max_results: int = MAX_GREP_RESULTS,
+        regex: bool = True,
     ) -> str:
-        """Search workspace text files line by line for a literal pattern; excludes .git."""
+        """Search workspace text files line by line using regex by default (set regex=False for literal); excludes .git."""
         if (path or ".") == ".":
             base = root
         else:
@@ -909,6 +910,18 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
                 base = validate_workspace_path(root, path, allow_missing=True)
             except PathGuardError as error:
                 return _tool_json({"error": str(error)})
+        compiled: re.Pattern[str] | None = None
+        if regex:
+            flags = 0 if case_sensitive else re.IGNORECASE
+            try:
+                compiled = re.compile(pattern, flags)
+            except re.error as error:
+                return _tool_json(
+                    {
+                        "error": f"invalid regex pattern: {error}",
+                        "hint": "Escape regex metacharacters or pass regex=False for literal search.",
+                    }
+                )
         needle = pattern if case_sensitive else pattern.lower()
         matches: list[dict[str, str | int]] = []
         if base.is_dir():
@@ -925,9 +938,16 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
                 size = candidate.stat().st_size
                 if size > 2_000_000:
                     continue
-                for lineno, line in enumerate(candidate.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
-                    haystack = line if case_sensitive else line.lower()
-                    if needle in haystack:
+                for lineno, line in enumerate(
+                    candidate.read_text(encoding="utf-8", errors="replace").splitlines(),
+                    start=1,
+                ):
+                    if compiled is not None:
+                        matched = compiled.search(line) is not None
+                    else:
+                        haystack = line if case_sensitive else line.lower()
+                        matched = needle in haystack
+                    if matched:
                         matches.append({"file": rel, "line": lineno, "text": line[:400]})
                         if len(matches) >= max_results:
                             break

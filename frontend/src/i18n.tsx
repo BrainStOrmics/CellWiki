@@ -139,7 +139,7 @@ const zh = {
   "chat.error.authentication": "模型服务拒绝了凭据，请在设置里检查 API key",
   "chat.error.permission": "这一步没有权限执行",
   "chat.error.rate_limit": "模型服务正在限流，请稍后重试",
-  "chat.error.timeout": "模型响应超时，进度已保留，可以继续这次运行",
+  "chat.error.timeout": "模型响应超时：若已保留进度可继续运行，否则可点击重试",
   "chat.error.budget": "本次运行的预算已用尽，进度已保留，可以继续",
   "chat.error.structured_output": "模型返回的内容无法解析，请重试",
   "chat.error.approval": "待确认的操作已被拒绝",
@@ -329,7 +329,7 @@ const zh = {
   "settings.autoAccept": "自动接受 Agent 变更",
   "settings.save": "保存设置",
   "settings.saved": "设置已是最新状态。",
-  "settings.savedRestart": "已安全写入 .env。请重启 Agentic CellWiki，以便 Agent 使用新的模型配置。",
+  "settings.savedRestart": "已安全写入 .env。请重启 Agentic CellWiki，以使新的工作区与运行时配置生效。",
     "settings.backendRestarted": "后端已自动重启。",
     "settings.restartFailed": "自动重启失败，请手动重启：",
   "settings.loading": "正在加载本地设置",
@@ -390,6 +390,7 @@ const zh = {
   "settings.externalResearch": "外部研究候选",
   "settings.memoryBudget": "记忆召回 token 上限",
   // ---- 工作区记忆（ADR-0016）----
+  "settings.providerModelWindowFallbackHint": "未填写模型输入窗口时将按保守回退 65.5K（压缩阈值 32.5K）运行；处理长论文建议填写服务商实际窗口（如 200000 或 512000）。",
   "memory.title": "工作区记忆",
   "memory.enabled": "启用工作区记忆",
   "memory.use": "允许注入已有记忆",
@@ -401,7 +402,7 @@ const zh = {
   "memory.maxThreadsPerScan": "每次扫描线程上限",
   "memory.dailyLimit": "每日提取上限",
   "memory.loading": "正在加载记忆…",
-  "memory.empty": "还没有成型记忆。新会话结束后会自动检查，也可以立即合并已有候选。",
+  "memory.empty": "还没有成型记忆。新会话结束后会自动检查，并按去抖窗口在后台自动合并。",
   "memory.edit": "编辑",
   "memory.delete": "删除",
   "memory.save": "保存",
@@ -633,7 +634,7 @@ const en: Record<MessageKey, string> = {
   "chat.error.authentication": "The model provider rejected the credentials; check the API key in Settings",
   "chat.error.permission": "This step is not permitted",
   "chat.error.rate_limit": "The model provider is rate limiting requests; try again shortly",
-  "chat.error.timeout": "The model response timed out; progress is kept and the run can be resumed",
+  "chat.error.timeout": "The model response timed out; resume if progress was saved, or retry",
   "chat.error.budget": "This run used up its budget; progress is kept and it can be resumed",
   "chat.error.structured_output": "The model returned content that could not be parsed; try again",
   "chat.error.approval": "The pending approval was rejected",
@@ -823,7 +824,7 @@ const en: Record<MessageKey, string> = {
   "settings.autoAccept": "Auto-accept Agent changes",
   "settings.save": "Save settings",
   "settings.saved": "Settings are already up to date.",
-  "settings.savedRestart": "Saved securely to .env. Restart Agentic CellWiki to rebuild the Agent with this provider.",
+  "settings.savedRestart": "Saved securely to .env. Restart Agentic CellWiki so the updated settings take effect.",
     "settings.backendRestarted": "Backend restarted automatically.",
     "settings.restartFailed": "Auto-restart failed, please restart manually:",
   "settings.loading": "Loading local settings",
@@ -884,6 +885,7 @@ const en: Record<MessageKey, string> = {
   "settings.externalResearch": "External research candidates",
   "settings.memoryBudget": "Memory recall token budget",
   // ---- Workspace memory (ADR-0016) ----
+  "settings.providerModelWindowFallbackHint": "Leaving the input window blank falls back to a conservative 65.5K (compacts at 32.5K). For long papers, enter the provider's actual window (e.g. 200000 or 512000).",
   "memory.title": "Workspace memory",
   "memory.enabled": "Enable workspace memory",
   "memory.use": "Inject existing memories",
@@ -895,7 +897,7 @@ const en: Record<MessageKey, string> = {
   "memory.maxThreadsPerScan": "Threads per scan limit",
   "memory.dailyLimit": "Daily extraction limit",
   "memory.loading": "Loading memories…",
-  "memory.empty": "No consolidated memories yet. New conversations are checked automatically; you can also consolidate pending candidates now.",
+  "memory.empty": "No consolidated memories yet. New conversations are checked and consolidated automatically in the background.",
   "memory.edit": "Edit",
   "memory.delete": "Delete",
   "memory.save": "Save",
@@ -1036,6 +1038,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }), [language]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+export function translate(lang: AppLanguage, key: MessageKey): string {
+  return (lang === "zh-CN" ? zh : en)[key];
 }
 
 export function useI18n() {

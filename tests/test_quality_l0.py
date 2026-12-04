@@ -410,8 +410,18 @@ def test_l1_skips_summary_but_flags_prose_mentions(tmp_path: Path):
         for issue in report["issues"]
         if issue["type"] == "missing_wikilink" and issue["severity"] == "warning"
     ]
-    assert any(issue["locator"].endswith(":5") for issue in warnings)
-    assert not any(issue["locator"].endswith(":3") for issue in warnings)
+    prose_line = next(
+        idx
+        for idx, line in enumerate(text.splitlines(), start=1)
+        if "Alpha cell migration" in line
+    )
+    summary_line = next(
+        idx
+        for idx, line in enumerate(text.splitlines(), start=1)
+        if "> Alpha cell" in line
+    )
+    assert any(issue["locator"].endswith(f":{prose_line}") for issue in warnings)
+    assert not any(issue["locator"].endswith(f":{summary_line}") for issue in warnings)
 
 
 def test_term_matching_is_word_bounded():

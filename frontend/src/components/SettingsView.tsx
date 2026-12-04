@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   XCircle,
 } from "lucide-react";
-import { useI18n } from "../i18n";
+import { translate, useI18n } from "../i18n";
 import { isDesktopRuntime, openLogsDirectory, productFetch, restartBackend, runtimeConfig } from "../runtime";
 import { ProviderManager } from "./ProviderManager";
 import { MemoryPanel } from "./MemoryPanel";
@@ -157,20 +157,22 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
       });
       const payload = await response.json().catch(() => null) as (AppSettings & { detail?: string }) | null;
       if (!response.ok || !payload) throw new Error(payload?.detail ?? t("settings.saveError"));
+      const nextLang = payload.app_language;
+      const tr = (key: Parameters<typeof t>[0]) => translate(nextLang, key);
       setStored(payload);
-      setLanguage(payload.app_language);
+      setLanguage(nextLang);
       setDraft((current) => ({ ...current, openai_api_key: "", clear_openai_api_key: false }));
       setNotice({
         kind: payload.restart_required ? "restart" : "ok",
-        text: payload.restart_required ? t("settings.savedRestart") : t("settings.saved"),
+        text: payload.restart_required ? tr("settings.savedRestart") : tr("settings.saved"),
       });
       if (payload.restart_required && isDesktopRuntime) {
         try {
           const newRuntime = await restartBackend();
           setRuntime(newRuntime);
-          setNotice({ kind: "ok", text: t("settings.saved") + " " + t("settings.backendRestarted") });
+          setNotice({ kind: "ok", text: tr("settings.saved") + " " + tr("settings.backendRestarted") });
         } catch (restartError) {
-          setNotice({ kind: "error", text: t("settings.restartFailed") + " " + (restartError instanceof Error ? restartError.message : String(restartError)) });
+          setNotice({ kind: "error", text: tr("settings.restartFailed") + " " + (restartError instanceof Error ? restartError.message : String(restartError)) });
         }
       }
     } catch (error) {

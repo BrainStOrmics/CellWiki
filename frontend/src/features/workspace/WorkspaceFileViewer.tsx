@@ -6,33 +6,65 @@ import { useI18n } from "../../i18n";
 import { MarkdownReader } from "../wiki/MarkdownReader";
 import type { WorkspaceTreeEntry } from "./WorkspaceFileBrowser";
 
+const SYSTEM_OWNED_FILES = new Set([
+  "overview.md",
+  "statistics.md",
+  "log.md",
+  "audit_report.md",
+]);
+
 type Props = {
   entry: WorkspaceTreeEntry;
+  refreshSignal?: number;
+  initialEditing?: boolean;
   onStagedEdit?: (diffId: string) => void;
   onWikiLink?: (pageId: string) => void;
 };
 
 /**
  * 工作区文件查看器：md 用 MarkdownReader 渲染、txt 等宽文本、PDF 内嵌 + 降级、
- * 二进制外部打开；md/txt 支持受控编辑（提交后走 pending diff 审批）。
+ * 二进制外部打开；md/txt（系统托管文件除外）支持受控编辑（提交后走 pending diff 审批）。
  */
-export function WorkspaceFileViewer({ entry, onStagedEdit, onWikiLink }: Props) {
+export function WorkspaceFileViewer({
+  entry,
+  refreshSignal = 0,
+  initialEditing = false,
+  onStagedEdit,
+  onWikiLink,
+}: Props) {
   const { t } = useI18n();
   const [content, setContent] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const normalizedPath = entry.path.replace(/\\/g, "/");
+  const isSystemOwned = SYSTEM_OWNED_FILES.has(normalizedPath);
+  const canEdit = (entry.type === "md" || entry.type === "txt") && !isSystemOwned;
 
   useEffect(() => {
     setContent(null);
     setEditing(false);
     setNotice(null);
     if (entry.type === "pdf" || entry.type === "binary") return;
+    let active = true;
     getText(`/api/workspace/file?path=${encodeURIComponent(entry.path)}`)
-      .then(setContent)
-      .catch((cause) => setNotice(`${t("viewer.readFailed")}: ${String(cause)}`));
-  }, [entry]);
+      .then((loaded) => {
+        if (!active) return;
+        setContent(loaded);
+        if (initialEditing && canEdit) {
+          setDraft(loaded);
+          setEditing(true);
+        }
+      })
+      .catch((cause) => {
+        if (active) setNotice(`${t("viewer.readFailed")}: ${String(cause)}`);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry, refreshSignal, initialEditing]);
 
   async function saveEdit() {
     setBusy(true);
@@ -60,7 +92,7 @@ export function WorkspaceFileViewer({ entry, onStagedEdit, onWikiLink }: Props) 
       <div className="workspace-viewer-toolbar">
         <strong>{entry.path}</strong>
         <span className="workspace-viewer-type">{entry.type.toUpperCase()}</span>
-        {(entry.type === "md" || entry.type === "txt") && !editing && (
+        {canEdit && !editing && (
           <button onClick={() => { setDraft(content ?? ""); setEditing(true); }} title={t("viewer.edit")}>
             <Pencil size={13} /> {t("viewer.edit")}
           </button>

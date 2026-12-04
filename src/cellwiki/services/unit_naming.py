@@ -17,7 +17,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from cellwiki.adapters.openai_model import build_model_from_spec
+from cellwiki.domain.model_providers import ModelSelection
 from cellwiki.domain.pending_diff import PendingDiff
+from cellwiki.domain.runs import AgentRunStatus
 from cellwiki.services.environment import _extract_json_object
 from cellwiki.services.git_executor import GitCommandError, GitExecutor
 from cellwiki.services.model_catalog import ModelCatalogService
@@ -34,8 +36,8 @@ PATCH_EXCERPT_MAX_CHARS = 4000
 COMMIT_LIMIT = 20
 FILE_LIMIT = 50
 ANSWER_EXCERPT_MAX_CHARS = 1200
-# 上限压到 20 秒：命名是展示性元数据，进程关闭时不为它多等（见 runtime.close）。
-REQUEST_TIMEOUT_SECONDS = 20.0
+# 兼容思考型模型（Responses API 等）的一次性短 JSON 命名调用。
+REQUEST_TIMEOUT_SECONDS = 45.0
 
 # run 收口（ADR-0007 决策 14）以这个前缀代为提交，它描述不了内容本身。
 _AUTO_VERSION_PREFIX = "wip(agent):"
@@ -193,12 +195,21 @@ class UnitNamingService:
         if state is None or state[1] != "derived":
             return
         runs = self.store.list_runs(thread_id=thread_id, limit=20)
-        settled = [run for run in runs if run.status not in ACTIVE_RUN_STATUSES]
+        settled = [
+            run
+            for run in runs
+            if run.status not in ACTIVE_RUN_STATUSES
+            or run.status == AgentRunStatus.UNFINISHED
+        ]
         if not settled:
             return
         first = min(settled, key=lambda run: run.created_at)
         try:
-            raw, _ = self._complete(self._thread_prompt(thread_id, first.run_id))
+            raw, _ = self._complete(
+                self._thread_prompt(thread_id, first.run_id),
+                fallback_provider_id=getattr(first, "model_provider_id", None),
+                fallback_model_id=getattr(first, "model_name", None),
+            )
             title, _summary = _parse_title_payload(raw)
         except Exception as error:  # noqa: BLE001 - 会话命名失败只记日志
             self._log.warning("thread naming failed for %s: %s", thread_id, error)
@@ -230,11 +241,24 @@ class UnitNamingService:
 
     # ---- 内部：模型调用与读取 ----
 
-    def _complete(self, prompt: str) -> tuple[str, str]:
+    def _complete(
+        self,
+        prompt: str,
+        *,
+        fallback_provider_id: str | None = None,
+        fallback_model_id: str | None = None,
+    ) -> tuple[str, str]:
         """Return ``(raw model output, "<provider>/<model>" label)``."""
         if self._completer is not None:
             return self._completer(prompt), "injected"
         spec = self.catalog.resolve()
+        if spec is None and fallback_provider_id and fallback_model_id:
+            spec = self.catalog.resolve(
+                ModelSelection(
+                    provider_id=fallback_provider_id,
+                    model_id=fallback_model_id,
+                )
+            )
         if spec is None:
             raise NamingUnavailableError("no default model is configured")
         model = build_model_from_spec(
@@ -277,14 +301,20 @@ class UnitNamingService:
 
     def _patch_excerpt(self, diff: PendingDiff) -> str:
         """与待审面板同一范围（`pending_diff_patch`）的有界节选。"""
-        refs = frozenset({"HEAD"})
+        right = diff.head_commit or "HEAD"
+        refs = frozenset({right})
         if diff.snapshot_commit is not None:
-            refs = frozenset({diff.snapshot_commit, "HEAD"})
+            refs = frozenset({diff.snapshot_commit, right})
         try:
             reviewer = GitExecutor(
                 self.project_root, max_output_bytes=PATCH_EXCERPT_MAX_CHARS * 4
             )
-            patch = reviewer.diff_between(diff.snapshot_commit, enabled_refs=refs).patch
+            patch = reviewer.diff_between(
+                diff.snapshot_commit,
+                right=right,
+                enabled_refs=refs,
+                exclude_paths=("audit_report.md", "log.md", "overview.md", "statistics.md"),
+            ).patch
         except (GitCommandError, OSError, ValueError):
             return ""
         return patch[:PATCH_EXCERPT_MAX_CHARS]

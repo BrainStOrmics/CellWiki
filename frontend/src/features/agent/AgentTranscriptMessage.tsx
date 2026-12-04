@@ -316,6 +316,7 @@ function ThinkingNode({
   title: string;
   live: string;
 }) {
+  const [expanded, setExpanded] = useState(false);
   if (streaming) {
     return (
       <div className="agent-think is-live">
@@ -326,28 +327,53 @@ function ThinkingNode({
   }
   const preview = thinkingPreview(text);
   return (
-    <details className="agent-think">
-      <summary>
+    <details
+      className="agent-think"
+      open={expanded}
+    >
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          setExpanded((open) => !open);
+        }}
+      >
         <ChevronRight size={12} className="at-chevron" />
         <span>{title}</span>
         {preview && <span className="agent-think-preview">{preview}</span>}
       </summary>
-      <div className="agent-think-body">{text}</div>
+      {expanded && <div className="agent-think-body">{text}</div>}
     </details>
   );
 }
 
 /** 直播只留最近几行：思考可以流，但不能把答案顶出屏幕。 */
 function tailLines(text: string, max: number): string {
-  const lines = text.split("\n").filter((line) => line.trim().length > 0);
-  return lines.slice(-max).join("\n");
+  const collected: string[] = [];
+  let end = text.length;
+  while (end > 0 && collected.length < max) {
+    const nl = text.lastIndexOf("\n", end - 1);
+    const segment = text.slice(nl + 1, end);
+    if (segment.trim().length > 0) {
+      collected.push(segment);
+    }
+    end = nl;
+  }
+  return collected.reverse().join("\n");
 }
 
 function thinkingPreview(text: string): string {
-  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
-  if (lines.length === 0) return "";
-  const source = lines[0];
-  return source.length > 100 ? `${source.slice(0, 100)}…` : source;
+  let start = 0;
+  while (start < text.length) {
+    const nl = text.indexOf("\n", start);
+    const end = nl === -1 ? text.length : nl;
+    const trimmed = text.slice(start, end).trim();
+    if (trimmed.length > 0) {
+      return trimmed.length > 100 ? `${trimmed.slice(0, 100)}…` : trimmed;
+    }
+    if (nl === -1) break;
+    start = nl + 1;
+  }
+  return "";
 }
 
 type ToolCardBodyProps = {
