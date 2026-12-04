@@ -68,15 +68,16 @@ describe("theme presets", () => {
 });
 
 describe("theme store", () => {
-  it("round-trips the saved theme", () => {
+  it("round-trips the saved theme inside settings.json without clobbering other keys", () => {
     const dir = mkdtempSync(join(tmpdir(), "cellwiki-theme-"));
-    const file = join(dir, "tui.json");
+    const file = join(dir, "settings.json");
     const store = createThemeStore(file);
     expect(store.load()).toBeNull();
     store.save("light-daltonized");
     expect(store.load()).toBe("light-daltonized");
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({
-      theme: "light-daltonized",
+      schemaVersion: 1,
+      ui: { theme: "light-daltonized" },
     });
   });
 

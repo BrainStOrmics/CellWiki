@@ -1,14 +1,18 @@
 # =============================================================================
-# 配置模块 —— 路径、API 密钥和运行时设置的单一信源
+# 配置模块 —— 运行时默认设置、进程环境变量解析与不可变快照模型
 # =============================================================================
-# 通过 pydantic-settings 从环境变量和 .env 文件加载配置，
-# 导出为模块级单例（settings），确保所有下游模块共享同一份已解析的环境视图。
+# 持久化配置已统一迁至 ~/.cellwiki/settings.json（用户全局）与可选的
+# <workspace>/.cellwiki/settings.json（工作区覆写），由 services/settings_store.py
+# 动态加载并按 run 拍不可变快照。本模块不再自动读取 .env 文件，仅定义运行时
+# Settings 形状与进程环境变量覆盖。
 # =============================================================================
 
-"""Configuration for CellWiki - single source of truth for paths, API keys, and runtime settings.
+"""Runtime settings model for CellWiki.
 
-Loaded from environment variables and .env via pydantic-settings, then exported as a
-module-level singleton so all downstream modules share one resolved view of the environment.
+Persistent user and workspace configuration lives in `~/.cellwiki/settings.json`
+and `<workspace>/.cellwiki/settings.json` (managed by `services.settings_store`).
+This module defines the `Settings` runtime snapshot contract and environment-only
+defaults without reading `.env` files.
 """
 
 import logging
@@ -47,11 +51,13 @@ def setup_logging(level: str = "INFO"):
 # 导出为模块级单例（settings），确保所有模块共享同一份配置。
 # ---------------------------------------------------------------------------
 class Settings(BaseSettings):
-    """CellWiki configuration loaded from environment / .env file."""
+    """CellWiki runtime settings snapshot (environment-only; never reads `.env`)."""
 
-    # pydantic-settings 配置：从 .env 文件读取，UTF-8 编码
-    # 注意：.env 是相对于执行工作目录解析的，不是包根目录
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=None,
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     cellwiki_annotation_api_token: str = Field(default="", repr=False)
 
@@ -88,22 +94,10 @@ class Settings(BaseSettings):
     # 每次整篇 Agent 草稿定稿的最大输出 token 数（上限 64K）
     ingest_max_output_tokens: int = Field(default=12000, ge=500, le=65_536)
 
-    # ---- 证据优先的 Ingest Agent 设置（Phase A/B）----
-    # 逐字接地未命中的证据回给 Agent 改写的最大轮次
-    ingest_agent_max_grounding_passes: int = Field(default=2, ge=1, le=5)
-    # 未落地实体占候选实体比例超过该阈值时，生成阻塞性审查项
-    ingest_ungrounded_entity_ratio_limit: float = Field(default=0.10, ge=0.0, le=1.0)
-
-    # ---- 实验性功能（Phase 7）- 默认关闭 ----
-    # 在语义评估证明对基线有可衡量的改进之前保持 opt-in
+    # ---- 实验性功能 - 默认关闭 ----
     enable_external_research: bool = False  # 是否启用外部文献搜索
 
-    # 迁移期占位：旧安装的 .env 可能仍带这两个键，Settings 对未知键是拒绝的，
-    # 直接删字段会让现有项目启动即失败。它们不再有消费者，保留只为兼容读取。
-    enable_agent_memory: bool | None = None
-    memory_recall_token_budget: int | None = None
-
-    # ---- 工作区记忆（ADR-0016）----
+    # ---- 工作区记忆 ----
     # 默认关闭；开启后 run 终态触发候选提取，摘要有界注入 Turn Context。
     agent_memory_enabled: bool = False
     agent_memory_generate: bool = True          # 是否允许 run 贡献未来记忆
@@ -216,8 +210,23 @@ class Settings(BaseSettings):
     def wiki_cell_types_dir(self) -> Path:
         return self.wiki_dir / "cell_types"
 
-# ---- 模块级单例 ----
-# 所有下游模块导入此单例，配置在导入时解析一次而不是每次访问时构造。
-# 这意味着导入后环境变量变更不会生效，需要重启。
+# ---- 进程默认配置对象 & 兼容测试补丁基线 ----
+# 运行时首选由 SettingsStore 动态合成每 run 不可变快照；此对象保留用于默认路径、
+# 日志初始化，以及兼容在单测中通过 monkeypatch.setattr(settings, ...) 注入覆写。
 settings = Settings()
+_SETTINGS_BASELINE: dict[str, object] = {
+    name: getattr(settings, name) for name in Settings.model_fields
+}
+
+
+def active_singleton_overrides() -> dict[str, object]:
+    """Return fields explicitly monkeypatched on `cellwiki.config.settings`."""
+    overrides: dict[str, object] = {}
+    for name, baseline in _SETTINGS_BASELINE.items():
+        current = getattr(settings, name)
+        if current != baseline:
+            overrides[name] = current
+    return overrides
+
+
 setup_logging(settings.log_level)

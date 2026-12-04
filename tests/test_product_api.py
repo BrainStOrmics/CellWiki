@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 from typing import Any, Iterable
@@ -152,7 +153,10 @@ def test_settings_roundtrip_and_test(tmp_path: Path):
     client = TestClient(create_app(tmp_path))
     current = client.get("/api/settings")
     assert current.status_code == 200
-    assert "openai_model" in current.json()
+    payload = current.json()
+    assert payload["schema_version"] == 1
+    assert payload["fallback_model_input_tokens"] == 262_144
+    assert "global_settings" in payload["paths"]
     probe = client.post(
         "/api/settings/test",
         json={
@@ -166,17 +170,17 @@ def test_settings_roundtrip_and_test(tmp_path: Path):
 
 
 def test_settings_auto_accept_pending_diffs_roundtrip(tmp_path: Path):
-    """自动接受策略经设置 API 往返：默认关闭，开启后写盘并要求重启生效。"""
+    """自动接受策略经统一设置 API 往返：默认关闭，开启后写盘且免重启生效。"""
     client = TestClient(create_app(tmp_path))
     assert client.get("/api/settings").json()["auto_accept_pending_diffs"] is False
 
     updated = client.post(
         "/api/settings",
-        json={"openai_model": "test-model", "auto_accept_pending_diffs": True},
+        json={"auto_accept_pending_diffs": True},
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["auto_accept_pending_diffs"] is True
-    assert updated.json()["restart_required"] is True
+    assert updated.json()["restart_required"] is False
     assert client.get("/api/settings").json()["auto_accept_pending_diffs"] is True
 
 
@@ -194,15 +198,15 @@ def test_settings_context_window_preset_roundtrip(tmp_path: Path):
 
     updated = client.post(
         "/api/settings",
-        json={"openai_model": "test-model", "agent_context_max_tokens": 1_000_000},
+        json={"agent_context_max_tokens": 1_000_000},
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["agent_context_max_tokens"] == 1_000_000
-    assert updated.json()["restart_required"] is True
+    assert updated.json()["restart_required"] is False
 
     invalid = client.post(
         "/api/settings",
-        json={"openai_model": "test-model", "agent_context_max_tokens": 300_000},
+        json={"agent_context_max_tokens": 300_000},
     )
     assert invalid.status_code == 422
 
@@ -631,7 +635,7 @@ def test_agent_question_flow_via_api(tmp_path: Path):
     assert again.status_code == 409
 
 def test_workspace_select_persists_project_root(tmp_path: Path):
-    # 切换工作区：校验 + 初始化新目录 + 把 PROJECT_ROOT 写入当前 .env（重启后生效）
+    # 切换工作区：校验 + 初始化新目录 + 持久化至 ~/.cellwiki/state.json（重启后生效）
     _write_workspace(tmp_path)
     client = TestClient(create_app(tmp_path))
     target = tmp_path / "kb2"
@@ -641,9 +645,10 @@ def test_workspace_select_persists_project_root(tmp_path: Path):
     assert payload["status"] == "saved" and payload["requires_restart"] is True
     assert payload["path"] == str(target.resolve())
     assert (target / ".git").exists(), "目标目录应初始化为 git 工作区"
-    env_text = (tmp_path / ".env").read_text(encoding="utf-8")
-    assert "PROJECT_ROOT" in env_text
-    assert str(target.resolve()) in env_text
+    state_path = Path(client.get("/api/settings").json()["paths"]["state"])
+    state_doc = json.loads(state_path.read_text(encoding="utf-8"))
+    assert state_doc["lastWorkspace"] == str(target.resolve())
+    assert not (tmp_path / ".env").exists()
     # 相对路径 / 空路径被拒绝
     assert client.post("/api/workspace/select", json={"path": "kb3"}).status_code == 422
     assert client.post("/api/workspace/select", json={"path": ""}).status_code == 422

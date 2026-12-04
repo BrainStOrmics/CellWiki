@@ -110,6 +110,8 @@ def validate_workspace_path(
             raise PathGuardError("parent-directory traversal is not allowed")
         if part.lower() == ".git":
             raise PathGuardError(".git is not part of the workspace payload")
+        if part.lower() == ".cellwiki":
+            raise PathGuardError(".cellwiki is a protected workspace configuration directory")
         _reject_reserved_names(part)
         cleaned.append(part)
     if not cleaned:

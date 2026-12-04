@@ -45,6 +45,7 @@ type ProviderDraft = {
     max_input_tokens?: number | null;
   }[];
   api_key: string;
+  api_key_env: string;
   clear_api_key: boolean;
   overrides_text: string;
 };
@@ -75,6 +76,7 @@ function draftFromProvider(provider: ModelProviderInfo): ProviderDraft {
     enabled: provider.enabled,
     models: provider.models.map((model) => ({ ...model })),
     api_key: "",
+    api_key_env: provider.api_key_env ?? "",
     clear_api_key: false,
     overrides_text: Object.keys(provider.request_overrides ?? {}).length
       ? JSON.stringify(provider.request_overrides, null, 2)
@@ -90,6 +92,7 @@ function emptyDraft(baseUrl = ""): ProviderDraft {
     enabled: true,
     models: [],
     api_key: "",
+    api_key_env: "",
     clear_api_key: false,
     overrides_text: "",
   };
@@ -138,6 +141,7 @@ export function ProviderManager({
             base_url: draft.base_url.trim(),
             protocol: draft.protocol,
             api_key: draft.api_key.trim() || null,
+            ...(draft.api_key_env.trim() ? { api_key_env: draft.api_key_env.trim() } : {}),
           })
         : await postJson<{ models: string[] }>(
             `/api/model-providers/${encodeURIComponent(selectedId ?? "")}/fetch-models`,
@@ -340,6 +344,9 @@ export function ProviderManager({
         models: draftModels,
         request_overrides: overrides,
         api_key: draft.api_key || null,
+        ...(draft.api_key_env.trim() || (!creating && selected?.api_key_env)
+          ? { api_key_env: draft.api_key_env.trim() }
+          : {}),
       };
       const payload = creating
         ? await postJson<ModelProviderCatalog & { created_id: string }>(
@@ -437,9 +444,9 @@ export function ProviderManager({
   }
 
   const defaultSelection = catalog?.default_selection ?? null;
-  // 草稿就绪 = key 齐备且（base_url 齐备或 Anthropic 官方端点可留空）。
+  // 草稿就绪 = key（或环境变量名）齐备且（base_url 齐备或 Anthropic 官方端点可留空）。
   const draftFetchReady =
-    draft.api_key.trim().length > 0
+    (draft.api_key.trim().length > 0 || draft.api_key_env.trim().length > 0)
     && (draft.base_url.trim().length > 0 || draft.protocol === "anthropic");
   // 草稿态的行内下拉在拉取成功（且结果非空）后才可用。
   const availableModelsReady = (available.data?.length ?? 0) > 0;
@@ -589,7 +596,21 @@ export function ProviderManager({
                 <option value="anthropic">{t("settings.protocolAnthropic")}</option>
               </select>
             </label>
-            <label className="settings-field"><span>{t("settings.apiKey")}</span>
+            <label className="settings-field">
+              <span>
+                {t("settings.apiKey")}
+                {selected?.secret_source && selected.secret_source !== "none" && (
+                  <em className="settings-source-pill">
+                    {selected.secret_source === "env"
+                      ? t("settings.secretSourceEnv")
+                      : selected.secret_source === "system"
+                        ? t("settings.secretSourceSystem")
+                        : selected.secret_source === "inline"
+                          ? t("settings.secretSourceInline")
+                          : t("settings.secretSourceCredentials")}
+                  </em>
+                )}
+              </span>
               <div className="secret-input">
                 <KeyRound size={14} />
                 <input
@@ -602,6 +623,14 @@ export function ProviderManager({
                   {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
+            </label>
+            <label className="settings-field">
+              <span>{t("settings.apiKeyEnv")}</span>
+              <input
+                value={draft.api_key_env}
+                onChange={(event) => updateDraft({ api_key_env: event.target.value })}
+                placeholder={t("settings.apiKeyEnvPlaceholder")}
+              />
             </label>
             {selected?.api_key_configured && (
               <label className="clear-secret">

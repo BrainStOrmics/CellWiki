@@ -133,36 +133,43 @@ _WIKI_PAGE_KINDS = frozenset({"cell_types", "marker_genes", "tissues", "diseases
 WHITELISTED_TOOL_NAMES: frozenset[str] = AGENT_VISIBLE_TOOL_NAMES
 
 
-def current_tool_order() -> tuple[str, ...]:
-    """Canonical order for this process: memory tools append when enabled."""
+def current_tool_order(*, memory_enabled: bool | None = None) -> tuple[str, ...]:
+    """Canonical order for the active run/process: memory tools append when enabled."""
 
-    return agent_tool_names(settings.agent_memory_enabled)
+    flag = settings.agent_memory_enabled if memory_enabled is None else memory_enabled
+    return agent_tool_names(flag)
 
 
-def effective_whitelist() -> frozenset[str]:
-    """Allowlist for this process; memory tools only when the switch is on."""
+def effective_whitelist(*, memory_enabled: bool | None = None) -> frozenset[str]:
+    """Allowlist for the active run/process; memory tools only when the switch is on."""
 
-    if settings.agent_memory_enabled:
+    flag = settings.agent_memory_enabled if memory_enabled is None else memory_enabled
+    if flag:
         return WHITELISTED_TOOL_NAMES | frozenset(MEMORY_TOOL_NAMES)
     return WHITELISTED_TOOL_NAMES
 
 
-def canonical_tool_sort_key(tool_name: str) -> tuple[int, str]:
-    order = current_tool_order()
+def canonical_tool_sort_key(
+    tool_name: str, *, memory_enabled: bool | None = None
+) -> tuple[int, str]:
+    order = current_tool_order(memory_enabled=memory_enabled)
     try:
         return (order.index(tool_name), tool_name)
     except ValueError:
         return (len(order), tool_name)
 
 
-def tool_schema_text(tools: list[Any]) -> str:
+def tool_schema_text(
+    tools: list[Any], *, memory_enabled: bool | None = None
+) -> str:
     """Canonical tool-definition text: fingerprint and context estimate share one rendering."""
 
     payload: list[dict[str, Any]] = []
     for tool_item in sorted(
         tools,
         key=lambda item: canonical_tool_sort_key(
-            str(getattr(item, "name", "") or "")
+            str(getattr(item, "name", "") or ""),
+            memory_enabled=memory_enabled,
         ),
     ):
         name = str(getattr(tool_item, "name", "") or "")

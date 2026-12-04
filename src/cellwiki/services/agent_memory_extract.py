@@ -171,6 +171,7 @@ class MemoryExtractionService:
         max_age_days: int | None = None,
         max_threads_per_scan: int | None = None,
         now: Callable[[], datetime] | None = None,
+        settings_provider: Callable[[], Any] | None = None,
     ) -> None:
         self.project_root = Path(project_root)
         self.store = store
@@ -182,28 +183,40 @@ class MemoryExtractionService:
         # 合并回调：候选落库后由 runtime 触发单写方 Phase 2；异常由调度线程兜底。
         self._on_candidates = on_candidates
         self.jobs = jobs or MemoryJobStore(store.path, self.project_root)
-        self._debounce_minutes = (
-            debounce_minutes
-            if debounce_minutes is not None
-            else settings.agent_memory_debounce_minutes
-        )
-        self._min_idle_hours = (
-            min_idle_hours
-            if min_idle_hours is not None
-            else settings.agent_memory_min_idle_hours
-        )
-        self._max_age_days = (
-            max_age_days
-            if max_age_days is not None
-            else settings.agent_memory_max_age_days
-        )
-        self._max_threads_per_scan = (
-            max_threads_per_scan
-            if max_threads_per_scan is not None
-            else settings.agent_memory_max_threads_per_scan
-        )
+        self._settings_provider = settings_provider
+        self._debounce_minutes_override = debounce_minutes
+        self._min_idle_hours_override = min_idle_hours
+        self._max_age_days_override = max_age_days
+        self._max_threads_per_scan_override = max_threads_per_scan
         self._now = now or (lambda: datetime.now(UTC))
         self._log = logging.getLogger(__name__)
+
+    def _cfg(self) -> Any:
+        return self._settings_provider() if self._settings_provider is not None else settings
+
+    @property
+    def _debounce_minutes(self) -> int:
+        if self._debounce_minutes_override is not None:
+            return self._debounce_minutes_override
+        return int(self._cfg().agent_memory_debounce_minutes)
+
+    @property
+    def _min_idle_hours(self) -> int:
+        if self._min_idle_hours_override is not None:
+            return self._min_idle_hours_override
+        return int(self._cfg().agent_memory_min_idle_hours)
+
+    @property
+    def _max_age_days(self) -> int:
+        if self._max_age_days_override is not None:
+            return self._max_age_days_override
+        return int(self._cfg().agent_memory_max_age_days)
+
+    @property
+    def _max_threads_per_scan(self) -> int:
+        if self._max_threads_per_scan_override is not None:
+            return self._max_threads_per_scan_override
+        return int(self._cfg().agent_memory_max_threads_per_scan)
 
     # -- terminal hook ---------------------------------------------------
 
@@ -213,11 +226,11 @@ class MemoryExtractionService:
         Explicit memory language is a fast path, not a hard gate. Ordinary
         terminal runs are queued only when automatic extraction is enabled.
         """
-
-        if not settings.agent_memory_enabled or not settings.agent_memory_generate:
+        cfg = self._cfg()
+        if not cfg.agent_memory_enabled or not cfg.agent_memory_generate:
             return
         explicit = has_signal(message)
-        if not explicit and not settings.agent_memory_auto_extract:
+        if not explicit and not cfg.agent_memory_auto_extract:
             return
         self.schedule(thread_id, run_id, explicit=explicit)
 
@@ -230,7 +243,7 @@ class MemoryExtractionService:
     ) -> MemoryJob | None:
         """Create or refresh the persistent extraction job for one thread."""
 
-        if not settings.agent_memory_enabled:
+        if not self._cfg().agent_memory_enabled:
             return None
         now = self._now()
         delay = (
@@ -249,8 +262,8 @@ class MemoryExtractionService:
 
     def run_due_jobs(self, *, limit: int | None = None) -> int:
         """Claim and process one bounded batch of background memory jobs."""
-
-        if not settings.agent_memory_enabled or not settings.agent_memory_generate:
+        cfg = self._cfg()
+        if not cfg.agent_memory_enabled or not cfg.agent_memory_generate:
             return 0
         now = self._now()
         claimed = self.jobs.claim_thread_jobs(
@@ -259,7 +272,7 @@ class MemoryExtractionService:
             lease_seconds=JOB_LEASE_SECONDS,
             limit=min(
                 limit or self._max_threads_per_scan,
-                settings.agent_memory_extract_concurrency,
+                cfg.agent_memory_extract_concurrency,
             ),
         )
         if not claimed:
@@ -267,7 +280,7 @@ class MemoryExtractionService:
         workers = max(
             1,
             min(
-                settings.agent_memory_extract_concurrency,
+                cfg.agent_memory_extract_concurrency,
                 len(claimed),
             ),
         )
@@ -301,10 +314,10 @@ class MemoryExtractionService:
 
     def _process_job(self, job: MemoryJob, *, now: datetime) -> None:
         """Run one claimed thread extraction job with a fresh eligibility check."""
-
-        if not settings.agent_memory_enabled or not settings.agent_memory_generate:
+        cfg = self._cfg()
+        if not cfg.agent_memory_enabled or not cfg.agent_memory_generate:
             return
-        if not settings.agent_memory_auto_extract and job.priority == 0:
+        if not cfg.agent_memory_auto_extract and job.priority == 0:
             self.jobs.reschedule(
                 job.job_id,
                 available_at=now + timedelta(days=1),
@@ -335,7 +348,7 @@ class MemoryExtractionService:
             return
         today = now.date().isoformat()
         if not self.memory.try_consume_extraction_slot(
-            today, settings.agent_memory_daily_extractions
+            today, cfg.agent_memory_daily_extractions
         ):
             self.jobs.reschedule(
                 job.job_id,
@@ -488,7 +501,8 @@ class MemoryExtractionService:
     ) -> list[MemoryCandidate]:
         """Run one extraction pass over the settled runs; may return no candidates."""
 
-        if not settings.agent_memory_enabled:
+        cfg = self._cfg()
+        if not cfg.agent_memory_enabled:
             return []
         if not run_ids:
             return []
@@ -498,7 +512,7 @@ class MemoryExtractionService:
         today = datetime.now(UTC).date().isoformat()
         if consume_slot:
             if not self.memory.try_consume_extraction_slot(
-                today, settings.agent_memory_daily_extractions
+                today, cfg.agent_memory_daily_extractions
             ):
                 self._log.info("memory extraction skipped: daily limit reached")
                 return []

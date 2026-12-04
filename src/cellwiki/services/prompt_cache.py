@@ -14,7 +14,7 @@ from cellwiki.domain.model_provider import (
 CacheMode = Literal["off", "implicit", "explicit"]
 
 _OFFICIAL_OPENAI_HOSTS = {"api.openai.com"}
-FALLBACK_MODEL_INPUT_TOKENS = 65_536
+FALLBACK_MODEL_INPUT_TOKENS = 262_144
 # 压缩预留：摘要输出 20,000 + 缓冲 13,000。绝对值、不随窗口缩放——
 # 与业界通用 Agent（Claude Code 20K 输出 + 13K 缓冲）同口径。
 COMPACTION_RESERVE_TOKENS = 33_000
@@ -36,9 +36,9 @@ class PromptCachePolicy:
     model_input_tokens: int
     input_window_source: Literal["configured", "fallback"]
     effective_context_limit: int
-    retained_tokens: int = 8_536
+    retained_tokens: int = DEFAULT_RETAINED_TOKENS
     summary_output_tokens: int = SUMMARY_OUTPUT_TOKENS
-    summary_input_tokens: int = 45_536
+    summary_input_tokens: int = FALLBACK_MODEL_INPUT_TOKENS - SUMMARY_OUTPUT_TOKENS
 
     @property
     def tool_result_breakpoints(self) -> int:

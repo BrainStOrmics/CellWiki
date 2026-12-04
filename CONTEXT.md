@@ -15,10 +15,10 @@
   - `contradictions.md`：Agent 维护矛盾台账。
   - `overview.md`、`statistics.md`：系统重建，Agent 不可手写。
   - `log.md`、`audit_report.md`：系统 append-only，Agent 不可写。
-  - `.gitignore`：系统初始化创建的运行时产物边界（忽略 `data/runtime/`）；已存在
-    则原样保留、不改写。它不是四个系统维护文件之一，Agent 可读写。之所以由系统
-    创建：运行库与检查点里是消息正文和工具输出原文，而不变式 2 规定历史永不改写，
-    一次误提交就无法撤回。
+  - `.gitignore`：系统初始化创建的运行时产物与本机配置边界（忽略 `data/runtime/`、
+    `.cellwiki/`、`.env`、`.env.*`）；已存在则原样保留、不改写。它不是四个系统维护
+    文件之一，Agent 可读写。之所以由系统创建：运行库与检查点里是消息正文和工具输出
+    原文，而不变式 2 规定历史永不改写，一次误提交就无法撤回。
 - **Run**：桌面端一条消息触发的一次 Agent 执行。每个 run 有独立的迭代预算、
   超时、事件流、checkpoint 与终态；可以 unfinished 收尾并续跑。图状态键是 **run
   作用域**的 `{thread_id}::{run_id}`，所以同一会话里连续两个 run 不会
@@ -71,12 +71,13 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
   模型可见消息（user、run_context、assistant、tool_call、tool_result、
   compaction）；与 UI `agent_messages` 分离，是 v2 prompt 的唯一历史来源。
 - **模型输入窗口（declared model input window）**：供应商模型条目的
-  `max_input_tokens` 或 legacy `OPENAI_MAX_INPUT_TOKENS`；不按模型名、URL
-  或历史成功请求推断。未声明时使用单一保守 fallback `65_536`，实际有效窗口取
-  `min(AGENT_CONTEXT_MAX_TOKENS, 声明窗口或 fallback)`，并记录来源
-  `configured|fallback`。`AGENT_CONTEXT_MAX_TOKENS` 是全局上限，不得在模型
-  未声明窗口时被显示成模型真实窗口；桌面设置页提供
-  `200K / 400K / 512K / 1M` 四档，保存后重启生效。
+  `maxInputTokens`（或临时环境变量 `OPENAI_MAX_INPUT_TOKENS`）；不按模型名、URL
+  或历史成功请求推断。未声明时使用单一兜底 `262_144`（`256K`），实际有效窗口取
+  `min(agent.contextMaxTokens, 声明窗口或 fallback)`，并记录来源
+  `configured|fallback`。`agent.contextMaxTokens` 是全局/工作区上限，不得在模型
+  未声明窗口时被显示成模型真实窗口；设置页与 TUI 提供
+  `200K / 400K / 512K / 1M` 四档，保存后免重启、对下一次 run 生效（每个 run 启动
+  时锁定一份不可变配置快照）。
 - **prompt 消息组（message group）**：一条非 tool 消息及紧邻其后的全部
   `ToolMessage` 是不可拆分的压缩单元；assistant `tool_calls` 不得与其结果分离。
   保留尾部的切点只能落在完整消息组之前，尾部可以以 assistant 消息开始，但
@@ -95,9 +96,10 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
   按实测/估算比值（钳制 0.5–4.0）折算。压缩阈值 =
   `有效窗口 − 33_000`（摘要输出 20K + 缓冲 13K，绝对值，不随窗口缩放）。
   实际 retained 由
-  `min(配置 retained, 阈值 − 20K 摘要输出 − 4K 安全缓冲)` 派生，因此 fallback
-  窗口下阈值 `32_536`、retained `8_536`，不会再出现 retained 大于阈值；摘要
-  输入预算为有效窗口扣除摘要输出预算。以上阈值、retained、有效窗口和来源由
+  `min(配置 retained, 阈值 − 20K 摘要输出 − 4K 安全缓冲)` 派生，因此 256K fallback
+  窗口下阈值 `229_144`、retained `32_768`、摘要输入 `242_144`（若显式声明较小窗口如
+  `65_536`，仍自动钳制至阈值 `32_536` / retained `8_536`，不会出现 retained 大于阈值）；
+  摘要输入预算为有效窗口扣除摘要输出预算。以上阈值、retained、有效窗口和来源由
   `PromptCachePolicy` 单点解析，API/UI 不重复计算。
 - **压缩决策者与写入者**：`CellWikiCompactionMiddleware` 是压缩**决策**的
   唯一所有者（每次模型调用前检查水位，run 内可多次压缩）；runtime 是模型
@@ -125,7 +127,12 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
   pending diff 审批，不绕过“Run -> 待确认 diff -> 用户接受”。
 - **系统维护 commit**：accept diff 后，系统把 overview/statistics 重建、index 统计注入与 log/audit 追加合并为一个确定性 commit（`chore(system): maintenance after run <id> (<verdict>)`），不在拒绝 revert 范围。
 - **子 Agent 扩展点**：spec 注册表 + 独立工具白名单；v1 注册表为空。
-- **应用根 / 工作区根**：应用根是代码仓库（含 .venv 与 frontend 工具链），固定由代码位置推断；工作区根是用户选择的知识库目录，持久化在 .env 的 PROJECT_ROOT，未选择时回退应用根。wiki/ data/ raw/ 与 Agent 工作区都基于工作区根。
+- **应用根 / 工作区根**：应用根是代码仓库（含 .venv 与 frontend 工具链），固定由代码位置推断；工作区根是用户选择的知识库目录，桌面端持久化在 `~/.cellwiki/state.json` 的 `lastWorkspace`（可用进程环境变量 `PROJECT_ROOT` 覆写），未选择时回退应用根或打包默认项目目录。`wiki/`、`data/`、`raw/` 与 Agent 工作区都基于工作区根。
+- **统一配置（settings.json）**：采用两层 JSON 配置 + 进程环境变量覆盖，桌面端、TUI 与本地 daemon 三端共用同一用户配置目录 `~/.cellwiki/`（可由 `CELLWIKI_CONFIG_DIR` 重定向）：
+  - `~/.cellwiki/settings.json`（用户全局）：存放供应商目录（`providers`）、默认模型（`defaultModel`）、界面与编辑器偏好（`ui`）及全局默认运行/记忆策略；
+  - `<workspace>/.cellwiki/settings.json`（可选工作区覆盖）：仅允许覆写策略与 `defaultModel`，严格禁止 `providers`、`ui` 及任何明文 `apiKey`；整目录加入 `.gitignore` 并纳入 `path_guard` 的 Agent 禁区；
+  - 密钥解析按 `provider_id` 跨库共享，优先级为 `apiKeyEnv` 进程环境变量 > 系统 Keyring（打包态）/ `~/.cellwiki/credentials.json`（非打包态） > 全局手写 inline `apiKey`；
+  - 所有配置变更经 `SettingsStore` 热加载并在每次 run 启动时拍不可变快照，除切换工作区目录外一律免重启生效。
 - **保留术语（品牌与兼容）**：CewiPilot、`WikiAgentContext`、
   `build_wiki_agent`、`cellwiki-agent`。
 - **工作区记忆（workspace memory）**：工作区级的协作记忆，保存用户偏好、
@@ -146,8 +153,7 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
    用户接受`（或用户显式授权策略下的系统代判）。
 2. git 历史永不改写；撤销只用 revert；禁止 `reset --hard` / `clean` / `rm` /
    `rebase` / `amend` / `push` / `fetch` / `checkout --`。
-3. Agent 可读写整个工作目录；`schema.md`、`log.md` 与 `audit_report.md` 只读，
-   `overview.md` 与 `statistics.md` 系统重建。
+3. Agent 可读写整个工作目录；`.git/` 与 `.cellwiki/` 为路径守卫禁区，不可读写；`schema.md`、`log.md` 与 `audit_report.md` 只读，`overview.md` 与 `statistics.md` 系统重建。
 4. run 严格串行：同一时刻最多一个进行中的 run 与一个未判定审批单元。
 5. 查询 run 只读、不产生 diff。
 6. lint 门禁：run 结束对本次变更页面按工作区 schema v2 执行模板、Evidence、

@@ -2,10 +2,8 @@
 # 供应商目录合约 —— 多供应商模型配置与 run 级模型选择
 # =============================================================================
 # 设置页可配置 n 个供应商（每个含 base_url / 协议 / n 个模型），运行时按
-# run 解析“当前模型”。密钥永不落在本文件描述的目录文档里：打包环境逐
-# 供应商存系统凭据库，开发环境存运行时密钥文件（见
-# services/model_catalog.py）。ResolvedModelSpec 持有明文 key，只允许在
-# 进程内传给模型工厂，禁止持久化或序列化到任何 API 响应/日志。
+# run 解析“当前模型”。ResolvedModelSpec 持有明文 key，只允许在进程内传给
+# 模型工厂，禁止持久化或序列化到任何 API 响应/日志。
 # =============================================================================
 
 """Provider catalog contracts for multi-provider model selection."""
@@ -28,8 +26,9 @@ from cellwiki.domain.model_provider import (
 
 # 供应商 id：小写 slug（凭据库条目名 + API 路径段），不允许路径分隔符。
 PROVIDER_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+ENV_VAR_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 
-# legacy .env 单供应商导入的固定 id；目录为空时运行时仍回退 legacy 配置链。
+# 一次性旧配置迁移导入的单供应商固定 id。
 LEGACY_PROVIDER_ID = "default"
 
 CATALOG_VERSION = 1
@@ -79,7 +78,8 @@ class ProviderConfig(ContractModel):
     enabled: bool = True
     models: list[ProviderModel] = Field(default_factory=list)
     request_overrides: dict[str, Any] = Field(default_factory=dict)
-    source: str = "user"             # user | legacy（.env 导入）
+    api_key_env: str | None = None   # 可选：引用进程环境变量名作为 API Key
+    source: str = "user"             # user | legacy（一次性迁移来源）
 
     @field_validator("id")
     @classmethod
@@ -118,6 +118,20 @@ class ProviderConfig(ContractModel):
     def validate_protocol(cls, value: str) -> str:
         return normalize_wire_protocol(value)
 
+    @field_validator("api_key_env")
+    @classmethod
+    def validate_api_key_env(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            return None
+        if not ENV_VAR_NAME_PATTERN.fullmatch(stripped):
+            raise ValueError(
+                "api_key_env must be a valid environment variable name"
+            )
+        return stripped
+
     @field_validator("source")
     @classmethod
     def validate_source(cls, value: str) -> str:
@@ -154,8 +168,60 @@ class ModelSelection(ContractModel):
     model_id: str
 
 
+def format_model_selection(selection: ModelSelection | None) -> str | None:
+    """Serialize a ModelSelection into canonical `<provider_id>/<model_id>` form."""
+    if selection is None:
+        return None
+    return f"{selection.provider_id}/{selection.model_id}"
+
+
+def parse_model_selection(value: Any) -> ModelSelection | None:
+    """Parse `<provider_id>/<model_id>` or a selection mapping into ModelSelection."""
+    if value is None:
+        return None
+    if isinstance(value, ModelSelection):
+        return value
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        if "/" not in raw:
+            raise ValueError(
+                "defaultModel must use '<provider_id>/<model_id>' format"
+            )
+        provider_id, model_id = raw.split("/", 1)
+        provider_id = provider_id.strip()
+        model_id = model_id.strip()
+        if not provider_id or not model_id:
+            raise ValueError(
+                "defaultModel must use '<provider_id>/<model_id>' format"
+            )
+        if not PROVIDER_ID_PATTERN.fullmatch(provider_id):
+            raise ValueError(
+                "provider id must match ^[a-z0-9][a-z0-9._-]{0,63}$"
+            )
+        return ModelSelection(provider_id=provider_id, model_id=model_id)
+    if isinstance(value, dict):
+        provider_id = str(
+            value.get("provider_id") or value.get("providerId") or ""
+        ).strip()
+        model_id = str(
+            value.get("model_id") or value.get("modelId") or ""
+        ).strip()
+        if not provider_id and not model_id:
+            return None
+        if not provider_id or not model_id:
+            raise ValueError("model selection requires both provider_id and model_id")
+        if not PROVIDER_ID_PATTERN.fullmatch(provider_id):
+            raise ValueError(
+                "provider id must match ^[a-z0-9][a-z0-9._-]{0,63}$"
+            )
+        return ModelSelection(provider_id=provider_id, model_id=model_id)
+    raise ValueError("model selection must be '<provider_id>/<model_id>' or an object")
+
+
 class ProviderCatalog(ContractModel):
-    """目录磁盘文档（非密钥）：data/runtime/model_providers.json 的形状。"""
+    """供应商目录视图模型。"""
 
     version: int = CATALOG_VERSION
     default_selection: ModelSelection | None = None

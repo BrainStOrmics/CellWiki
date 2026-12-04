@@ -344,10 +344,21 @@ def test_fallback_policy_clamps_retained_below_threshold_and_summary_budget():
         base_url="https://example.invalid/v1",
     )
 
-    assert policy.compact_threshold == 32_536
+    assert policy.compact_threshold == 229_144
     assert policy.summary_output_tokens == 20_000
-    assert policy.retained_tokens == 8_536
-    assert policy.summary_input_tokens == 45_536
+    assert policy.retained_tokens == 32_768
+    assert policy.summary_input_tokens == 242_144
+
+    # Small declared window still clamps retained below threshold - 24K.
+    small = resolve_prompt_cache_policy(
+        protocol="responses",
+        model_id="small-window",
+        base_url="https://example.invalid/v1",
+        model_input_tokens=65_536,
+    )
+    assert small.compact_threshold == 32_536
+    assert small.retained_tokens == 8_536
+    assert small.summary_input_tokens == 45_536
 
 # -- stream hygiene ---------------------------------------------------------
 

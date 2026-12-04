@@ -42,16 +42,12 @@ def checkpoint_path(project_root: Path | str) -> Path:
     return Path(project_root) / "data" / "runtime" / CHECKPOINT_FILE_NAME
 
 
-def build_checkpointer(project_root: Path | str) -> Any:
-    """默认 SqliteSaver；``AGENT_CHECKPOINTER=inmemory`` 是短期回滚闸。
-
-    权宜写锁已删：**写方唯一由串行门禁保证**，不再靠进程内锁。
-    一段运行的图状态只由执行器线程写（提问续跑也在执行器里，见
-    ``AgentRuntimeManager._execute_resume``）；retry 的 ``delete_run_checkpoints``
-    与删线程的级联删除都要求当时没有活动 run；``answer_question`` 只在
-    WAITING_CONFIRMATION 上读一次最新 checkpoint 标识，那时没有执行者在跑。
-    """
-    if settings.agent_checkpointer == "inmemory":
+def build_checkpointer(
+    project_root: Path | str, *, mode: str | None = None
+) -> Any:
+    """默认 SqliteSaver；``inmemory`` 是短期回滚闸。"""
+    effective_mode = mode if mode is not None else settings.agent_checkpointer
+    if effective_mode == "inmemory":
         return InMemorySaver()
     path = checkpoint_path(project_root)
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -27,7 +27,7 @@ describe("UAT frontend regression fixes", () => {
     expect(translate("en", "memory.empty")).not.toContain("consolidate pending candidates now");
     expect(translate("zh-CN", "chat.error.timeout")).toContain("重试");
     expect(translate("en", "chat.error.timeout")).toContain("retry");
-    expect(translate("zh-CN", "settings.providerModelWindowFallbackHint")).toContain("65.5K");
-    expect(translate("en", "settings.providerModelWindowFallbackHint")).toContain("65.5K");
+    expect(translate("zh-CN", "settings.providerModelWindowFallbackHint")).toContain("256K");
+    expect(translate("en", "settings.providerModelWindowFallbackHint")).toContain("256K");
   });
 });

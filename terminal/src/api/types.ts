@@ -126,20 +126,28 @@ export interface ProviderModelRecord {
   enabled?: boolean;
 }
 
+export type ConfigSource = "default" | "global" | "workspace" | "env";
+export type SettingsScope = "global" | "workspace";
+
 export interface ModelProviderRecord {
   id: string;
   name?: string | null;
   base_url?: string;
   protocol?: string;
   enabled?: boolean;
+  api_key_env?: string | null;
   api_key_configured?: boolean;
   api_key_hint?: string | null;
+  secret_source?: "env" | "system" | "credentials" | "inline" | "none";
   source?: string;
   models?: ProviderModelRecord[];
 }
 
 export interface ModelCatalog {
   default_selection?: ModelSelection | null;
+  global_default_selection?: ModelSelection | null;
+  workspace_default_selection?: ModelSelection | null;
+  default_selection_source?: ConfigSource;
   providers?: ModelProviderRecord[];
 }
 
@@ -157,6 +165,19 @@ export interface ContextUsage {
 }
 
 export interface AppSettings {
+  schema_version?: number;
+  paths?: {
+    config_dir?: string;
+    global_settings?: string;
+    workspace_settings?: string | null;
+    credentials?: string;
+    state?: string;
+  };
+  sources?: Record<string, ConfigSource>;
+  default_model?: string | null;
+  ui_theme?: string;
+  ui_editor?: string;
+  fallback_model_input_tokens?: number;
   openai_base_url?: string;
   openai_model?: string;
   openai_api_protocol?: string | null;
@@ -168,6 +189,7 @@ export interface AppSettings {
   secret_storage?: string;
   log_level?: string;
   app_language?: string;
+  enable_external_research?: boolean;
   agent_memory_enabled?: boolean;
   agent_memory_generate?: boolean;
   agent_memory_use?: boolean;

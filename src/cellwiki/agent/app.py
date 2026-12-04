@@ -113,26 +113,36 @@ def boundary_reminder(include_memory: bool = False) -> str:
     )
 
 
-def stable_system_prompt_text(schema_version: int, schema_contract_hash: str) -> str:
+def stable_system_prompt_text(
+    schema_version: int,
+    schema_contract_hash: str,
+    *,
+    include_memory: bool | None = None,
+) -> str:
     """Return the exact stable prefix used for cache hash and diagnostics."""
 
-    include_memory = settings.agent_memory_enabled
+    mem = settings.agent_memory_enabled if include_memory is None else include_memory
     return (
-        f"{layer_a_text(include_memory)}\n\n{HARNESS_PROMPT}\n\n"
-        f"{boundary_reminder(include_memory)}"
+        f"{layer_a_text(mem)}\n\n{HARNESS_PROMPT}\n\n"
+        f"{boundary_reminder(mem)}"
         f"\n\n{schema_prompt_block(schema_version, schema_contract_hash)}"
     )
 
 
-def prompt_cache_policy_for_spec(spec: ResolvedModelSpec) -> PromptCachePolicy:
+def prompt_cache_policy_for_spec(
+    spec: ResolvedModelSpec,
+    *,
+    configuration: Settings | None = None,
+) -> PromptCachePolicy:
+    cfg = configuration if configuration is not None else settings
     return resolve_prompt_cache_policy(
         protocol=spec.protocol,
         model_id=spec.model_id,
         base_url=spec.base_url,
         request_overrides=spec.request_overrides,
         model_input_tokens=spec.max_input_tokens,
-        context_max_tokens=settings.agent_context_max_tokens,
-        retained_tokens=settings.agent_context_retained_tokens,
+        context_max_tokens=cfg.agent_context_max_tokens,
+        retained_tokens=cfg.agent_context_retained_tokens,
     )
 
 
@@ -169,14 +179,12 @@ def _cache_model_options(
 def build_coordinator_tools(
     root: Path,
     registry: SubagentRegistry | None = None,
+    *,
+    include_memory: bool | None = None,
 ) -> list[Any]:
-    """Assemble the coordinator tool surface for the process-live flags.
+    """Assemble the coordinator tool surface for the active run flags."""
 
-    记忆工具（ADR-0016）只在 ``AGENT_MEMORY_ENABLED=true`` 时进入工具集，
-    使"构建的工具集 / 请求面 allowlist / 稳定前缀工具名文本 / tool schema
-    指纹"在同一开关状态下描述同一个工具面；关闭时与既有 13 工具形状逐字一致。
-    """
-
+    mem = settings.agent_memory_enabled if include_memory is None else include_memory
     tools: list[Any] = [
         *build_workspace_tools(root),
         *build_lint_tools(root),
@@ -185,19 +193,26 @@ def build_coordinator_tools(
         *build_question_tool(),
         *build_delegation_tools(registry or SubagentRegistry()),
     ]
-    if settings.agent_memory_enabled:
+    if mem:
         tools.extend(build_memory_tools(root))
     return sorted(
         tools,
-        key=lambda tool: canonical_tool_sort_key(str(getattr(tool, "name", "") or "")),
+        key=lambda tool: canonical_tool_sort_key(
+            str(getattr(tool, "name", "") or ""),
+            memory_enabled=mem,
+        ),
     )
 
 
 def coordinator_tool_schema_hash(
     root: Path,
     registry: SubagentRegistry | None = None,
+    *,
+    include_memory: bool | None = None,
 ) -> str:
-    return tool_schema_fingerprint(build_coordinator_tools(root, registry))
+    return tool_schema_fingerprint(
+        build_coordinator_tools(root, registry, include_memory=include_memory)
+    )
 
 # 哨兵对象，用于区分"未传入检查点器"和"传入了 None"
 _DEFAULT_CHECKPOINTER = object()
@@ -248,12 +263,14 @@ class _CellWikiToolBoundaryMiddleware(AgentMiddleware):
         append_reminder: bool = False,
         cache_policy: PromptCachePolicy | None = None,
         reasoning_replay: str = "none",
+        include_memory: bool | None = None,
     ):
-        # Allowlist 跟随当前进程开关：关闭记忆时记忆工具不进入请求面。
-        self._allowed_tools = effective_whitelist()
+        mem = settings.agent_memory_enabled if include_memory is None else include_memory
+        # Allowlist 跟随当前 run/进程开关：关闭记忆时记忆工具不进入请求面。
+        self._allowed_tools = effective_whitelist(memory_enabled=mem)
         # 边界提醒与 allowlist 读同一个开关：开启记忆时两个工具名清单（Layer A
         # 与提醒）都列出四个记忆工具，与请求面一致；关闭时保持 13 工具形状。
-        self._boundary_reminder = boundary_reminder(settings.agent_memory_enabled)
+        self._boundary_reminder = boundary_reminder(mem)
         self.append_reminder = append_reminder
         self.cache_policy = cache_policy
         # none：请求里的 assistant 消息压平成跨 run 重建后的形状（丢弃
@@ -722,14 +739,19 @@ def build_model(configuration: Settings = settings) -> BaseChatModel:
 # 语义与 build_model 逐项一致（流式开关、reasoning bridge、HarnessProfile），
 # 唯一差别是模型配置来自本次 run 解析出的供应商目录条目而非全局 settings。
 # ---------------------------------------------------------------------------
-def build_coordinator_model(spec: ResolvedModelSpec) -> BaseChatModel:
+def build_coordinator_model(
+    spec: ResolvedModelSpec,
+    *,
+    configuration: Settings | None = None,
+) -> BaseChatModel:
+    cfg = configuration if configuration is not None else settings
     _register_cellwiki_harness_profile(spec.model_id)
-    # 语义与 build_model 一致；流式开关只看 AGENT_STREAMING。
-    streaming = bool(settings.agent_streaming)
-    policy = prompt_cache_policy_for_spec(spec)
+    streaming = bool(cfg.agent_streaming)
+    policy = prompt_cache_policy_for_spec(spec, configuration=cfg)
     prompt_cache_options, context_management = _cache_model_options(policy)
     model = build_model_from_spec(
         spec,
+        timeout_seconds=cfg.openai_request_timeout_seconds,
         purpose="coordinator",
         disable_streaming=False if streaming else "tool_calling",
         stream_usage=True if streaming else None,
@@ -753,36 +775,27 @@ def build_wiki_agent(
     cache_policy: PromptCachePolicy | None = None,
     compaction_baseline_provider: Any = None,
     reasoning_replay: str = "none",
+    runtime_settings: Settings | None = None,
 ):
-    """组装协调器 Deep Agent：模型 + 工具面 + 提示词 + checkpointer + 中间件。
-
-    ``checkpointer`` 传默认哨兵时按工作区装配（默认 SqliteSaver，可退回内存）；
-    显式传入的实例原样使用。
-
-    中间件顺序 = [工具边界, 压缩]：工具边界必须最外层，压缩只在白名单工具面
-    上工作；压缩中间件持有水位判定与 LLM 摘要，runtime 持有唯一写入权。
-    ``compaction_baseline_provider`` 是 ``callable(thread_id) -> int``，供压缩
-    中间件在 run 首次模型调用时拿到跨 run 的 provider 实测 prompt 基线（图状态
-    的 usage 锚点只覆盖本 run 内产生的 AI 消息）。
-    """
-    root = Path(project_root or settings.workspace_root).resolve()
-    _register_cellwiki_harness_profile(settings.openai_model)
-    # Layer A 的工具名清单跟随进程实时工具面：开启记忆时与 allowlist 一致地
-    # 列出四个记忆工具，关闭时保持既有 13 工具文本（"关闭态请求形状不变"）。
-    include_memory = settings.agent_memory_enabled
-    coordinator_model = model or build_model()
-    # 构建工具集：工作区工具 + 确定性 lint 报告 + 交互工具
-    coordinator_tools = build_coordinator_tools(root, registry)
-    # 产品图默认落 SqliteSaver（data/runtime/checkpoints.sqlite），
-    # 与 cellwiki.db 分文件；AGENT_CHECKPOINTER=inmemory 只是短期回滚闸。
-    # 显式传入的 checkpointer 原样生效。
+    """组装协调器 Deep Agent：模型 + 工具面 + 提示词 + checkpointer + 中间件。"""
+    cfg = runtime_settings if runtime_settings is not None else settings
+    root = Path(project_root or cfg.workspace_root).resolve()
+    _register_cellwiki_harness_profile(cfg.openai_model)
+    include_memory = cfg.agent_memory_enabled
+    coordinator_model = model or build_model(cfg)
+    coordinator_tools = build_coordinator_tools(
+        root, registry, include_memory=include_memory
+    )
     active_checkpointer = (
-        build_checkpointer(root) if checkpointer is _DEFAULT_CHECKPOINTER else checkpointer
+        build_checkpointer(root, mode=cfg.agent_checkpointer)
+        if checkpointer is _DEFAULT_CHECKPOINTER
+        else checkpointer
     )
     tool_boundary = _CellWikiToolBoundaryMiddleware(
         append_reminder=True,
         cache_policy=cache_policy,
         reasoning_replay=reasoning_replay,
+        include_memory=include_memory,
     )
     return create_deep_agent(
         name="cellwiki-agent",
@@ -799,7 +812,7 @@ def build_wiki_agent(
                 retained_tokens=(
                     cache_policy.retained_tokens
                     if cache_policy
-                    else settings.agent_context_retained_tokens
+                    else cfg.agent_context_retained_tokens
                 ),
                 summary_output_tokens=(
                     cache_policy.summary_output_tokens

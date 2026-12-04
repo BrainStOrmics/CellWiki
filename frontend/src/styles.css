@@ -2489,3 +2489,17 @@ select:focus-visible {
 .memory-editor textarea { min-height: 140px; width: 100%; font-family: inherit; font-size: 12px; resize: vertical; }
 .settings-empty { color: var(--muted); font-size: 12px; }
 .settings-loading { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.settings-scope-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-subtle, rgba(128, 128, 128, 0.06)); font-size: 12px; }
+.settings-scope-tabs { display: inline-flex; gap: 4px; background: var(--bg); padding: 2px; border-radius: 6px; border: 1px solid var(--border); }
+.settings-scope-tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+.settings-scope-tabs button.active { background: var(--accent, #2563eb); color: #fff; font-weight: 500; }
+.settings-scope-note { color: var(--muted); }
+.settings-scope-path { color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.settings-scope-path code { font-size: 11px; }
+.settings-source-controls { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.settings-source-pill { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-left: 6px; }
+.settings-source-pill.workspace { border-color: var(--accent, #2563eb); color: var(--accent, #2563eb); }
+.settings-reset-btn { border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 11px; padding: 1px 7px; border-radius: 4px; cursor: pointer; }
+.settings-reset-btn:hover { color: var(--fg); border-color: var(--fg); }
+.model-switcher-session-bar { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+.model-option-promote { color: var(--accent, #2563eb); gap: 6px; }

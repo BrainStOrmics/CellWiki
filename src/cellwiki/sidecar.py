@@ -30,6 +30,7 @@ from cellwiki.services.desktop import (
 )
 from cellwiki.services.environment import EnvironmentSettingsService
 from cellwiki.services.migrations import upgrade_runtime_database
+from cellwiki.services.settings_store import SettingsStore
 
 
 def application_version() -> str:
@@ -76,14 +77,34 @@ def main() -> None:
         raise SystemExit("CELLWIKI_PORT must be an allocated loopback port")
 
     paths = ApplicationPaths.create(default_data_root())
-    _configure_project_environment(paths.project_root)
-    # Read log level from desktop settings before configuring logging
-    settings_service = EnvironmentSettingsService(paths.project_root)
-    log_level = settings_service.public_settings().get("log_level", "INFO")
-    configure_desktop_logging(paths, secrets=[token, os.getenv("OPENAI_API_KEY", "")], level=log_level)
+    bootstrap_store = SettingsStore(
+        workspace_root=paths.project_root,
+        prefer_system_store=True,
+        legacy_roots=[paths.project_root],
+    )
+    bootstrap_store.ensure_migrated()
+    saved_ws = bootstrap_store.read_state().last_workspace
+    active_workspace = (
+        Path(saved_ws).expanduser().resolve()
+        if saved_ws and Path(saved_ws).expanduser().exists()
+        else paths.project_root
+    )
+    settings_store = SettingsStore(
+        workspace_root=active_workspace,
+        prefer_system_store=True,
+        legacy_roots=[active_workspace, paths.project_root],
+    )
+    effective_view = settings_store.resolve_effective()
+    log_level = effective_view.effective.log_level
+    secrets_to_redact = [token, os.getenv("OPENAI_API_KEY", "")]
+    for pid, entry in effective_view.global_doc.providers.items():
+        secret, _ = settings_store.resolve_provider_secret(pid, entry)
+        if secret:
+            secrets_to_redact.append(secret)
+    configure_desktop_logging(paths, secrets=secrets_to_redact, level=log_level)
     recover_stale_runtime_files(paths)  # Clean up files left behind by a previous crash.
     backup_before_upgrade(paths, version=application_version())
-    runtime_db = paths.project_root / "data" / "runtime" / "cellwiki.db"
+    runtime_db = active_workspace / "data" / "runtime" / "cellwiki.db"
     upgrade_runtime_database(runtime_db)
 
     # Dict as mutable container so request_shutdown can reference the
@@ -95,15 +116,13 @@ def main() -> None:
         if server is not None:
             server.should_exit = True
 
-    # Defer import until after project-scoped provider values and the system
-    # credential have been injected; cellwiki.config owns a process-global
-    # Settings object that reads env vars at import time.
     from cellwiki.api.app import create_app
 
     app = create_app(
+        project_root=active_workspace,
         local_token=token,
         shutdown_callback=request_shutdown,
-    )  # root 默认为 settings.workspace_root（已选工作区）
+    )
     app.state.application_paths = paths
     config = uvicorn.Config(
         app,

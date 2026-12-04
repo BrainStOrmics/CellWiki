@@ -1312,6 +1312,7 @@ describe("TuiController", () => {
     expect(controller.state.picker).toEqual({
       kind: "context-preset",
       index: 2,
+      scope: "global",
     });
   });
 
@@ -1325,20 +1326,23 @@ describe("TuiController", () => {
     expect(controller.state.picker).toEqual({
       kind: "context-preset",
       index: 3,
+      scope: "global",
     });
     controller.movePicker(1);
     expect(controller.state.picker).toEqual({
       kind: "context-preset",
       index: 0,
+      scope: "global",
     });
     controller.movePicker(-1);
     expect(controller.state.picker).toEqual({
       kind: "context-preset",
       index: 3,
+      scope: "global",
     });
   });
 
-  it("applies the selected context preset and preserves the settings body", async () => {
+  it("applies the selected context preset with a scoped partial settings body", async () => {
     const client = new FakeClient([], {
       settings: { agent_context_max_tokens: 200_000 },
       updateSettingsRestartRequired: true,
@@ -1351,14 +1355,9 @@ describe("TuiController", () => {
     await controller.confirmPicker();
 
     expect(client.settingsUpdates).toHaveLength(1);
-    expect(client.settingsUpdates[0]).toMatchObject({
-      openai_model: "gpt-5",
-      openai_base_url: "",
-      log_level: "INFO",
-      app_language: "zh-CN",
+    expect(client.settingsUpdates[0]).toEqual({
+      scope: "global",
       agent_context_max_tokens: 512_000,
-      openai_api_key: null,
-      clear_openai_api_key: false,
     });
     expect(controller.state.settings).toMatchObject({
       agent_context_max_tokens: 512_000,
@@ -1409,8 +1408,8 @@ describe("TuiController", () => {
     await controller.submit("/settings agent_context_max_tokens 400000");
 
     expect(client.settingsUpdates).toHaveLength(1);
-    expect(client.settingsUpdates[0]).toMatchObject({
-      openai_model: "gpt-5",
+    expect(client.settingsUpdates[0]).toEqual({
+      scope: "global",
       agent_context_max_tokens: 400_000,
     });
   });

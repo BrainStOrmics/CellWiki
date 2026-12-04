@@ -29,13 +29,26 @@ class CredentialStore:
     # 服务名称，用于在操作系统的凭据管理器中标识条目
     service_name = "org.brainstormics.cellwiki"
 
-    def __init__(self, project_root: Path, *, entry: str = "openai"):
-        # 使用项目路径的 SHA256 哈希的前 16 个字符作为账户名
-        # 确保不同项目的凭据不会冲突；entry 段区分同项目多条目，
-        # 只保留 keyring 账户名里安全的小写 slug 字符。
-        digest = hashlib.sha256(str(Path(project_root).resolve()).encode()).hexdigest()[:16]
+    def __init__(
+        self,
+        project_root: Path | None = None,
+        *,
+        entry: str = "openai",
+        global_scope: bool = False,
+    ):
         safe_entry = re.sub(r"[^a-z0-9._-]", "-", entry.strip().lower())[:64] or "openai"
-        self.account = f"project-{digest}-{safe_entry}"
+        if global_scope or project_root is None:
+            # 用户全局密钥：按条目名跨工作区共享，不再绑定单个工作区路径。
+            self.account = f"global-{safe_entry}"
+        else:
+            # 遗留按项目路径哈希命名的条目（仅供一次性旧凭据迁移读取）。
+            digest = hashlib.sha256(str(Path(project_root).resolve()).encode()).hexdigest()[:16]
+            self.account = f"project-{digest}-{safe_entry}"
+
+    @classmethod
+    def for_global(cls, entry: str) -> "CredentialStore":
+        """Build a user-global host keyring adapter keyed only by entry name."""
+        return cls(None, entry=entry, global_scope=True)
 
     def get(self) -> str | None:
         """获取凭据；keyring 不可用时返回 None。"""

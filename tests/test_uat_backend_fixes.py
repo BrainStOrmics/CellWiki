@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage, AIMessageChunk
 
 from cellwiki.api.app import create_app
-from cellwiki.config import settings
 from cellwiki.domain.contracts import WikiAgentContext
 from cellwiki.domain.model_providers import ProviderModel
 from cellwiki.domain.pending_diff import PendingDiffStatus
@@ -425,18 +424,27 @@ def test_p1_12_and_p2_12_create_app_scopes_env_root_and_returns_404_for_missing_
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = _init_repo(tmp_path)
-    (root / ".env").write_text(
-        "AUTO_ACCEPT_PENDING_DIFFS=false\nAGENT_MEMORY_ENABLED=false\n",
-        encoding="utf-8",
-        newline="\n",
-    )
-    monkeypatch.setattr(settings, "auto_accept_pending_diffs", True)
-    monkeypatch.setattr(settings, "agent_memory_enabled", True)
     monkeypatch.delenv("AUTO_ACCEPT_PENDING_DIFFS", raising=False)
     monkeypatch.delenv("AGENT_MEMORY_ENABLED", raising=False)
 
-    app = create_app(root, env_root=root)
+    app = create_app(root)
     with TestClient(app) as client:
+        assert (
+            client.post(
+                "/api/settings",
+                json={"scope": "global", "agent_memory_enabled": True},
+            ).status_code
+            == 200
+        )
+        assert client.get("/api/memory").json()["status"]["enabled"] is True
+
+        assert (
+            client.post(
+                "/api/settings",
+                json={"scope": "workspace", "agent_memory_enabled": False},
+            ).status_code
+            == 200
+        )
         mem = client.get("/api/memory")
         assert mem.status_code == 200
         assert mem.json()["status"]["enabled"] is False

@@ -29,6 +29,7 @@ import type {
   ModelSelection,
   PendingDiffSummary,
   PendingQuestion,
+  SettingsScope,
   ThreadAttachment,
   ThreadRecord,
   WorkspaceEditResult,
@@ -60,6 +61,7 @@ import { listWorkspaceFiles } from "./workspace/files";
 import {
   buildSettingsUpdateBody,
   EDITABLE_SETTING_KEYS,
+  GLOBAL_ONLY_SETTING_KEYS,
   type EditableSettingKey,
 } from "./settings/update-body";
 
@@ -143,6 +145,10 @@ export interface ClientLike {
   acceptPendingDiff(diffId: string): Promise<unknown>;
   rejectPendingDiff(diffId: string): Promise<unknown>;
   listModelProviders(): Promise<ModelCatalog>;
+  setDefaultModel?(
+    selection: ModelSelection | null,
+    scope?: SettingsScope,
+  ): Promise<ModelCatalog>;
   getSettings(): Promise<AppSettings>;
   updateSettings(
     body: Record<string, unknown>,
@@ -194,7 +200,7 @@ export type PickerState =
   | { kind: "resume"; query: string; index: number }
   | { kind: "theme"; index: number; originalThemeId: string }
   | { kind: "model"; query: string; index: number }
-  | { kind: "context-preset"; index: number }
+  | { kind: "context-preset"; index: number; scope?: SettingsScope }
   | {
       kind: "diff";
       diffId: string;
@@ -240,6 +246,7 @@ export interface TuiState {
   pendingSettingsChange?: {
     key: EditableSettingKey;
     value: unknown;
+    scope?: SettingsScope;
   } | null;
   memory?: MemoryOverview | null;
   pendingMemoryDeleteId?: string | null;
@@ -518,7 +525,7 @@ export class TuiController {
     return themeChoices(this.env);
   }
 
-  async openContextPresetPicker(): Promise<void> {
+  async openContextPresetPicker(scope: SettingsScope = "global"): Promise<void> {
     const settings = await this.ensureSettings();
     if (!settings) {
       return;
@@ -531,6 +538,7 @@ export class TuiController {
       picker: {
         kind: "context-preset",
         index: currentIndex >= 0 ? currentIndex : 0,
+        scope,
       },
     });
   }
@@ -659,8 +667,24 @@ export class TuiController {
   }
 
   private async applyModelById(modelId: string): Promise<void> {
-    const argument = modelId.trim();
+    let argument = modelId.trim();
+    let persistScope: SettingsScope | null = null;
+    if (argument.startsWith("--default ")) {
+      persistScope = "global";
+      argument = argument.slice("--default ".length).trim();
+    } else if (argument.startsWith("set-default ")) {
+      persistScope = "global";
+      argument = argument.slice("set-default ".length).trim();
+    } else if (argument.startsWith("--workspace-default ")) {
+      persistScope = "workspace";
+      argument = argument.slice("--workspace-default ".length).trim();
+    }
+
     if (argument.toLowerCase() === "default") {
+      if (persistScope === "workspace") {
+        await this.persistDefaultModel(null, "workspace");
+        return;
+      }
       this.setModelSelection(null);
       return;
     }
@@ -685,7 +709,39 @@ export class TuiController {
       );
       return;
     }
+    if (persistScope) {
+      await this.persistDefaultModel(match.selection, persistScope);
+      return;
+    }
     this.setModelSelection(match.selection);
+  }
+
+  private async persistDefaultModel(
+    selection: ModelSelection | null,
+    scope: SettingsScope,
+  ): Promise<void> {
+    const client = this.requireClient();
+    if (!client.setDefaultModel) {
+      this.commit("daemon client does not support setting default model", "warning");
+      return;
+    }
+    try {
+      this.modelCatalog = await client.setDefaultModel(selection, scope);
+      this.update({
+        modelSelection: null,
+        modelLabel: this.formatCurrentModelLabel(null),
+      });
+      if (selection?.provider_id && selection.model_id) {
+        this.commit(
+          `saved ${scope} default model: ${selection.provider_id}/${selection.model_id}`,
+          "success",
+        );
+      } else {
+        this.commit(`cleared ${scope} default model override`, "success");
+      }
+    } catch (error) {
+      this.reportError(error);
+    }
   }
 
   private setModelSelection(selection: ModelSelection | null): void {
@@ -818,12 +874,13 @@ export class TuiController {
     if (picker.kind === "context-preset") {
       const presets = this.contextPresetValues();
       const value = presets[picker.index] ?? presets[0];
+      const scope = picker.scope ?? "global";
       this.update({ picker: null });
       if (value === undefined) {
         return;
       }
       await this.sendSettingsUpdate(
-        { key: "agent_context_max_tokens", value },
+        { key: "agent_context_max_tokens", value, scope },
         formatContextPresetLabel(value),
       );
       return;
@@ -1717,7 +1774,29 @@ export class TuiController {
   }
 
   private async handleSettings(argument: string): Promise<void> {
-    const trimmed = argument.trim();
+    let trimmed = argument.trim();
+    if (!trimmed) {
+      await this.showSettings();
+      return;
+    }
+    let scope: SettingsScope = "global";
+    const firstSpace = trimmed.indexOf(" ");
+    const firstToken = firstSpace < 0 ? trimmed : trimmed.slice(0, firstSpace);
+    const restAfterFirst =
+      firstSpace < 0 ? "" : trimmed.slice(firstSpace + 1).trim();
+    if (
+      firstToken.toLowerCase() === "--workspace" ||
+      firstToken.toLowerCase() === "workspace"
+    ) {
+      scope = "workspace";
+      trimmed = restAfterFirst;
+    } else if (
+      firstToken.toLowerCase() === "--global" ||
+      firstToken.toLowerCase() === "global"
+    ) {
+      scope = "global";
+      trimmed = restAfterFirst;
+    }
     if (!trimmed) {
       await this.showSettings();
       return;
@@ -1733,13 +1812,32 @@ export class TuiController {
       this.cancelSettingsChange();
       return;
     }
+    if (key.toLowerCase() === "reset") {
+      if (!value) {
+        this.commit("usage: /settings --workspace reset <key>", "warning");
+        return;
+      }
+      if (!(EDITABLE_SETTING_KEYS as readonly string[]).includes(value)) {
+        this.commit(`unknown or read-only setting: ${value}`, "warning");
+        return;
+      }
+      await this.sendSettingsReset(value as EditableSettingKey, scope);
+      return;
+    }
     if (!(EDITABLE_SETTING_KEYS as readonly string[]).includes(key)) {
       this.commit(`unknown or read-only setting: ${key}`, "warning");
       return;
     }
     const editableKey = key as EditableSettingKey;
+    if (scope === "workspace" && GLOBAL_ONLY_SETTING_KEYS.has(editableKey)) {
+      this.commit(
+        `${editableKey} is global-only and cannot be overridden per workspace`,
+        "warning",
+      );
+      return;
+    }
     if (editableKey === "agent_context_max_tokens") {
-      await this.handleContextPresetSetting(value);
+      await this.handleContextPresetSetting(value, scope);
       return;
     }
     const parsed = this.parseSettingValue(editableKey, value);
@@ -1749,22 +1847,25 @@ export class TuiController {
     }
     if (editableKey === "auto_accept_pending_diffs") {
       this.update({
-        pendingSettingsChange: { key: editableKey, value: parsed.value },
+        pendingSettingsChange: { key: editableKey, value: parsed.value, scope },
       });
       this.commit(
         parsed.value === true
-          ? "enabling auto-accept lets the system accept published diffs for succeeded/unfinished runs; run /settings confirm to apply, or /settings cancel to abort"
-          : "disabling auto-accept returns future published diffs to manual review; run /settings confirm to apply, or /settings cancel to abort",
+          ? `enabling ${scope} auto-accept lets the system accept published diffs for succeeded/unfinished runs; run /settings confirm to apply, or /settings cancel to abort`
+          : `disabling ${scope} auto-accept returns future published diffs to manual review; run /settings confirm to apply, or /settings cancel to abort`,
         "warning",
       );
       return;
     }
-    await this.sendSettingsUpdate({ key: editableKey, value: parsed.value });
+    await this.sendSettingsUpdate({ key: editableKey, value: parsed.value, scope });
   }
 
-  private async handleContextPresetSetting(value: string): Promise<void> {
+  private async handleContextPresetSetting(
+    value: string,
+    scope: SettingsScope = "global",
+  ): Promise<void> {
     if (!value) {
-      await this.openContextPresetPicker();
+      await this.openContextPresetPicker(scope);
       return;
     }
     const settings = await this.ensureSettings();
@@ -1780,12 +1881,18 @@ export class TuiController {
     await this.sendSettingsUpdate({
       key: "agent_context_max_tokens",
       value: tokens,
+      scope,
     });
   }
 
   private contextPresetWarning(presets: readonly number[]): string {
     const labels = presets.map(formatContextPresetLabel).join(", ");
     return `context window must be one of: ${labels}; run /settings agent_context_max_tokens to choose`;
+  }
+
+  private formatSourceTag(settings: AppSettings, key: string): string {
+    const source = settings.sources?.[key];
+    return source ? ` [${source}]` : "";
   }
 
   private async showSettings(): Promise<void> {
@@ -1804,7 +1911,7 @@ export class TuiController {
     try {
       this.modelCatalog = await this.requireClient().listModelProviders();
     } catch {
-      // fall back to cached catalog or legacy .env settings
+      // fall back to cached catalog
     }
     const selection =
       this.state.modelSelection ?? this.modelCatalog?.default_selection ?? null;
@@ -1823,7 +1930,7 @@ export class TuiController {
     const sessionSuffix = this.state.modelSelection?.model_id ? " (session)" : "";
     const modelDisplay = useCatalogProvider && selection?.model_id
       ? `${selection.provider_id}/${selection.model_id}${sessionSuffix}`
-      : settings.openai_model || "unknown";
+      : settings.default_model || settings.openai_model || "not configured";
     const baseUrlDisplay = useCatalogProvider
       ? activeProvider?.base_url || "(default)"
       : settings.openai_base_url || "(default)";
@@ -1832,31 +1939,52 @@ export class TuiController {
       : settings.openai_api_protocol ?? "(default)";
     const keyLine = useCatalogProvider
       ? activeProvider?.api_key_configured
-        ? `api key: configured (${activeProvider.api_key_hint ?? ""}, provider catalog)`
+        ? `api key: configured (${activeProvider.api_key_hint ?? ""}, ${activeProvider.secret_source ?? "provider catalog"})`
         : "api key: not configured (provider catalog)"
       : settings.openai_api_key_configured
         ? `api key: configured (${settings.openai_api_key_hint ?? ""}, ${settings.secret_storage ?? "unknown"})`
         : "api key: not configured";
-    this.commit(`model: ${modelDisplay}`, "dim");
+    if (settings.paths?.global_settings) {
+      this.commit(`global config: ${settings.paths.global_settings}`, "dim");
+    }
+    if (settings.paths?.workspace_settings) {
+      this.commit(`workspace config: ${settings.paths.workspace_settings}`, "dim");
+    }
+    this.commit(
+      `model: ${modelDisplay}${this.formatSourceTag(settings, "default_model")}`,
+      "dim",
+    );
     this.commit(`base url: ${baseUrlDisplay}`, "dim");
     this.commit(`protocol: ${protocolDisplay}`, "dim");
     this.commit(
-      `context window: ${settings.agent_context_max_tokens ?? "unknown"}`,
-      "dim",
-    );
-    this.commit(`log level: ${settings.log_level ?? "unknown"}`, "dim");
-    this.commit(`app language: ${settings.app_language ?? "unknown"}`, "dim");
-    this.commit(
-      `memory: ${settings.agent_memory_enabled ? "enabled" : "disabled"}`,
+      `context window: ${settings.agent_context_max_tokens ?? "unknown"}${this.formatSourceTag(settings, "agent.context_max_tokens")}`,
       "dim",
     );
     this.commit(
-      `auto-accept pending diffs: ${settings.auto_accept_pending_diffs ? "enabled" : "disabled"}`,
+      `log level: ${settings.log_level ?? "unknown"}${this.formatSourceTag(settings, "log_level")}`,
+      "dim",
+    );
+    this.commit(
+      `app language: ${settings.app_language ?? "unknown"}${this.formatSourceTag(settings, "ui.language")}`,
+      "dim",
+    );
+    if (settings.ui_theme) {
+      this.commit(
+        `theme: ${settings.ui_theme}${this.formatSourceTag(settings, "ui.theme")}`,
+        "dim",
+      );
+    }
+    this.commit(
+      `memory: ${settings.agent_memory_enabled ? "enabled" : "disabled"}${this.formatSourceTag(settings, "memory.enabled")}`,
+      "dim",
+    );
+    this.commit(
+      `auto-accept pending diffs: ${settings.auto_accept_pending_diffs ? "enabled" : "disabled"}${this.formatSourceTag(settings, "auto_accept_pending_diffs")}`,
       "dim",
     );
     this.commit(keyLine, "dim");
     this.commit(
-      `edit with /settings <key> <value>; editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
+      `edit with /settings [--workspace] <key> <value> (or /settings --workspace reset <key>); editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
       "dim",
     );
   }
@@ -1868,7 +1996,8 @@ export class TuiController {
     | { ok: true; value: string | number | boolean }
     | { ok: false; message: string } {
     switch (key) {
-      case "auto_accept_pending_diffs": {
+      case "auto_accept_pending_diffs":
+      case "agent_memory_enabled": {
         const normalized = raw.toLowerCase();
         if (normalized === "true") {
           return { ok: true, value: true };
@@ -1878,18 +2007,21 @@ export class TuiController {
         }
         return {
           ok: false,
-          message:
-            "invalid auto_accept_pending_diffs: expected true or false",
+          message: `invalid ${key}: expected true or false`,
         };
       }
       case "log_level":
-      case "app_language": {
+      case "app_language":
+      case "ui_theme": {
         if (raw.length === 0) {
           return {
             ok: false,
             message: `invalid ${key}: value must be a non-empty string`,
           };
         }
+        return { ok: true, value: raw };
+      }
+      case "ui_editor": {
         return { ok: true, value: raw };
       }
       default:
@@ -1900,26 +2032,54 @@ export class TuiController {
     }
   }
 
+  private async sendSettingsReset(
+    key: EditableSettingKey,
+    scope: SettingsScope,
+  ): Promise<boolean> {
+    try {
+      const body = buildSettingsUpdateBody(this.state.settings, {}, {
+        scope,
+        resetKeys: [key],
+      });
+      const result = await this.requireClient().updateSettings(body);
+      this.update({ settings: result });
+      this.commit(`reset ${scope} override for ${key}`, "success");
+      return true;
+    } catch (error) {
+      if (error instanceof DaemonRequestError && error.status === 422) {
+        this.commit(`settings validation failed: ${error.message}`, "warning");
+        return false;
+      }
+      this.reportError(error);
+      return false;
+    }
+  }
+
   private async sendSettingsUpdate(
     change: {
       key: EditableSettingKey;
       value: unknown;
+      scope?: SettingsScope;
     },
     valueLabel?: string,
   ): Promise<boolean> {
+    const scope = change.scope ?? "global";
     try {
       let current = this.state.settings ?? null;
       if (!current) {
         current = await this.requireClient().getSettings();
         this.update({ settings: current });
       }
-      const body = buildSettingsUpdateBody(current, {
-        [change.key]: change.value,
-      });
+      const body = buildSettingsUpdateBody(
+        current,
+        { [change.key]: change.value },
+        { scope },
+      );
       const result = await this.requireClient().updateSettings(body);
       this.update({ settings: result });
+      const scopeTag = scope === "workspace" ? " (workspace)" : "";
       this.commit(
-        `updated ${change.key} = ${valueLabel ?? this.formatSettingValue(change.value)}`,
+        `updated ${change.key} = ${valueLabel ?? this.formatSettingValue(change.value)}${scopeTag}`,
         "success",
       );
       if (result.restart_required) {

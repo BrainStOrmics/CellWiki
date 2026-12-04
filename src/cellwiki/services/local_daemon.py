@@ -34,7 +34,7 @@ from cellwiki.services.desktop import (
     backup_before_upgrade,
     recover_stale_runtime_files,
 )
-from cellwiki.services.environment import EnvironmentSettingsService
+from cellwiki.services.settings_store import SettingsStore
 from cellwiki.services.workspace import ensure_workspace
 
 
@@ -518,17 +518,22 @@ def run_daemon(workspace: Path, *, log_level: str | None = None) -> None:
     token = secrets.token_urlsafe(32)
     write_control_token(state_dir, token)
     try:
-        settings_service = EnvironmentSettingsService(resolved, prefer_system_store=False)
-        apply_workspace_environment(
-            settings_service.runtime_environment(),
-            workspace=resolved,
+        settings_store = SettingsStore(
+            workspace_root=resolved,
+            prefer_system_store=False,
+            legacy_roots=[resolved],
         )
-        effective_level = str(
-            log_level or settings_service.public_settings().get("log_level") or "INFO"
-        )
+        settings_store.ensure_migrated()
+        effective_view = settings_store.resolve_effective()
+        effective_level = str(log_level or effective_view.effective.log_level or "INFO")
+        daemon_secrets = [token, os.getenv("OPENAI_API_KEY", "")]
+        for pid, entry in effective_view.global_doc.providers.items():
+            secret, _ = settings_store.resolve_provider_secret(pid, entry)
+            if secret:
+                daemon_secrets.append(secret)
         log_path = _configure_daemon_logging(
             resolved,
-            secrets=[token, os.getenv("OPENAI_API_KEY", "")],
+            secrets=daemon_secrets,
             level=effective_level,
         )
         paths = _workspace_paths(resolved)

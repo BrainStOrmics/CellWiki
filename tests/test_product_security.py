@@ -17,11 +17,9 @@ from fastapi.testclient import TestClient
 from cellwiki.api.app import create_app
 
 _SETTINGS_PAYLOAD = {
-    "openai_base_url": "http://127.0.0.1:1",
-    "openai_model": "test-model",
-    "openai_api_protocol": "chat_completions",
-    "openai_api_key": None,
-    "clear_openai_api_key": False,
+    "scope": "global",
+    "log_level": "DEBUG",
+    "app_language": "en",
 }
 
 
@@ -38,7 +36,8 @@ def test_desktop_token_protects_all_mutating_routes(tmp_path: Path):
 
     assert unauthorized.status_code == 401
     assert authorized.status_code == 200
-    assert authorized.json()["openai_model"] == "test-model"
+    assert authorized.json()["log_level"] == "DEBUG"
+    assert authorized.json()["app_language"] == "en"
 
 
 def test_development_mode_keeps_local_mutation_compatible(tmp_path: Path):

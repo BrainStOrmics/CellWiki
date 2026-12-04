@@ -70,6 +70,11 @@ from cellwiki.services.model_catalog import (
     ModelCatalogService,
     ProviderNotFoundError,
 )
+from cellwiki.services.settings_store import (
+    SettingsScope,
+    SettingsStore,
+    SettingsValidationError,
+)
 from cellwiki.services.path_guard import PathGuardError, validate_workspace_path
 from cellwiki.services.runtime_store import RuntimeStore, ThreadDeletionBlockedError
 from cellwiki.services.agent_memory import (
@@ -97,33 +102,37 @@ CHECKPOINT_MISSING_CODE = "checkpoint_missing"
 # 请求/响应模型 —— 定义所有 API 端点的输入输出格式
 # ===========================================================================
 
-# ---- 设置更新请求 ----
+# ---- 设置更新请求（支持全局与工作区两层部分更新及重置）----
 class SettingsUpdateRequest(BaseModel):
-    """Editable provider settings; a blank key preserves the stored secret."""
+    """Partial settings update targeting global `~/.cellwiki/settings.json` or workspace override."""
 
-    openai_base_url: str = Field(default="", max_length=2000)
-    openai_model: str = Field(min_length=1, max_length=300)
-    openai_api_protocol: str | None = Field(default=None, max_length=40)
-    openai_api_key: str | None = Field(default=None, max_length=4000)  # None表示不修改
-    clear_openai_api_key: bool = False        # 是否清除 API 密钥
-    log_level: str = Field(default="INFO", max_length=20)
-    app_language: str = Field(default="zh-CN", max_length=10)
+    scope: SettingsScope = "global"
+    reset_keys: list[str] = Field(default_factory=list)
+    default_model: str | None = Field(default=None, max_length=400)
+    log_level: str | None = Field(default=None, max_length=20)
+    app_language: str | None = Field(default=None, max_length=10)
+    ui_theme: str | None = Field(default=None, max_length=40)
+    ui_editor: str | None = Field(default=None, max_length=512)
+    enable_external_research: bool | None = None
     agent_context_max_tokens: int | None = Field(
         default=None, ge=8_000, le=2_000_000
     )
-    # 工作区记忆（ADR-0016）：默认关闭，全部走 .env 持久化、重启生效。
-    agent_memory_enabled: bool = False
-    agent_memory_generate: bool = True
-    agent_memory_use: bool = True
-    agent_memory_auto_extract: bool = True
-    agent_memory_debounce_minutes: int = Field(default=10, ge=1, le=720)
-    agent_memory_min_idle_hours: int = Field(default=4, ge=1, le=720)
-    agent_memory_max_age_days: int = Field(default=30, ge=1, le=3650)
-    agent_memory_max_threads_per_scan: int = Field(default=5, ge=1, le=100)
-    agent_memory_extract_concurrency: int = Field(default=2, ge=1, le=8)
-    agent_memory_daily_extractions: int = Field(default=24, ge=1, le=500)
-    # 信任策略：开启后 run 终态（succeeded/unfinished）发布的单元由系统代判。
-    auto_accept_pending_diffs: bool = False
+    agent_context_retained_tokens: int | None = Field(
+        default=None, ge=4_000, le=200_000
+    )
+    agent_max_model_calls: int | None = Field(default=None, ge=1, le=5000)
+    agent_run_max_seconds: int | None = Field(default=None, ge=60, le=86_400)
+    agent_memory_enabled: bool | None = None
+    agent_memory_generate: bool | None = None
+    agent_memory_use: bool | None = None
+    agent_memory_auto_extract: bool | None = None
+    agent_memory_debounce_minutes: int | None = Field(default=None, ge=1, le=720)
+    agent_memory_min_idle_hours: int | None = Field(default=None, ge=1, le=720)
+    agent_memory_max_age_days: int | None = Field(default=None, ge=1, le=3650)
+    agent_memory_max_threads_per_scan: int | None = Field(default=None, ge=1, le=100)
+    agent_memory_extract_concurrency: int | None = Field(default=None, ge=1, le=8)
+    agent_memory_daily_extractions: int | None = Field(default=None, ge=1, le=500)
+    auto_accept_pending_diffs: bool | None = None
 
 
 # ---- 设置测试请求（仅用于连接测试，不持久化）----
@@ -157,6 +166,7 @@ class ProviderCreateRequest(BaseModel):
     models: list[ProviderModelDraft] = Field(default_factory=list)
     request_overrides: dict[str, object] = Field(default_factory=dict)
     api_key: str | None = Field(default=None, max_length=4000)
+    api_key_env: str | None = Field(default=None, max_length=128)
 
 
 class ProviderUpdateRequest(BaseModel):
@@ -169,14 +179,16 @@ class ProviderUpdateRequest(BaseModel):
     models: list[ProviderModelDraft] | None = None
     request_overrides: dict[str, object] | None = None
     api_key: str | None = Field(default=None, max_length=4000)
+    api_key_env: str | None = Field(default=None, max_length=128)
     clear_api_key: bool = False
 
 
 class ProviderDefaultRequest(BaseModel):
-    """设置（provider_id/model_id 均非空）或清除（均为空）默认模型选择。"""
+    """设置（provider_id/model_id 均非空）或清除（均为空）全局/工作区默认模型选择。"""
 
     provider_id: str | None = Field(default=None, max_length=64)
     model_id: str | None = Field(default=None, max_length=300)
+    scope: SettingsScope = "global"
 
 
 class ProviderFetchDraftRequest(BaseModel):
@@ -185,6 +197,7 @@ class ProviderFetchDraftRequest(BaseModel):
     base_url: str = Field(default="", max_length=2000)
     protocol: str = Field(default="chat_completions", max_length=40)
     api_key: str | None = Field(default=None, max_length=4000)
+    api_key_env: str | None = Field(default=None, max_length=128)
 
 
 class ProviderTestRequest(BaseModel):
@@ -251,6 +264,7 @@ def create_app(
     project_root: Path | None = None,
     *,
     env_root: Path | None = None,
+    config_dir: Path | None = None,
     agent_runtime: AgentRuntimeManager | None = None,
     local_token: str | None = None,
     annotation_token: str | None = None,
@@ -260,27 +274,39 @@ def create_app(
 
     ``agent_runtime`` 显式传入时直接使用（测试/嵌入方），否则按项目根延迟构造。
     """
-    root = Path(project_root or settings.workspace_root).resolve()
+    if project_root is not None:
+        root = Path(project_root).resolve()
+    else:
+        env_workspace = os.getenv("PROJECT_ROOT", "").strip()
+        if env_workspace:
+            root = Path(env_workspace).expanduser().resolve()
+        else:
+            state_ws = SettingsStore(config_dir=config_dir).read_state().last_workspace
+            if state_ws and Path(state_ws).exists():
+                root = Path(state_ws).expanduser().resolve()
+            else:
+                root = Path(settings.workspace_root).resolve()
+
     reader = WikiReader(root)
-    # .env 定位：显式传入 project_root（测试/嵌入方）时跟随该根，生产默认固定应用根
-    resolved_env_root = Path(env_root or (project_root if project_root is not None else settings.project_root)).resolve()
-    env_file_path = resolved_env_root / ".env"
-    scoped_settings: Settings | None = (
-        Settings(_env_file=env_file_path)  # type: ignore[call-arg]
-        if (
-            (env_root is not None or resolved_env_root != settings.project_root.resolve())
-            and env_file_path.is_file()
-        )
-        else None
+    legacy_roots: list[Path] = []
+    if env_root is not None:
+        legacy_roots.append(Path(env_root).resolve())
+    if root not in legacy_roots:
+        legacy_roots.append(root)
+    if project_root is None and settings.project_root.resolve() not in legacy_roots:
+        legacy_roots.append(settings.project_root.resolve())
+
+    settings_store = SettingsStore(
+        workspace_root=root,
+        config_dir=config_dir,
+        legacy_roots=legacy_roots,
     )
 
     def active_settings() -> Settings:
-        return scoped_settings if scoped_settings is not None else settings
+        return settings_store.effective_runtime_settings()
 
-    environment = EnvironmentSettingsService(resolved_env_root)
-    # 供应商目录与设置同根（.env 同级 data/runtime/）；API 端点与运行时共享
-    # 同一实例，run 级模型解析免重启生效。
-    model_catalog = ModelCatalogService(resolved_env_root)
+    environment = EnvironmentSettingsService(root)
+    model_catalog = ModelCatalogService(settings_store=settings_store)
     # 智能体运行时（延迟加载）
     runtime = agent_runtime
     runtime_lock = threading.Lock()
@@ -299,7 +325,7 @@ def create_app(
                     runtime = AgentRuntimeManager(
                         root,
                         model_catalog=model_catalog,
-                        runtime_settings=scoped_settings,
+                        settings_store=settings_store,
                     )
                 except AgentRuntimeBusyError as error:
                     raise HTTPException(
@@ -388,24 +414,42 @@ def create_app(
     # ==================== 设置管理 ====================
     @app.get("/api/settings")
     def get_settings() -> dict:
-        """Expose non-secret desktop settings and whether a provider key exists."""
-        return environment.public_settings()
-
-    @app.post("/api/settings")
-    def update_settings(request: SettingsUpdateRequest) -> dict:
-        """Persist provider settings; the Agent graph reloads them on desktop restart."""
+        """Expose non-secret merged settings with global/workspace layers and provenance."""
         try:
-            changed = environment.update(**request.model_dump())
-        except AgentRuntimeBusyError as error:
-            raise HTTPException(status_code=409, detail=str(error)) from None
+            return settings_store.public_settings()
+        except SettingsValidationError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+    def _apply_settings_update(request: SettingsUpdateRequest) -> dict:
+        raw_fields = request.model_dump(exclude_unset=True)
+        scope = raw_fields.pop("scope", request.scope)
+        reset_keys = raw_fields.pop("reset_keys", request.reset_keys)
+        # Drop explicit None values unless updating global default_model to None
+        patch: dict[str, object] = {}
+        for key, value in raw_fields.items():
+            if value is None and key != "default_model":
+                continue
+            patch[key] = value
+        try:
+            settings_store.update_settings(patch, scope=scope, reset_keys=reset_keys)
         except AgentRuntimeBusyError as error:
             raise HTTPException(status_code=409, detail=str(error)) from None
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         return {
-            **environment.public_settings(),
-            "restart_required": changed,  # 某些变更需要重启才能生效
+            **settings_store.public_settings(),
+            "restart_required": False,
         }
+
+    @app.post("/api/settings")
+    def update_settings(request: SettingsUpdateRequest) -> dict:
+        """Persist settings into global or workspace settings.json (hot-applied next run)."""
+        return _apply_settings_update(request)
+
+    @app.patch("/api/settings")
+    def patch_settings(request: SettingsUpdateRequest) -> dict:
+        """Partial update alias for `/api/settings`."""
+        return _apply_settings_update(request)
 
     @app.post("/api/settings/test")
     def test_settings(request: SettingsTestRequest) -> dict:
@@ -657,6 +701,7 @@ def create_app(
                 models=[ProviderModel(**item.model_dump()) for item in request.models],
                 request_overrides=dict(request.request_overrides),
                 api_key=request.api_key,
+                api_key_env=request.api_key_env,
                 provider_id=request.provider_id,
             )
         except ValueError as error:
@@ -673,7 +718,7 @@ def create_app(
                 provider_id=request.provider_id, model_id=request.model_id
             )
         try:
-            model_catalog.set_default_selection(selection)
+            model_catalog.set_default_selection(selection, scope=request.scope)
         except ValueError as error:
             raise _catalog_http_error(error) from None
         return _catalog_response()
@@ -695,6 +740,7 @@ def create_app(
                 models=models,
                 request_overrides=request.request_overrides,
                 api_key=request.api_key,
+                api_key_env=request.api_key_env,
                 clear_api_key=request.clear_api_key,
             )
         except ValueError as error:
@@ -739,6 +785,7 @@ def create_app(
                 base_url=request.base_url,
                 protocol=request.protocol,
                 api_key=request.api_key or "",
+                api_key_env=request.api_key_env,
             )
         except ValueError as error:
             raise _catalog_http_error(error) from None
@@ -824,11 +871,11 @@ def create_app(
             ensure_workspace(resolved)
         except (WorkspaceNotInitializedError, OSError) as error:
             raise HTTPException(status_code=409, detail=str(error)) from None
-        environment.set_workspace_path(str(resolved))
+        settings_store.set_last_workspace(str(resolved))
         return {"path": str(resolved), "status": "saved", "requires_restart": True}
 
     # ---- 工作区文件浏览器（Obsidian 式文件树 / 只读 / 受控编辑）----
-    _workflow_tree_excludes = frozenset({".git", "data", "node_modules", ".venv", "build"})
+    _workflow_tree_excludes = frozenset({".git", ".cellwiki", "data", "node_modules", ".venv", "build"})
     _viewable_suffixes = frozenset({".md", ".txt", ".pdf", ".json", ".mmd", ".dot", ".yml", ".yaml"})
 
     def _resolve_workspace_file(path: str) -> Path:

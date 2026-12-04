@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ArrowLeft,
@@ -17,20 +18,17 @@ import {
 } from "lucide-react";
 import { translate, useI18n } from "../i18n";
 import { isDesktopRuntime, openLogsDirectory, productFetch, restartBackend, runtimeConfig } from "../runtime";
+import { useUiStore } from "../stores/ui-store";
 import { ProviderManager } from "./ProviderManager";
 import { MemoryPanel } from "./MemoryPanel";
-import type { AppSettings } from "../types";
+import type { AppSettings, ConfigSource, ModelProviderCatalog, SettingsScope } from "../types";
 
 type SettingsSection = "model" | "interface" | "runtime" | "workspace" | "memory";
 
 type SettingsDraft = {
-  openai_base_url: string;
-  openai_model: string;
-  openai_api_protocol: AppSettings["openai_api_protocol"];
-  openai_api_key: string;
-  clear_openai_api_key: boolean;
   log_level: AppSettings["log_level"];
   app_language: AppSettings["app_language"];
+  ui_theme: string;
   enable_external_research: boolean;
   agent_memory_enabled: boolean;
   agent_memory_generate: boolean;
@@ -44,16 +42,13 @@ type SettingsDraft = {
   agent_memory_daily_extractions: number;
   agent_context_max_tokens: number;
   auto_accept_pending_diffs: boolean;
+  default_model: string;
 };
 
 const emptyDraft: SettingsDraft = {
-  openai_base_url: "",
-  openai_model: "qwen3.6-plus",
-  openai_api_protocol: "chat_completions",
-  openai_api_key: "",
-  clear_openai_api_key: false,
   log_level: "INFO",
   app_language: "zh-CN",
+  ui_theme: "auto",
   enable_external_research: false,
   agent_memory_enabled: false,
   agent_memory_generate: true,
@@ -67,7 +62,26 @@ const emptyDraft: SettingsDraft = {
   agent_memory_daily_extractions: 24,
   agent_context_max_tokens: 512000,
   auto_accept_pending_diffs: false,
+  default_model: "",
 };
+
+const WORKSPACE_OVERRIDABLE_KEYS: (keyof SettingsDraft)[] = [
+  "default_model",
+  "log_level",
+  "enable_external_research",
+  "auto_accept_pending_diffs",
+  "agent_context_max_tokens",
+  "agent_memory_enabled",
+  "agent_memory_generate",
+  "agent_memory_use",
+  "agent_memory_auto_extract",
+  "agent_memory_debounce_minutes",
+  "agent_memory_min_idle_hours",
+  "agent_memory_max_age_days",
+  "agent_memory_max_threads_per_scan",
+  "agent_memory_extract_concurrency",
+  "agent_memory_daily_extractions",
+];
 
 function formatContextWindow(value: number): string {
   return value >= 1_000_000
@@ -75,11 +89,102 @@ function formatContextWindow(value: number): string {
     : `${Math.round(value / 1_000)}K`;
 }
 
+function draftFromSettings(settings: AppSettings, scope: SettingsScope): SettingsDraft {
+  const layer = scope === "global" ? settings.global : settings.effective;
+  const globalLayer = settings.global;
+  const wsLayer = settings.workspace;
+  const pick = <T,>(wsVal: T | undefined, globalVal: T | undefined, fallback: T): T =>
+    scope === "workspace"
+      ? (wsVal !== undefined ? wsVal : (globalVal !== undefined ? globalVal : fallback))
+      : (globalVal !== undefined ? globalVal : fallback);
+
+  return {
+    log_level: pick(wsLayer?.log_level, globalLayer?.log_level, settings.log_level),
+    app_language: (globalLayer?.ui?.language ?? settings.app_language) as AppSettings["app_language"],
+    ui_theme: globalLayer?.ui?.theme ?? settings.ui_theme ?? "auto",
+    enable_external_research: pick(
+      wsLayer?.enable_external_research,
+      globalLayer?.enable_external_research,
+      settings.enable_external_research,
+    ),
+    agent_memory_enabled: pick(
+      wsLayer?.memory?.enabled,
+      globalLayer?.memory?.enabled,
+      settings.agent_memory_enabled ?? false,
+    ),
+    agent_memory_generate: pick(
+      wsLayer?.memory?.generate,
+      globalLayer?.memory?.generate,
+      settings.agent_memory_generate ?? true,
+    ),
+    agent_memory_use: pick(
+      wsLayer?.memory?.use,
+      globalLayer?.memory?.use,
+      settings.agent_memory_use ?? true,
+    ),
+    agent_memory_auto_extract: pick(
+      wsLayer?.memory?.auto_extract,
+      globalLayer?.memory?.auto_extract,
+      settings.agent_memory_auto_extract ?? true,
+    ),
+    agent_memory_debounce_minutes: pick(
+      wsLayer?.memory?.debounce_minutes,
+      globalLayer?.memory?.debounce_minutes,
+      settings.agent_memory_debounce_minutes ?? 10,
+    ),
+    agent_memory_min_idle_hours: pick(
+      wsLayer?.memory?.min_idle_hours,
+      globalLayer?.memory?.min_idle_hours,
+      settings.agent_memory_min_idle_hours ?? 4,
+    ),
+    agent_memory_max_age_days: pick(
+      wsLayer?.memory?.max_age_days,
+      globalLayer?.memory?.max_age_days,
+      settings.agent_memory_max_age_days ?? 30,
+    ),
+    agent_memory_max_threads_per_scan: pick(
+      wsLayer?.memory?.max_threads_per_scan,
+      globalLayer?.memory?.max_threads_per_scan,
+      settings.agent_memory_max_threads_per_scan ?? 5,
+    ),
+    agent_memory_extract_concurrency: pick(
+      wsLayer?.memory?.extract_concurrency,
+      globalLayer?.memory?.extract_concurrency,
+      settings.agent_memory_extract_concurrency ?? 2,
+    ),
+    agent_memory_daily_extractions: pick(
+      wsLayer?.memory?.daily_extractions,
+      globalLayer?.memory?.daily_extractions,
+      settings.agent_memory_daily_extractions ?? 24,
+    ),
+    agent_context_max_tokens: pick(
+      wsLayer?.agent?.context_max_tokens,
+      globalLayer?.agent?.context_max_tokens,
+      settings.agent_context_max_tokens,
+    ),
+    auto_accept_pending_diffs: pick(
+      wsLayer?.auto_accept_pending_diffs,
+      globalLayer?.auto_accept_pending_diffs,
+      settings.auto_accept_pending_diffs,
+    ),
+    default_model:
+      scope === "workspace"
+        ? (wsLayer?.default_model ?? "")
+        : (layer?.default_model ?? settings.default_model ?? ""),
+  };
+}
+
 export function SettingsView({ onClose }: { onClose: () => void }) {
   const { setLanguage, t } = useI18n();
+  const queryClient = useQueryClient();
+  const setThemeOverride = useUiStore((state) => state.setThemeOverride);
+  const clearThemeOverride = useUiStore((state) => state.clearThemeOverride);
   const [section, setSection] = useState<SettingsSection>("model");
+  const [scope, setScope] = useState<SettingsScope>("global");
   const [stored, setStored] = useState<AppSettings>();
   const [draft, setDraft] = useState<SettingsDraft>(emptyDraft);
+  const [dirtyKeys, setDirtyKeys] = useState<Set<keyof SettingsDraft>>(new Set());
+  const [catalog, setCatalog] = useState<ModelProviderCatalog>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error" | "restart"; text: string }>();
@@ -94,37 +199,15 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
     contextPresets.indexOf(draft.agent_context_max_tokens),
   );
 
-  async function loadSettings() {
+  async function loadSettings(targetScope: SettingsScope = scope) {
     setLoading(true);
     try {
       const response = await productFetch("/api/settings");
       if (!response.ok) throw new Error(t("settings.apiUnavailable"));
       const settings = await response.json() as AppSettings;
       setStored(settings);
-      setDraft({
-        openai_base_url: settings.openai_base_url,
-        openai_model: settings.openai_model,
-        openai_api_protocol: settings.openai_api_protocol,
-        openai_api_key: "",
-        clear_openai_api_key: false,
-        log_level: settings.log_level,
-        app_language: settings.app_language,
-        enable_external_research: settings.enable_external_research,
-        agent_memory_enabled: settings.agent_memory_enabled ?? false,
-        agent_memory_generate: settings.agent_memory_generate ?? true,
-        agent_memory_use: settings.agent_memory_use ?? true,
-        agent_memory_auto_extract: settings.agent_memory_auto_extract ?? true,
-        agent_memory_debounce_minutes: settings.agent_memory_debounce_minutes ?? 10,
-        agent_memory_min_idle_hours: settings.agent_memory_min_idle_hours ?? 4,
-        agent_memory_max_age_days: settings.agent_memory_max_age_days ?? 30,
-        agent_memory_max_threads_per_scan:
-          settings.agent_memory_max_threads_per_scan ?? 5,
-        agent_memory_extract_concurrency:
-          settings.agent_memory_extract_concurrency ?? 2,
-        agent_memory_daily_extractions: settings.agent_memory_daily_extractions ?? 24,
-        agent_context_max_tokens: settings.agent_context_max_tokens,
-        auto_accept_pending_diffs: settings.auto_accept_pending_diffs,
-      });
+      setDraft(draftFromSettings(settings, targetScope));
+      setDirtyKeys(new Set());
     } catch (error) {
       setNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.loadError") });
     } finally {
@@ -132,54 +215,164 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function loadCatalog() {
+    try {
+      const response = await productFetch("/api/model-providers");
+      if (response.ok) {
+        setCatalog(await response.json() as ModelProviderCatalog);
+      }
+    } catch {
+      // Optional for workspace model override dropdown.
+    }
+  }
+
   useEffect(() => {
-    void loadSettings();
+    void loadSettings("global");
     void loadWorkspace();
-    // Product API owns the durable Agent runtime.
+    void loadCatalog();
     void productFetch("/health")
       .then((response) => setRuntime({ ...runtimeConfig(), ready: response.ok }))
       .catch(() => setRuntime({ ...runtimeConfig(), ready: false }));
   }, []);
 
+  function switchScope(nextScope: SettingsScope) {
+    setScope(nextScope);
+    setNotice(undefined);
+    if (stored) {
+      setDraft(draftFromSettings(stored, nextScope));
+      setDirtyKeys(new Set());
+    }
+  }
+
   function updateDraft(patch: Partial<SettingsDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
+    setDirtyKeys((current) => {
+      const next = new Set(current);
+      for (const key of Object.keys(patch) as (keyof SettingsDraft)[]) {
+        next.add(key);
+      }
+      return next;
+    });
     setNotice(undefined);
   }
 
-  async function saveSettings() {
+  function applyThemeToUi(themeValue: string | undefined) {
+    const normalized = (themeValue ?? "auto").toLowerCase();
+    if (normalized === "dark" || normalized.startsWith("dark-")) {
+      setThemeOverride("dark");
+    } else if (normalized === "light" || normalized.startsWith("light-")) {
+      setThemeOverride("light");
+    } else {
+      clearThemeOverride();
+    }
+  }
+
+  async function saveSettings(explicitResetKeys: string[] = []) {
     setSaving(true);
     setNotice(undefined);
     try {
+      let body: Record<string, unknown>;
+      if (scope === "workspace") {
+        const patch: Record<string, unknown> = { scope: "workspace" };
+        const resets = [...explicitResetKeys];
+        for (const key of dirtyKeys) {
+          if (!WORKSPACE_OVERRIDABLE_KEYS.includes(key)) continue;
+          if (key === "default_model") {
+            if (!draft.default_model.trim()) {
+              resets.push("default_model");
+            } else {
+              patch.default_model = draft.default_model.trim();
+            }
+          } else {
+            patch[key] = draft[key];
+          }
+        }
+        if (resets.length > 0) patch.reset_keys = resets;
+        body = patch;
+      } else {
+        body = {
+          scope: "global",
+          log_level: draft.log_level,
+          app_language: draft.app_language,
+          ui_theme: draft.ui_theme,
+          enable_external_research: draft.enable_external_research,
+          agent_memory_enabled: draft.agent_memory_enabled,
+          agent_memory_generate: draft.agent_memory_generate,
+          agent_memory_use: draft.agent_memory_use,
+          agent_memory_auto_extract: draft.agent_memory_auto_extract,
+          agent_memory_debounce_minutes: draft.agent_memory_debounce_minutes,
+          agent_memory_min_idle_hours: draft.agent_memory_min_idle_hours,
+          agent_memory_max_age_days: draft.agent_memory_max_age_days,
+          agent_memory_max_threads_per_scan: draft.agent_memory_max_threads_per_scan,
+          agent_memory_extract_concurrency: draft.agent_memory_extract_concurrency,
+          agent_memory_daily_extractions: draft.agent_memory_daily_extractions,
+          agent_context_max_tokens: draft.agent_context_max_tokens,
+          auto_accept_pending_diffs: draft.auto_accept_pending_diffs,
+        };
+        if (explicitResetKeys.length > 0) body.reset_keys = explicitResetKeys;
+      }
       const response = await productFetch("/api/settings", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(draft),
+        body: JSON.stringify(body),
       });
       const payload = await response.json().catch(() => null) as (AppSettings & { detail?: string }) | null;
       if (!response.ok || !payload) throw new Error(payload?.detail ?? t("settings.saveError"));
       const nextLang = payload.app_language;
       const tr = (key: Parameters<typeof t>[0]) => translate(nextLang, key);
       setStored(payload);
+      setDraft(draftFromSettings(payload, scope));
+      setDirtyKeys(new Set());
       setLanguage(nextLang);
-      setDraft((current) => ({ ...current, openai_api_key: "", clear_openai_api_key: false }));
+      applyThemeToUi(payload.ui_theme);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
+      ]);
       setNotice({
         kind: payload.restart_required ? "restart" : "ok",
         text: payload.restart_required ? tr("settings.savedRestart") : tr("settings.saved"),
       });
-      if (payload.restart_required && isDesktopRuntime) {
-        try {
-          const newRuntime = await restartBackend();
-          setRuntime(newRuntime);
-          setNotice({ kind: "ok", text: tr("settings.saved") + " " + tr("settings.backendRestarted") });
-        } catch (restartError) {
-          setNotice({ kind: "error", text: tr("settings.restartFailed") + " " + (restartError instanceof Error ? restartError.message : String(restartError)) });
-        }
-      }
     } catch (error) {
       setNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.saveError") });
     } finally {
       setSaving(false);
     }
+  }
+
+  async function resetWorkspaceKey(key: string) {
+    await saveSettings([key]);
+  }
+
+  function sourceLabel(sourceKey: string): { text: string; isWorkspace: boolean } | null {
+    const src: ConfigSource | undefined = stored?.sources?.[sourceKey];
+    if (!src) return null;
+    if (src === "workspace") return { text: t("settings.sourceWorkspace"), isWorkspace: true };
+    if (src === "env") return { text: t("settings.sourceEnv"), isWorkspace: false };
+    if (scope === "workspace") return { text: t("settings.sourceInherited"), isWorkspace: false };
+    if (src === "global") return { text: t("settings.sourceGlobal"), isWorkspace: false };
+    return { text: t("settings.sourceDefault"), isWorkspace: false };
+  }
+
+  function renderSourceControl(sourceKey: string, resetKey: string) {
+    const info = sourceLabel(sourceKey);
+    if (!info) return null;
+    return (
+      <span className="settings-source-controls">
+        <em className={`settings-source-pill ${info.isWorkspace ? "workspace" : ""}`}>{info.text}</em>
+        {scope === "workspace" && info.isWorkspace && (
+          <button
+            type="button"
+            className="settings-reset-btn"
+            onClick={() => void resetWorkspaceKey(resetKey)}
+            disabled={saving}
+          >
+            {t("settings.resetToGlobal")}
+          </button>
+        )}
+      </span>
+    );
   }
 
   async function loadWorkspace() {
@@ -236,6 +429,24 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
         ? { eyebrow: t("settings.workspace"), title: t("settings.workspaceTitle") }
         : { eyebrow: t("settings.localServices"), title: t("settings.runtimeTitle") };
 
+  const activeConfigPath =
+    scope === "workspace"
+      ? stored?.paths?.workspace_settings
+      : stored?.paths?.global_settings;
+
+  const availableWorkspaceModels = (catalog?.providers ?? [])
+    .filter((provider) => provider.enabled)
+    .flatMap((provider) =>
+      provider.models
+        .filter((model) => model.enabled)
+        .map((model) => ({
+          value: `${provider.id}/${model.id}`,
+          label: `${provider.name} / ${model.display_name || model.id}`,
+        })),
+    );
+
+  const showScopeBar = section !== "model" && section !== "interface";
+
   return (
     <section className="settings-workspace">
       <aside className="settings-nav">
@@ -266,10 +477,44 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
       <div className="settings-scroll">
         <header className="settings-page-header">
           <div><span>{page.eyebrow}</span><h2>{page.title}</h2></div>
-          <button className="settings-save" onClick={() => void saveSettings()} disabled={saving || loading}>
-            {saving ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}{t("settings.save")}
-          </button>
+          {section !== "model" && (
+            <button className="settings-save" onClick={() => void saveSettings()} disabled={saving || loading}>
+              {saving ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}{t("settings.save")}
+            </button>
+          )}
         </header>
+
+        {showScopeBar && (
+          <div className="settings-scope-bar">
+            <div className="settings-scope-tabs" role="tablist" aria-label="Settings scope">
+              <button
+                type="button"
+                role="tab"
+                data-testid="settings-scope-global"
+                aria-selected={scope === "global"}
+                className={scope === "global" ? "active" : ""}
+                onClick={() => switchScope("global")}
+              >
+                {t("settings.scopeGlobal")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-testid="settings-scope-workspace"
+                aria-selected={scope === "workspace"}
+                className={scope === "workspace" ? "active" : ""}
+                onClick={() => switchScope("workspace")}
+              >
+                {t("settings.scopeWorkspace")}
+              </button>
+            </div>
+            {activeConfigPath && (
+              <span className="settings-scope-path" title={activeConfigPath}>
+                {t("settings.scopeFilePath")}: <code>{activeConfigPath}</code>
+              </span>
+            )}
+          </div>
+        )}
 
         {notice && <div className={`settings-notice ${notice.kind}`}>{notice.kind === "error" ? <XCircle size={15} /> : notice.kind === "restart" ? <RotateCcw size={15} /> : <CheckCircle2 size={15} />}<span>{notice.text}</span></div>}
 
@@ -281,7 +526,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               <div className="settings-card-title">
                 <BrainCircuit size={16} />
                 <div><h3>{t("memory.title")}</h3></div>
-                <span>{t("settings.defaultOff")}</span>
+                {renderSourceControl("memory.enabled", "agent_memory_enabled")}
               </div>
               <label className="settings-toggle">
                 <input data-testid="memory-enabled-toggle" type="checkbox" checked={draft.agent_memory_enabled} onChange={(event) => updateDraft({ agent_memory_enabled: event.target.checked })} />
@@ -333,25 +578,77 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               <div className="workspace-actions">{isDesktopRuntime && <button className="workspace-browse" type="button" onClick={() => void pickWorkspaceDirectory()}>{t("settings.workspaceBrowse")}</button>}<button className="workspace-select" type="button" onClick={() => void selectWorkspace()} disabled={workspaceSaving || !workspacePath.trim()}>{workspaceSaving ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}{t("settings.workspaceSelect")}</button></div>
             </section>
             <section className="settings-card">
-              <div className="settings-card-title"><ShieldCheck size={16} /><div><h3>{t("settings.approvalTitle")}</h3></div><span>{t("settings.defaultOff")}</span></div>
+              <div className="settings-card-title">
+                <ShieldCheck size={16} />
+                <div><h3>{t("settings.approvalTitle")}</h3></div>
+                {renderSourceControl("auto_accept_pending_diffs", "auto_accept_pending_diffs")}
+              </div>
               <label className="settings-toggle"><input data-testid="auto-accept-toggle" type="checkbox" checked={draft.auto_accept_pending_diffs} onChange={(event) => updateDraft({ auto_accept_pending_diffs: event.target.checked })} /><span><ShieldCheck size={13} />{t("settings.autoAccept")}</span></label>
             </section>
+            {scope === "workspace" && (
+              <section className="settings-card">
+                <div className="settings-card-title">
+                  <Bot size={16} />
+                  <div><h3>{t("settings.workspaceDefaultModel")}</h3></div>
+                  {renderSourceControl("default_model", "default_model")}
+                </div>
+                <label className="settings-field">
+                  <span>{t("settings.modelField")}</span>
+                  <select
+                    data-testid="workspace-default-model"
+                    value={draft.default_model}
+                    onChange={(event) => updateDraft({ default_model: event.target.value })}
+                  >
+                    <option value="">{t("settings.workspaceDefaultModelInherit")}</option>
+                    {availableWorkspaceModels.map((item) => (
+                      <option key={item.value} value={item.value}>{item.label}</option>
+                    ))}
+                  </select>
+                </label>
+              </section>
+            )}
           </div>
         ) : section === "model" ? (
           <div className="settings-content">
-            {/* 不要卡片标题：供应商列表与具体配置直接顶到卡片上沿（对齐参考稿）。 */}
+            {stored?.paths?.global_settings && (
+              <div className="settings-scope-bar">
+                <span className="settings-scope-note">{t("settings.scopeGlobalOnlyHint")}</span>
+                <span className="settings-scope-path" title={stored.paths.global_settings}>
+                  <code>{stored.paths.global_settings}</code>
+                </span>
+              </div>
+            )}
             <section className="settings-card provider-catalog-card">
               <ProviderManager onNotice={setNotice} />
             </section>
           </div>
         ) : section === "interface" ? (
           <div className="settings-content">
+            {stored?.paths?.global_settings && (
+              <div className="settings-scope-bar">
+                <span className="settings-scope-note">{t("settings.scopeGlobalOnlyHint")}</span>
+                <span className="settings-scope-path" title={stored.paths.global_settings}>
+                  <code>{stored.paths.global_settings}</code>
+                </span>
+              </div>
+            )}
             <section className="settings-card language-card">
               <div className="settings-card-title"><Languages size={16} /><div><h3>{t("settings.languageTitle")}</h3></div></div>
               <div className="language-options">
                 <button className={draft.app_language === "zh-CN" ? "active" : ""} onClick={() => updateDraft({ app_language: "zh-CN" })}><span className="language-monogram">中</span><span><b>{t("settings.chinese")}</b></span><i /></button>
                 <button className={draft.app_language === "en" ? "active" : ""} onClick={() => updateDraft({ app_language: "en" })}><span className="language-monogram">EN</span><span><b>{t("settings.english")}</b></span><i /></button>
               </div>
+            </section>
+            <section className="settings-card">
+              <div className="settings-card-title"><Languages size={16} /><div><h3>{t("settings.themeTitle")}</h3></div></div>
+              <label className="settings-field">
+                <span>{t("settings.themeTitle")}</span>
+                <select value={draft.ui_theme} onChange={(event) => updateDraft({ ui_theme: event.target.value })}>
+                  <option value="auto">{t("settings.themeAuto")}</option>
+                  <option value="light">{t("settings.themeLight")}</option>
+                  <option value="dark">{t("settings.themeDark")}</option>
+                </select>
+              </label>
             </section>
             <section className="settings-card experimental-card">
               <div className="settings-card-title"><BrainCircuit size={16} /><div><h3>{t("settings.experimentalTitle")}</h3></div><span>{t("settings.defaultOff")}</span></div>
@@ -368,6 +665,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               <div className="settings-card-title">
                 <Activity size={16} />
                 <div><h3>{t("settings.contextWindowTitle")}</h3></div>
+                {renderSourceControl("agent.context_max_tokens", "agent_context_max_tokens")}
                 <span className="provider-restart-badge">{t("settings.contextWindowRestartBadge")}</span>
               </div>
               <div className="context-window-control">
@@ -405,7 +703,11 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               <p className="context-window-hint">{t("settings.contextWindowHint")}</p>
             </section>
             <section className="settings-card">
-              <div className="settings-card-title"><Activity size={16} /><div><h3>{t("settings.logging")}</h3></div></div>
+              <div className="settings-card-title">
+                <Activity size={16} />
+                <div><h3>{t("settings.logging")}</h3></div>
+                {renderSourceControl("log_level", "log_level")}
+              </div>
               <label className="settings-field"><span>{t("settings.logLevel")}</span><select value={draft.log_level} onChange={(event) => updateDraft({ log_level: event.target.value as AppSettings["log_level"] })}>{["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"].map((level) => <option key={level}>{level}</option>)}</select></label>
             </section>
             <section className="settings-card runtime-actions">

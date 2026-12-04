@@ -249,6 +249,21 @@ export class DaemonClient {
     return this.request<ModelCatalog>("GET", "/api/model-providers");
   }
 
+  async setDefaultModel(
+    selection: ModelSelection | null,
+    scope: "global" | "workspace" = "global",
+  ): Promise<ModelCatalog> {
+    return this.request<ModelCatalog>(
+      "PUT",
+      "/api/model-providers/default-selection",
+      {
+        provider_id: selection?.provider_id ?? null,
+        model_id: selection?.model_id ?? null,
+        scope,
+      },
+    );
+  }
+
   async getSettings(): Promise<AppSettings> {
     return this.request<AppSettings>("GET", "/api/settings");
   }

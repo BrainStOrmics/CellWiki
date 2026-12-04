@@ -95,8 +95,8 @@ describe("UAT TUI regression fixes", () => {
     await ctrl.connect();
     await ctrl.submit("/settings auto_accept_pending_diffs false");
     const last = ctrl.state.transcript.at(-1)?.text ?? "";
-    expect(last).toContain("disabling auto-accept");
-    expect(last).not.toContain("enabling auto-accept");
+    expect(last).toContain("disabling global auto-accept");
+    expect(last).not.toContain("enabling");
   });
 
   it("refreshes /memory status from server and formats empty last_job_error as none", async () => {

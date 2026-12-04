@@ -6,12 +6,21 @@
 
 import json
 import pytest
+from pathlib import Path
 from unittest.mock import patch
 
 from cellwiki.models import (
     Marker, MarkerType, FunctionalCharacteristic, PaperReference,
     CellTypeExtract, ExtractionResult,
 )
+
+
+@pytest.fixture(autouse=True)
+def _isolate_cellwiki_config_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ensure pytest never reads or mutates the host user's `~/.cellwiki/`."""
+    monkeypatch.setenv("CELLWIKI_CONFIG_DIR", str(tmp_path / "_cellwiki_config"))
 
 
 @pytest.fixture

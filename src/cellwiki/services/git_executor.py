@@ -308,6 +308,8 @@ class GitExecutor:
     def _validate_git_path(self, raw: str) -> None:
         if raw == ".":
             return  # git pathspec 的根基准（路径安全）
+        if raw in {":(exclude,glob)**/.cellwiki", ":(exclude,glob)**/.cellwiki/**"}:
+            return  # 系统级负向排除项：仅用于将工作区本机配置挡在 git 暂存与 diff 之外
         try:
             validate_workspace_path(self.workspace_root, raw, allow_missing=True)
         except PathGuardError as error:

@@ -80,6 +80,7 @@ from cellwiki.services.model_transcript import (
 )
 from cellwiki.agent.compaction import SUMMARY_MESSAGE_ID
 from cellwiki.services.model_catalog import ModelCatalogService
+from cellwiki.services.settings_store import SettingsStore
 from cellwiki.services.unit_naming import UnitNamingService
 from cellwiki.services.agent_memory import WorkspaceMemoryStore
 from cellwiki.services.agent_memory_extract import MemoryExtractionService
@@ -234,15 +235,21 @@ _SYSTEM_MAINTAINED_FILES = frozenset(
 _VERSION_EXCLUDE_PATHSPEC = tuple(
     f":(exclude){name}" for name in sorted(_SYSTEM_MAINTAINED_FILES)
 ) + (
+    ":(exclude,glob)**/.cellwiki",
+    ":(exclude,glob)**/.cellwiki/**",
     ":(exclude,glob)**/.env",
     ":(exclude,glob)**/.env.*",
 )
 
 
 def _is_sensitive_path(path: str) -> bool:
-    """Local credential files never enter the approval unit or its diff."""
+    """Local credential and workspace config files never enter the approval unit or its diff."""
 
-    name = path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+    normalized = path.replace("\\", "/").strip("/")
+    parts = [part.lower() for part in normalized.split("/") if part]
+    if ".cellwiki" in parts:
+        return True
+    name = parts[-1] if parts else ""
     return name == ".env" or name.startswith(".env.")
 
 
@@ -1377,6 +1384,7 @@ class AgentRuntimeManager:
         max_retries: int = 2,
         seed: str | None = None,
         model_catalog: ModelCatalogService | None = None,
+        settings_store: SettingsStore | None = None,
         runtime_settings: Settings | None = None,
     ) -> None:
         self.project_root = Path(project_root).resolve()
@@ -1385,9 +1393,15 @@ class AgentRuntimeManager:
         self._settings_override = runtime_settings
         self.store = RuntimeStore(self.project_root)
         self.adapter = adapter
-        # 供应商目录：默认跟随本 manager 的 runtime 根（测试隔离）；生产由
-        # create_app 注入与设置页共享的 settings 根实例（.env 同级）。
-        self._model_catalog = model_catalog or ModelCatalogService(self.project_root)
+        self._model_catalog = model_catalog or ModelCatalogService(
+            self.project_root, settings_store=settings_store
+        )
+        self._settings_store = (
+            settings_store
+            or getattr(self._model_catalog, "store", None)
+            or SettingsStore(self.project_root)
+        )
+        self._run_settings_snapshots: dict[str, Settings] = {}
         # 启动时收敛孤儿运行（重启窗口：running -> unfinished 可继续/恢复）。
         # 协议型 adapter 没有图状态，挂起态归外部服务，不参与 checkpoint 收敛。
         self.store.recover_stale_runs(
@@ -1418,6 +1432,7 @@ class AgentRuntimeManager:
             self._model_catalog,
             model_spec_for_run=self._memory_model_spec_for_run,
             on_candidates=self._memory_merge.consolidate,
+            settings_provider=self._live_cfg,
         )
         self._memory_job_stop = Event()
         self._memory_job_thread: Thread | None = None
@@ -1462,12 +1477,33 @@ class AgentRuntimeManager:
         # 反向获取一律禁止。
         self._run_dirty_baselines: dict[str, dict[str, str]] = {}
         self._finalize_lock = RLock()
-        if self._cfg.agent_memory_enabled and self._cfg.agent_memory_auto_extract:
+        if self._live_cfg().agent_memory_enabled and self._live_cfg().agent_memory_auto_extract:
             self._start_memory_job_worker()
+
+    def _live_cfg(self) -> Settings:
+        if self._settings_override is not None:
+            return self._settings_override
+        return self._settings_store.effective_runtime_settings()
+
+    def _cfg_for_run(self, run_id: str | None) -> Settings:
+        if run_id is not None:
+            with self._thread_lock:
+                snap = self._run_settings_snapshots.get(run_id)
+            if snap is not None:
+                return snap
+        return self._live_cfg()
+
+    def _capture_run_settings_snapshot(self, run_id: str) -> Settings:
+        snap = self._live_cfg()
+        with self._thread_lock:
+            self._run_settings_snapshots[run_id] = snap
+        if snap.agent_memory_enabled and snap.agent_memory_auto_extract:
+            self._start_memory_job_worker()
+        return snap
 
     @property
     def _cfg(self) -> Settings:
-        return self._settings_override if self._settings_override is not None else settings
+        return self._cfg_for_run(self._running_run_id)
 
     # ---- 公共生命周期 ----
     def _start_memory_job_worker(self) -> None:
@@ -1548,17 +1584,18 @@ class AgentRuntimeManager:
         # 重试上次失败的维护（best-effort，失败不阻塞新 run）
         self._retry_failed_maintenance()
         run_id = _new_run_id()
+        run_cfg = self._live_cfg()
         snapshot = self._git_snapshot()
         configured_model_call_budget = (
-            self._cfg.agent_max_model_calls
-            if self._cfg.agent_max_model_calls is not None
-            else self._cfg.agent_max_tool_steps
+            run_cfg.agent_max_model_calls
+            if run_cfg.agent_max_model_calls is not None
+            else run_cfg.agent_max_tool_steps
         )
         budget = budget or RunBudget(
             max_model_calls=configured_model_call_budget,
-            max_runtime_seconds=max(self._cfg.agent_run_max_seconds, MAX_RUN_SECONDS_FLOOR),
+            max_runtime_seconds=max(run_cfg.agent_run_max_seconds, MAX_RUN_SECONDS_FLOOR),
         )
-        effective_model_name = (model_name if model_name is not None else self._cfg.openai_model) or ""
+        effective_model_name = (model_name if model_name is not None else run_cfg.openai_model) or ""
         run = AgentRun(
             run_id=run_id,
             thread_id=thread_id,
@@ -1590,6 +1627,9 @@ class AgentRuntimeManager:
             return created, True
         with self._thread_lock:
             self._cancellations[created.run_id] = _CancellationGate()
+            self._run_settings_snapshots[created.run_id] = run_cfg
+        if run_cfg.agent_memory_enabled and run_cfg.agent_memory_auto_extract:
+            self._start_memory_job_worker()
         self._executor.submit(
             self._execute, created.run_id, thread_id, message, context, budget
         )
@@ -1939,7 +1979,7 @@ class AgentRuntimeManager:
         终态判一次。失败不吞——单元保持 pending、另发可操作 error 事件，新 run
         门禁照常生效；自动接受是便利，不是必须成功的链路。
         """
-        if not self._cfg.auto_accept_pending_diffs:
+        if not self._cfg_for_run(run_id).auto_accept_pending_diffs:
             return None
         try:
             run = self.store.get_run(run_id)
@@ -2119,6 +2159,8 @@ class AgentRuntimeManager:
             # 单元已在持串行门时判过，这里是幂等空读；failed/cancelled 由助手内部
             # 排除，仍留给人看。
             self._maybe_auto_accept_pending_diff(run_id)
+        with self._thread_lock:
+            self._run_settings_snapshots.pop(run_id, None)
         # 会话命名：同一服务，服务内部按 title_source 幂等（只对一个会话命名一次）。
         self._queue_thread_naming(thread_id)
 
@@ -2199,24 +2241,23 @@ class AgentRuntimeManager:
         finally:
             self._rotate_agent_after_forced_close()
 
-    def _build_agent(self, model_spec: ResolvedModelSpec | None = None) -> Any:
-        """懒建产品图，并记住模型句柄供看门狗断开连接。
-
-        模型必须先建出来再传进 ``build_wiki_agent``：它原本在内部构造，运行时拿不到
-        句柄，也就无从关掉那条挂起的连接。中间件、工具白名单与 ``interrupt_on`` 的
-        组装因此逐字不变——传的仍是同一个 ``model=`` 参数。
-
-        ``model_spec`` 非空 = 供应商目录选中链路（key 已在解析时校验）；None =
-        legacy `.env` 单供应商链路。
-        """
+    def _build_agent(
+        self,
+        model_spec: ResolvedModelSpec | None = None,
+        cfg: Settings | None = None,
+    ) -> Any:
+        """懒建产品图，并记住模型句柄供看门狗断开连接。"""
+        active_cfg = cfg if cfg is not None else self._cfg
         if model_spec is not None:
-            model = build_coordinator_model(model_spec)
-            cache_policy = prompt_cache_policy_for_spec(model_spec)
+            model = build_coordinator_model(model_spec, configuration=active_cfg)
+            cache_policy = prompt_cache_policy_for_spec(
+                model_spec, configuration=active_cfg
+            )
             model_label = model_spec.model_id
         else:
-            model = build_model()
-            cache_policy = prompt_cache_policy_for_settings()
-            model_label = self._cfg.openai_model
+            model = build_model(active_cfg)
+            cache_policy = prompt_cache_policy_for_settings(active_cfg)
+            model_label = active_cfg.openai_model
         if cache_policy.input_window_source == "fallback":
             logger.warning(
                 "model %s does not declare max_input_tokens; using conservative "
@@ -2231,16 +2272,18 @@ class AgentRuntimeManager:
             model=model,
             cache_policy=cache_policy,
             compaction_baseline_provider=self.store.last_prompt_tokens,
+            runtime_settings=active_cfg,
         )
 
     def _cache_policy_for_run(self, run: AgentRun) -> Any:
-        if self._built_cache_policy is not None:
+        if self._built_cache_policy is not None and self._running_run_id == run.run_id:
             return self._built_cache_policy
+        active_cfg = self._cfg_for_run(run.run_id)
         spec = self._model_spec_for_run(run)
         return (
-            prompt_cache_policy_for_spec(spec)
+            prompt_cache_policy_for_spec(spec, configuration=active_cfg)
             if spec is not None
-            else prompt_cache_policy_for_settings()
+            else prompt_cache_policy_for_settings(active_cfg)
         )
 
     def _workspace_schema_metadata(self) -> tuple[int, str]:
@@ -2250,12 +2293,17 @@ class AgentRuntimeManager:
             return 2, "unavailable"
 
     def _cache_prefix_hash(self, schema_contract_hash: str) -> str:
+        include_memory = self._cfg.agent_memory_enabled
         digest = hashlib.sha256()
         digest.update(
-            stable_system_prompt_text(2, schema_contract_hash).encode("utf-8")
+            stable_system_prompt_text(
+                2, schema_contract_hash, include_memory=include_memory
+            ).encode("utf-8")
         )
         digest.update(
-            coordinator_tool_schema_hash(self.project_root).encode("utf-8")
+            coordinator_tool_schema_hash(
+                self.project_root, include_memory=include_memory
+            ).encode("utf-8")
         )
         return digest.hexdigest()[:16]
 
@@ -2285,6 +2333,8 @@ class AgentRuntimeManager:
         ``used_tokens - estimated_tokens - last_output_tokens`` 只剩真正未归属的部分
         （聊天模板开销、钳制到边界的偏差）。分节只报数字，不吐提示词原文。
         """
+        live_cfg = self._live_cfg()
+        include_memory = live_cfg.agent_memory_enabled
         schema_version, schema_contract_hash = self._workspace_schema_metadata()
         records = self.store.list_model_messages(thread_id)
         estimates = {
@@ -2294,10 +2344,21 @@ class AgentRuntimeManager:
             "injection": estimate_records_tokens(
                 [record for record in records if record.get("kind") == "run_context"]
             ),
-            "tools": len(tool_schema_text(build_coordinator_tools(self.project_root)))
+            "tools": len(
+                tool_schema_text(
+                    build_coordinator_tools(
+                        self.project_root, include_memory=include_memory
+                    ),
+                    memory_enabled=include_memory,
+                )
+            )
             // CHARS_PER_TOKEN,
             "system_prompt": len(
-                stable_system_prompt_text(schema_version, schema_contract_hash)
+                stable_system_prompt_text(
+                    schema_version,
+                    schema_contract_hash,
+                    include_memory=include_memory,
+                )
             )
             // CHARS_PER_TOKEN,
         }
@@ -2311,11 +2372,19 @@ class AgentRuntimeManager:
         }
         summary = self.store.thread_usage_summary(thread_id)
         runs = self.store.list_runs(thread_id=thread_id, limit=1)
-        policy = (
-            self._cache_policy_for_run(runs[0])
-            if runs
-            else prompt_cache_policy_for_settings()
-        )
+        if runs:
+            policy = self._cache_policy_for_run(runs[0])
+        else:
+            default_spec = None
+            try:
+                default_spec = self._model_catalog.resolve(None)
+            except Exception:
+                default_spec = None
+            policy = (
+                prompt_cache_policy_for_spec(default_spec, configuration=live_cfg)
+                if default_spec is not None
+                else prompt_cache_policy_for_settings(live_cfg)
+            )
         return {
             "thread_id": thread_id,
             "used_tokens": last_input_tokens + last_output_tokens,
@@ -2517,19 +2586,22 @@ class AgentRuntimeManager:
         return self._model_spec_for_run(run)
 
     def _adapter_cache_key(
-        self, model_spec: ResolvedModelSpec | None
+        self,
+        model_spec: ResolvedModelSpec | None,
+        cfg: Settings | None = None,
     ) -> tuple[str, ...]:
-        """模型图缓存键：覆盖解析结果里全部影响模型构建与压缩策略的字段。
-
-        只比 (provider_id, model_id) 时，同一对供应商/模型下改协议、base_url、
-        request_overrides、密钥或 max_input_tokens 会继续命中旧图——旧客户端仍按
-        旧配置发请求（2026-10-14 实测：改 anthropic→responses 后 run 仍发
-        Anthropic 请求），与"供应商配置的增删改免重启、对下一条 run 生效"不符。
-        密钥只以摘要入键，不落明文。
-        """
-
+        """模型图缓存键：覆盖解析结果与运行时快照里全部影响模型/压缩/工具面的字段。"""
+        active_cfg = cfg if cfg is not None else self._cfg
+        runtime_tail = (
+            str(active_cfg.agent_context_max_tokens),
+            str(active_cfg.agent_context_retained_tokens),
+            str(active_cfg.openai_request_timeout_seconds),
+            str(bool(active_cfg.agent_streaming)),
+            str(bool(active_cfg.agent_memory_enabled)),
+            str(active_cfg.agent_checkpointer),
+        )
         if model_spec is None:
-            return ("", self._cfg.openai_model or "")
+            return ("", active_cfg.openai_model or "", *runtime_tail)
         return (
             model_spec.provider_id,
             model_spec.model_id,
@@ -2538,6 +2610,7 @@ class AgentRuntimeManager:
             json.dumps(model_spec.request_overrides, sort_keys=True, default=str),
             hashlib.sha256(model_spec.api_key.encode("utf-8")).hexdigest()[:16],
             str(model_spec.max_input_tokens),
+            *runtime_tail,
         )
 
     def _close_cached_model(self) -> None:
@@ -2551,15 +2624,12 @@ class AgentRuntimeManager:
             pass
 
     def _ensure_adapter_for_run(self, run: AgentRun) -> Any:
-        """取（或按本次 run 的模型键重建）编译图；串行门禁保证无并发重建。
-
-        缓存键一致时复用既有图；不一致（换模型/换供应商/改供应商配置/重启后首跑）
-        才重编译并换掉看门狗句柄，语义与强制断连后的 rotate 相同。
-        """
+        """取（或按本次 run 的模型键与运行时快照重建）编译图；串行门禁保证无并发重建。"""
         if self.adapter is not None:
             return self.adapter
+        active_cfg = self._cfg_for_run(getattr(run, "run_id", None))
         model_spec = self._model_spec_for_run(run)
-        cache_key = self._adapter_cache_key(model_spec)
+        cache_key = self._adapter_cache_key(model_spec, active_cfg)
         if self._built_adapter is not None and self._built_adapter_key == cache_key:
             return self._built_adapter
         self._close_cached_model()
@@ -2612,6 +2682,8 @@ class AgentRuntimeManager:
             )
         with self._thread_lock:
             self._running_run_id = run_id
+            if run_id not in self._run_settings_snapshots:
+                self._run_settings_snapshots[run_id] = self._live_cfg()
 
         if not continue_from_checkpoint and run_id not in self._run_dirty_baselines:
             self._capture_dirty_baseline(run_id)
@@ -2949,6 +3021,9 @@ class AgentRuntimeManager:
 
         try:
             run = self.store.get_run(run_id)
+            live = self._live_cfg()
+            if live.agent_memory_enabled and live.agent_memory_auto_extract:
+                self._start_memory_job_worker()
             self._memory_extraction.notify_run_settled(
                 run_id, run.thread_id, run.input_message or ""
             )
@@ -4056,6 +4131,8 @@ class AgentRuntimeManager:
         )
         with self._thread_lock:
             self._running_run_id = run_id
+            if run_id not in self._run_settings_snapshots:
+                self._run_settings_snapshots[run_id] = self._live_cfg()
             # 与 start_idempotent / _claim_and_submit 一致：提交执行者前先装取消门，
             # 否则续跑段无法在安全边界上被取消。
             self._cancellations[run_id] = _CancellationGate()
@@ -4081,6 +4158,9 @@ class AgentRuntimeManager:
     ) -> None:
         run_id = run.run_id
         thread_id = run.thread_id
+        with self._thread_lock:
+            if run_id not in self._run_settings_snapshots:
+                self._run_settings_snapshots[run_id] = self._live_cfg()
         adapter = self._ensure_adapter_for_run(run)
         # 续跑段与首段配齐同一份作用域：附件可读、读预算真实生效、promote 有回调。
         self._equip_run_scope(run)

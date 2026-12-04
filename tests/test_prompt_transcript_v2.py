@@ -520,11 +520,11 @@ def test_cache_policy_defaults_and_override():
     assert responses.breakpoint_key == "prompt_cache_breakpoint"
     assert responses.tool_result_breakpoints == 3
     assert responses.input_window_source == "fallback"
-    assert responses.model_input_tokens == 65_536
-    assert responses.effective_context_limit == 65_536
-    assert responses.compact_threshold == 32_536
-    assert responses.retained_tokens == 8_536
-    assert responses.summary_input_tokens == 45_536
+    assert responses.model_input_tokens == 262_144
+    assert responses.effective_context_limit == 262_144
+    assert responses.compact_threshold == 229_144
+    assert responses.retained_tokens == 32_768
+    assert responses.summary_input_tokens == 242_144
 
     gateway = resolve_prompt_cache_policy(
         protocol="responses",
@@ -574,7 +574,7 @@ def test_cache_policy_defaults_and_override():
         request_overrides={"cache_mode": "off"},
     )
     assert off.mode == "off"
-    assert off.compact_threshold == 32_536
+    assert off.compact_threshold == 229_144
 
 
 def test_explicit_cache_markers_cover_static_prefix_and_tool_result(tmp_path: Path):

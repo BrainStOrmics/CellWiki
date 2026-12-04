@@ -42,8 +42,7 @@ type UiState = {
   activeAttachmentIds: string[];
   zoomLevel: number;
   themeOverride: ThemeOverride;
-  // composer 当前模型（全局语义：作用于下一次 run 的所有会话）；
-  // null = 使用后端默认（目录默认选择或 legacy .env 链）。
+  // composer 当前会话临时模型覆盖（不持久化进 localStorage，刷新后回落到 settings.json 的 defaultModel）。
   selectedModel: ModelSelection | null;
   setActiveView: (view: WorkspaceView) => void;
   setCommandPaletteOpen: (open: boolean) => void;
@@ -72,7 +71,6 @@ type PersistedUiState = Pick<
   | "composerPageRef"
   | "activeAttachmentIds"
   | "zoomLevel"
-  | "selectedModel"
 >;
 
 export const useUiStore = create<UiState>()(persist(
@@ -119,8 +117,8 @@ export const useUiStore = create<UiState>()(persist(
   }),
   {
     name: "cellwiki.ui.v2",
-    version: 5,
-    migrate: (persistedState, version) => {
+    version: 6,
+    migrate: (persistedState) => {
       const state = persistedState as Partial<PersistedUiState>;
       return {
         activeView: normalizePersistedView(state.activeView),
@@ -130,10 +128,9 @@ export const useUiStore = create<UiState>()(persist(
         composerPageRef: state.composerPageRef ?? null,
         activeAttachmentIds: state.activeAttachmentIds ?? [],
         zoomLevel: state.zoomLevel ?? DEFAULT_ZOOM_LEVEL,
-        selectedModel: state.selectedModel ?? null,
       };
     },
-    // Selected scientific text is transient and must not leak into durable UI state.
+    // Selected scientific text and session model overrides stay in memory and do not leak into localStorage.
     partialize: (state) => ({
       activeView: normalizePersistedView(state.activeView),
       leftWidth: state.leftWidth,
@@ -142,7 +139,6 @@ export const useUiStore = create<UiState>()(persist(
       composerPageRef: state.composerPageRef,
       activeAttachmentIds: state.activeAttachmentIds,
       zoomLevel: state.zoomLevel,
-      selectedModel: state.selectedModel,
     }),
   },
 ));

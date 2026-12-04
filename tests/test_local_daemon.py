@@ -101,7 +101,11 @@ def test_explicit_environment_wins_over_workspace_defaults(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "explicit-key")
+    # Track OPENAI_MODEL / PROJECT_ROOT with monkeypatch so direct os.environ
+    # writes inside apply_workspace_environment are rolled back after this test.
+    monkeypatch.setenv("OPENAI_MODEL", "")
     monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    monkeypatch.setenv("PROJECT_ROOT", "")
     monkeypatch.delenv("PROJECT_ROOT", raising=False)
 
     local_daemon.apply_workspace_environment(

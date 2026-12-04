@@ -30,7 +30,19 @@ const { productFetch } = vi.hoisted(() => ({
           auto_accept_pending_diffs: false,
           agent_context_max_tokens: init?.method === "POST" ? 1000000 : 512000,
           agent_context_max_token_presets: [200000, 400000, 512000, 1000000],
-          restart_required: init?.method === "POST",
+          fallback_model_input_tokens: 262144,
+          paths: {
+            config_dir: "C:\\Users\\test\\.cellwiki",
+            global_settings: "C:\\Users\\test\\.cellwiki\\settings.json",
+            workspace_settings: "D:\\KB\\current\\.cellwiki\\settings.json",
+            credentials: "C:\\Users\\test\\.cellwiki\\credentials.json",
+            state: "C:\\Users\\test\\.cellwiki\\state.json",
+          },
+          sources: {
+            auto_accept_pending_diffs: "default",
+            "agent.context_max_tokens": "global",
+          },
+          restart_required: false,
         }),
       });
     }
@@ -121,6 +133,24 @@ describe("SettingsView workspace", () => {
       expect.objectContaining({
         method: "POST",
         body: expect.stringContaining('"agent_context_max_tokens":1000000'),
+      }),
+    ));
+  });
+
+  it("switches to workspace scope and saves a workspace-only override", async () => {
+    renderSettings();
+
+    fireEvent.click(screen.getByTestId("settings-workspace-nav"));
+    await waitFor(() => expect(screen.getByTestId("settings-scope-workspace")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("settings-scope-workspace"));
+    fireEvent.click(screen.getByTestId("auto-accept-toggle"));
+    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
+
+    await waitFor(() => expect(productFetch).toHaveBeenCalledWith(
+      "/api/settings",
+      expect.objectContaining({
+        method: "POST",
+        body: expect.stringContaining('"scope":"workspace"'),
       }),
     ));
   });

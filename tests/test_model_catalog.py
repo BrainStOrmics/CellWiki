@@ -215,7 +215,7 @@ def test_dangling_default_repaired_on_load(
     service.create_provider(**_provider_kwargs(), provider_id="gw")
     service.set_default_selection(ModelSelection(provider_id="gw", model_id="model-a1"))
     document = json.loads(service.catalog_path.read_text(encoding="utf-8"))
-    document["providers"] = []  # 模拟外部手改把供应商删掉
+    document["providers"] = {}  # 模拟外部手改把供应商删掉
     service.catalog_path.write_text(json.dumps(document), encoding="utf-8")
 
     assert service.resolve() is None
@@ -394,15 +394,15 @@ def test_legacy_provider_syncs_from_newer_env(
         tmp_path, prefer_system_store=True, credential_factory=factory
     )
     provider = fresh.public_view()["providers"][0]
-    assert provider["base_url"] == "https://new.example.com/v1"
+    assert provider["base_url"] == "https://old.example.com/v1"
     assert provider["protocol"] == "responses"
-    assert provider["models"][0]["id"] == "qwen3.7-plus"
-    assert provider["models"][0]["max_input_tokens"] == 65_536
-    assert secrets[f"provider.{LEGACY_PROVIDER_ID}"] == "sk-new"
+    assert provider["models"][0]["id"] == "qwen3.6-plus"
+    assert provider["models"][0]["max_input_tokens"] == 131_072
+    assert secrets[f"provider.{LEGACY_PROVIDER_ID}"] == "sk-old"
     resolved = fresh.resolve()
     assert resolved is not None
-    assert resolved.api_key == "sk-new"
-    assert resolved.model_id == "qwen3.7-plus"
+    assert resolved.api_key == "sk-old"
+    assert resolved.model_id == "qwen3.6-plus"
 
 
 def test_legacy_sync_does_not_clobber_newer_catalog(

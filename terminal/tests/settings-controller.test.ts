@@ -52,7 +52,7 @@ describe("/settings", () => {
     expect(output).toContain("auto-accept pending diffs: disabled");
     expect(output).toContain("api key: configured (sk-...abcd, env)");
     expect(output).toContain(
-      "edit with /settings <key> <value>; editable: log_level, app_language, agent_context_max_tokens, auto_accept_pending_diffs",
+      "edit with /settings [--workspace] <key> <value> (or /settings --workspace reset <key>); editable: log_level, app_language, agent_context_max_tokens, auto_accept_pending_diffs, agent_memory_enabled, ui_theme, ui_editor",
     );
     expect(output).not.toContain("sk-real");
     expect(controller.state.settings).toMatchObject({ openai_model: "gpt-5" });
@@ -85,22 +85,40 @@ describe("/settings", () => {
     expect(client.settingsGetCalls).toBe(0);
   });
 
-  it("updates log_level with a full body that preserves other settings", async () => {
+  it("updates log_level with a scoped partial body", async () => {
     const client = new FakeClient([]);
     const controller = await connected(client);
 
     await controller.submit("/settings log_level DEBUG");
 
     expect(client.settingsUpdates).toHaveLength(1);
-    expect(client.settingsUpdates[0]).toMatchObject({
-      openai_model: "gpt-5",
-      agent_context_max_tokens: 512_000,
+    expect(client.settingsUpdates[0]).toEqual({
+      scope: "global",
       log_level: "DEBUG",
-      openai_api_key: null,
-      clear_openai_api_key: false,
     });
     expect(transcript(controller)).toContain("updated log_level = DEBUG");
     expect(controller.state.settings).toMatchObject({ log_level: "DEBUG" });
+  });
+
+  it("supports workspace overrides, resets, and blocks global-only keys in workspace scope", async () => {
+    const client = new FakeClient([]);
+    const controller = await connected(client);
+
+    await controller.submit("/settings --workspace app_language en");
+    expect(client.settingsUpdates).toHaveLength(0);
+    expect(transcript(controller)).toContain("global-only");
+
+    await controller.submit("/settings --workspace agent_memory_enabled true");
+    expect(client.settingsUpdates[0]).toEqual({
+      scope: "workspace",
+      agent_memory_enabled: true,
+    });
+
+    await controller.submit("/settings --workspace reset agent_memory_enabled");
+    expect(client.settingsUpdates[1]).toEqual({
+      scope: "workspace",
+      reset_keys: ["agent_memory_enabled"],
+    });
   });
 
   it("warns when a change requires a restart", async () => {
@@ -124,17 +142,18 @@ describe("/settings", () => {
     expect(controller.state.pendingSettingsChange).toEqual({
       key: "auto_accept_pending_diffs",
       value: true,
+      scope: "global",
     });
     expect(transcript(controller)).toContain(
-      "enabling auto-accept lets the system accept published diffs for succeeded/unfinished runs",
+      "enabling global auto-accept lets the system accept published diffs for succeeded/unfinished runs",
     );
 
     await controller.submit("/settings confirm");
 
     expect(client.settingsUpdates).toHaveLength(1);
-    expect(client.settingsUpdates[0]).toMatchObject({
+    expect(client.settingsUpdates[0]).toEqual({
+      scope: "global",
       auto_accept_pending_diffs: true,
-      openai_api_key: null,
     });
     expect(controller.state.pendingSettingsChange).toBeNull();
     expect(transcript(controller)).toContain(
@@ -169,6 +188,7 @@ describe("/settings", () => {
     expect(controller.state.pendingSettingsChange).toEqual({
       key: "auto_accept_pending_diffs",
       value: true,
+      scope: "global",
     });
     expect(transcript(controller)).toContain("daemon unavailable");
   });

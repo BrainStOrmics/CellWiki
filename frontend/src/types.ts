@@ -356,17 +356,62 @@ export type AgentThreadEntry = {
   latest_status: AgentRunStatus | null;
 };
 
+export type ConfigSource = "default" | "global" | "workspace" | "env";
+export type SettingsScope = "global" | "workspace";
+export type SecretSource = "env" | "system" | "credentials" | "inline" | "none";
+
+export type AppSettingsLayer = {
+  default_model?: string | null;
+  ui?: {
+    language: "zh-CN" | "en";
+    theme: string;
+    editor: string;
+  };
+  auto_accept_pending_diffs?: boolean;
+  enable_external_research?: boolean;
+  log_level?: "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL";
+  agent?: {
+    context_max_tokens?: number;
+    context_retained_tokens?: number;
+    max_model_calls?: number;
+    run_max_seconds?: number;
+  };
+  memory?: {
+    enabled?: boolean;
+    generate?: boolean;
+    use?: boolean;
+    auto_extract?: boolean;
+    debounce_minutes?: number;
+    min_idle_hours?: number;
+    max_age_days?: number;
+    max_threads_per_scan?: number;
+    extract_concurrency?: number;
+    daily_extractions?: number;
+  };
+};
+
 export type AppSettings = {
-  openai_base_url: string;
-  openai_model: string;
-  openai_api_protocol: WireProtocol;
-  openai_api_key_configured: boolean;
-  openai_api_key_hint?: string | null;
-  secret_storage?: "system" | "env";
+  schema_version?: number;
+  paths?: {
+    config_dir: string;
+    global_settings: string;
+    workspace_settings?: string | null;
+    credentials: string;
+    state: string;
+  };
+  effective?: AppSettingsLayer;
+  global?: AppSettingsLayer;
+  workspace?: AppSettingsLayer;
+  sources?: Record<string, ConfigSource>;
+  default_model?: string | null;
+  ui_theme?: string;
+  ui_editor?: string;
+  secret_storage?: "system" | "credentials";
+  fallback_model_input_tokens?: number;
   log_level: "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL";
   app_language: "zh-CN" | "en";
   enable_external_research: boolean;
-  // ADR-0016 工作区记忆：开关与提取参数
+  // 工作区记忆：开关与提取参数
   agent_memory_enabled: boolean;
   agent_memory_generate: boolean;
   agent_memory_use: boolean;
@@ -418,14 +463,19 @@ export type ModelProviderInfo = {
   enabled: boolean;
   models: ProviderModelInfo[];
   request_overrides: Record<string, unknown>;
+  api_key_env?: string | null;
   source: "user" | "legacy";
   api_key_configured: boolean;
   api_key_hint?: string | null;
+  secret_source?: SecretSource;
 };
 
 export type ModelProviderCatalog = {
   version: number;
   default_selection: ModelSelection | null;
+  global_default_selection?: ModelSelection | null;
+  workspace_default_selection?: ModelSelection | null;
+  default_selection_source?: ConfigSource;
   providers: ModelProviderInfo[];
 };
 

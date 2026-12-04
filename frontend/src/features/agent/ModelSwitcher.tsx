@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown } from "lucide-react";
-import { getJson } from "../../lib/product-api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, ChevronDown, Star } from "lucide-react";
+import { getJson, putJson } from "../../lib/product-api";
 import { useUiStore } from "../../stores/ui-store";
 import type { ModelProviderCatalog, ModelSelection } from "../../types";
 import { useI18n } from "../../i18n";
 
 // ---------------------------------------------------------------------------
-// Composer 模型切换器：供应商分组的纯列表 popover（无搜索框、无底部提示），
-// 按钮在输入框右下角、紧邻发送键。全局当前模型语义：选择作用于下一次 run。
-// 已停用供应商整组隐藏。键盘（↑↓/Enter/Esc）仍可用但默认不高亮任何行。
+// Composer 模型切换器：与 TUI `/model` 对齐——默认跟随合并后的 defaultModel，
+// 在输入框选择仅作当前会话临时覆盖（不持久化进 localStorage），同时支持一键
+// “设为全局默认”或“恢复默认模型”。
 // ---------------------------------------------------------------------------
 export function ModelSwitcher({ disabled }: { disabled?: boolean }) {
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -72,6 +73,30 @@ export function ModelSwitcher({ disabled }: { disabled?: boolean }) {
     setOpen(false);
   }
 
+  async function saveAsGlobalDefault(selection: ModelSelection) {
+    try {
+      await putJson<ModelProviderCatalog>("/api/model-providers/default-selection", {
+        provider_id: selection.provider_id,
+        model_id: selection.model_id,
+        scope: "global",
+      });
+      setSelectedModel(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
+      ]);
+      setOpen(false);
+    } catch {
+      // Keep session selection intact if saving fails.
+    }
+  }
+
+  const isSessionOverride =
+    selectedModel !== null &&
+    (selectedModel.provider_id !== defaultSelection?.provider_id ||
+      selectedModel.model_id !== defaultSelection?.model_id);
+
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") setOpen(false);
     if (event.key === "ArrowDown") {
@@ -100,7 +125,10 @@ export function ModelSwitcher({ disabled }: { disabled?: boolean }) {
         aria-label={t("chat.modelSwitch")}
         aria-expanded={open}
       >
-        <span>{labelFor(selectedModel ?? defaultSelection)}</span>
+        <span>
+          {labelFor(selectedModel ?? defaultSelection)}
+          {isSessionOverride ? ` (${t("chat.modelSessionBadge")})` : ""}
+        </span>
         <ChevronDown size={12} />
       </button>
       {open && (
@@ -119,6 +147,30 @@ export function ModelSwitcher({ disabled }: { disabled?: boolean }) {
             onKeyDown={handleKeyDown}
           >
             <div className="model-switcher-options">
+              {isSessionOverride && (
+                <div className="model-switcher-session-bar">
+                  <button
+                    type="button"
+                    className="model-option model-option-reset"
+                    onClick={() => {
+                      setSelectedModel(null);
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="model-option-label">{t("chat.modelUseDefault")}</span>
+                  </button>
+                  {selectedModel && (
+                    <button
+                      type="button"
+                      className="model-option model-option-promote"
+                      onClick={() => void saveAsGlobalDefault(selectedModel)}
+                    >
+                      <Star size={12} aria-hidden />
+                      <span className="model-option-label">{t("chat.modelSetDefault")}</span>
+                    </button>
+                  )}
+                </div>
+              )}
               {catalog.isLoading && <div className="command-state">{t("settings.loading")}</div>}
               {catalog.isError && <div className="command-state error">{t("chat.modelLoadError")}</div>}
               {!catalog.isLoading && !catalog.isError && flattened.length === 0 && (
