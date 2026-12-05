@@ -24,44 +24,6 @@ def _imports(path: Path) -> set[str]:
     return names
 
 
-def test_product_modules_use_domain_extraction_contracts() -> None:
-    product_modules = [
-        PACKAGE_ROOT / "services" / "quality.py",
-        PACKAGE_ROOT / "adapters" / "wiki_renderer.py",
-        PACKAGE_ROOT / "services" / "naming.py",
-    ]
-
-    offenders = [
-        path.relative_to(PACKAGE_ROOT).as_posix()
-        for path in product_modules
-        if "cellwiki.models" in _imports(path)
-    ]
-
-    assert offenders == []
-
-
-def test_extraction_model_exports_resolve_to_domain_contracts() -> None:
-    from cellwiki.domain.extraction import ExtractionResult
-    from cellwiki.models import ExtractionResult as ModelExtractionResult
-
-    assert ModelExtractionResult is ExtractionResult
-
-
-def test_structured_extraction_adapter_uses_the_current_adapter_module() -> None:
-    imports = _imports(PACKAGE_ROOT / "adapters" / "openai_structured_output.py")
-
-    assert "cellwiki.llm_extract" not in imports
-
-
-def test_wiki_renderer_owns_merge_and_markdown_implementation() -> None:
-    imports = _imports(PACKAGE_ROOT / "adapters" / "wiki_renderer.py")
-
-    assert "cellwiki.adapters.wiki_knowledge" in imports
-    assert "cellwiki.adapters.markdown_renderer" in imports
-    assert "cellwiki.knowledge" not in imports
-    assert "cellwiki.wiki" not in imports
-
-
 def test_product_packages_do_not_import_retired_legacy_workflows() -> None:
     forbidden = {
         "cellwiki.legacy",
@@ -73,6 +35,16 @@ def test_product_packages_do_not_import_retired_legacy_workflows() -> None:
         "cellwiki.knowledge",
         "cellwiki.llm_extract",
         "cellwiki.wiki",
+        "cellwiki.models",
+        "cellwiki.domain.extraction",
+        "cellwiki.services.operations",
+        "cellwiki.services.naming",
+        "cellwiki.services.rendering",
+        "cellwiki.adapters.openai_structured_output",
+        "cellwiki.adapters.markdown_renderer",
+        "cellwiki.adapters.wiki_knowledge",
+        "cellwiki.adapters.wiki_renderer",
+        "cellwiki.adapters.legacy_wiki_projection",
         "graphs",
     }
     product_roots = ["api", "agent", "domain", "services", "adapters"]
@@ -96,11 +68,21 @@ def test_retired_legacy_modules_are_absent() -> None:
         "knowledge",
         "lint_graph",
         "llm_extract",
+        "models",
         "ontology",
         "orchestrator",
         "query_graph",
         "visualization",
         "wiki",
+        "domain/extraction",
+        "services/operations",
+        "services/naming",
+        "services/rendering",
+        "adapters/openai_structured_output",
+        "adapters/markdown_renderer",
+        "adapters/wiki_knowledge",
+        "adapters/wiki_renderer",
+        "adapters/legacy_wiki_projection",
     }
 
     assert not (PACKAGE_ROOT / "legacy").exists()

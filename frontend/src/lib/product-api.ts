@@ -83,12 +83,6 @@ export async function deleteJson<T>(path: string): Promise<T> {
   return parseResponse<T>(response);
 }
 
-export async function uploadFile<T>(path: string, file: File): Promise<T> {
-  const body = new FormData();
-  body.append("file", file);
-  return parseResponse<T>(await productFetch(path, { method: "POST", body }));
-}
-
 export function streamUrl(path: string): string {
   // Agent event streams are read-only; packaged auth protects all mutations while
   // allowing native EventSource reconnect semantics without token query parameters.
