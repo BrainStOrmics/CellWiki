@@ -187,3 +187,24 @@ def test_maintenance_reports_foreign_staged_warning(tmp_path: Path):
     clean = _init_repo(tmp_path / "clean")
     maintain_after_unfinished(clean, run_id="run_y2")
     assert take_maintenance_warning() == []
+
+
+def test_multiple_units_in_same_run_both_write_log_and_mm_foreign_staged(tmp_path: Path):
+    root = _init_repo(tmp_path / "multi")
+    diff1, git = _accepted_diff(root)
+    unit1 = diff1.model_copy(update={"diff_id": "diff_multi_1"})
+    unit2 = diff1.model_copy(update={"diff_id": "diff_multi_2"})
+
+    # 制造 MM 状态（已暂存且工作区继续修改）的外部文件
+    (root / "foreign.md").write_text("v1", encoding="utf-8")
+    git.run("add", "foreign.md")
+    (root / "foreign.md").write_text("v2", encoding="utf-8")
+
+    maintain_after_accept(root, run_id="run_multi", diff=unit1)
+    warning = take_maintenance_warning()
+    assert "foreign.md" in warning
+
+    maintain_after_reject(root, run_id="run_multi", diff=unit2)
+    log_text = (root / "log.md").read_text(encoding="utf-8")
+    assert "diff_multi_1" in log_text
+    assert "diff_multi_2" in log_text

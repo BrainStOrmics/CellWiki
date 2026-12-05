@@ -811,6 +811,7 @@ class CellWikiCompactionMiddleware(AgentMiddleware):
             tail,
             calibration=calibration,
         )
+        effective_summary = _text_of(new_messages[1]) if len(new_messages) > 1 else summary
         tail_tokens = estimate_messages_tokens(tail, calibration=calibration)
         post_tokens = estimate_messages_tokens(new_messages[1:], calibration=calibration)
         groups = message_groups(tail, calibration=calibration)
@@ -822,7 +823,7 @@ class CellWikiCompactionMiddleware(AgentMiddleware):
                 "compaction_id": compaction_id,
                 "reason": reason,
                 "summary_source": source,
-                "summary": summary,
+                "summary": effective_summary,
                 "summary_usage": usage,
                 "tail": serialize_tail_records(tail),
                 "retained_messages": len(tail),
@@ -843,7 +844,7 @@ class CellWikiCompactionMiddleware(AgentMiddleware):
         return CompactionOutcome(
             messages=new_messages,
             tail=tail,
-            summary=summary,
+            summary=effective_summary,
             source=source,
             usage=usage,
             boundary_type=boundary_type,
@@ -990,13 +991,14 @@ class CellWikiCompactionMiddleware(AgentMiddleware):
                 "threshold": self.threshold,
                 "effective_context_limit": self.effective_context_limit,
                 "window_source": self.window_source,
-            }
+            },
+            request.runtime,
         )
         outcome = self._compact_now(
             messages,
             reason="overflow",
             watermark=watermark,
-            failure_key="default",
+            failure_key=self._thread_id(request.runtime),
             compaction_id=compaction_id,
             runtime=request.runtime,
         )
@@ -1005,23 +1007,27 @@ class CellWikiCompactionMiddleware(AgentMiddleware):
             return None, []
         return request.override(messages=outcome.messages[1:]), outcome.tail
 
+    @staticmethod
+    def _overflow_response(response: Any, retry_request: Any) -> ExtendedModelResponse:
+        command: Command = Command(
+            update={"messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES), *retry_request.messages]}
+        )
+        return ExtendedModelResponse(model_response=response, command=command)
+
     def wrap_model_call(self, request: Any, handler: Any) -> Any:
         try:
             return handler(request)
         except Exception as error:  # noqa: BLE001 - re-raised unless overflow
             if self.provider_native or not is_overflow_error(error):
                 raise
-            retry_request, tail = self._compact_for_overflow(request, error)
+            retry_request, _tail = self._compact_for_overflow(request, error)
             if not retry_request:
                 raise error
             try:
                 response = handler(retry_request)
             except Exception:  # noqa: BLE001 - the original overflow wins
                 raise error from None
-            command: Command = Command(
-                update={"messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES), *retry_request.messages]}
-            )
-            return ExtendedModelResponse(model_response=response, command=command)
+            return self._overflow_response(response, retry_request)
 
     async def awrap_model_call(self, request: Any, handler: Any) -> Any:
         try:
@@ -1029,43 +1035,14 @@ class CellWikiCompactionMiddleware(AgentMiddleware):
         except Exception as error:  # noqa: BLE001 - re-raised unless overflow
             if self.provider_native or not is_overflow_error(error):
                 raise
-            messages = list(request.messages)
-            watermark = current_watermark(messages)
-            compaction_id = f"cmp_{uuid.uuid4().hex}"
-            self._emit_compaction_signal(
-                {
-                    "phase": "started",
-                    "compaction_id": compaction_id,
-                    "reason": "overflow",
-                    "pre_tokens": watermark,
-                    "estimated_tokens": watermark,
-                    "threshold": self.threshold,
-                    "effective_context_limit": self.effective_context_limit,
-                    "window_source": self.window_source,
-                }
-            )
-            outcome = self._compact_now(
-                messages,
-                reason="overflow",
-                watermark=watermark,
-                failure_key=self._thread_id(request.runtime),
-                compaction_id=compaction_id,
-                runtime=request.runtime,
-            )
-            logger.info("compact-after-overflow retry (retained=%d)", len(outcome.tail))
-            if not outcome.messages:
+            retry_request, _tail = self._compact_for_overflow(request, error)
+            if not retry_request:
                 raise error
-            retry_request = request.override(messages=outcome.messages[1:])
             try:
                 response = await handler(retry_request)
             except Exception:  # noqa: BLE001 - the original overflow wins
                 raise error from None
-            command: Command = Command(
-                update={
-                    "messages": [RemoveMessage(id=REMOVE_ALL_MESSAGES), *retry_request.messages]
-                }
-            )
-            return ExtendedModelResponse(model_response=response, command=command)
+            return self._overflow_response(response, retry_request)
 
 
 __all__ = [

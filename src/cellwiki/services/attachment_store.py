@@ -130,13 +130,17 @@ class AttachmentFileStore:
         )
 
     def path_for(self, thread_id: str, attachment_id: str) -> Path | None:
-        """Resolve one attachment's file path within its thread directory (no traversal)."""
+        """Resolve one attachment's original file path within its thread directory (no traversal)."""
         directory = self._thread_dir(thread_id)
         if not directory.is_dir():
             return None
         prefix = attachment_id[:12] + "__"
-        for candidate in directory.iterdir():
-            if candidate.is_file() and candidate.name.startswith(prefix):
+        for candidate in sorted(directory.iterdir(), key=lambda item: item.name):
+            if (
+                candidate.is_file()
+                and candidate.name.startswith(prefix)
+                and not candidate.name.endswith(".extracted.txt")
+            ):
                 return candidate
         return None
 

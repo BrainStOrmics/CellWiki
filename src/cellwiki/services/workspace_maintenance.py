@@ -264,7 +264,7 @@ def _foreign_staged_paths(git: GitExecutor, own: set[str]) -> list[str]:
     for line in git.run("status", "--short").splitlines():
         if len(line) < 3:
             continue
-        if line[0] in "AMDRC" and line[1] in " \t" and line[3:] not in own:
+        if line[0] in "AMDRC" and line[1] in " \tMD" and line[3:] not in own:
             foreign.append(line[3:])
     return foreign
 
@@ -353,7 +353,7 @@ def maintain_after_accept(
     _append_section(
         root / "log.md",
         _log_entry("accepted", run_id, parent_run_id, diff),
-        marker=f"{label} | run {run_id}",
+        marker=f"- diff: {diff.diff_id}" if diff is not None else f"{label} | run {run_id}",
     )
     sha = _commit_maintenance(
         root, run_id, "accepted", files, extra_warnings=extra_warnings
@@ -372,7 +372,7 @@ def maintain_after_reject(
     changed = _append_section(
         root / "log.md",
         _log_entry("rejected", run_id, parent_run_id, diff),
-        marker=f"rejected | run {run_id}",
+        marker=f"- diff: {diff.diff_id}" if diff is not None else f"rejected | run {run_id}",
     )
     if not changed:
         return MaintenanceOutcome(skipped=True)

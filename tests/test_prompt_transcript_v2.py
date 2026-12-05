@@ -991,6 +991,36 @@ def test_compaction_shrinks_post_compact_tail_below_threshold():
     assert all(not isinstance(message, ToolMessage) for message in outcome.tail[:1])
 
 
+def test_compaction_emits_truncated_summary_text_when_summary_exceeds_small_budget():
+    from langchain_core.messages import HumanMessage
+    from cellwiki.agent.compaction import CellWikiCompactionMiddleware
+
+    long_summary = "SUMMARY " * 1_200
+    middleware = CellWikiCompactionMiddleware(
+        model=_SummaryModel(text=long_summary),
+        threshold=200,
+        retained_tokens=50,
+        baseline_provider=lambda _thread: None,
+        summary_input_tokens=100,
+        effective_context_limit=300,
+        window_source="fallback",
+    )
+    events: list[tuple[str, dict]] = []
+    middleware._emit_custom_signal = lambda name, data, runtime=None: events.append((name, data))  # type: ignore[method-assign]
+    messages = [HumanMessage(content="turn 1"), HumanMessage(content="turn 2")]
+    outcome = middleware._compact_now(
+        messages,
+        reason="threshold",
+        watermark=500,
+        failure_key="thread_trunc",
+        compaction_id="cmp_trunc",
+    )
+    assert outcome.summary.endswith("[summary truncated to fit context budget]")
+    assert len(outcome.summary) < len(long_summary)
+    completed = [data for _name, data in events if data.get("phase") == "completed"][0]
+    assert completed["summary"] == outcome.summary
+
+
 def test_compaction_middleware_stays_quiet_below_threshold():
     from cellwiki.agent.compaction import CellWikiCompactionMiddleware
 

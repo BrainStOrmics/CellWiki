@@ -239,22 +239,20 @@ class GitExecutor:
 
     # ---- 内部校验 ----
     def _parse_action(self, tokens: list[str]) -> str:
-        for token in tokens:
-            if token == "--":
-                break
-            if token.startswith("-"):
-                continue
-            action = token
-            if action not in ALLOWED_ACTIONS:
-                if action in FORBIDDEN_GLOBAL_HISTORY_COMMANDS:
-                    raise GitForbiddenCommandError(
-                        f"git action '{action}' rewrites history or touches remotes and is forbidden"
-                    )
+        action = tokens[0]
+        if action == "--" or action.startswith("-"):
+            raise GitForbiddenCommandError(
+                f"git command must begin with a whitelisted action, got '{action}'"
+            )
+        if action not in ALLOWED_ACTIONS:
+            if action in FORBIDDEN_GLOBAL_HISTORY_COMMANDS:
                 raise GitForbiddenCommandError(
-                    f"git action '{action}' is not on the whitelist"
+                    f"git action '{action}' rewrites history or touches remotes and is forbidden"
                 )
-            return action
-        raise GitForbiddenCommandError("git command has no whitelisted action")
+            raise GitForbiddenCommandError(
+                f"git action '{action}' is not on the whitelist"
+            )
+        return action
 
     def _validate_token_before_separator(self, action: str, token: str) -> None:
         if token == "--":
@@ -276,30 +274,38 @@ class GitExecutor:
             self._validate_git_path(token)
             return
         if action == "commit":
-            return  # -m 的取值是自由文本
+            raise GitForbiddenCommandError(
+                f"unexpected argument '{token}' for git commit before '--'"
+            )
         self._validate_ref(token, None)
 
     def _validate_tokens(self, action: str, tokens: list[str]) -> None:
         saw_separator = False
         message_flags = 0
+        expect_message_value = False
         for index, token in enumerate(tokens):
             if index == 0:
                 continue  # 跳过动作 token 本身（已由 _parse_action 校验）
+            if expect_message_value:
+                expect_message_value = False
+                continue
             if token == "--":
                 saw_separator = True
                 continue
             if saw_separator:
                 self._validate_git_path(token)
                 continue
-            if token in {"-m", "--message"}:
-                message_flags += 1
-                continue
-            if token.startswith(("-m", "--message=")):
-                message_flags += 1
-                continue
+            if action == "commit":
+                if token in {"-m", "--message"}:
+                    message_flags += 1
+                    expect_message_value = True
+                    continue
+                if token.startswith(("-m", "--message=")):
+                    message_flags += 1
+                    continue
             self._validate_token_before_separator(action, token)
         if action == "commit":
-            if message_flags != 1:
+            if expect_message_value or message_flags != 1:
                 raise GitForbiddenCommandError(
                     "git commit requires exactly one -m/--message value"
                 )

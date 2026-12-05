@@ -22,7 +22,7 @@ from langchain_core.tools import BaseTool, tool
 from cellwiki.domain.memory import MemoryKind, MemoryTopicFamily
 from cellwiki.services.agent_memory import WorkspaceMemoryStore
 from cellwiki.services.run_scope import current_run_scope
-from cellwiki.services.runtime_store import RuntimeStore
+from cellwiki.services.runtime_store import RuntimeStore, runtime_db_path
 
 MAX_READ_CHARS = 20_000
 MAX_SEARCH_HITS = 50
@@ -31,7 +31,7 @@ NOTE_MAX_CHARS = 4_000
 
 def _memory_store(project_root: Path) -> WorkspaceMemoryStore:
     root = Path(project_root).resolve()
-    return WorkspaceMemoryStore(root, RuntimeStore(root).path)
+    return WorkspaceMemoryStore(root, runtime_db_path(root))
 
 
 def _entry_payload(memory: WorkspaceMemoryStore, entry) -> dict:
@@ -133,7 +133,7 @@ def build_memory_tools(project_root: Path) -> list[BaseTool]:
         thread_id = ""
         if run_id:
             try:
-                thread_id = RuntimeStore(root).get_run(run_id).thread_id
+                thread_id = RuntimeStore(root, backfill=False).get_run(run_id).thread_id
             except KeyError:
                 thread_id = ""
         candidate = memory.add_candidate(

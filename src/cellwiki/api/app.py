@@ -354,23 +354,38 @@ def create_app(
         AnnotationSupportService(root, maintenance_guard=annotation_guard),
         annotation_token if annotation_token is not None else os.getenv("CELLWIKI_ANNOTATION_API_TOKEN", settings.cellwiki_annotation_api_token),
     ))
+    effective_desktop_token = (
+        local_token if local_token is not None else os.getenv("CELLWIKI_DESKTOP_TOKEN", "")
+    )
     # 空 token 表示开发模式，打包桌面构建始终通过侧车环境注入随机 token
     app.add_middleware(
         DesktopTokenMiddleware,
-        token=local_token if local_token is not None else os.getenv("CELLWIKI_DESKTOP_TOKEN", ""),
+        token=effective_desktop_token,
     )
-    # CORS 配置：允许前端开发服务器和 Tauri 桌面端访问
+    # CORS 配置：打包模式仅放行 Tauri 桌面来源，开发模式放行本机环回动态端口
+    cors_origins = [
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+        "tauri://localhost",
+    ]
+    if not effective_desktop_token:
+        cors_origins.extend(
+            [
+                "http://127.0.0.1:5173",       # Vite 开发服务器
+                "http://localhost:5173",
+                "http://127.0.0.1:15173",      # Isolated Playwright workbench
+                "http://localhost:15173",
+            ]
+        )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://127.0.0.1:5173",       # Vite 开发服务器
-            "http://localhost:5173",
-            "http://127.0.0.1:15173",      # Isolated Playwright workbench
-            "http://tauri.localhost",        # Tauri 桌面端
-            "tauri://localhost",
-        ],
-        allow_origin_regex=r"^https?://(?:127\.0\.0\.1|localhost):\d+$",
-        allow_credentials=True,
+        allow_origins=cors_origins,
+        allow_origin_regex=(
+            None
+            if effective_desktop_token
+            else r"^https?://(?:127\.0\.0\.1|localhost):\d+$"
+        ),
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -462,8 +477,9 @@ def create_app(
     # ==================== 工作区记忆（ADR-0016）====================
     def _memory_store() -> WorkspaceMemoryStore:
         """Memory artifacts of the current workspace, sharing the runtime DB."""
+        from cellwiki.services.runtime_store import runtime_db_path
 
-        return WorkspaceMemoryStore(root, RuntimeStore(root).path)
+        return WorkspaceMemoryStore(root, runtime_db_path(root))
 
     def _memory_payload(store: WorkspaceMemoryStore, entry) -> dict:
         return {

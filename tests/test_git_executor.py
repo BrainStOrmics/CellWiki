@@ -230,3 +230,16 @@ def test_commits_since_none_and_diff_from_empty_workspace(tmp_path: Path):
     # 非空快照行为保持
     snapshot = executor.current_head()
     assert executor.commits_since(snapshot) == []
+
+
+def test_leading_global_flags_and_commit_extra_args_are_rejected(repo):
+    _, executor = repo
+    for args in (
+        ("--exec-path=C:/evil", "commit", "-m", "hi"),
+        ("--git-dir=C:/other/.git", "status"),
+        ("-c", "core.fsmonitor=calc.exe", "commit", "-m", "hi"),
+        ("commit", "-m", "hi", ".git/config"),
+        ("commit", "-m", "hi", "extra_positional"),
+    ):
+        with pytest.raises(GitForbiddenCommandError):
+            executor.run(*args)

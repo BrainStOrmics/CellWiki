@@ -227,10 +227,24 @@ class AnnotationSupportService:
                     reverts[-1] if reverts else unit.get("snapshot_commit")
                 ) or baseline
             bound = "HEAD"
+            next_snapshot = None
             if index + 1 < len(runs):
-                bound = json.loads(runs[index + 1][1]).get("snapshot_commit") or "HEAD"
+                next_snapshot = json.loads(runs[index + 1][1]).get("snapshot_commit")
+                bound = next_snapshot or "HEAD"
             if not baseline:
-                raise AnnotationUnavailable("KNOWLEDGE_BUSY")
+                if index + 1 < len(runs) and not next_snapshot:
+                    continue
+                head_exists = subprocess.run(
+                    ["git", "-C", str(self.root), "rev-parse", "--verify", f"{bound}^{{commit}}"],
+                    capture_output=True,
+                    timeout=20,
+                    check=False,
+                ).returncode == 0
+                if not head_exists:
+                    continue
+                if self._git("ls-tree", "-r", "--name-only", bound, "--", "wiki", "raw", "schema.md"):
+                    raise AnnotationUnavailable("KNOWLEDGE_BUSY")
+                continue
             if baseline != bound and self._git(
                 "diff", "--name-only", baseline, bound, "--", "wiki", "raw", "schema.md"
             ):

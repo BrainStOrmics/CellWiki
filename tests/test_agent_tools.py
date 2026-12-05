@@ -674,3 +674,19 @@ def test_run_powershell_rejects_unsafe_pipeline_segments(tmp_path: Path):
     for command in commands:
         payload = json.loads(tools["run_powershell"].invoke({"command": command}))
         assert "error" in payload, command
+
+
+def test_run_powershell_rejects_newline_injection_and_outside_paths(tmp_path: Path):
+    tools = _tools(_workspace(tmp_path))
+    commands = (
+        "Get-ChildItem\npython -c \"print(1)\"",
+        "Get-ChildItem\r\nWrite-Output hi",
+        "Get-Content C:\\Windows\\win.ini",
+        "Get-Content /etc/passwd",
+        "Get-Content ../outside.txt",
+        "Get-ChildItem env:",
+        "Get-Content $env:PATH",
+    )
+    for command in commands:
+        payload = json.loads(tools["run_powershell"].invoke({"command": command}))
+        assert "error" in payload, command

@@ -119,9 +119,9 @@ _PS_FORBIDDEN_TOKENS = (
     "wait-",
 )
 # 管道符单独处理：每个管道段的首个 token 都必须命中只读动词白名单。
-_PS_FORBIDDEN_SEPARATORS = (";", ">", "&", "`n", "`r", "&&", "||")
-# 脚本块、子表达式与静态方法调用可以绕过动词白名单，按子串直接拒绝。
-_PS_FORBIDDEN_SUBSTRINGS = ("$(", "::", "{", "}")
+_PS_FORBIDDEN_SEPARATORS = (";", ">", "&", "\n", "\r", "`n", "`r", "&&", "||")
+# 脚本块、子表达式、环境变量与静态方法调用可以绕过动词白名单，按子串直接拒绝。
+_PS_FORBIDDEN_SUBSTRINGS = ("$(", "::", "{", "}", "$env:", "`")
 
 _EVIDENCE_TIER_PATTERN = re.compile(r"\bTier\s+([1-5])\b")
 _WIKI_PAGE_KINDS = frozenset({"cell_types", "marker_genes", "tissues", "diseases"})
@@ -660,6 +660,11 @@ def build_attachment_tools() -> list[BaseTool]:
             return _tool_json({"error": f"cannot resolve attachment: {error}"})
         if target is None:
             return _tool_json({"error": "attachment_not_found"})
+        if target.suffix.lower() == ".pdf":
+            sidecar = target.with_name(target.name + ".extracted.txt")
+            if not sidecar.is_file():
+                return _tool_json({"error": "attachment_text_unavailable"})
+            target = sidecar
         return _tool_json(
             _read_workspace_text(
                 _ATTACHMENT_WORKSPACE_ROOT,
@@ -1017,6 +1022,18 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
                 return _tool_json(
                     {"error": f"verb '{segment[0]}' is not on the read-only whitelist"}
                 )
+            for arg in segment[1:]:
+                stripped = arg.strip().strip("\"'")
+                if not stripped or stripped.startswith("-"):
+                    continue
+                if stripped.startswith(("~", "/", "\\")) or ":" in stripped:
+                    return _tool_json({"error": f"path '{stripped}' escapes the workspace"})
+                normalized = stripped.replace("\\", "/")
+                if ".." in normalized.split("/") or "/" in normalized:
+                    try:
+                        validate_workspace_path(root, stripped, allow_missing=True)
+                    except PathGuardError as error:
+                        return _tool_json({"error": str(error)})
         executable = "powershell.exe" if sys.platform == "win32" else "pwsh"
         try:
             completed = subprocess.run(

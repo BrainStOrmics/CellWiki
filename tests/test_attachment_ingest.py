@@ -173,3 +173,61 @@ def test_agent_file_tools_can_read_raw_and_write_contract_page(tmp_path: Path):
     )
     assert written.get("ok") is True
     assert (root / "wiki" / "cell_types" / "cd8_t_cell.md").is_file()
+
+
+def test_pdf_attachment_reads_extracted_text_and_promotes_original_pdf(tmp_path: Path):
+    from cellwiki.agent.executor import build_attachment_tools
+
+    root = tmp_path
+    _git_init(root)
+    thread_id = "thread_pdf"
+    store = AttachmentFileStore(root)
+    # 先存一段原始 PDF 字节再写入真实可读的 extracted sidecar（绕开 pdfplumber 依赖差异）
+    attachment = store.store_upload(
+        thread_id,
+        original_name="study.pdf",
+        media_type="application/pdf",
+        stream=io.BytesIO(b"%PDF-1.4\n\xff\xfe\xfd"),
+    )
+    pdf_path = store.path_for(thread_id, attachment.attachment_id)
+    assert pdf_path is not None and pdf_path.suffix == ".pdf"
+    sidecar = pdf_path.with_name(pdf_path.name + ".extracted.txt")
+    sidecar.write_text("Single-cell atlas of CD8+ T cells.", encoding="utf-8")
+
+    # 即使目录下已存在 .extracted.txt，path_for 仍稳定返回原始 .pdf
+    resolved = store.path_for(thread_id, attachment.attachment_id)
+    assert resolved == pdf_path
+
+    set_attachment_resolver(
+        lambda attachment_id: store.path_for(thread_id, attachment_id)
+    )
+    set_attachment_scope(
+        lambda attachment_id: store.path_for(thread_id, attachment_id),
+        root,
+        store._thread_dir(thread_id),
+        10_000,
+    )
+    promoted = []
+    set_promotion_handler(lambda t, a, s: promoted.append((t, a, s)))
+    try:
+        att_tools = {t.name: t for t in build_attachment_tools()}
+        read_res = json.loads(
+            att_tools["read_attachment"].invoke({"attachment_id": attachment.attachment_id})
+        )
+        assert "Single-cell atlas" in read_res["content"]
+        assert "%PDF-1.4" not in read_res["content"]
+
+        src_tools = {t.name: t for t in build_source_tools(root)}
+        prom_res = json.loads(
+            src_tools["promote_attachment"].invoke(
+                {"attachment_id": attachment.attachment_id, "source_id": "study_pdf"}
+            )
+        )
+        assert prom_res["ok"] is True
+        assert (root / "raw" / "study_pdf" / "study.pdf").is_file()
+        assert (root / "raw" / "study_pdf" / "study.extracted.txt").is_file()
+        assert not pdf_path.exists()
+        assert not sidecar.exists()
+        assert promoted == [(thread_id, attachment.attachment_id, "study_pdf")]
+    finally:
+        clear_attachment_scope()

@@ -2904,3 +2904,65 @@ def test_schema_gate_blocks_pages_with_directive_comments(tmp_path: Path):
         assert not manager.store.list_pending_diffs(run_id=started.run_id)
     finally:
         manager.close()
+
+
+def test_delete_thread_also_removes_agent_questions(tmp_path: Path):
+    import sqlite3
+    from cellwiki.domain.questions import PendingQuestion
+
+    manager = AgentRuntimeManager(_prepared_workspace(tmp_path), adapter=ScriptedAdapter([]))
+    try:
+        thread_id = "thread_q_del"
+        manager.store.create_thread(thread_id)
+        run = AgentRun(
+            run_id="run_q_del",
+            thread_id=thread_id,
+            status=AgentRunStatus.SUCCEEDED,
+            input_message="hi",
+        )
+        manager.store.create_run(run)
+        manager.store.save_pending_question(
+            PendingQuestion(
+                question_id="q_del",
+                run_id="run_q_del",
+                thread_id=thread_id,
+                question="Which species?",
+            )
+        )
+        deleted = manager.delete_thread(thread_id)
+        assert deleted == 1
+        with sqlite3.connect(manager.store.path) as conn:
+            remaining = conn.execute(
+                "SELECT COUNT(*) FROM agent_questions WHERE thread_id = ?",
+                (thread_id,),
+            ).fetchone()[0]
+        assert remaining == 0
+    finally:
+        manager.close()
+
+
+def test_propose_workspace_edit_schema_failure_leaves_head_and_file_clean(tmp_path: Path):
+    repo = _prepare_schema_workspace(tmp_path)
+    target = repo / "wiki" / "cell_types" / "alpha_cell.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    valid_text = valid_cell_type_page()
+    target.write_text(valid_text, encoding="utf-8", newline="\n")
+    git = GitExecutor(repo)
+    git.run("add", "wiki/cell_types/alpha_cell.md")
+    git.run("commit", "-m", "add valid alpha page")
+    head_before = git.current_head()
+
+    manager = AgentRuntimeManager(repo, adapter=ScriptedAdapter([]))
+    try:
+        bad_text = invalid_cell_type_page()
+        with pytest.raises(ValueError, match="schema_contract_failed"):
+            manager.propose_workspace_edit("wiki/cell_types/alpha_cell.md", bad_text)
+        assert git.current_head() == head_before
+        assert target.read_text(encoding="utf-8") == valid_text
+        assert not manager.store.list_pending_diffs()
+        runs = manager.store.list_runs(thread_id="thread_workspace_edits", limit=10)
+        assert len(runs) == 1
+        assert runs[0].status == AgentRunStatus.FAILED
+        assert runs[0].error_type == AgentErrorType.STRUCTURED_OUTPUT
+    finally:
+        manager.close()

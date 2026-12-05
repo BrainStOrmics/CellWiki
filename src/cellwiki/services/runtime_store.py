@@ -178,19 +178,25 @@ def _derive_thread_title(message: str) -> str:
     return collapsed[:_THREAD_TITLE_MAX_CHARS]
 
 
+def runtime_db_path(project_root: Path) -> Path:
+    """Return the runtime SQLite database path without initializing or migrating it."""
+    return Path(project_root).resolve() / "data" / "runtime" / "cellwiki.db"
+
+
 class RuntimeStore:
     """Deep persistence module: schema, transitions, sequencing, and atomic event append live here."""
 
-    def __init__(self, project_root: Path):
+    def __init__(self, project_root: Path, *, backfill: bool = True):
         # checkpoint 载体与运行库同在 data/runtime 下，
         # 删线程时要按 run 作用域键级联删掉它，因此这里记住工作区根。
         self.project_root = Path(project_root).resolve()
-        self.path = self.project_root / "data" / "runtime" / "cellwiki.db"
+        self.path = runtime_db_path(self.project_root)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._schema_lock = threading.Lock()
         self._ensure_schema()
-        self._backfill_messages()
-        self._backfill_message_reasoning()
+        if backfill:
+            self._backfill_messages()
+            self._backfill_message_reasoning()
 
     def create_run(
         self,
@@ -1363,6 +1369,9 @@ class RuntimeStore:
                 )
             connection.execute(
                 "DELETE FROM pending_diffs WHERE thread_id = ?", (thread_id,)
+            )
+            connection.execute(
+                "DELETE FROM agent_questions WHERE thread_id = ?", (thread_id,)
             )
             connection.execute(
                 "DELETE FROM agent_attachments WHERE thread_id = ?", (thread_id,)

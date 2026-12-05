@@ -2136,33 +2136,52 @@ class AgentRuntimeManager:
         # 段尾兜底发布与代判同属收尾：持同一把收尾锁，避免准入判定在这个
         # 窗口里读到"终态已写、本 run 单元尚未发布"的中间态。
         with self._finalize_lock:
-            try:
-                # 先基于已提交的 agent 变更完成强制 lint 审计快照（若存在待发布单元），
-                # 再把 PendingDiff 写入 SQLite：这样任何等待 diff 出现的调用方（或外部
-                # git 操作）都不会与审计提交竞争 .git/index.lock。
-                collected = self._collect_run_agent_diff(run_id, version_first=False)
-                if collected is not None:
-                    self._forced_lint_audit(
-                        run_id,
-                        diff_id=collected[1],
-                        changed_paths=list(collected[-1].files),
-                    )
-                # 段尾兜底发布不对脏树做自动版本化收口，收口由各终态收尾点负责。
-                self._maybe_publish_pending_diff(run_id, version_first=False)
-            except (GitCommandError, OSError, RunVersioningError) as error:
-                # 发布是幂等收尾；git 异常不得掩盖这一段真正的运行结果。收口失败在
-                # SUCCEEDED 落点前已被拦截，这里的兜底只保证不掩盖真实运行结果。
-                if isinstance(error, RunVersioningError):
-                    self._emit_versioning_failure_event(run_id, error)
-            # 中断收尾（预算/超时耗尽）的单元只在这里存在：它的发布就是上面那次
-            # 段尾兜底发布，终态收尾点在当时还没有单元可判。成功收尾与主动停止的
-            # 单元已在持串行门时判过，这里是幂等空读；failed/cancelled 由助手内部
-            # 排除，仍留给人看。
-            self._maybe_auto_accept_pending_diff(run_id)
+            self._publish_segment_unit_locked(run_id)
         with self._thread_lock:
             self._run_settings_snapshots.pop(run_id, None)
         # 会话命名：同一服务，服务内部按 title_source 幂等（只对一个会话命名一次）。
         self._queue_thread_naming(thread_id)
+
+    def _publish_segment_unit_locked(self, run_id: str) -> None:
+        """在 ``_finalize_lock`` 内补发本段已产生的 pending diff、审计快照与自动代判。"""
+        try:
+            # 先基于已提交的 agent 变更完成强制 lint 审计快照（若存在待发布单元），
+            # 再把 PendingDiff 写入 SQLite：这样任何等待 diff 出现的调用方（或外部
+            # git 操作）都不会与审计提交竞争 .git/index.lock。
+            collected = self._collect_run_agent_diff(run_id, version_first=False)
+            if collected is not None:
+                self._forced_lint_audit(
+                    run_id,
+                    diff_id=collected[1],
+                    changed_paths=list(collected[-1].files),
+                )
+            # 段尾兜底发布不对脏树做自动版本化收口，收口由各终态收尾点负责。
+            self._maybe_publish_pending_diff(run_id, version_first=False)
+        except (GitCommandError, OSError, RunVersioningError) as error:
+            # 发布是幂等收尾；git 异常不得掩盖这一段真正的运行结果。收口失败在
+            # SUCCEEDED 落点前已被拦截，这里的兜底只保证不掩盖真实运行结果。
+            if isinstance(error, RunVersioningError):
+                self._emit_versioning_failure_event(run_id, error)
+        # 中断收尾（预算/超时耗尽）的单元只在这里存在：它的发布就是上面那次
+        # 段尾兜底发布，终态收尾点在当时还没有单元可判。成功收尾与主动停止的
+        # 单元已在持串行门时判过，这里是幂等空读；failed/cancelled 由助手内部
+        # 排除，仍留给人看。
+        self._maybe_auto_accept_pending_diff(run_id)
+
+    def _finalize_segment_exception(self, run_id: str, error: Exception) -> None:
+        """在 ``_finalize_lock`` 内原子写入异常/中断终态并发布本段单元。"""
+        with self._finalize_lock:
+            if isinstance(error, _RunTimeoutError):
+                self._finalize_unfinished(run_id, AgentErrorType.TIMEOUT, str(error))
+            elif isinstance(error, (AgentBudgetExceeded, AgentRetryLimitExceeded)):
+                self._finalize_unfinished(run_id, AgentErrorType.BUDGET, str(error))
+            else:
+                forced = self._take_forced_close(run_id)
+                if forced is not None:
+                    self._finish_forced_close(run_id, forced)
+                else:
+                    self._finish_failed(run_id, error)
+            self._publish_segment_unit_locked(run_id)
 
     def _on_stream_watchdog_expire(self, run_id: str, escalated: bool) -> None:
         """看门狗到期：关掉模型的 HTTP client，让挂起的流式读抛错。
@@ -2633,7 +2652,11 @@ class AgentRuntimeManager:
         if self._built_adapter is not None and self._built_adapter_key == cache_key:
             return self._built_adapter
         self._close_cached_model()
-        adapter = self._build_agent(model_spec)
+        build_fn = self._build_agent
+        if getattr(build_fn, "__func__", None) is AgentRuntimeManager._build_agent:
+            adapter = build_fn(model_spec, cfg=active_cfg)
+        else:
+            adapter = build_fn(model_spec)
         self._built_adapter = adapter
         self._built_adapter_key = cache_key
         return adapter
@@ -2772,20 +2795,12 @@ class AgentRuntimeManager:
                 # 代判按 run 终态判定，不按"是否刚发布"判定：挂起过、收尾无新提交
                 # 的 run 也在这里补上判定。
                 self._maybe_auto_accept_pending_diff(run_id)
-        except _RunTimeoutError as error:
-            self._finalize_unfinished(run_id, AgentErrorType.TIMEOUT, str(error))
-        except AgentBudgetExceeded as error:
-            self._finalize_unfinished(run_id, AgentErrorType.BUDGET, str(error))
-        except AgentRetryLimitExceeded as error:
-            self._finalize_unfinished(run_id, AgentErrorType.BUDGET, str(error))
+        except (_RunTimeoutError, AgentBudgetExceeded, AgentRetryLimitExceeded) as error:
+            self._finalize_segment_exception(run_id, error)
         except Exception as error:  # noqa: BLE001 - 边界必须收敛所有异常
             # 看门狗强制断开过连接时，原始异常是"连接已关闭"一类，classify_agent_error
             # 会把它归成 SYSTEM，读起来像我们的 bug；它其实是用户取消或流空闲超时。
-            forced = self._take_forced_close(run_id)
-            if forced is not None:
-                self._finish_forced_close(run_id, forced)
-            else:
-                self._finish_failed(run_id, error)
+            self._finalize_segment_exception(run_id, error)
         finally:
             if prompt_token is not None:
                 reset_prompt_run_context(prompt_token)
@@ -4106,11 +4121,16 @@ class AgentRuntimeManager:
         # 中断态；必答校验只管"要回答"这条路径（2026-09-20 实测：顺序反了会让必答
         # 问题的「跳过本题」永远 422）。
         if timed_out:
-            self.store.answer_question(run_id, [], timed_out=True)
-            self._finalize_unfinished(run_id, AgentErrorType.TIMEOUT, "question timed out")
+            with self._finalize_lock:
+                self.store.answer_question(run_id, [], timed_out=True)
+                self._finalize_unfinished(run_id, AgentErrorType.TIMEOUT, "question timed out")
+                self._publish_segment_unit_locked(run_id)
             return self.store.get_run(run_id).model_dump(mode="json")  # type: ignore[union-attr]
         if question.get("required") and not answers_list:
             raise ValueError("required question needs at least one answer")
+        with self._thread_lock:
+            if run_id not in self._run_settings_snapshots:
+                self._run_settings_snapshots[run_id] = self._live_cfg()
         adapter = self._ensure_adapter_for_run(run)
         # 图 adapter 的续跑依赖该 run 自己的 checkpoint。升级前
         # 产生的 run 一律 checkpoint_id=NULL，必须在登记答案与转 RUNNING 之前显式
@@ -4206,20 +4226,12 @@ class AgentRuntimeManager:
                     # 与首段同一条门禁：续跑段发布的单元同样要留强制 lint 快照。
                     self._forced_lint_audit(run_id)
                 self._maybe_auto_accept_pending_diff(run_id)
-        except _RunTimeoutError as error:
-            self._finalize_unfinished(run_id, AgentErrorType.TIMEOUT, str(error))
-        except AgentBudgetExceeded as error:
-            self._finalize_unfinished(run_id, AgentErrorType.BUDGET, str(error))
-        except AgentRetryLimitExceeded as error:
-            self._finalize_unfinished(run_id, AgentErrorType.BUDGET, str(error))
+        except (_RunTimeoutError, AgentBudgetExceeded, AgentRetryLimitExceeded) as error:
+            self._finalize_segment_exception(run_id, error)
         except Exception as error:  # noqa: BLE001 - 执行器线程里必须收敛所有异常
             # 与首段同理：提问续跑也走同一条 _consume_stream，因此同样被空闲界与
             # 取消升级覆盖，断开后的原始异常不该被归类成 SYSTEM。
-            forced = self._take_forced_close(run_id)
-            if forced is not None:
-                self._finish_forced_close(run_id, forced)
-            else:
-                self._finish_failed(run_id, error)
+            self._finalize_segment_exception(run_id, error)
 
 
     def _iterate_safe(
@@ -5322,6 +5334,9 @@ class AgentRuntimeManager:
         """
         from cellwiki.services.path_guard import PathGuardError, validate_workspace_path
 
+        class _WorkspaceEditSchemaError(ValueError):
+            """Schema gate rejected propose_workspace_edit before git commit."""
+
         if len(content) > 400_000:
             raise ValueError("content exceeds the 400000-char edit limit")
         try:
@@ -5337,16 +5352,6 @@ class AgentRuntimeManager:
             raise ValueError(
                 f"system-maintained file cannot be edited directly: {rel_posix}"
             )
-        active = self._ensure_single_active_run()
-        if active is not None:
-            raise AgentRunInProgressError(f"another agent run is active: {active.run_id}")
-        pending = [
-            diff
-            for diff in self.store.list_pending_diffs(limit=50)
-            if diff.status == PendingDiffStatus.PENDING
-        ]
-        if pending:
-            raise AgentRunInProgressError(f"a pending diff requires review before an edit: {pending[0].diff_id}")
         thread_id = "thread_workspace_edits"
         self.store.create_thread(thread_id)
         run = AgentRun(
@@ -5361,53 +5366,52 @@ class AgentRuntimeManager:
             budget=RunBudget(),
             created_at=datetime.now(UTC),
         )
-        self.store.create_run(run)
-        self.store.transition(run.run_id, AgentRunStatus.RUNNING, message="Applying workspace edit.")
-        try:
-            normalized_content = content.replace("\r\n", "\n").replace("\r", "\n")
-            target.write_text(normalized_content, encoding="utf-8", newline="\n")
-            git = self._git_executor()
-            if git is None:
-                raise ValueError("workspace is not a git repository")
-            git.run("add", target.relative_to(self.project_root).as_posix())
-            git.run("commit", "-m", f"workspace edit: {path}")
-            collected = self._collect_run_agent_diff(run.run_id)
-            if collected is not None:
-                report = self._schema_gate_report(collected[-1].files)
-                if report is not None and int(report.get("error_count") or 0) > 0:
-                    self._record_schema_gate_event(run.run_id, report)
-                    message = self._schema_gate_message(report)
-                    self.store.finalize_run(
-                        run.run_id,
-                        AgentRunOutcome(
-                            status=AgentRunStatus.FAILED,
-                            message=message,
-                            error_type=AgentErrorType.STRUCTURED_OUTPUT,
-                            error_message=message,
-                            retryable=outcome_retryable(
-                                run,
-                                status=AgentRunStatus.FAILED,
-                                error_type=AgentErrorType.STRUCTURED_OUTPUT,
-                            ),
-                        ),
-                    )
-                    raise ValueError(message)
-            if self._maybe_publish_pending_diff(run.run_id):
-                self._forced_lint_audit(run.run_id)
-        except Exception as error:
-            self.store.finalize_run(
-                run.run_id,
-                AgentRunOutcome(
-                    status=AgentRunStatus.FAILED,
-                    message=str(error)[:500],
-                    error_type=AgentErrorType.SYSTEM,
-                    error_message=str(error)[:2000],
-                    retryable=outcome_retryable(
-                        run, status=AgentRunStatus.FAILED, error_type=AgentErrorType.SYSTEM
-                    ),
-                ),
+        previous_bytes = target.read_bytes()
+        committed = False
+        with self._finalize_lock:
+            self._admit_run(run, request_id=None)
+            self.store.transition(
+                run.run_id, AgentRunStatus.RUNNING, message="Applying workspace edit."
             )
-            raise
+            try:
+                normalized_content = content.replace("\r\n", "\n").replace("\r", "\n")
+                target.write_text(normalized_content, encoding="utf-8", newline="\n")
+                report = self._schema_gate_report([rel_posix])
+                if report is not None and int(report.get("error_count") or 0) > 0:
+                    target.write_bytes(previous_bytes)
+                    self._record_schema_gate_event(run.run_id, report)
+                    raise _WorkspaceEditSchemaError(self._schema_gate_message(report))
+                git = self._git_executor()
+                if git is None:
+                    raise ValueError("workspace is not a git repository")
+                git.run("add", rel_posix)
+                git.run("commit", "-m", f"workspace edit: {path}")
+                committed = True
+                if self._maybe_publish_pending_diff(run.run_id):
+                    self._forced_lint_audit(run.run_id)
+            except Exception as error:
+                if not committed:
+                    with suppress(OSError):
+                        target.write_bytes(previous_bytes)
+                error_type = (
+                    AgentErrorType.STRUCTURED_OUTPUT
+                    if isinstance(error, _WorkspaceEditSchemaError)
+                    else AgentErrorType.SYSTEM
+                )
+                msg = str(error)
+                self.store.finalize_run(
+                    run.run_id,
+                    AgentRunOutcome(
+                        status=AgentRunStatus.FAILED,
+                        message=msg[:500],
+                        error_type=error_type,
+                        error_message=msg[:2000],
+                        retryable=outcome_retryable(
+                            run, status=AgentRunStatus.FAILED, error_type=error_type
+                        ),
+                    ),
+                )
+                raise
         self.store.finalize_run(
             run.run_id,
             AgentRunOutcome(

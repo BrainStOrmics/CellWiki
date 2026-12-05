@@ -65,3 +65,19 @@ def test_cors_allows_dynamic_loopback_dev_ports_but_not_remote_origins(tmp_path:
     assert loopback.headers["access-control-allow-origin"] == "http://127.0.0.1:15174"
     assert localhost.headers["access-control-allow-origin"] == "http://localhost:43123"
     assert "access-control-allow-origin" not in remote.headers
+
+
+def test_cors_blocks_arbitrary_localhost_ports_in_packaged_mode(tmp_path: Path):
+    client = TestClient(create_app(tmp_path, local_token="packaged-secret"))
+
+    arbitrary_localhost = client.get(
+        "/health",
+        headers={"Origin": "http://127.0.0.1:15174"},
+    )
+    tauri_origin = client.get(
+        "/health",
+        headers={"Origin": "http://tauri.localhost"},
+    )
+
+    assert "access-control-allow-origin" not in arbitrary_localhost.headers
+    assert tauri_origin.headers["access-control-allow-origin"] == "http://tauri.localhost"

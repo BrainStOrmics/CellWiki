@@ -487,3 +487,20 @@ def test_real_http_smoke(workspace):
         worker.join(10)
         listener.close()
     assert not worker.is_alive()
+
+
+def test_unborn_first_run_failure_without_commits_does_not_lock_forever(workspace):
+    """空白仓库首次 run 在无任何提交时失败，不应永久锁死后续已建立的知识库。"""
+    store = RuntimeStore(workspace)
+    with sqlite3.connect(store.path) as connection:
+        connection.execute(
+            "INSERT INTO agent_runs (run_id, thread_id, status, payload, updated_at) VALUES (?, ?, ?, ?, ?)",
+            ("r0", "t0", "failed", json.dumps({"run_id": "r0", "status": "failed", "snapshot_commit": None}), "2026-10-11"),
+        )
+        connection.execute(
+            "INSERT INTO agent_runs (run_id, thread_id, status, payload, updated_at) VALUES (?, ?, ?, ?, ?)",
+            ("r1", "t1", "succeeded", json.dumps({"run_id": "r1", "status": "succeeded", "snapshot_commit": None}), "2026-10-12"),
+        )
+    result = query(workspace)
+    assert result.status == "matched"
+    assert result.recommendation.candidate_id == "cd4_cell"
