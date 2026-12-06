@@ -57,12 +57,14 @@ NSIS 安装包。
 
    `schema.md` 归用户所有，Agent 只能读取。缺少它时，新页面无法通过 schema 门禁。
 
-7. **配置模型。** 在「设置」→「模型服务」→「新建供应商」中填写 Base URL、
+7. **配置模型与可选 PDF2MD 环境。** 在「设置」→「模型服务」→「新建供应商」中填写 Base URL、
    API 协议、模型名和 API Key，保存后设为默认，再用「测试连接」确认连通。
+   如需深度识别论文插图中的数据表与亚群图注，可在「设置」→「文献与 PDF 转换」选择视觉模型（VLM）并点击
+   「一键安装 PDF2MD 环境」（按需在 `~/.cellwiki/venvs/pdf2md` 创建隔离环境，CPU 版约 2.2–3.5 GB；安装包内已附带 `uv.exe` 与转换脚本）。
 
-8. **投料并生成 Wiki。** 在右侧「CewiPilot」面板提问，或上传 pdf/md/txt。
-   附件经用户确认后晋升到 `raw/<source_id>/`，Agent 随后按 `schema.md` 读取来源
-   并生成页面。
+8. **投料并生成 Wiki。** 在右侧「CewiPilot」面板提问，开启外部研究工具后也可直接检索并下载 OA 论文，
+   或手动上传 pdf/md/txt。附件经用户确认后晋升到 `raw/<source_id>/`，Agent 随后按 `schema.md`
+   读取来源并生成页面。
 
 9. **审批 diff。** 在左侧「资源管理器」底部的「待审 Diff」中逐条查看补丁，
    选择接受或拒绝。接受后系统重建 `overview.md`/`statistics.md`，并追加
@@ -139,22 +141,17 @@ NSIS 安装包。
 
    `schema.md` 归用户所有，Agent 只读。缺少它时，新页面无法通过 schema 门禁。
 
-5. **配置模型。** TUI 没有供应商设置界面，配置写在知识库根目录的 `.env`：
+5. **配置模型与（可选）PDF2MD 环境。** 桌面端、TUI 与 daemon 统一共享 `~/.cellwiki/settings.json`
+   全局配置（及系统凭据库 / `~/.cellwiki/credentials.json`）：
+
+   - 若你在同机或桌面端已配好供应商，无需重复配置，TUI 会直接读取；
+   - 在纯终端主机可手动写入 `~/.cellwiki/settings.json`（权限设为 `0600`）配置供应商与默认模型，
+     或先用进程环境变量 `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` / `OPENAI_API_PROTOCOL` 临时启动；
+   - 如需图像/面板级深度 PDF 转 Markdown（替代纯文本 `pdftotext`），执行按需安装（支持国内镜像）：
 
    ```bash
-   cd "$HOME/kb/my-kb"
-   cat > .env <<'EOF'
-   OPENAI_API_KEY=...
-   OPENAI_BASE_URL=https://your-provider/v1
-   OPENAI_MODEL=your-model-id
-   OPENAI_API_PROTOCOL=chat_completions
-   EOF
-   chmod 600 .env
+   cellwiki converter install --mirror
    ```
-
-   协议可取 `chat_completions`、`responses` 或 `anthropic`。首次部署可直接创建
-   `.env`；已有 `.env` 时只修改对应键，不要覆盖其他配置。桌面端保存的模型配置
-   不会带过来。
 
 6. **启动 TUI。**
 
@@ -165,19 +162,20 @@ NSIS 安装包。
 
    首次启动会自动创建 `wiki/`、`raw/`、根级 Markdown、`.gitignore` 并初始化 git；
    daemon 缺失时也会自动拉起。进入后可直接提问，`/model` 切换模型，`/resume`
-   恢复历史会话，`/quit` 退出但保留后台 daemon。
+   恢复历史会话，`/jobs` 查看后台转换队列，`/quit` 退出但保留后台 daemon。
 
-7. **放入来源并产出 Wiki。** TUI 没有附件上传，需要在另一个终端把原文放进
-   `raw/<source_id>/`：
+7. **放入来源并产出 Wiki。** 除了直接开启研究工具链检索 OA 论文外，也可在另一个终端把原文放进
+   `raw/<source_id>/`（PDF 与图块由 `.gitignore` 忽略，只有 `meta.json` 和 Markdown/txt 入 git）：
 
    ```bash
    mkdir -p "$HOME/kb/my-kb/raw/paper1"
    cp "$HOME/papers/paper1.pdf" "$HOME/kb/my-kb/raw/paper1/article.pdf"
+   # 若未安装 pdf2md，可用 pdftotext 提取纯文本：
    pdftotext "$HOME/papers/paper1.pdf" \
      "$HOME/kb/my-kb/raw/paper1/article.extracted.txt"
    ```
 
-   纯文本来源可以直接放入目录，不必生成 `.extracted.txt`。回到 TUI 输入：
+   纯文本来源可以直接放入目录。若已安装 `pdf2md`，可在 TUI 用 `/jobs convert paper1` 或直接对话让 Agent 触发转换。回到 TUI 输入：
 
    ```text
    读取 raw/paper1 和 schema.md，按模板生成 Wiki 页面
@@ -193,40 +191,31 @@ NSIS 安装包。
    接受后系统重建 `overview.md`/`statistics.md`，并追加
    `log.md`/`audit_report.md`。
 
-8. **开启注释接口。** 先在 TUI 执行 `/quit`，然后生成独立令牌并重启 daemon：
+8. **开启注释接口。** 先在 TUI 执行 `/quit`，然后用独立进程环境变量配置令牌并重启 daemon：
 
    ```bash
-   TOKEN="$(openssl rand -hex 32)"
-   printf '\nCELLWIKI_ANNOTATION_API_TOKEN=%s\n' "$TOKEN" \
-     >> "$HOME/kb/my-kb/.env"
-   chmod 600 "$HOME/kb/my-kb/.env"
+   export CELLWIKI_ANNOTATION_API_TOKEN="$(openssl rand -hex 32)"
    cellwiki daemon restart --workspace "$HOME/kb/my-kb"
    cellwiki daemon status --workspace "$HOME/kb/my-kb"
    ```
 
    `status` 输出 JSON 中的 `port` 是监听端口。令牌只用于注释接口，不能复用模型
-   API Key 或桌面端 bearer token。
+   API Key 或桌面端 bearer token（注意把 `CELLWIKI_ANNOTATION_API_TOKEN` 放在启动 daemon 的进程环境中，不要提交进知识库仓库）。
 
 9. **自检接口。**
 
    ```bash
    cd "$HOME/CellWiki"
-   export CELLWIKI_ANNOTATION_API_TOKEN="$(
-     sed -n 's/^CELLWIKI_ANNOTATION_API_TOKEN=//p' "$HOME/kb/my-kb/.env" | tail -n 1
-   )"
    python3 scripts/annotation_smoke.py --workspace "$HOME/kb/my-kb"
    ```
 
    退出码为 0 且输出 PASS 清单，才表示 daemon、令牌、知识库和接口合同均已接通。
 
 10. **供下游注释 Agent 调用。** 接口只监听本机 `127.0.0.1`，下游 Agent 必须与
-    CellWiki 在同一主机运行。先读取端口并导出令牌：
+    CellWiki 在同一主机运行，且导出同一 `CELLWIKI_ANNOTATION_API_TOKEN`：
 
     ```bash
     cd "$HOME/CellWiki"
-    export CELLWIKI_ANNOTATION_API_TOKEN="$(
-      sed -n 's/^CELLWIKI_ANNOTATION_API_TOKEN=//p' "$HOME/kb/my-kb/.env" | tail -n 1
-    )"
     cellwiki daemon status --workspace "$HOME/kb/my-kb"
     ```
 
@@ -289,16 +278,11 @@ Python 3.12、[uv](https://docs.astral.sh/uv/)、Node.js 22+ 和 Git。
    Copy-Item D:\path\to\CellWiki\schema.md D:\KB\my-kb\schema.md
    ```
 
-3. **配置模型。** 在 `D:\KB\my-kb\.env` 写入四个 `OPENAI_*` 键：
-
-   ```dotenv
-   OPENAI_API_KEY=...
-   OPENAI_BASE_URL=https://your-provider/v1
-   OPENAI_MODEL=your-model-id
-   OPENAI_API_PROTOCOL=chat_completions
-   ```
-
-   该文件已被工作区 `.gitignore` 排除，不会进入 git。
+3. **配置模型与（可选）PDF2MD 环境。** Windows TUI 与桌面端共用同一套 `~/.cellwiki/settings.json`
+   与 Windows Credential Manager / `~/.cellwiki/credentials.json`。如在桌面端已配置过模型供应商可直接使用；
+   否则在 `~/.cellwiki/settings.json` 中填写供应商，或在启动 TUI 前设置临时进程环境变量
+   `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_PROTOCOL`。
+   如需图像级深度 PDF 转 Markdown，执行 `cellwiki converter install --mirror`（CPU 版约 2.2–3.5 GB）。
 
 4. **启动 TUI。**
 
@@ -310,8 +294,8 @@ Python 3.12、[uv](https://docs.astral.sh/uv/)、Node.js 22+ 和 Git。
    Windows 经典控制台显示异常时，用 `cellwiki-tui --classic` 或设置
    `CELLWIKI_TUI_CLASSIC=1`。
 
-5. **放入来源并产出 Wiki。** 把原文放入 `D:\KB\my-kb\raw\<source_id>\`。PDF
-   需要同时准备可读文本，纯文本或 Markdown 可以直接使用。然后在 TUI 输入：
+5. **放入来源并产出 Wiki。** 把原文放入 `D:\KB\my-kb\raw\<source_id>\`（或用 `/attach` 上传附件 / 开启研究工具下载 OA 论文）。
+   PDF 建议安装 `pdf2md` 环境后执行 `/jobs convert <source_id>` 或由 Agent 自动转换，纯文本或 Markdown 可以直接使用。然后在 TUI 输入：
 
    ```text
    读取 raw/paper1 和 schema.md，按模板生成 Wiki 页面
@@ -319,15 +303,10 @@ Python 3.12、[uv](https://docs.astral.sh/uv/)、Node.js 22+ 和 Git。
 
    审批时使用 `1` 接受、`2` 拒绝、`3` 查看 diff、`Esc` 稍后。
 
-6. **开放注释接口。** 在知识库 `.env` 增加独立令牌：
-
-   ```dotenv
-   CELLWIKI_ANNOTATION_API_TOKEN=<长随机串>
-   ```
-
-   重启 daemon 并读取端口：
+6. **开放注释接口。** 在启动 daemon 的进程环境中配置独立令牌并重启 daemon：
 
    ```powershell
+   $env:CELLWIKI_ANNOTATION_API_TOKEN = "<长随机串>"
    cellwiki daemon restart --workspace D:\KB\my-kb
    cellwiki daemon status --workspace D:\KB\my-kb
    ```
@@ -335,7 +314,6 @@ Python 3.12、[uv](https://docs.astral.sh/uv/)、Node.js 22+ 和 Git。
 7. **自检并供下游调用。**
 
    ```powershell
-   $env:CELLWIKI_ANNOTATION_API_TOKEN = "<同一令牌>"
    python scripts\annotation_smoke.py --workspace D:\KB\my-kb
    ```
 

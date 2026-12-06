@@ -27,18 +27,13 @@ Windows 用 PowerShell 执行同样三条命令，只需把占位路径换成 `D
 先执行上面的 `npm link`。daemon 由 Python 的 `cellwiki serve` 提供，TS 客户端
 只消费发现文件与 Product API。
 
-终端不提供供应商设置界面，模型配置写在知识库根目录的 `.env` 里：
+桌面端与 TUI 统一共用 `~/.cellwiki/settings.json`（及可选工作区覆盖 `<workspace>/.cellwiki/settings.json`）
+与系统凭据库 / `~/.cellwiki/credentials.json`：
 
-```dotenv
-OPENAI_API_KEY=...
-OPENAI_BASE_URL=https://your-provider/v1
-OPENAI_MODEL=your-model-id
-OPENAI_API_PROTOCOL=chat_completions
-```
-
-`OPENAI_API_PROTOCOL` 可取 `chat_completions`、`responses` 或 `anthropic`。daemon 首次
-使用时把它自动导入为默认供应商。终端只读知识库自己的 `.env`，桌面端保存的供应商配置
-不会自动带过来。
+- 在桌面端设置好供应商、VLM 模型、转换器与研究参数后，TUI 与后台 daemon 直接共享，无需重复配；
+- 在纯终端环境可在 `~/.cellwiki/settings.json` 中配置供应商，或启动前用进程环境变量
+  `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`、`OPENAI_API_PROTOCOL`（可取 `chat_completions`、`responses`、`anthropic`）注入；
+- 如需图像/多面板级 PDF 转 Markdown，在 shell 中运行 `cellwiki converter install [--mirror] [--cuda]`（与桌面端共用 `~/.cellwiki/venvs/pdf2md`）。
 
 ## 常用操作
 
@@ -66,7 +61,9 @@ OPENAI_API_PROTOCOL=chat_completions
 - `/delete [n|thread_id]` 删除会话，需 `/delete confirm` 二次确认，`/delete cancel` 取消。
 - `/tree [path]` 浏览工作区文件树，`/search <query>` 全文搜索，`/open <path|number>` 只读查看文件。
 - `/edit <path>` 用 `$VISUAL` / `$EDITOR`（Windows 无则 `notepad`）编辑 md/txt，保存后进入待审 diff。
-- `/settings [key value|confirm|cancel]` 查看与修改设置；`/settings agent_context_max_tokens` 打开四档上下文窗口选择器（200K / 400K / 512K / 1M）。
+- `/settings [key value|confirm|cancel|test-converter]` 查看与修改两层设置、检测转换器，以及查看受管 `pdf2md` 环境状态；`/settings agent_context_max_tokens` 打开四档上下文窗口选择器（200K / 400K / 512K / 1M）。
+- `/jobs [list|status <id>|convert <source_id> [--resume]|retry <id>|publish <id>|cancel <id>]` 查看与管理后台任务队列（并发 = 1）。
+- `/detach [id]` 将处于 `WAITING_JOB` 零 token 挂起态的对话转为后台继续运行。
 - `/memory [list|view|delete|confirm|cancel|status]` 管理记忆。
 
 ### 审批与提问
@@ -109,7 +106,7 @@ OPENAI_API_PROTOCOL=chat_completions
 - 输出形如 `26.7k / 65.5k · compact 32.5k · fallback 65.5k · retain 8.5k`。
 - 上限使用服务端解析后的 `effective_context_limit`，不把全局 `AGENT_CONTEXT_MAX_TOKENS`
   当成模型真实窗口。
-- `fallback` 表示模型未声明 `max_input_tokens`；当前安全窗口为 `65.5k`。
+- `fallback` 表示模型未声明 `max_input_tokens`；当前安全窗口为 `256k`。
 - 压缩完成后显示摘要化结果，例如 `context compacted 240.6k -> 18.2k (assistant group)`；
   `summary only` 表示没有可保留的完整消息组。
 

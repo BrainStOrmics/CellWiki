@@ -48,22 +48,21 @@ Agentic CellWiki 是一个本地优先的科学 Wiki：**你选定的工作目�
    cp schema.md "$HOME/kb/my-kb/schema.md"
    ```
 
-3. **配置模型。** TUI 从知识库根目录的 `.env` 读取供应商配置：
+3. **配置模型。** CellWiki 已统一采用两层 JSON 配置（`~/.cellwiki/settings.json` 存放全局供应商目录、VLM 模型、转换器与研究设置；`<workspace>/.cellwiki/settings.json` 可选工作区覆盖；API Key 优先存系统凭据库，非打包态回退 `~/.cellwiki/credentials.json`），桌面端、TUI 与后台 daemon 共用同一份全局配置：
 
-   ```dotenv
-   OPENAI_API_KEY=...
-   OPENAI_BASE_URL=https://your-provider/v1
-   OPENAI_MODEL=your-model-id
-   OPENAI_API_PROTOCOL=chat_completions
-   ```
+   - **方式 A（推荐）**：启动桌面端并在左下角「设置 → 模型服务」添加供应商与模型，TUI 会直接共用；
+   - **方式 B（纯 CLI/TUI 环境）**：在 `~/.cellwiki/settings.json` 中配置供应商（或启动后先用进程环境变量 `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL`）；无需且不再写入知识库根目录的 `.env` 文件。
 
-   把文件保存为 `~/kb/my-kb/.env`，并限制权限：
+4. **（可选）一键安装 `pdf2md` 图表深度转换环境。** 内置 `pdfplumber` 已支持纯文本 PDF 提取；若需要识别单细胞论文插图中的 Marker DotPlot / UMAP / 表格数据，可按需安装隔离的 `pdf2md` 环境（CPU 版约 2.2–3.5 GB 磁盘，运行峰值需 16 GB RAM）：
 
    ```bash
-   chmod 600 "$HOME/kb/my-kb/.env"
+   cellwiki converter install          # 国外网络
+   cellwiki converter install --mirror   # 使用 hf-mirror.com 国内镜像
    ```
 
-4. **启动 TUI。**
+   桌面端可在「设置 → 文献与 PDF 转换」中一键点击「安装 PDF2MD 环境」。
+
+5. **启动 TUI。**
 
    ```bash
    cd "$HOME/kb/my-kb"
@@ -83,7 +82,7 @@ Agentic CellWiki 是一个本地优先的科学 Wiki：**你选定的工作目�
 ```text
 my-kb/
 ├── wiki/                 # Agent 维护的知识页面，按 schema.md 的页面类型分目录
-├── raw/                  # 原始论文，一个来源一个目录，纳入 git
+├── raw/                  # 原始论文，一个来源一个目录（md/txt/meta.json 入 git，PDF 与 images/ 被 .gitignore 忽略）
 ├── schema.md             # 页面提取契约：你自己放入，Agent 只读
 ├── index.md              # 导航正文（Agent 维护）
 ├── contradictions.md     # 矛盾台账（Agent 维护）
@@ -91,8 +90,9 @@ my-kb/
 ├── statistics.md         # 统计（系统重建）
 ├── log.md                # 判定记录（系统追加）
 ├── audit_report.md       # 审计报告（系统追加）
-├── .gitignore            # 运行时产物与本地凭据的边界
-└── data/runtime/         # 运行库与检查点，不进版本库
+├── .gitignore            # 运行库、raw/ 二进制产物、.cellwiki/ 与本地凭据边界
+├── .cellwiki/            # 可选工作区覆盖 settings.json（不进版本库）
+└── data/runtime/         # 运行库、检查点、转换中间目录，不进版本库
 ```
 
 文件归属是硬约束：
@@ -123,11 +123,15 @@ my-kb/
 - **工作区浏览与受控编辑**：Obsidian 式文件树、md/txt/PDF 只读预览、页面全文搜索（当前实现是
   对 `wiki/` 的扫描）；界面编辑合成 `workspace_edit` run，同样经待确认 diff 生效。
 - **Agent 协作**：持久 AgentRun 与 SSE 事件流、run 作用域跨进程 checkpoint、工具时间线与思考行、
-  `ask_user_question` 提问卡片与续跑、取消、重试与 `/diagnostics` 诊断；会话登记表使新建会话与
-  零 run 会话即时可见、可回访。
+  `ask_user_question` 提问卡片与续跑、`WAITING_JOB` 零 token 后台等待挂起与 `/detach` 分离恢复、
+  取消、重试与 `/diagnostics` 诊断；会话登记表使新建会话与零 run 会话即时可见、可回访。
+- **OA 文献检索与 PDF 图表深度转换**：可选开启的生医 OA 多源检索（Europe PMC、bioRxiv/medRxiv、
+  Crossref、Unpaywall、Semantic Scholar）与 SSRF 防护下载（遇到付费墙只返回元数据与手工指引，绝不绕过）；
+  内置 `pdf2md` 脚本与受管 `uv` 环境（`~/.cellwiki/venvs/pdf2md`）将插图/面板转为带数据表的 Markdown，
+  通过串行后台任务队列（并发 = 1）与质量门禁自动重试执行，纯文本和 `meta.json` 入 Git，PDF 与裁剪图片留本地预览。
 - **治理门禁**：Agent 只能用白名单工具与白名单 git 动作（改写历史的命令一律拒绝）、受路径沙箱
   约束、`lint_knowledge_base` 仅报告不修复；`log.md`、`audit_report.md`、`overview.md`、
-  `statistics.md` 由系统维护提交，Agent 不得改写。
+  `statistics.md` 由系统维护提交，Agent 不得改写；`edit_file` 支持 `edits[]` 原子多段编辑、`run_powershell` 与 `ls` 已退役。
 - **桌面与配置**：React/Tauri 三栏工作台；发布态由 Tauri 启动本地 sidecar（仅绑定 `127.0.0.1`，
   启动期随机端口与 bearer token，写请求需带令牌）；设置页管理模型供应商目录（多个供应商，
   各含 Base URL、协议、API Key 与模型清单，配置免重启生效，对话框可随时切换当前模型）、
@@ -137,10 +141,11 @@ my-kb/
   不调用模型、不写知识库，最终标签与置信度仍由调用方决定。接入方式见
   [注释证据接口接入说明](ANNOTATION_API.md)。
 
-Agent 的工具面固定为 13 个：`glob`、`grep`、`read_file`、`write_file`、`edit_file`、
-`delete_file`、`rename_file`、`git`、`run_powershell`、`lint_knowledge_base`、
-`ask_user_question`、`read_attachment`、`promote_attachment`。开启工作区记忆时额外开放
-`list_memory`、`read_memory`、`search_memory`、`add_ad_hoc_note`。
+Agent 的基础工具面固定为 14 个：`glob`、`grep`、`read_file`、`write_file`、`edit_file`（支持原子多段修改）、
+`delete_file`、`rename_file`、`git`、`lint_knowledge_base`、`ask_user_question`、
+`read_attachment`、`promote_attachment`、`convert_source_to_markdown`、`background_jobs`
+（`run_powershell` 与 `ls` 已退役）。开启工作区记忆时额外开放 `list_memory`、`read_memory`、
+`search_memory`、`add_ad_hoc_note`；开启外部研究时额外开放 `search_literature`、`acquire_literature`。
 
 **尚未落地，不要按这些预期使用**：子 Agent 委托（注册表为空）、MCP 适配
 （已接受、暂缓实施）、安装包代码签名与干净 VM 外部验收。
@@ -168,9 +173,12 @@ Agent 的工具面固定为 13 个：`glob`、`grep`、`read_file`、`write_file
 - `/continue` 续跑中断的 run，`/retry` 重试失败的 run，`/cancel` 放弃占住工作区的 run。
 - `/diff` 重新打开待确认 diff，`/model` 切换本次会话的模型，`/theme` 切换配色，`/quit` 退出
   （daemon 继续在后台运行）。
+- `/jobs [list|status|convert|retry|publish|cancel]` 管理后台 PDF 转换与下载任务；`/detach [id]` 将当前
+  `WAITING_JOB` 挂起对话转为后台继续运行。
 - `/attach <path>` 上传附件，`/attachments` 管理待发送附件；`/delete` 删除会话（二次确认）。
 - `/tree [path]`、`/search <query>`、`/open <path>` 浏览与搜索工作区；`/edit <path>` 受控编辑 md/txt。
-- `/settings` 查看修改设置，`/memory` 管理记忆；`/diff` 打开全屏 diff 浏览器。
+- `/settings` 查看修改两层设置（含 `/settings test-converter`）；`/memory` 管理记忆；`/diff` 打开全屏 diff 浏览器。
+- 受管转换器命令：`cellwiki converter status|install [--mirror] [--cuda]|uninstall`。
 - 待确认 diff 与提问是内联数字键：`1` 接受、`2` 拒绝、`3` 查看完整 diff、`Esc` 稍后。
 - `@` 触发工作区文件补全，`Esc` 打断运行，忙时 `Enter` 排队、`Ctrl+U` 撤回。
 - daemon 每个工作区一个常驻进程，只监听 `127.0.0.1`；用
@@ -187,7 +195,6 @@ uv sync --extra dev --extra desktop
 Set-Location frontend
 npm ci
 Set-Location ..
-Copy-Item .env.example .env
 ```
 
 开发态启动：
@@ -200,9 +207,8 @@ Copy-Item .env.example .env
 正式使用路径仍是工作区与 Agent。
 
 模型供应商在桌面端「设置 → 模型服务」中管理（支持多个供应商，各含模型清单，配置免重启生效，
-对话框可切换当前模型）；开发态 `.env` 的 `OPENAI_*` 会在首次使用时自动导入为默认供应商，
-并保留为目录为空时的兜底。日志级别和界面语言也在「设置」中修改。发布态优先使用 Windows
-Credential Manager 保存 API Key。
+对话框可切换当前模型）；配置统一保存在 `~/.cellwiki/settings.json` 与工作区可选的 `.cellwiki/settings.json` 中（首次运行若无 `settings.json`，自动从旧版配置文件或 `.env` 一次性导入）。日志级别和界面语言也在「设置」中修改。发布态优先使用 Windows
+Credential Manager 保存 API Key（开发/TUI 态回退 `~/.cellwiki/credentials.json`），桌面端与 TUI 完全共享配置。
 
 测试与质量门禁：
 
@@ -216,7 +222,7 @@ npm run build
 ```
 
 终端客户端另有 `npm run typecheck` 与 `npm test`（见 [terminal/README.md](terminal/README.md)）。
-本机 `.env` 若设置 `AUTO_ACCEPT_PENDING_DIFFS=true`，会改变待确认 diff 的测试预期。
+在「设置 → 工作区」或 `~/.cellwiki/settings.json` 中启用 `autoAcceptPendingDiffs` 会跳过待确认 diff 门禁并改变对应测试预期。
 
 ## 公开文档
 
