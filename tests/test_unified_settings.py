@@ -20,6 +20,7 @@ from cellwiki.services.prompt_cache import (
     FALLBACK_MODEL_INPUT_TOKENS,
     resolve_prompt_cache_policy,
 )
+from cellwiki.services.runtime_store import RuntimeStore
 from cellwiki.services.settings_store import SettingsStore, SettingsValidationError
 from cellwiki.services.workspace import WORKSPACE_IGNORE_CONTENT, ensure_workspace
 
@@ -109,6 +110,37 @@ def test_workspace_settings_rejects_global_only_sections_and_secrets(
     ws_file.write_text(json.dumps({"apiKey": "sk-leak"}), encoding="utf-8")
     with pytest.raises(SettingsValidationError, match="secret key"):
         store.load_workspace()
+
+    # Global-only vlmModel, converters, research, and secret keys rejected in workspace settings
+    for bad_ws_patch in (
+        {"vlmModel": {"providerId": "bailian", "modelId": "qwen3.7-plus"}},
+        {"vlm_model": {"provider_id": "bailian", "model_id": "qwen3.7-plus"}},
+        {"converters": {"pdf2md": {"enabled": True}}},
+        {"pdf2md_enabled": True},
+        {"research": {"unpaywallEmail": "a@example.org"}},
+        {"research_default_max_results": 20},
+    ):
+        with pytest.raises(SettingsValidationError, match="global-only"):
+            store.update_settings(bad_ws_patch, scope="workspace")
+
+    for bad_ws_doc in (
+        {"vlmModel": {"providerId": "bailian", "modelId": "qwen3.7-plus"}},
+        {"vlm_model": {"provider_id": "bailian", "model_id": "qwen3.7-plus"}},
+        {"converters": {"pdf2md": {"enabled": True}}},
+        {"research": {"unpaywallEmail": "a@example.org"}},
+    ):
+        ws_file.write_text(json.dumps(bad_ws_doc), encoding="utf-8")
+        with pytest.raises(SettingsValidationError, match="global-only"):
+            store.load_workspace()
+
+    for bad_secret_doc in (
+        {"vlmApiKey": "sk-secret"},
+        {"semanticScholarApiKey": "s2-secret"},
+        {"nested": {"api_key": "sk-nested"}},
+    ):
+        ws_file.write_text(json.dumps(bad_secret_doc), encoding="utf-8")
+        with pytest.raises(SettingsValidationError, match="secret key"):
+            store.load_workspace()
 
 
 def test_secret_precedence_global_sharing_and_inline_stripping(
@@ -266,6 +298,7 @@ def test_hot_reload_without_restart_and_workspace_default_model_via_api(
     tmp_path: Path,
 ) -> None:
     ensure_workspace(tmp_path)
+    RuntimeStore(tmp_path)
     client = TestClient(create_app(tmp_path))
 
     # Create provider with two models
@@ -360,3 +393,253 @@ def test_fallback_model_input_window_is_256k() -> None:
     assert policy.compact_threshold == 229_144
     assert policy.retained_tokens == 32_768
     assert policy.summary_input_tokens == 242_144
+
+
+def test_global_vlm_converter_and_research_settings_aliases_and_env_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg_dir = tmp_path / "home_cfg"
+    ws = tmp_path / "kb"
+    ws.mkdir()
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+
+    # Load camelCase global settings.json matching the canonical on-disk format
+    (cfg_dir / "settings.json").write_text(
+        json.dumps(
+            {
+                "schemaVersion": 1,
+                "vlmModel": {"providerId": "bailian", "modelId": "qwen3.7-plus"},
+                "converters": {
+                    "pdf2md": {
+                        "enabled": True,
+                        "pythonPath": "/opt/pdf2md/bin/python",
+                        "pipelinePath": "/opt/pdf2md/pipeline.py",
+                        "retryPath": "/opt/pdf2md/retry_failures.py",
+                        "filterSizeKb": 45,
+                        "offline": True,
+                        "timeoutSeconds": 2400,
+                    }
+                },
+                "research": {
+                    "unpaywallEmail": "researcher@example.org",
+                    "semanticScholarApiKeyEnv": "SEMANTIC_SCHOLAR_API_KEY",
+                    "defaultMaxResults": 15,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    store = SettingsStore(workspace_root=ws, config_dir=cfg_dir, prefer_system_store=False)
+    view = store.resolve_effective()
+    assert view.effective.vlm_model is not None
+    assert view.effective.vlm_model.provider_id == "bailian"
+    assert view.effective.vlm_model.model_id == "qwen3.7-plus"
+    assert view.sources["vlm_model"] == "global"
+
+    pdf2md = view.effective.converters.pdf2md
+    assert pdf2md.enabled is True
+    assert pdf2md.python_path == "/opt/pdf2md/bin/python"
+    assert pdf2md.pipeline_path == "/opt/pdf2md/pipeline.py"
+    assert pdf2md.retry_path == "/opt/pdf2md/retry_failures.py"
+    assert pdf2md.filter_size_kb == 45
+    assert pdf2md.offline is True
+    assert pdf2md.timeout_seconds == 2400
+    assert view.sources["converters.pdf2md.python_path"] == "global"
+
+    research = view.effective.research
+    assert research.unpaywall_email == "researcher@example.org"
+    assert research.semantic_scholar_api_key_env == "SEMANTIC_SCHOLAR_API_KEY"
+    assert research.default_max_results == 15
+    assert view.sources["research.unpaywall_email"] == "global"
+
+    # Env overrides for CELLWIKI_PDF2MD_PYTHON and CELLWIKI_PDF2MD_PIPELINE take precedence
+    monkeypatch.setenv("CELLWIKI_PDF2MD_PYTHON", "/env/bin/python")
+    monkeypatch.setenv("CELLWIKI_PDF2MD_PIPELINE", "/env/pipeline.py")
+    env_view = store.resolve_effective()
+    assert env_view.effective.converters.pdf2md.python_path == "/env/bin/python"
+    assert env_view.effective.converters.pdf2md.pipeline_path == "/env/pipeline.py"
+    assert env_view.sources["converters.pdf2md.python_path"] == "env"
+    assert env_view.sources["converters.pdf2md.pipeline_path"] == "env"
+
+    # Public API serialization exposes sections cleanly
+    pub = store.public_settings()
+    assert pub["vlm_model"] == {"provider_id": "bailian", "model_id": "qwen3.7-plus"}
+    assert pub["effective"]["vlm_model"] == {
+        "provider_id": "bailian",
+        "model_id": "qwen3.7-plus",
+    }
+    assert pub["converters"]["pdf2md"]["python_path"] == "/env/bin/python"
+    assert pub["effective"]["converters"]["pdf2md"]["pipeline_path"] == "/env/pipeline.py"
+    assert pub["research"]["unpaywall_email"] == "researcher@example.org"
+
+    # Snake_case & nested update_settings + disk round-trip + reset
+    monkeypatch.delenv("CELLWIKI_PDF2MD_PYTHON")
+    monkeypatch.delenv("CELLWIKI_PDF2MD_PIPELINE")
+    store.update_settings(
+        {
+            "vlm_model": {"provider_id": "openai", "model_id": "gpt-4o"},
+            "converters": {"pdf2md": {"filter_size_kb": 60, "offline": False}},
+            "research": {"default_max_results": 25},
+        },
+        scope="global",
+    )
+    disk_payload = json.loads((cfg_dir / "settings.json").read_text(encoding="utf-8"))
+    assert disk_payload["vlmModel"] == {"providerId": "openai", "modelId": "gpt-4o"}
+    assert disk_payload["converters"]["pdf2md"]["filterSizeKb"] == 60
+    assert disk_payload["research"]["defaultMaxResults"] == 25
+
+    store.update_settings(
+        {},
+        scope="global",
+        reset_keys=("vlm_model", "converters.pdf2md.filter_size_kb", "research.default_max_results"),
+    )
+    after_reset = store.resolve_effective()
+    assert after_reset.effective.vlm_model is None
+    assert after_reset.effective.converters.pdf2md.filter_size_kb == 30
+    assert after_reset.effective.research.default_max_results == 10
+
+
+def test_resolve_vlm_credentials_and_precedence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg_dir = tmp_path / "home_cfg"
+    ws = tmp_path / "kb"
+    ws.mkdir()
+    store = SettingsStore(workspace_root=ws, config_dir=cfg_dir, prefer_system_store=False)
+
+    # Unset vlmModel -> None
+    assert store.resolve_vlm_credentials() is None
+
+    # Seed provider + vlmModel
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    (cfg_dir / "settings.json").write_text(
+        json.dumps(
+            {
+                "schemaVersion": 1,
+                "vlmModel": {"providerId": "bailian", "modelId": "qwen3.7-plus"},
+                "providers": {
+                    "bailian": {
+                        "name": "Bailian",
+                        "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                        "protocol": "chat_completions",
+                        "apiKeyEnv": "TEST_VLM_API_KEY",
+                        "apiKey": "sk-vlm-inline",
+                        "models": [{"id": "qwen3.7-plus", "enabled": True}],
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.delenv("TEST_VLM_API_KEY", raising=False)
+    creds = store.resolve_vlm_credentials()
+    assert creds == {
+        "model": "qwen3.7-plus",
+        "api_base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "api_key": "sk-vlm-inline",
+    }
+    # Public view must never leak the VLM secret
+    assert "sk-vlm-inline" not in json.dumps(store.public_settings())
+
+    # Credentials store beats inline
+    store.write_provider_secret("bailian", "sk-vlm-creds")
+    assert store.resolve_vlm_credentials() == {
+        "model": "qwen3.7-plus",
+        "api_base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "api_key": "sk-vlm-creds",
+    }
+
+    # apiKeyEnv beats credentials store
+    monkeypatch.setenv("TEST_VLM_API_KEY", "sk-vlm-env")
+    assert store.resolve_vlm_credentials() == {
+        "model": "qwen3.7-plus",
+        "api_base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "api_key": "sk-vlm-env",
+    }
+
+    # Missing provider raises SettingsValidationError
+    store.update_settings(
+        {"vlmModel": {"providerId": "missing", "modelId": "m1"}}, scope="global"
+    )
+    with pytest.raises(SettingsValidationError, match="not configured"):
+        store.resolve_vlm_credentials()
+
+
+def test_pdf2md_converter_static_path_validation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg_dir = tmp_path / "home_cfg"
+    ws = tmp_path / "kb"
+    ws.mkdir()
+    store = SettingsStore(workspace_root=ws, config_dir=cfg_dir, prefer_system_store=False)
+
+    # Unconfigured fails cleanly
+    unconfigured = store.test_pdf2md_converter()
+    assert unconfigured["ok"] is False
+    assert unconfigured["checks"]["python"]["ok"] is False
+    assert unconfigured["checks"]["pipeline"]["ok"] is False
+
+    # Create fake python executable & scripts (must NEVER be executed!)
+    conv_dir = tmp_path / "pdf2md_env"
+    conv_dir.mkdir()
+    marker_file = tmp_path / "should_never_exist.txt"
+    fake_py = conv_dir / "python.exe"
+    fake_py.write_text("#!/bin/sh\necho executed > " + str(marker_file) + "\n", encoding="utf-8")
+    fake_py.chmod(0o755)
+    pipeline_script = conv_dir / "pipeline.py"
+    pipeline_script.write_text(
+        "raise SystemExit('must not be executed')\n", encoding="utf-8"
+    )
+    retry_script = conv_dir / "retry_failures.py"
+    retry_script.write_text(
+        "raise SystemExit('must not be executed')\n", encoding="utf-8"
+    )
+
+    # Inferred sibling retry_failures.py works when retryPath omitted
+    store.update_settings(
+        {
+            "converters": {
+                "pdf2md": {
+                    "enabled": True,
+                    "pythonPath": str(fake_py),
+                    "pipelinePath": str(pipeline_script),
+                }
+            }
+        },
+        scope="global",
+    )
+    res = store.test_pdf2md_converter()
+    assert res["ok"] is True
+    assert res["checks"]["python"]["ok"] is True
+    assert res["checks"]["pipeline"]["ok"] is True
+    assert res["checks"]["retry"]["ok"] is True
+    assert res["retry_inferred"] is True
+    assert Path(res["retry_path"]).resolve() == retry_script.resolve()
+    assert not marker_file.exists(), "test_pdf2md_converter must never execute commands"
+
+    # Missing inferred sibling produces warning without failing ok
+    retry_script.unlink()
+    warn_res = store.test_pdf2md_converter()
+    assert warn_res["ok"] is True
+    assert warn_res["checks"]["retry"]["ok"] is False
+    assert warn_res["warnings"]
+
+    # Explicit missing retryPath fails validation
+    bad_retry = store.test_pdf2md_converter(retry_path=str(conv_dir / "missing_retry.py"))
+    assert bad_retry["ok"] is False
+    assert bad_retry["checks"]["retry"]["ok"] is False
+
+    # Non-.py pipeline script fails validation
+    bad_script = conv_dir / "not_python.sh"
+    bad_script.write_text("#!/bin/sh\n", encoding="utf-8")
+    bad_pipe = store.test_pdf2md_converter(pipeline_path=str(bad_script))
+    assert bad_pipe["ok"] is False
+    assert bad_pipe["checks"]["pipeline"]["ok"] is False
+
+    # Env override is picked up by test_pdf2md_converter()
+    monkeypatch.setenv("CELLWIKI_PDF2MD_PYTHON", str(conv_dir / "nope.exe"))
+    env_res = store.test_pdf2md_converter()
+    assert env_res["ok"] is False
+    assert env_res["checks"]["python"]["ok"] is False

@@ -3,10 +3,11 @@
 # =============================================================================
 # 所有用户可编辑配置统一采用 JSON（camelCase 别名，同时兼容 snake_case 读取）。
 # 两层边界：
-#   - 全局 ~/.cellwiki/settings.json：含 providers、ui 及全局默认运行策略；
+#   - 全局 ~/.cellwiki/settings.json：含 providers、ui、vlmModel、converters、
+#     research 及全局默认运行策略；
 #     允许用户手工写入 provider.apiKey（但 UI 写入一律走全局密钥库并剥离明文）。
 #   - 工作区 <workspace>/.cellwiki/settings.json：仅允许覆写运行与记忆策略及
-#     defaultModel；严格禁止 providers、ui 及任何明文 apiKey。
+#     defaultModel；严格禁止 providers、ui、vlmModel、converters、research 及任何明文 apiKey。
 #   - 应用状态 ~/.cellwiki/state.json：存放 lastWorkspace / recentWorkspaces。
 # =============================================================================
 
@@ -51,9 +52,21 @@ SUPPORTED_THEMES = frozenset(
         "light-ansi",
     }
 )
-GLOBAL_ONLY_TOP_LEVEL_KEYS = frozenset({"providers", "ui"})
+GLOBAL_ONLY_TOP_LEVEL_KEYS = frozenset(
+    {"providers", "ui", "vlmModel", "vlm_model", "converters", "research"}
+)
 WORKSPACE_FORBIDDEN_KEY_NAMES = frozenset(
-    {"apiKey", "api_key", "openai_api_key", "OPENAI_API_KEY"}
+    {
+        "apiKey",
+        "api_key",
+        "openai_api_key",
+        "OPENAI_API_KEY",
+        "vlmApiKey",
+        "vlm_api_key",
+        "semanticScholarApiKey",
+        "semantic_scholar_api_key",
+        "SEMANTIC_SCHOLAR_API_KEY",
+    }
 )
 
 DEFAULT_CONTEXT_MAX_TOKENS = AGENT_CONTEXT_MAX_TOKEN_PRESETS[2]  # 512_000
@@ -473,6 +486,164 @@ class MemorySettings(_SettingsBase):
     )
 
 
+class VlmModelRef(_SettingsBase):
+    """Global-only provider/model reference used for vision/VLM document conversion."""
+
+    provider_id: str = Field(
+        validation_alias=AliasChoices("providerId", "provider_id"),
+        serialization_alias="providerId",
+    )
+    model_id: str = Field(
+        validation_alias=AliasChoices("modelId", "model_id"),
+        serialization_alias="modelId",
+    )
+
+    @field_validator("provider_id")
+    @classmethod
+    def _validate_provider_id(cls, value: str) -> str:
+        stripped = _validate_single_line(value.strip(), "vlmModel.providerId", max_length=64)
+        if not stripped or not PROVIDER_ID_PATTERN.fullmatch(stripped):
+            raise ValueError(
+                f"vlmModel.providerId {stripped!r} must match ^[a-z0-9][a-z0-9._-]{{0,63}}$"
+            )
+        return stripped
+
+    @field_validator("model_id")
+    @classmethod
+    def _validate_model_id(cls, value: str) -> str:
+        stripped = _validate_single_line(value.strip(), "vlmModel.modelId", max_length=300)
+        if not stripped:
+            raise ValueError("vlmModel.modelId must be non-empty")
+        return stripped
+
+    def to_model_selection(self) -> ModelSelection:
+        return ModelSelection(provider_id=self.provider_id, model_id=self.model_id)
+
+
+class Pdf2MdConverterSettings(_SettingsBase):
+    """Global-only external pdf2md converter settings."""
+
+    enabled: bool = False
+    python_path: str = Field(
+        default="",
+        validation_alias=AliasChoices("pythonPath", "python_path"),
+        serialization_alias="pythonPath",
+    )
+    pipeline_path: str = Field(
+        default="",
+        validation_alias=AliasChoices("pipelinePath", "pipeline_path"),
+        serialization_alias="pipelinePath",
+    )
+    retry_path: str = Field(
+        default="",
+        validation_alias=AliasChoices("retryPath", "retry_path"),
+        serialization_alias="retryPath",
+    )
+    filter_size_kb: int = Field(
+        default=30,
+        validation_alias=AliasChoices("filterSizeKb", "filter_size_kb"),
+        serialization_alias="filterSizeKb",
+        ge=0,
+        le=100_000,
+    )
+    offline: bool = False
+    timeout_seconds: int = Field(
+        default=1800,
+        validation_alias=AliasChoices("timeoutSeconds", "timeout_seconds"),
+        serialization_alias="timeoutSeconds",
+        ge=10,
+        le=86_400,
+    )
+
+    @field_validator("python_path", "pipeline_path", "retry_path", mode="before")
+    @classmethod
+    def _coerce_optional_path(cls, value: Any) -> Any:
+        if value is None:
+            return ""
+        return value
+
+    @field_validator("python_path")
+    @classmethod
+    def _validate_python_path(cls, value: str) -> str:
+        return _validate_single_line(value.strip(), "converters.pdf2md.pythonPath")
+
+    @field_validator("pipeline_path")
+    @classmethod
+    def _validate_pipeline_path(cls, value: str) -> str:
+        return _validate_single_line(value.strip(), "converters.pdf2md.pipelinePath")
+
+    @field_validator("retry_path")
+    @classmethod
+    def _validate_retry_path(cls, value: str) -> str:
+        return _validate_single_line(value.strip(), "converters.pdf2md.retryPath")
+
+
+class ConvertersSettings(_SettingsBase):
+    """Global-only document converter configurations."""
+
+    pdf2md: Pdf2MdConverterSettings = Field(default_factory=Pdf2MdConverterSettings)
+
+
+class ResearchSettings(_SettingsBase):
+    """Global-only external literature search & OA acquisition settings."""
+
+    unpaywall_email: str = Field(
+        default="",
+        validation_alias=AliasChoices("unpaywallEmail", "unpaywall_email"),
+        serialization_alias="unpaywallEmail",
+    )
+    semantic_scholar_api_key_env: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "semanticScholarApiKeyEnv", "semantic_scholar_api_key_env"
+        ),
+        serialization_alias="semanticScholarApiKeyEnv",
+    )
+    default_max_results: int = Field(
+        default=10,
+        validation_alias=AliasChoices("defaultMaxResults", "default_max_results"),
+        serialization_alias="defaultMaxResults",
+        ge=1,
+        le=100,
+    )
+
+    @field_validator("unpaywall_email", mode="before")
+    @classmethod
+    def _coerce_email(cls, value: Any) -> Any:
+        if value is None:
+            return ""
+        return value
+
+    @field_validator("unpaywall_email")
+    @classmethod
+    def _validate_email(cls, value: str) -> str:
+        stripped = _validate_single_line(
+            value.strip(), "research.unpaywallEmail", max_length=320
+        )
+        if not stripped:
+            return ""
+        if any(ch.isspace() for ch in stripped) or "@" not in stripped:
+            raise ValueError("research.unpaywallEmail must be a valid email address")
+        local, _, domain = stripped.partition("@")
+        if not local or not domain or "." not in domain:
+            raise ValueError("research.unpaywallEmail must be a valid email address")
+        return stripped
+
+    @field_validator("semantic_scholar_api_key_env")
+    @classmethod
+    def _validate_s2_env(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            return None
+        if not ENV_VAR_NAME_PATTERN.fullmatch(stripped):
+            raise ValueError(
+                "research.semanticScholarApiKeyEnv must be a valid environment variable name"
+            )
+        return stripped
+
+
 class GlobalSettingsDocument(_SettingsBase):
     """Canonical schema for ~/.cellwiki/settings.json."""
 
@@ -485,6 +656,11 @@ class GlobalSettingsDocument(_SettingsBase):
         default=None,
         validation_alias=AliasChoices("defaultModel", "default_model"),
         serialization_alias="defaultModel",
+    )
+    vlm_model: VlmModelRef | None = Field(
+        default=None,
+        validation_alias=AliasChoices("vlmModel", "vlm_model"),
+        serialization_alias="vlmModel",
     )
     providers: dict[str, ProviderSetting] = Field(default_factory=dict)
     ui: UiSettings = Field(default_factory=UiSettings)
@@ -509,6 +685,8 @@ class GlobalSettingsDocument(_SettingsBase):
     )
     agent: AgentSettings = Field(default_factory=AgentSettings)
     memory: MemorySettings = Field(default_factory=MemorySettings)
+    converters: ConvertersSettings = Field(default_factory=ConvertersSettings)
+    research: ResearchSettings = Field(default_factory=ResearchSettings)
 
     @field_validator("schema_version")
     @classmethod
@@ -524,6 +702,23 @@ class GlobalSettingsDocument(_SettingsBase):
     def _validate_default_model(cls, value: Any) -> str | None:
         parsed = parse_model_selection(value)
         return format_model_selection(parsed)
+
+    @field_validator("vlm_model", mode="before")
+    @classmethod
+    def _validate_vlm_model(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, VlmModelRef):
+            return value
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return None
+            parsed = parse_model_selection(stripped)
+            if parsed is None:
+                return None
+            return {"provider_id": parsed.provider_id, "model_id": parsed.model_id}
+        return value
 
     @field_validator("log_level")
     @classmethod
@@ -690,7 +885,8 @@ class WorkspaceMemorySettingsPatch(_SettingsBase):
 class WorkspaceSettingsDocument(_SettingsBase):
     """Optional workspace override schema for <workspace>/.cellwiki/settings.json.
 
-    Strictly forbids `providers`, `ui`, and any `apiKey` fields.
+    Strictly forbids `providers`, `ui`, `vlmModel`, `converters`, `research`,
+    and any secret fields.
     """
 
     schema_version: int = Field(
@@ -829,23 +1025,33 @@ class AppStateDocument(_SettingsBase):
         return self.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
+GlobalSettings = GlobalSettingsDocument
+WorkspaceSettings = WorkspaceSettingsDocument
+
+
 __all__ = [
     "AgentSettings",
     "AppStateDocument",
+    "ConvertersSettings",
     "DEFAULT_CONTEXT_MAX_TOKENS",
     "GLOBAL_ONLY_TOP_LEVEL_KEYS",
+    "GlobalSettings",
     "GlobalSettingsDocument",
     "MemorySettings",
+    "Pdf2MdConverterSettings",
     "ProviderModelSetting",
     "ProviderSetting",
+    "ResearchSettings",
     "SETTINGS_SCHEMA_VERSION",
     "STATE_SCHEMA_VERSION",
     "SUPPORTED_LANGUAGES",
     "SUPPORTED_LOG_LEVELS",
     "SUPPORTED_THEMES",
     "UiSettings",
+    "VlmModelRef",
     "WORKSPACE_FORBIDDEN_KEY_NAMES",
     "WorkspaceAgentSettingsPatch",
     "WorkspaceMemorySettingsPatch",
+    "WorkspaceSettings",
     "WorkspaceSettingsDocument",
 ]

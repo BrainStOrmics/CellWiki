@@ -49,6 +49,14 @@ WORKSPACE_IGNORE_CONTENT = (
     "# 本地凭据：不要进入版本库、审批 diff 或 Agent 上下文\n"
     ".env\n"
     ".env.*\n"
+    "# 原始二进制文献与插图：保留本地预览，仅将审校级文本与元数据纳入版本库\n"
+    "raw/**/*.pdf\n"
+    "raw/**/*.png\n"
+    "raw/**/*.jpg\n"
+    "raw/**/*.jpeg\n"
+    "raw/**/*.webp\n"
+    "raw/**/*.tiff\n"
+    "raw/**/images/\n"
 )
 # Agent 维护的文件：导航正文与矛盾台账。
 AGENT_OWNED_FILES = frozenset({"index.md", "contradictions.md"})

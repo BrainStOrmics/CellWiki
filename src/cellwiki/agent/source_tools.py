@@ -10,7 +10,7 @@ from langchain_core.tools import BaseTool, tool
 
 from cellwiki.agent.executor import get_attachment_scope, get_promotion_handler
 from cellwiki.services.git_executor import GitExecutor
-from cellwiki.services.promotion import promote_to_raw
+from cellwiki.services.promotion import promote_to_raw, stageable_raw_paths
 
 
 def _tool_json(payload: Any) -> str:
@@ -54,10 +54,13 @@ def build_source_tools(project_root: Path) -> list[BaseTool]:
             return _tool_json({"error": f"promote failed: {str(error)[:300]}"})
         source_id = str(record.get("source_id") or "")
         git_error = None
+        staged_files: list[str] = []
         try:
-            git = GitExecutor(root)
-            git.run("add", f"raw/{source_id}")
-            git.run("commit", "-m", f"ingest: promote {source_id}")
+            staged_files = stageable_raw_paths(root, source_id)
+            if staged_files:
+                git = GitExecutor(root)
+                git.run("add", "--", *staged_files)
+                git.run("commit", "-m", f"ingest: promote {source_id}")
         except Exception as error:
             git_error = str(error)[:300]
         removed = 0
@@ -80,6 +83,7 @@ def build_source_tools(project_root: Path) -> list[BaseTool]:
                 "source_id": source_id,
                 "raw_path": f"raw/{source_id}",
                 "stored_path": record.get("stored_path"),
+                "staged_files": staged_files,
                 "removed_runtime_files": removed,
                 "git_error": git_error,
             }

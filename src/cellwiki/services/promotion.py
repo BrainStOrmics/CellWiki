@@ -14,17 +14,22 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
+import subprocess
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-import re
 from cellwiki.services.attachment_store import sanitize_file_name
 
 SOURCE_ID_PARTS = 20  # src_ + 20 hex
 _SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+_STAGEABLE_TEXT_SUFFIXES = frozenset({".json", ".md", ".txt", ".csv", ".tsv"})
+_IGNORED_BINARY_SUFFIXES = frozenset(
+    {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tiff", ".tif", ".bmp", ".gif"}
+)
 
 
 def new_source_id() -> str:
@@ -81,12 +86,62 @@ def _display_name(path: Path) -> str:
     return name
 
 
+def stageable_raw_paths(project_root: Path, source_id: str) -> list[str]:
+    """Return sorted workspace-relative text/metadata files under raw/<source_id>/.
+
+    Excludes binary media, `images/` subdirectories, and any path git ignores so
+    `git add -- <paths>` never fails when raw binaries are gitignored.
+    """
+    root = Path(project_root).resolve()
+    dest_dir = root / "raw" / source_id
+    if not dest_dir.is_dir():
+        return []
+
+    candidates: list[str] = []
+    for path in dest_dir.rglob("*"):
+        if not path.is_file() or path.is_symlink():
+            continue
+        rel_in_source = path.relative_to(dest_dir)
+        if any(part.lower() == "images" for part in rel_in_source.parts[:-1]):
+            continue
+        suffix = path.suffix.lower()
+        if suffix in _IGNORED_BINARY_SUFFIXES:
+            continue
+        if path.name != "meta.json" and suffix not in _STAGEABLE_TEXT_SUFFIXES:
+            continue
+        candidates.append(path.relative_to(root).as_posix())
+
+    candidates.sort()
+    if candidates and (root / ".git").exists():
+        try:
+            completed = subprocess.run(
+                ["git", "check-ignore", "-z", "--", *candidates],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=15,
+            )
+            if completed.returncode == 0 and completed.stdout:
+                ignored = {
+                    item.replace("\\", "/")
+                    for item in completed.stdout.split("\x00")
+                    if item
+                }
+                candidates = [item for item in candidates if item not in ignored]
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return candidates
+
+
 def promote_to_raw(
     project_root: Path,
     *,
     attachment_path: Path,
     source_type: str = "paper",
     source_id: str | None = None,
+    converter: str | None = None,
 ) -> dict[str, Any]:
     """Copy an attachment (plus extracted text) into raw/<source_id>/ and register it.
 
@@ -115,20 +170,30 @@ def promote_to_raw(
         sidecar_name = f"{Path(safe_name).stem}.extracted.txt"
         shutil.copy2(sidecar, dest_dir / sidecar_name)
 
+    stored_bytes = stored.read_bytes()
+    stored_sha256_hex = hashlib.sha256(stored_bytes).hexdigest()
+    content_hash = f"sha256:{stored_sha256_hex}"
+    is_pdf = stored.suffix.lower() == ".pdf"
+    source_pdf_sha256 = stored_sha256_hex if is_pdf else None
+    resolved_converter = (
+        converter if converter is not None else ("pdfplumber" if is_pdf else "plain-text")
+    )
+
     created_at = datetime.now(UTC).isoformat()
     meta: dict[str, Any] = {
         "source_id": source_id,
         "original_name": safe_name,
         "extracted_file": sidecar_name,
-        "content_hash": _sha256(stored.read_bytes()),
+        "content_hash": content_hash,
+        "source_pdf_sha256": source_pdf_sha256,
+        "converter": resolved_converter,
         "promoted_at": created_at,
     }
     (dest_dir / "meta.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    parser = "pdf" if stored.suffix.lower() == ".pdf" else "plain-text"
-    text_bytes = stored.read_bytes()
+    parser = "pdf" if is_pdf else "plain-text"
     text_hash: str | None = None
     if sidecar_name:
         sidecar_path = dest_dir / sidecar_name
@@ -139,13 +204,15 @@ def promote_to_raw(
         "source_type": source_type,
         "original_name": safe_name,
         "stored_path": str(stored),
-        "content_hash": _sha256(text_bytes),
+        "content_hash": content_hash,
         "text_hash": text_hash,
         "status": "registered",
         "parser_name": parser,
         "metadata": {
             "file_name": safe_name,
             "extracted_file": sidecar_name,
+            "source_pdf_sha256": source_pdf_sha256,
+            "converter": resolved_converter,
             "promoted_from": attachment_path.name,
             "promoted_at": created_at,
         },
@@ -159,5 +226,5 @@ def promote_to_raw(
     return record
 
 
-__all__ = ["promote_to_raw", "new_source_id"]
+__all__ = ["promote_to_raw", "new_source_id", "stageable_raw_paths"]
 

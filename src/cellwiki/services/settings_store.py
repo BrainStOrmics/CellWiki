@@ -43,12 +43,17 @@ from cellwiki.domain.model_providers import (
 from cellwiki.domain.settings import (
     AgentSettings,
     AppStateDocument,
+    ConvertersSettings,
     GlobalSettingsDocument,
     MemorySettings,
+    Pdf2MdConverterSettings,
     ProviderModelSetting,
     ProviderSetting,
+    ResearchSettings,
     SETTINGS_SCHEMA_VERSION,
     UiSettings,
+    VlmModelRef,
+    WORKSPACE_FORBIDDEN_KEY_NAMES,
     WorkspaceAgentSettingsPatch,
     WorkspaceMemorySettingsPatch,
     WorkspaceSettingsDocument,
@@ -163,6 +168,22 @@ def _env_first(*names: str) -> str | None:
     return None
 
 
+def _find_forbidden_secret_key(payload: Any) -> str | None:
+    if isinstance(payload, dict):
+        for key, item in payload.items():
+            if str(key) in WORKSPACE_FORBIDDEN_KEY_NAMES:
+                return str(key)
+            found = _find_forbidden_secret_key(item)
+            if found is not None:
+                return found
+    elif isinstance(payload, list):
+        for item in payload:
+            found = _find_forbidden_secret_key(item)
+            if found is not None:
+                return found
+    return None
+
+
 @dataclass(frozen=True)
 class EffectiveSettingsView:
     """Merged configuration snapshot plus layer documents and provenance."""
@@ -173,10 +194,15 @@ class EffectiveSettingsView:
     sources: dict[str, ConfigSource]
 
 
+EffectiveSettings = EffectiveSettingsView
+
+
 # Canonical flat API / TUI key -> (section, field_name, allowed_in_workspace)
 _FLAT_KEY_MAP: dict[str, tuple[str | None, str, bool]] = {
     "default_model": (None, "default_model", True),
     "defaultModel": (None, "default_model", True),
+    "vlm_model": (None, "vlm_model", False),
+    "vlmModel": (None, "vlm_model", False),
     "app_language": ("ui", "language", False),
     "ui_language": ("ui", "language", False),
     "ui.language": ("ui", "language", False),
@@ -245,6 +271,48 @@ _FLAT_KEY_MAP: dict[str, tuple[str | None, str, bool]] = {
     "agent_memory_daily_extractions": ("memory", "daily_extractions", True),
     "memory.daily_extractions": ("memory", "daily_extractions", True),
     "memory.dailyExtractions": ("memory", "daily_extractions", True),
+    # Global-only converters.pdf2md settings
+    "converters.pdf2md.enabled": ("converters.pdf2md", "enabled", False),
+    "pdf2md_enabled": ("converters.pdf2md", "enabled", False),
+    "converters.pdf2md.python_path": ("converters.pdf2md", "python_path", False),
+    "converters.pdf2md.pythonPath": ("converters.pdf2md", "python_path", False),
+    "pdf2md_python_path": ("converters.pdf2md", "python_path", False),
+    "converters.pdf2md.pipeline_path": ("converters.pdf2md", "pipeline_path", False),
+    "converters.pdf2md.pipelinePath": ("converters.pdf2md", "pipeline_path", False),
+    "pdf2md_pipeline_path": ("converters.pdf2md", "pipeline_path", False),
+    "converters.pdf2md.retry_path": ("converters.pdf2md", "retry_path", False),
+    "converters.pdf2md.retryPath": ("converters.pdf2md", "retry_path", False),
+    "pdf2md_retry_path": ("converters.pdf2md", "retry_path", False),
+    "converters.pdf2md.filter_size_kb": ("converters.pdf2md", "filter_size_kb", False),
+    "converters.pdf2md.filterSizeKb": ("converters.pdf2md", "filter_size_kb", False),
+    "pdf2md_filter_size_kb": ("converters.pdf2md", "filter_size_kb", False),
+    "converters.pdf2md.offline": ("converters.pdf2md", "offline", False),
+    "pdf2md_offline": ("converters.pdf2md", "offline", False),
+    "converters.pdf2md.timeout_seconds": ("converters.pdf2md", "timeout_seconds", False),
+    "converters.pdf2md.timeoutSeconds": ("converters.pdf2md", "timeout_seconds", False),
+    "pdf2md_timeout_seconds": ("converters.pdf2md", "timeout_seconds", False),
+    # Global-only research settings
+    "research.unpaywall_email": ("research", "unpaywall_email", False),
+    "research.unpaywallEmail": ("research", "unpaywall_email", False),
+    "research_unpaywall_email": ("research", "unpaywall_email", False),
+    "research.semantic_scholar_api_key_env": (
+        "research",
+        "semantic_scholar_api_key_env",
+        False,
+    ),
+    "research.semanticScholarApiKeyEnv": (
+        "research",
+        "semantic_scholar_api_key_env",
+        False,
+    ),
+    "research_semantic_scholar_api_key_env": (
+        "research",
+        "semantic_scholar_api_key_env",
+        False,
+    ),
+    "research.default_max_results": ("research", "default_max_results", False),
+    "research.defaultMaxResults": ("research", "default_max_results", False),
+    "research_default_max_results": ("research", "default_max_results", False),
 }
 
 
@@ -957,9 +1025,68 @@ class SettingsStore:
                 sources[f"memory.{snake}"] = src
             effective_memory = MemorySettings(**memory_values)
 
+            # VLM model reference (global-only)
+            vlm_model: VlmModelRef | None = global_doc.vlm_model
+            sources["vlm_model"] = (
+                "global"
+                if _global_has(None, "vlm_model", "vlmModel") and vlm_model is not None
+                else "default"
+            )
+
+            # Converters -> pdf2md (global-only + env overrides)
+            def _global_has_pdf2md(snake: str, camel: str) -> bool:
+                conv = raw_global.get("converters")
+                if not isinstance(conv, dict):
+                    return False
+                sub = conv.get("pdf2md")
+                return isinstance(sub, dict) and (snake in sub or camel in sub)
+
+            pdf2md_spec: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+                ("enabled", "enabled", ()),
+                ("python_path", "pythonPath", ("CELLWIKI_PDF2MD_PYTHON",)),
+                ("pipeline_path", "pipelinePath", ("CELLWIKI_PDF2MD_PIPELINE",)),
+                ("retry_path", "retryPath", ()),
+                ("filter_size_kb", "filterSizeKb", ()),
+                ("offline", "offline", ()),
+                ("timeout_seconds", "timeoutSeconds", ()),
+            )
+            pdf2md_values: dict[str, Any] = {}
+            for snake, camel, env_names in pdf2md_spec:
+                val = getattr(global_doc.converters.pdf2md, snake)
+                src = "global" if _global_has_pdf2md(snake, camel) else "default"
+                if env_names:
+                    env_raw = _env_first(*env_names)
+                    if env_raw is not None:
+                        try:
+                            Pdf2MdConverterSettings.model_validate({snake: env_raw})
+                            val = env_raw
+                            src = "env"
+                        except ValidationError:
+                            pass
+                pdf2md_values[snake] = val
+                sources[f"converters.pdf2md.{snake}"] = src
+            effective_converters = ConvertersSettings(
+                pdf2md=Pdf2MdConverterSettings(**pdf2md_values)
+            )
+
+            # Research section (global-only)
+            research_spec: tuple[tuple[str, str], ...] = (
+                ("unpaywall_email", "unpaywallEmail"),
+                ("semantic_scholar_api_key_env", "semanticScholarApiKeyEnv"),
+                ("default_max_results", "defaultMaxResults"),
+            )
+            research_values: dict[str, Any] = {}
+            for snake, camel in research_spec:
+                research_values[snake] = getattr(global_doc.research, snake)
+                sources[f"research.{snake}"] = (
+                    "global" if _global_has("research", snake, camel) else "default"
+                )
+            effective_research = ResearchSettings(**research_values)
+
             effective = GlobalSettingsDocument(
                 schema_version=SETTINGS_SCHEMA_VERSION,
                 default_model=default_model,
+                vlm_model=vlm_model,
                 providers=dict(global_doc.providers),
                 ui=effective_ui,
                 auto_accept_pending_diffs=auto_accept,
@@ -967,6 +1094,8 @@ class SettingsStore:
                 log_level=log_level,
                 agent=effective_agent,
                 memory=effective_memory,
+                converters=effective_converters,
+                research=effective_research,
             )
             return EffectiveSettingsView(
                 effective=effective,
@@ -1058,17 +1187,44 @@ class SettingsStore:
         if scope == "workspace" and self.workspace_settings_path is None:
             raise SettingsValidationError("no workspace is bound for workspace-scoped settings")
 
+        if scope == "workspace":
+            forbidden_secret = _find_forbidden_secret_key(patch)
+            if forbidden_secret is not None:
+                raise SettingsValidationError(
+                    f"workspace settings must never contain secret key {forbidden_secret!r}"
+                )
+
         # Normalize flat + nested keys into canonical (section, field) changes.
         changes: list[tuple[str | None, str, Any]] = []
         for key, value in patch.items():
-            if key in {"providers", "apiKey", "api_key", "openai_api_key"}:
+            if key == "providers" or key in WORKSPACE_FORBIDDEN_KEY_NAMES:
                 raise SettingsValidationError(
                     f"{key!r} cannot be updated via settings patch; use provider endpoints"
                 )
-            if key in {"ui", "agent", "memory"} and isinstance(value, dict):
-                if key == "ui" and scope == "workspace":
+            if key == "converters" and isinstance(value, dict):
+                if scope == "workspace":
                     raise SettingsValidationError(
-                        "ui settings are global-only and cannot be set in workspace scope"
+                        "converters settings are global-only and cannot be set in workspace scope"
+                    )
+                for conv_key, conv_val in value.items():
+                    if conv_key == "pdf2md" and isinstance(conv_val, dict):
+                        for sub_key, sub_val in conv_val.items():
+                            mapped = _FLAT_KEY_MAP.get(f"converters.pdf2md.{sub_key}")
+                            if mapped is None:
+                                raise SettingsValidationError(
+                                    f"unsupported setting key: converters.pdf2md.{sub_key}"
+                                )
+                            sec, field, _ws_allowed = mapped
+                            changes.append((sec, field, sub_val))
+                    else:
+                        raise SettingsValidationError(
+                            f"unsupported setting key: converters.{conv_key}"
+                        )
+                continue
+            if key in {"ui", "agent", "memory", "research"} and isinstance(value, dict):
+                if key in {"ui", "research"} and scope == "workspace":
+                    raise SettingsValidationError(
+                        f"{key} settings are global-only and cannot be set in workspace scope"
                     )
                 for sub_key, sub_val in value.items():
                     mapped = _FLAT_KEY_MAP.get(f"{key}.{sub_key}")
@@ -1113,6 +1269,8 @@ class SettingsStore:
                 ui_updates: dict[str, Any] = {}
                 agent_updates: dict[str, Any] = {}
                 memory_updates: dict[str, Any] = {}
+                pdf2md_updates: dict[str, Any] = {}
+                research_updates: dict[str, Any] = {}
 
                 defaults = GlobalSettingsDocument()
                 for sec, field in resets:
@@ -1124,6 +1282,12 @@ class SettingsStore:
                         agent_updates[field] = getattr(defaults.agent, field)
                     elif sec == "memory":
                         memory_updates[field] = getattr(defaults.memory, field)
+                    elif sec == "converters.pdf2md":
+                        pdf2md_updates[field] = getattr(
+                            defaults.converters.pdf2md, field
+                        )
+                    elif sec == "research":
+                        research_updates[field] = getattr(defaults.research, field)
 
                 for sec, field, value in changes:
                     if sec is None:
@@ -1134,6 +1298,10 @@ class SettingsStore:
                         agent_updates[field] = value
                     elif sec == "memory":
                         memory_updates[field] = value
+                    elif sec == "converters.pdf2md":
+                        pdf2md_updates[field] = value
+                    elif sec == "research":
+                        research_updates[field] = value
 
                 try:
                     new_ui = (
@@ -1155,6 +1323,20 @@ class SettingsStore:
                         if memory_updates
                         else doc.memory
                     )
+                    new_pdf2md = (
+                        Pdf2MdConverterSettings.model_validate(
+                            {**doc.converters.pdf2md.model_dump(), **pdf2md_updates}
+                        )
+                        if pdf2md_updates
+                        else doc.converters.pdf2md
+                    )
+                    new_research = (
+                        ResearchSettings.model_validate(
+                            {**doc.research.model_dump(), **research_updates}
+                        )
+                        if research_updates
+                        else doc.research
+                    )
                     updated_doc = GlobalSettingsDocument.model_validate(
                         {
                             **doc.model_dump(),
@@ -1162,6 +1344,8 @@ class SettingsStore:
                             "ui": new_ui.model_dump(),
                             "agent": new_agent.model_dump(),
                             "memory": new_memory.model_dump(),
+                            "converters": {"pdf2md": new_pdf2md.model_dump()},
+                            "research": new_research.model_dump(),
                         }
                     )
                 except (ValidationError, ValueError) as error:
@@ -1259,6 +1443,167 @@ class SettingsStore:
         return self.update_settings({"default_model": formatted}, scope=scope)
 
     # ------------------------------------------------------------------
+    # VLM 凭据解析与外部 pdf2md 路径静态校验（不执行外部命令）
+    # ------------------------------------------------------------------
+    def resolve_vlm_credentials(self) -> dict[str, str] | None:
+        """Resolve `{model, api_base, api_key}` for `vlmModel` from global providers/secrets.
+
+        Returns `None` when `vlmModel` is unset so callers can fall back to converter defaults.
+        """
+        with self._lock:
+            doc, _ = self._load_global_locked()
+            vlm = doc.vlm_model
+            if vlm is None:
+                return None
+            provider = doc.providers.get(vlm.provider_id)
+            if provider is None:
+                raise SettingsValidationError(
+                    f"vlmModel provider {vlm.provider_id!r} is not configured"
+                )
+            if not provider.enabled:
+                raise SettingsValidationError(
+                    f"vlmModel provider {vlm.provider_id!r} is disabled"
+                )
+            matched_model = next(
+                (item for item in provider.models if item.id == vlm.model_id),
+                None,
+            )
+            if matched_model is not None and not matched_model.enabled:
+                raise SettingsValidationError(
+                    f"vlmModel {vlm.model_id!r} of provider {vlm.provider_id!r} is disabled"
+                )
+            api_key, _ = self.resolve_provider_secret(vlm.provider_id, provider)
+            return {
+                "model": vlm.model_id,
+                "api_base": provider.base_url,
+                "api_key": api_key or "",
+            }
+
+    def test_pdf2md_converter(
+        self,
+        *,
+        python_path: str | None = None,
+        pipeline_path: str | None = None,
+        retry_path: str | None = None,
+    ) -> dict[str, Any]:
+        """Validate pdf2md python executable and script paths without executing commands."""
+        view = self.resolve_effective()
+        cfg = view.effective.converters.pdf2md
+
+        raw_python = cfg.python_path if python_path is None else python_path.strip()
+        raw_pipeline = cfg.pipeline_path if pipeline_path is None else pipeline_path.strip()
+        raw_retry = cfg.retry_path if retry_path is None else retry_path.strip()
+
+        errors: list[str] = []
+        warnings: list[str] = []
+
+        def _has_control_chars(value: str) -> bool:
+            return "\n" in value or "\r" in value or "\x00" in value
+
+        # 1. Python executable check (filesystem-only, never executes subprocess)
+        py_ok = False
+        py_error: str | None = None
+        resolved_python = raw_python
+        if not raw_python:
+            py_error = "pythonPath is not configured"
+        elif _has_control_chars(raw_python):
+            py_error = "pythonPath contains invalid control characters"
+        else:
+            py_candidate = Path(raw_python).expanduser()
+            if not py_candidate.is_file():
+                py_error = f"python executable not found: {raw_python}"
+            elif not os.access(py_candidate, os.X_OK):
+                py_error = f"python path is not executable: {raw_python}"
+            else:
+                py_ok = True
+                resolved_python = str(py_candidate.resolve())
+        if py_error is not None:
+            errors.append(py_error)
+
+        # 2. pipeline.py check
+        pipe_ok = False
+        pipe_error: str | None = None
+        resolved_pipeline = raw_pipeline
+        pipe_resolved_path: Path | None = None
+        if not raw_pipeline:
+            pipe_error = "pipelinePath is not configured"
+        elif _has_control_chars(raw_pipeline):
+            pipe_error = "pipelinePath contains invalid control characters"
+        else:
+            pipe_candidate = Path(raw_pipeline).expanduser()
+            if not pipe_candidate.is_file():
+                pipe_error = f"pipeline script not found: {raw_pipeline}"
+            elif pipe_candidate.suffix.lower() != ".py":
+                pipe_error = f"pipeline script must be a .py file: {raw_pipeline}"
+            elif not os.access(pipe_candidate, os.R_OK):
+                pipe_error = f"pipeline script is not readable: {raw_pipeline}"
+            else:
+                pipe_ok = True
+                pipe_resolved_path = pipe_candidate.resolve()
+                resolved_pipeline = str(pipe_resolved_path)
+        if pipe_error is not None:
+            errors.append(pipe_error)
+
+        # 3. retry_failures.py check (explicit -> required; omitted -> infer sibling)
+        retry_ok = False
+        retry_error: str | None = None
+        retry_inferred = False
+        resolved_retry = raw_retry
+        if raw_retry:
+            if _has_control_chars(raw_retry):
+                retry_error = "retryPath contains invalid control characters"
+            else:
+                retry_candidate = Path(raw_retry).expanduser()
+                if not retry_candidate.is_file():
+                    retry_error = f"retry script not found: {raw_retry}"
+                elif retry_candidate.suffix.lower() != ".py":
+                    retry_error = f"retry script must be a .py file: {raw_retry}"
+                elif not os.access(retry_candidate, os.R_OK):
+                    retry_error = f"retry script is not readable: {raw_retry}"
+                else:
+                    retry_ok = True
+                    resolved_retry = str(retry_candidate.resolve())
+            if retry_error is not None:
+                errors.append(retry_error)
+        elif pipe_resolved_path is not None:
+            retry_inferred = True
+            inferred = pipe_resolved_path.parent / "retry_failures.py"
+            resolved_retry = str(inferred)
+            if inferred.is_file() and os.access(inferred, os.R_OK):
+                retry_ok = True
+                resolved_retry = str(inferred.resolve())
+            else:
+                retry_error = f"inferred retry script not found: {inferred}"
+                warnings.append(
+                    "sibling retry_failures.py not found; automatic failed-panel retry will be unavailable"
+                )
+
+        ok = len(errors) == 0
+        return {
+            "ok": ok,
+            "enabled": cfg.enabled,
+            "python_path": resolved_python,
+            "pipeline_path": resolved_pipeline,
+            "retry_path": resolved_retry,
+            "retry_inferred": retry_inferred,
+            "checks": {
+                "python": {"ok": py_ok, "path": resolved_python, "error": py_error},
+                "pipeline": {"ok": pipe_ok, "path": resolved_pipeline, "error": pipe_error},
+                "retry": {
+                    "ok": retry_ok,
+                    "path": resolved_retry,
+                    "inferred": retry_inferred,
+                    "error": retry_error,
+                },
+            },
+            "errors": errors,
+            "warnings": warnings,
+            "message": (
+                "pdf2md converter paths are valid" if ok else "; ".join(errors)
+            ),
+        }
+
+    # ------------------------------------------------------------------
     # 公共脱敏视图（Web / TUI / API）
     # ------------------------------------------------------------------
     def public_settings(self) -> dict[str, Any]:
@@ -1270,12 +1615,19 @@ class SettingsStore:
         def _layer_payload(doc: GlobalSettingsDocument) -> dict[str, Any]:
             return {
                 "default_model": doc.default_model,
+                "vlm_model": (
+                    doc.vlm_model.model_dump(mode="json")
+                    if doc.vlm_model is not None
+                    else None
+                ),
                 "ui": doc.ui.model_dump(mode="json"),
                 "auto_accept_pending_diffs": doc.auto_accept_pending_diffs,
                 "enable_external_research": doc.enable_external_research,
                 "log_level": doc.log_level,
                 "agent": doc.agent.model_dump(mode="json"),
                 "memory": doc.memory.model_dump(mode="json"),
+                "converters": doc.converters.model_dump(mode="json"),
+                "research": doc.research.model_dump(mode="json"),
             }
 
         ws_payload = ws.model_dump(mode="json", exclude_none=True)
@@ -1302,6 +1654,11 @@ class SettingsStore:
             "fallback_model_input_tokens": FALLBACK_MODEL_INPUT_TOKENS,
             # Flat effective fields for straightforward Web/TUI binding
             "default_model": eff.default_model,
+            "vlm_model": (
+                eff.vlm_model.model_dump(mode="json")
+                if eff.vlm_model is not None
+                else None
+            ),
             "app_language": eff.ui.language,
             "ui_theme": eff.ui.theme,
             "ui_editor": eff.ui.editor,
@@ -1322,6 +1679,8 @@ class SettingsStore:
             "agent_memory_max_threads_per_scan": eff.memory.max_threads_per_scan,
             "agent_memory_extract_concurrency": eff.memory.extract_concurrency,
             "agent_memory_daily_extractions": eff.memory.daily_extractions,
+            "converters": eff.converters.model_dump(mode="json"),
+            "research": eff.research.model_dump(mode="json"),
             "secret_storage": "system" if self.prefer_system_store else "credentials",
         }
 
@@ -1355,6 +1714,7 @@ class SettingsStore:
 
 __all__ = [
     "ConfigSource",
+    "EffectiveSettings",
     "EffectiveSettingsView",
     "SecretSource",
     "SettingsScope",
