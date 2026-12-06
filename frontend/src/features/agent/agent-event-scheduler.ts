@@ -101,9 +101,18 @@ export function createAgentEventScheduler(
 /** 必须先投完积压再处理的事件：这之后 UI 进入稳定态（回答定稿、SSE 结束、问题卡挂载），
  *  缓冲里的最后一段 delta 若还没落地，终态画面就会少字。 */
 export function flushesChatImmediately(event: AgentEvent): boolean {
-  if (event.type === "final_response") return true;
+  if (
+    event.type === "final_response"
+    || event.type === "task_confirmation_required"
+    || event.type === "job_wait_started"
+  ) {
+    return true;
+  }
   return (
     event.type === "run_status"
-    && terminalAgentStatuses.has(event.data.status as AgentRunStatus)
+    && (
+      terminalAgentStatuses.has(event.data.status as AgentRunStatus)
+      || event.data.status === "waiting_job"
+    )
   );
 }

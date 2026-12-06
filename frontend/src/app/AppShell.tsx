@@ -4,6 +4,7 @@ import {
   ChevronRight,
   FileText,
   GitPullRequest,
+  Layers,
   Library,
   List,
   MessageSquareText,
@@ -22,9 +23,11 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { ZoomController } from "../components/ZoomController";
+import { BackgroundJobsPanel } from "../components/BackgroundJobsPanel";
 import { useI18n } from "../i18n";
 import { apiUrl, isDesktopRuntime, productFetch } from "../runtime";
 import { deleteJson, getJson, postJson, ProductApiError } from "../lib/product-api";
+import { useBackgroundJobs } from "../lib/use-background-jobs";
 import { MarkdownReader, leadingHeading, sameHeadingText } from "../features/wiki/MarkdownReader";
 import { useUiStore } from "../stores/ui-store";
 import { appendAsyncTask, attachmentReferencesForIds } from "./attachment-upload-queue";
@@ -37,7 +40,7 @@ import { ChatTimeline } from "../features/agent/ChatTimeline";
 import { QuestionCard } from "../features/agent/QuestionCard";
 // 终态判定只有一份：unfinished 也是流终态（后端已关 SSE 停在预算上）。漏掉它会让
 // 订阅侧无限重连、agentBusy 永不清零，"继续"按钮因此从不出现——看起来就是卡死。
-import { isSettledRunStatus, isWaitingRunStatus, terminalAgentStatuses } from "../features/agent/run-status";
+import { isSettledRunStatus, isWaitingJobStatus, isWaitingRunStatus, terminalAgentStatuses } from "../features/agent/run-status";
 import { composerActionFor } from "../features/agent/composer-action";
 import { ModelSwitcher } from "../features/agent/ModelSwitcher";
 import { ContextUsage } from "../features/agent/ContextUsage";
@@ -61,6 +64,7 @@ import type {
   AgentThreadEntry,
   AgentTimelineNode,
   AttachmentRecord,
+  BackgroundJob,
   ChatMessage,
   Page,
   PageDetail,
@@ -86,6 +90,8 @@ export const agentEventTypes: AgentEventType[] = [
   "context_compaction_started",
   "context_compaction_completed",
   "task_confirmation_required",
+  "job_wait_started",
+  "background_job_updated",
   "review_required",
   "changeset_ready",
   "verification",
@@ -307,6 +313,12 @@ export function AppShell() {
   const [workspaceFile, setWorkspaceFile] = useState<WorkspaceTreeEntry | null>(null);
   const [workspaceFileInitialEdit, setWorkspaceFileInitialEdit] = useState(false);
   const [diffPanelOpen, setDiffPanelOpen] = useState(false);
+  const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
+  const backgroundJobs = useBackgroundJobs();
+  const liveJobsById = useMemo(
+    () => new Map<string, BackgroundJob>(backgroundJobs.jobs.map((job) => [job.job_id, job])),
+    [backgroundJobs.jobs],
+  );
   const pendingChatEventsRef = useRef<Array<{ threadId: string; event: AgentEvent }>>([]);
   const pendingChatScheduledRef = useRef(false);
   const cancelActiveAgentRunRef = useRef<() => Promise<boolean>>(async () => false);
@@ -835,6 +847,10 @@ export function AppShell() {
     if (event.type === "tool_completed") setAgentActivity(t("chat.toolCompleted"));
     if (event.type === "subagent_completed") setAgentActivity(t("chat.subagentCompleted"));
     if (event.type === "verification") setAgentActivity(t("chat.verifying"));
+    if (event.type === "job_wait_started") setAgentActivity(t("chat.waitingJobActivity"));
+    if (event.type === "background_job_updated") {
+      setAgentActivity(event.message || t("chat.waitingJobActivity"));
+    }
     if (event.type === "progress" && event.message) {
       setAgentActivity(event.message);
       if (event.data?.maintenance || event.data?.auto_accepted || event.message.includes("自动接受") || event.message.includes("maintenance")) {
@@ -848,6 +864,7 @@ export function AppShell() {
       // 新 run——实测三个 model_calls=0、tool_calls=0 的失败 run 全程显示"工具执行完成"。
       // 空串会落到渲染处的默认文案，所以这里不需要再造一个键。
       if (status === "running" || status === "queued") setAgentActivity("");
+      if (status === "waiting_job") setAgentActivity(t("chat.waitingJobActivity"));
       if (status === "cancelling") setAgentActivity(t("chat.cancelling"));
       if (status === "retrying") setAgentActivity(t("chat.retrying"));
       if (status === "applying" || status === "verifying") setAgentActivity(t("chat.verifying"));
@@ -1257,6 +1274,35 @@ export function AppShell() {
           legacyTerminalEvent(run, (events.at(-1)?.sequence ?? 0) + 1),
           runLabels,
         );
+      }
+      if (run.status === "waiting_job" && run.waiting_job_id) {
+        const hasWaitingJob = transcript.some(
+          (message) => message.role === "agent" && message.runId === runId && isWaitingJobStatus(message.runStatus),
+        );
+        if (!hasWaitingJob) {
+          const liveJob = liveJobsById.get(run.waiting_job_id);
+          transcript = reduceAgentRunMessages(
+            transcript,
+            {
+              event_id: `restored-waiting-job-${runId}-${run.waiting_job_id}`,
+              run_id: runId,
+              thread_id: run.thread_id,
+              sequence: (events.at(-1)?.sequence ?? 0) + 1,
+              type: "run_status",
+              message: t("chat.waitingJobActivity"),
+              data: {
+                status: "waiting_job",
+                waiting_job_id: run.waiting_job_id,
+                job_id: run.waiting_job_id,
+                source_id: liveJob?.source_id ?? run.source_id ?? null,
+                stage: liveJob?.stage ?? "queued",
+                progress: liveJob?.progress,
+              },
+              created_at: new Date().toISOString(),
+            },
+            runLabels,
+          );
+        }
       }
       messagesRef.current = transcript;
       setMessages(transcript);
@@ -1728,6 +1774,20 @@ export function AppShell() {
           <span className={apiOnline ? "connection online" : "connection"}><i />{apiOnline ? t("app.apiConnected") : t("app.localPreview")}</span>
           {isDesktopRuntime && <span>{t("app.desktop")}</span>}
           <button
+            type="button"
+            className={jobsDrawerOpen ? "titlebar-jobs active" : "titlebar-jobs"}
+            data-testid="topbar-jobs-button"
+            onClick={() => setJobsDrawerOpen((open) => !open)}
+            title={t("nav.jobs")}
+            aria-label={t("nav.jobs")}
+          >
+            <Layers size={13} />
+            <span>{t("nav.jobs")}</span>
+            {backgroundJobs.badgeCount > 0 && (
+              <b className="jobs-badge" data-testid="jobs-badge-count">{backgroundJobs.badgeCount}</b>
+            )}
+          </button>
+          <button
             className="titlebar-refresh"
             onClick={() => void refreshWorkspaceState()}
             disabled={refreshing}
@@ -1746,6 +1806,16 @@ export function AppShell() {
             <button className={activeView === "wiki" ? "rail-button active" : "rail-button"} onClick={() => setActiveView("wiki")} title={t("nav.wiki")} aria-label={t("nav.wiki")}><PanelLeft size={19} /></button>
             <button className="rail-button" onClick={() => document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus()} title={t("nav.agent")} aria-label={t("nav.agent")}><MessageSquareText size={19} /></button>
             <button className={activeView === "search" ? "rail-button active" : "rail-button"} onClick={() => setActiveView("search")} title={t("nav.search")} aria-label={t("nav.search")}><Search size={19} /></button>
+            <button
+              className={jobsDrawerOpen ? "rail-button active rail-jobs-button" : "rail-button rail-jobs-button"}
+              data-testid="rail-jobs-button"
+              onClick={() => setJobsDrawerOpen((open) => !open)}
+              title={t("nav.jobs")}
+              aria-label={t("nav.jobs")}
+            >
+              <Layers size={19} />
+              {backgroundJobs.badgeCount > 0 && <b className="rail-badge">{backgroundJobs.badgeCount}</b>}
+            </button>
           </div>
           <div className="rail-bottom">
             <span className={apiOnline ? "rail-health online" : "rail-health"} title={apiOnline ? t("runtime.online") : t("runtime.offline")} />
@@ -1941,6 +2011,16 @@ export function AppShell() {
                   reasoningLiveLabel={t("chat.reasoningLive")}
                   runActions={runActionsFor(message.runId ?? null)}
                   onQuestionAnswered={(runId) => { void resumeAfterAnswer(runId); }}
+                  onJobWaitDetached={(runId) => {
+                    setAgentActivity(t("chat.resuming"));
+                    if (!agentEventSourceRef.current) {
+                      setAgentBusy(true);
+                      void subscribeToAgentRun(runId);
+                    }
+                  }}
+                  onStopWaitingJob={() => { void cancelActiveAgentRun(); }}
+                  onOpenJobs={() => setJobsDrawerOpen(true)}
+                  liveJobsById={liveJobsById}
                 />
               ))}
               {orphanRunActions.length > 0 && orphanActionRunId && (
@@ -2070,6 +2150,23 @@ export function AppShell() {
         )}
       </div>
       <CommandPalette onOpen={openSearchResult} />
+      {jobsDrawerOpen && (
+        <div
+          className="jobs-drawer-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setJobsDrawerOpen(false);
+          }}
+        >
+          <BackgroundJobsPanel
+            onClose={() => setJobsDrawerOpen(false)}
+            jobs={backgroundJobs.jobs}
+            loading={backgroundJobs.loading}
+            error={backgroundJobs.error}
+            onRefresh={backgroundJobs.refresh}
+            onJobUpdated={backgroundJobs.upsertJob}
+          />
+        </div>
+      )}
     </main>
   );
 }

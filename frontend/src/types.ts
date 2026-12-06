@@ -95,6 +95,7 @@ export type ChatMessage = {
   timeline?: AgentTimelineNode[];
   runId?: string;
   runStatus?: AgentRunStatus;
+  waitingJob?: WaitingJobState | null;
   streaming?: boolean;
   /** 提问时刻 / 回答定局时刻（ISO）。提问来自消息行，回答来自终态事件。 */
   at?: string;
@@ -177,6 +178,7 @@ export type AgentRunStatus =
   | "queued"
   | "running"
   | "waiting_confirmation"
+  | "waiting_job"
   | "waiting_approval"
   | "applying"
   | "verifying"
@@ -202,6 +204,7 @@ export type AgentRun = {
   model_name?: string;
   model_provider_id?: string;
   status: AgentRunStatus;
+  waiting_job_id?: string | null;
   finished_at?: string | null;
   retry_count: number;
   retryable: boolean;
@@ -252,6 +255,8 @@ export type AgentEventType =
   | "context_compaction_started"
   | "context_compaction_completed"
   | "task_confirmation_required"
+  | "job_wait_started"
+  | "background_job_updated"
   | "review_required"
   | "changeset_ready"
   | "verification"
@@ -356,12 +361,132 @@ export type AgentThreadEntry = {
   latest_status: AgentRunStatus | null;
 };
 
+export type BackgroundJobKind = "pdf2md" | "literature_download";
+
+export type BackgroundJobStatus =
+  | "queued"
+  | "running"
+  | "partial_failed"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export type BackgroundJobProgress = {
+  stage: string;
+  stage_index: number;
+  stage_total: number;
+  panels_done: number;
+  panels_total: number;
+  failed_panels: string[];
+  message: string;
+  percent: number;
+};
+
+export type BackgroundJob = {
+  job_id: string;
+  kind: BackgroundJobKind;
+  status: BackgroundJobStatus;
+  source_id?: string | null;
+  thread_id?: string | null;
+  run_id?: string | null;
+  stage: string;
+  progress: BackgroundJobProgress;
+  manifest_path?: string | null;
+  result: Record<string, unknown>;
+  error_message?: string | null;
+  resume: boolean;
+  params: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+};
+
+export type BackgroundJobListResponse = {
+  jobs: BackgroundJob[];
+  count: number;
+};
+
+export type BackgroundJobEvent = {
+  type: "background_job_updated";
+  job_id: string;
+  kind: BackgroundJobKind;
+  status: BackgroundJobStatus;
+  source_id?: string | null;
+  thread_id?: string | null;
+  run_id?: string | null;
+  stage: string;
+  progress: BackgroundJobProgress;
+  error_message?: string | null;
+  job?: BackgroundJob;
+  timestamp?: string;
+};
+
+export type WaitingJobState = {
+  job_id: string;
+  source_id?: string | null;
+  stage: string;
+  status?: BackgroundJobStatus;
+  progress?: BackgroundJobProgress;
+  error_message?: string | null;
+};
+
+export type VlmModelRef = {
+  provider_id: string;
+  model_id: string;
+};
+
+export type Pdf2MdConverterSettings = {
+  enabled: boolean;
+  python_path: string;
+  pipeline_path: string;
+  retry_path: string;
+  filter_size_kb: number;
+  offline: boolean;
+  timeout_seconds: number;
+};
+
+export type ConvertersSettings = {
+  pdf2md: Pdf2MdConverterSettings;
+};
+
+export type ResearchSettings = {
+  unpaywall_email: string;
+  semantic_scholar_api_key_env: string | null;
+  default_max_results: number;
+};
+
+export type ConverterCheckItem = {
+  ok: boolean;
+  path: string;
+  error?: string | null;
+  inferred?: boolean;
+};
+
+export type ConverterTestResult = {
+  ok: boolean;
+  enabled: boolean;
+  python_path: string;
+  pipeline_path: string;
+  retry_path: string;
+  retry_inferred: boolean;
+  checks: {
+    python: ConverterCheckItem;
+    pipeline: ConverterCheckItem;
+    retry: ConverterCheckItem;
+  };
+  errors: string[];
+  warnings: string[];
+  message: string;
+};
+
 export type ConfigSource = "default" | "global" | "workspace" | "env";
 export type SettingsScope = "global" | "workspace";
 export type SecretSource = "env" | "system" | "credentials" | "inline" | "none";
 
 export type AppSettingsLayer = {
   default_model?: string | null;
+  vlm_model?: VlmModelRef | null;
   ui?: {
     language: "zh-CN" | "en";
     theme: string;
@@ -388,6 +513,37 @@ export type AppSettingsLayer = {
     extract_concurrency?: number;
     daily_extractions?: number;
   };
+  converters?: {
+    pdf2md?: Partial<Pdf2MdConverterSettings>;
+  };
+  research?: Partial<ResearchSettings>;
+};
+
+export type AppSettingsUpdatePayload = {
+  scope?: SettingsScope;
+  reset_keys?: string[];
+  default_model?: string | null;
+  vlm_model?: VlmModelRef | null;
+  log_level?: AppSettings["log_level"];
+  app_language?: AppSettings["app_language"];
+  ui_theme?: string;
+  enable_external_research?: boolean;
+  auto_accept_pending_diffs?: boolean;
+  agent_context_max_tokens?: number;
+  agent_memory_enabled?: boolean;
+  agent_memory_generate?: boolean;
+  agent_memory_use?: boolean;
+  agent_memory_auto_extract?: boolean;
+  agent_memory_debounce_minutes?: number;
+  agent_memory_min_idle_hours?: number;
+  agent_memory_max_age_days?: number;
+  agent_memory_max_threads_per_scan?: number;
+  agent_memory_extract_concurrency?: number;
+  agent_memory_daily_extractions?: number;
+  converters?: {
+    pdf2md?: Partial<Pdf2MdConverterSettings>;
+  };
+  research?: Partial<ResearchSettings>;
 };
 
 export type AppSettings = {
@@ -404,6 +560,7 @@ export type AppSettings = {
   workspace?: AppSettingsLayer;
   sources?: Record<string, ConfigSource>;
   default_model?: string | null;
+  vlm_model?: VlmModelRef | null;
   ui_theme?: string;
   ui_editor?: string;
   secret_storage?: "system" | "credentials";
@@ -425,6 +582,8 @@ export type AppSettings = {
   auto_accept_pending_diffs: boolean;
   agent_context_max_tokens: number;
   agent_context_max_token_presets: number[];
+  converters?: ConvertersSettings;
+  research?: ResearchSettings;
   restart_required?: boolean;
 };
 

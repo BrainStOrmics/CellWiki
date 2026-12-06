@@ -2503,3 +2503,192 @@ select:focus-visible {
 .settings-reset-btn:hover { color: var(--fg); border-color: var(--fg); }
 .model-switcher-session-bar { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
 .model-option-promote { color: var(--accent, #2563eb); gap: 6px; }
+
+/* ---- Literature & pdf2md settings ---- */
+.settings-inline-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.converter-test-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.converter-test-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  color: var(--text); background: var(--bg-panel-2); font-size: 12px; cursor: pointer;
+}
+.converter-test-btn:hover:not(:disabled) { background: var(--bg-hover); }
+.converter-test-btn:disabled { opacity: 0.55; cursor: default; }
+.converter-test-result {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 9px; font-size: 12px;
+}
+.converter-test-result.ok { border-color: rgba(76, 164, 110, 0.45); background: rgba(76, 164, 110, 0.08); }
+.converter-test-result.error { border-color: rgba(210, 92, 92, 0.45); background: rgba(210, 92, 92, 0.08); }
+.converter-test-summary { display: flex; align-items: center; gap: 7px; }
+.converter-test-result.ok .converter-test-summary svg { color: var(--green, #4ca46e); }
+.converter-test-result.error .converter-test-summary svg { color: var(--danger, #d25c5c); }
+.converter-check-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.converter-check-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; }
+.converter-check-item.ok svg { color: var(--green, #4ca46e); flex: 0 0 auto; }
+.converter-check-item.error svg { color: var(--danger, #d25c5c); flex: 0 0 auto; }
+.converter-check-label { font-weight: 600; }
+.converter-check-tag {
+  font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted);
+}
+.converter-check-item code { font-size: 10.5px; color: var(--muted); word-break: break-all; }
+.converter-check-error { color: var(--danger, #d25c5c); font-size: 11px; }
+.converter-test-warnings { display: flex; flex-direction: column; gap: 3px; color: var(--warning, #d4a359); font-size: 11px; }
+
+/* ---- Topbar & Rail Background Jobs trigger ---- */
+.titlebar-jobs {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+  border: 1px solid var(--border); border-radius: 999px;
+  color: var(--text-2); background: transparent; font-size: 11px; cursor: pointer;
+}
+.titlebar-jobs:hover, .titlebar-jobs.active { color: var(--text); border-color: var(--accent-line, var(--accent)); background: var(--accent-soft); }
+.jobs-badge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
+  padding: 0 5px; border-radius: 999px; background: var(--accent, #2563eb); color: #fff; font-size: 10px; font-weight: 650;
+}
+.rail-jobs-button { position: relative; }
+.rail-badge {
+  position: absolute; top: 3px; right: 3px; min-width: 15px; height: 15px; padding: 0 4px;
+  border-radius: 999px; background: var(--accent, #2563eb); color: #fff;
+  font-size: 9px; font-weight: 700; line-height: 15px; text-align: center;
+}
+
+/* ---- Background Jobs Drawer ---- */
+.jobs-drawer-backdrop {
+  position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.36);
+}
+.jobs-drawer {
+  display: flex; flex-direction: column; width: min(460px, 92vw); height: 100%;
+  border-left: 1px solid var(--border); background: var(--bg-panel); color: var(--text);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.28);
+}
+.jobs-drawer-header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+}
+.jobs-drawer-title { display: flex; flex-direction: column; gap: 3px; }
+.jobs-drawer-title strong { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.jobs-drawer-title small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.jobs-drawer-header-actions { display: flex; align-items: center; gap: 4px; }
+.jobs-start-form {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 16px;
+  border-bottom: 1px solid var(--border); background: var(--bg-panel-2);
+}
+.jobs-start-label { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.jobs-start-row { display: flex; gap: 8px; }
+.jobs-start-row input {
+  flex: 1 1 auto; min-width: 0; height: 30px; padding: 0 9px;
+  border: 1px solid var(--border); border-radius: 7px;
+  color: var(--text); background: var(--bg-input); font-size: 12px;
+}
+.jobs-start-submit {
+  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px;
+  border: 0; border-radius: 7px; background: var(--accent, #2563eb); color: #fff;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.jobs-start-submit:disabled { opacity: 0.45; cursor: default; }
+.jobs-resume-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); cursor: pointer; }
+.jobs-error-banner {
+  display: flex; align-items: center; gap: 6px; margin: 10px 16px 0; padding: 8px 10px;
+  border: 1px solid rgba(210, 92, 92, 0.45); border-radius: 8px;
+  background: rgba(210, 92, 92, 0.1); color: var(--danger, #d25c5c); font-size: 11.5px;
+}
+.jobs-list { flex: 1 1 auto; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.jobs-empty-state {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 28px 12px; color: var(--muted); font-size: 12px;
+}
+.job-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-raised, var(--bg-panel-2));
+}
+.job-card.status-partial_failed { border-color: rgba(212, 163, 89, 0.55); }
+.job-card.status-failed { border-color: rgba(210, 92, 92, 0.55); }
+.job-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.job-card-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.job-kind-badge { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.job-source-id { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-id-code { font-size: 10px; color: var(--muted); }
+.job-status-pill {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+  border: 1px solid var(--border); color: var(--text-2);
+}
+.job-status-pill.is-running { color: var(--accent, #2563eb); border-color: var(--accent, #2563eb); background: var(--accent-soft); }
+.job-status-pill.is-queued { color: var(--muted); }
+.job-status-pill.is-succeeded { color: var(--green, #4ca46e); border-color: rgba(76, 164, 110, 0.45); background: rgba(76, 164, 110, 0.12); }
+.job-status-pill.is-partial_failed { color: var(--warning, #d4a359); border-color: rgba(212, 163, 89, 0.55); background: rgba(212, 163, 89, 0.14); }
+.job-status-pill.is-failed, .job-status-pill.is-cancelled { color: var(--danger, #d25c5c); border-color: rgba(210, 92, 92, 0.45); background: rgba(210, 92, 92, 0.12); }
+.job-queue-hint { font-size: 11px; color: var(--muted); font-style: italic; }
+.job-progress-wrap { display: flex; align-items: center; gap: 8px; }
+.job-progress-bar { flex: 1 1 auto; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.job-progress-fill { height: 100%; border-radius: 999px; background: var(--accent, #2563eb); transition: width 160ms ease; }
+.job-card.status-succeeded .job-progress-fill { background: var(--green, #4ca46e); }
+.job-card.status-partial_failed .job-progress-fill { background: var(--warning, #d4a359); }
+.job-card.status-failed .job-progress-fill { background: var(--danger, #d25c5c); }
+.job-progress-percent { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); min-width: 30px; text-align: right; }
+.job-stages {
+  list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+}
+.job-stage-step {
+  padding: 3px 5px; border-radius: 5px; border: 1px solid var(--border-soft, var(--border));
+  font-size: 10px; text-align: center; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.job-stage-step.is-done { color: var(--green, #4ca46e); border-color: rgba(76, 164, 110, 0.4); background: rgba(76, 164, 110, 0.1); }
+.job-stage-step.is-active { color: var(--accent, #2563eb); border-color: var(--accent, #2563eb); background: var(--accent-soft); font-weight: 600; }
+.job-stage-step.is-failed { color: var(--danger, #d25c5c); border-color: rgba(210, 92, 92, 0.5); background: rgba(210, 92, 92, 0.12); font-weight: 600; }
+.job-panels-line { font-size: 11.5px; color: var(--text-2); font-weight: 500; }
+.job-progress-message { margin: 0; font-size: 11px; color: var(--muted); }
+.job-failed-panels {
+  padding: 7px 9px; border-radius: 7px; border: 1px solid rgba(212, 163, 89, 0.45);
+  background: rgba(212, 163, 89, 0.1); font-size: 11px;
+}
+.job-failed-panels strong { display: inline-flex; align-items: center; gap: 4px; color: var(--warning, #d4a359); }
+.job-failed-panels ul { margin: 4px 0 0; padding-left: 16px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.job-error-message {
+  padding: 6px 8px; border-radius: 6px; background: rgba(210, 92, 92, 0.1);
+  color: var(--danger, #d25c5c); font-size: 11px; word-break: break-word;
+}
+.job-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.job-card-actions button {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px;
+  border: 1px solid var(--border-strong); border-radius: 6px;
+  color: var(--text-2); background: var(--bg-panel); font-size: 11px; cursor: pointer;
+}
+.job-card-actions button:hover:not(:disabled) { color: var(--text); background: var(--bg-hover); }
+.job-card-actions button.primary { border-color: transparent; background: var(--accent, #2563eb); color: #fff; }
+.job-card-actions button.danger { border-color: rgba(210, 92, 92, 0.45); color: var(--danger, #d25c5c); }
+.job-card-actions button:disabled { opacity: 0.45; cursor: default; }
+
+/* ---- WAITING_JOB Card in Chat Timeline ---- */
+.job-wait-card {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 12px 13px;
+  border: 1px solid var(--accent-line, var(--accent)); border-radius: 10px;
+  background: var(--accent-soft, rgba(37, 99, 235, 0.08));
+}
+.job-wait-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.job-wait-card-title { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text); }
+.job-wait-card-badge {
+  font-size: 10.5px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg-panel); color: var(--text-2);
+}
+.job-wait-card-hint { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.job-wait-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; color: var(--text-2); }
+.job-wait-card-meta code { font-size: 10.5px; }
+.job-wait-panels { font-weight: 600; color: var(--accent, #2563eb); }
+.job-wait-card-message { font-size: 11px; color: var(--muted); }
+.job-wait-card-error { font-size: 11px; color: var(--danger, #d25c5c); }
+.job-wait-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.job-wait-card-actions button {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+  border: 1px solid var(--border-strong); border-radius: 7px;
+  font-size: 11.5px; cursor: pointer;
+}
+.job-wait-detach { border-color: transparent !important; background: var(--accent, #2563eb); color: #fff; font-weight: 600; }
+.job-wait-open { background: var(--bg-panel); color: var(--text-2); }
+.job-wait-stop { background: var(--bg-panel); color: var(--danger, #d25c5c); border-color: rgba(210, 92, 92, 0.45) !important; }
+.job-wait-card-actions button:disabled { opacity: 0.45; cursor: default; }
+

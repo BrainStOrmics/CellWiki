@@ -3,9 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ArrowLeft,
+  BookOpen,
   Bot,
   BrainCircuit,
   CheckCircle2,
+  Eye,
+  FileScan,
   FolderOpen,
   FlaskConical,
   Languages,
@@ -14,16 +17,25 @@ import {
   Save,
   Server,
   ShieldCheck,
+  Wrench,
   XCircle,
 } from "lucide-react";
 import { translate, useI18n } from "../i18n";
 import { isDesktopRuntime, openLogsDirectory, productFetch, restartBackend, runtimeConfig } from "../runtime";
+import { testPdf2MdConverter } from "../lib/jobs-api";
 import { useUiStore } from "../stores/ui-store";
 import { ProviderManager } from "./ProviderManager";
 import { MemoryPanel } from "./MemoryPanel";
-import type { AppSettings, ConfigSource, ModelProviderCatalog, SettingsScope } from "../types";
+import type {
+  AppSettings,
+  ConfigSource,
+  ConverterTestResult,
+  ModelProviderCatalog,
+  SettingsScope,
+  VlmModelRef,
+} from "../types";
 
-type SettingsSection = "model" | "interface" | "runtime" | "workspace" | "memory";
+type SettingsSection = "model" | "literature" | "interface" | "runtime" | "workspace" | "memory";
 
 type SettingsDraft = {
   log_level: AppSettings["log_level"];
@@ -43,6 +55,17 @@ type SettingsDraft = {
   agent_context_max_tokens: number;
   auto_accept_pending_diffs: boolean;
   default_model: string;
+  vlm_model: string;
+  pdf2md_enabled: boolean;
+  pdf2md_python_path: string;
+  pdf2md_pipeline_path: string;
+  pdf2md_retry_path: string;
+  pdf2md_filter_size_kb: number;
+  pdf2md_offline: boolean;
+  pdf2md_timeout_seconds: number;
+  research_unpaywall_email: string;
+  research_semantic_scholar_api_key_env: string;
+  research_default_max_results: number;
 };
 
 const emptyDraft: SettingsDraft = {
@@ -63,6 +86,17 @@ const emptyDraft: SettingsDraft = {
   agent_context_max_tokens: 512000,
   auto_accept_pending_diffs: false,
   default_model: "",
+  vlm_model: "",
+  pdf2md_enabled: false,
+  pdf2md_python_path: "",
+  pdf2md_pipeline_path: "",
+  pdf2md_retry_path: "",
+  pdf2md_filter_size_kb: 30,
+  pdf2md_offline: false,
+  pdf2md_timeout_seconds: 1800,
+  research_unpaywall_email: "",
+  research_semantic_scholar_api_key_env: "",
+  research_default_max_results: 10,
 };
 
 const WORKSPACE_OVERRIDABLE_KEYS: (keyof SettingsDraft)[] = [
@@ -89,10 +123,29 @@ function formatContextWindow(value: number): string {
     : `${Math.round(value / 1_000)}K`;
 }
 
+function formatVlmModelRef(ref: VlmModelRef | null | undefined): string {
+  if (!ref?.provider_id || !ref?.model_id) return "";
+  return `${ref.provider_id}/${ref.model_id}`;
+}
+
+function parseVlmModelValue(value: string): VlmModelRef | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const slash = trimmed.indexOf("/");
+  if (slash <= 0 || slash >= trimmed.length - 1) return null;
+  return {
+    provider_id: trimmed.slice(0, slash),
+    model_id: trimmed.slice(slash + 1),
+  };
+}
+
 function draftFromSettings(settings: AppSettings, scope: SettingsScope): SettingsDraft {
   const layer = scope === "global" ? settings.global : settings.effective;
   const globalLayer = settings.global;
   const wsLayer = settings.workspace;
+  const pdf2md = globalLayer?.converters?.pdf2md ?? settings.converters?.pdf2md;
+  const research = globalLayer?.research ?? settings.research;
+  const vlmRef = globalLayer?.vlm_model !== undefined ? globalLayer.vlm_model : settings.vlm_model;
   const pick = <T,>(wsVal: T | undefined, globalVal: T | undefined, fallback: T): T =>
     scope === "workspace"
       ? (wsVal !== undefined ? wsVal : (globalVal !== undefined ? globalVal : fallback))
@@ -171,6 +224,17 @@ function draftFromSettings(settings: AppSettings, scope: SettingsScope): Setting
       scope === "workspace"
         ? (wsLayer?.default_model ?? "")
         : (layer?.default_model ?? settings.default_model ?? ""),
+    vlm_model: formatVlmModelRef(vlmRef),
+    pdf2md_enabled: pdf2md?.enabled ?? false,
+    pdf2md_python_path: pdf2md?.python_path ?? "",
+    pdf2md_pipeline_path: pdf2md?.pipeline_path ?? "",
+    pdf2md_retry_path: pdf2md?.retry_path ?? "",
+    pdf2md_filter_size_kb: pdf2md?.filter_size_kb ?? 30,
+    pdf2md_offline: pdf2md?.offline ?? false,
+    pdf2md_timeout_seconds: pdf2md?.timeout_seconds ?? 1800,
+    research_unpaywall_email: research?.unpaywall_email ?? "",
+    research_semantic_scholar_api_key_env: research?.semantic_scholar_api_key_env ?? "",
+    research_default_max_results: research?.default_max_results ?? 10,
   };
 }
 
@@ -191,6 +255,9 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
   const [runtime, setRuntime] = useState(() => runtimeConfig());
   const [workspacePath, setWorkspacePath] = useState("");
   const [workspaceSaving, setWorkspaceSaving] = useState(false);
+  const [converterTesting, setConverterTesting] = useState(false);
+  const [converterTestResult, setConverterTestResult] = useState<ConverterTestResult | null>(null);
+  const [converterTestError, setConverterTestError] = useState<string | null>(null);
   const contextPresets = stored?.agent_context_max_token_presets?.length
     ? stored.agent_context_max_token_presets
     : [200000, 400000, 512000, 1000000];
@@ -308,6 +375,23 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
           agent_memory_daily_extractions: draft.agent_memory_daily_extractions,
           agent_context_max_tokens: draft.agent_context_max_tokens,
           auto_accept_pending_diffs: draft.auto_accept_pending_diffs,
+          vlm_model: parseVlmModelValue(draft.vlm_model),
+          converters: {
+            pdf2md: {
+              enabled: draft.pdf2md_enabled,
+              python_path: draft.pdf2md_python_path.trim(),
+              pipeline_path: draft.pdf2md_pipeline_path.trim(),
+              retry_path: draft.pdf2md_retry_path.trim(),
+              filter_size_kb: draft.pdf2md_filter_size_kb,
+              offline: draft.pdf2md_offline,
+              timeout_seconds: draft.pdf2md_timeout_seconds,
+            },
+          },
+          research: {
+            unpaywall_email: draft.research_unpaywall_email.trim(),
+            semantic_scholar_api_key_env: draft.research_semantic_scholar_api_key_env.trim() || null,
+            default_max_results: draft.research_default_max_results,
+          },
         };
         if (explicitResetKeys.length > 0) body.reset_keys = explicitResetKeys;
       }
@@ -419,8 +503,28 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function handleTestConverter() {
+    setConverterTesting(true);
+    setConverterTestError(null);
+    try {
+      const result = await testPdf2MdConverter({
+        python_path: draft.pdf2md_python_path.trim(),
+        pipeline_path: draft.pdf2md_pipeline_path.trim(),
+        retry_path: draft.pdf2md_retry_path.trim(),
+      });
+      setConverterTestResult(result);
+    } catch (error) {
+      setConverterTestResult(null);
+      setConverterTestError(error instanceof Error ? error.message : t("settings.pdf2mdTestError"));
+    } finally {
+      setConverterTesting(false);
+    }
+  }
+
   const page = section === "model"
     ? { eyebrow: t("settings.providersEyebrow"), title: t("settings.modelTitle") }
+    : section === "literature"
+      ? { eyebrow: t("settings.literatureEyebrow"), title: t("settings.literatureTitle") }
     : section === "interface"
       ? { eyebrow: t("settings.interfaceEyebrow"), title: t("settings.interfaceTitle") }
       : section === "memory"
@@ -445,6 +549,11 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
         })),
     );
 
+  const vlmOptions = availableWorkspaceModels.some((item) => item.value === draft.vlm_model)
+    || !draft.vlm_model
+    ? availableWorkspaceModels
+    : [{ value: draft.vlm_model, label: draft.vlm_model }, ...availableWorkspaceModels];
+
   const showScopeBar = section !== "model" && section !== "interface";
 
   return (
@@ -457,6 +566,9 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
         <nav>
           <button className={section === "model" ? "active" : ""} onClick={() => setSection("model")}>
             <Bot size={15} /><span><b>{t("settings.model")}</b></span>
+          </button>
+          <button data-testid="settings-literature-nav" className={section === "literature" ? "active" : ""} onClick={() => setSection("literature")}>
+            <BookOpen size={15} /><span><b>{t("settings.literature")}</b></span>
           </button>
           <button className={section === "interface" ? "active" : ""} onClick={() => setSection("interface")}>
             <Languages size={15} /><span><b>{t("settings.interface")}</b></span>
@@ -520,6 +632,248 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
 
         {loading ? (
           <div className="settings-loading"><LoaderCircle className="spin" size={18} />{t("settings.loading")}</div>
+        ) : section === "literature" ? (
+          <div className="settings-content" data-testid="settings-literature-section">
+            {scope === "workspace" ? (
+              <>
+                <div className="settings-scope-bar">
+                  <span className="settings-scope-note" data-testid="literature-workspace-notice">
+                    {t("settings.literatureGlobalOnlyNotice")}
+                  </span>
+                </div>
+                <section className="settings-card">
+                  <div className="settings-card-title">
+                    <FlaskConical size={16} />
+                    <div><h3>{t("settings.researchTitle")}</h3></div>
+                    {renderSourceControl("enable_external_research", "enable_external_research")}
+                  </div>
+                  <label className="settings-toggle">
+                    <input
+                      data-testid="external-research-toggle"
+                      type="checkbox"
+                      checked={draft.enable_external_research}
+                      onChange={(event) => updateDraft({ enable_external_research: event.target.checked })}
+                    />
+                    <span><FlaskConical size={13} />{t("settings.externalResearch")}</span>
+                  </label>
+                </section>
+              </>
+            ) : (
+              <>
+                <section className="settings-card">
+                  <div className="settings-card-title">
+                    <Eye size={16} />
+                    <div><h3>{t("settings.vlmTitle")}</h3></div>
+                    {renderSourceControl("vlm_model", "vlm_model")}
+                  </div>
+                  <label className="settings-field">
+                    <span>{t("settings.vlmModelField")}</span>
+                    <select
+                      data-testid="vlm-model-select"
+                      value={draft.vlm_model}
+                      onChange={(event) => updateDraft({ vlm_model: event.target.value })}
+                    >
+                      <option value="">{t("settings.vlmFallbackOption")}</option>
+                      {vlmOptions.map((item) => (
+                        <option key={item.value} value={item.value}>{item.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="context-window-hint">{t("settings.vlmHint")}</p>
+                </section>
+
+                <section className="settings-card">
+                  <div className="settings-card-title">
+                    <FileScan size={16} />
+                    <div><h3>{t("settings.pdf2mdTitle")}</h3></div>
+                    {renderSourceControl("converters.pdf2md.enabled", "converters.pdf2md.enabled")}
+                  </div>
+                  <label className="settings-toggle">
+                    <input
+                      data-testid="pdf2md-enabled-toggle"
+                      type="checkbox"
+                      checked={draft.pdf2md_enabled}
+                      onChange={(event) => updateDraft({ pdf2md_enabled: event.target.checked })}
+                    />
+                    <span><FileScan size={13} />{t("settings.pdf2mdEnabled")}</span>
+                  </label>
+                  <label className="settings-field">
+                    <span>{t("settings.pdf2mdPythonPath")}</span>
+                    <input
+                      data-testid="pdf2md-python-path"
+                      type="text"
+                      value={draft.pdf2md_python_path}
+                      onChange={(event) => updateDraft({ pdf2md_python_path: event.target.value })}
+                      placeholder="C:\Python311\python.exe"
+                    />
+                  </label>
+                  <label className="settings-field">
+                    <span>{t("settings.pdf2mdPipelinePath")}</span>
+                    <input
+                      data-testid="pdf2md-pipeline-path"
+                      type="text"
+                      value={draft.pdf2md_pipeline_path}
+                      onChange={(event) => updateDraft({ pdf2md_pipeline_path: event.target.value })}
+                      placeholder="D:\tools\pdf2md\pipeline.py"
+                    />
+                  </label>
+                  <label className="settings-field">
+                    <span>{t("settings.pdf2mdRetryPath")}</span>
+                    <input
+                      data-testid="pdf2md-retry-path"
+                      type="text"
+                      value={draft.pdf2md_retry_path}
+                      onChange={(event) => updateDraft({ pdf2md_retry_path: event.target.value })}
+                      placeholder={t("settings.pdf2mdRetryPlaceholder")}
+                    />
+                  </label>
+                  <div className="settings-inline-grid">
+                    <label className="settings-field">
+                      <span>{t("settings.pdf2mdFilterSizeKb")}</span>
+                      <input
+                        data-testid="pdf2md-filter-size-kb"
+                        type="number"
+                        min={0}
+                        max={100000}
+                        value={draft.pdf2md_filter_size_kb}
+                        onChange={(event) => updateDraft({ pdf2md_filter_size_kb: Number(event.target.value) })}
+                      />
+                    </label>
+                    <label className="settings-field">
+                      <span>{t("settings.pdf2mdTimeoutSeconds")}</span>
+                      <input
+                        data-testid="pdf2md-timeout-seconds"
+                        type="number"
+                        min={10}
+                        max={86400}
+                        value={draft.pdf2md_timeout_seconds}
+                        onChange={(event) => updateDraft({ pdf2md_timeout_seconds: Number(event.target.value) })}
+                      />
+                    </label>
+                  </div>
+                  <label className="settings-toggle">
+                    <input
+                      data-testid="pdf2md-offline-toggle"
+                      type="checkbox"
+                      checked={draft.pdf2md_offline}
+                      onChange={(event) => updateDraft({ pdf2md_offline: event.target.checked })}
+                    />
+                    <span>{t("settings.pdf2mdOffline")}</span>
+                  </label>
+
+                  <div className="converter-test-actions">
+                    <button
+                      type="button"
+                      data-testid="test-converter-btn"
+                      className="converter-test-btn"
+                      disabled={converterTesting}
+                      onClick={() => void handleTestConverter()}
+                    >
+                      {converterTesting ? <LoaderCircle className="spin" size={14} /> : <Wrench size={14} />}
+                      {converterTesting ? t("settings.pdf2mdTesting") : t("settings.pdf2mdTest")}
+                    </button>
+                  </div>
+
+                  {converterTestError && (
+                    <div className="provider-test-result error" data-testid="converter-test-result">
+                      <XCircle size={15} />
+                      <span><b>{converterTestError}</b></span>
+                    </div>
+                  )}
+
+                  {converterTestResult && (
+                    <div
+                      className={`converter-test-result ${converterTestResult.ok ? "ok" : "error"}`}
+                      data-testid="converter-test-result"
+                    >
+                      <div className="converter-test-summary">
+                        {converterTestResult.ok ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
+                        <strong>{converterTestResult.message}</strong>
+                      </div>
+                      <ul className="converter-check-list">
+                        {(["python", "pipeline", "retry"] as const).map((key) => {
+                          const item = converterTestResult.checks[key];
+                          const label = key === "python"
+                            ? t("settings.pdf2mdCheckPython")
+                            : key === "pipeline"
+                              ? t("settings.pdf2mdCheckPipeline")
+                              : t("settings.pdf2mdCheckRetry");
+                          return (
+                            <li key={key} className={`converter-check-item ${item.ok ? "ok" : "error"}`}>
+                              {item.ok ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                              <span className="converter-check-label">{label}</span>
+                              {item.inferred && (
+                                <em className="converter-check-tag">{t("settings.pdf2mdCheckInferred")}</em>
+                              )}
+                              {item.path && <code>{item.path}</code>}
+                              {item.error && <small className="converter-check-error">{item.error}</small>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {converterTestResult.warnings.length > 0 && (
+                        <div className="converter-test-warnings">
+                          {converterTestResult.warnings.map((warning, index) => (
+                            <small key={index}>{warning}</small>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                <section className="settings-card">
+                  <div className="settings-card-title">
+                    <FlaskConical size={16} />
+                    <div><h3>{t("settings.researchTitle")}</h3></div>
+                    {renderSourceControl("enable_external_research", "enable_external_research")}
+                  </div>
+                  <label className="settings-toggle">
+                    <input
+                      data-testid="external-research-toggle"
+                      type="checkbox"
+                      checked={draft.enable_external_research}
+                      onChange={(event) => updateDraft({ enable_external_research: event.target.checked })}
+                    />
+                    <span><FlaskConical size={13} />{t("settings.externalResearch")}</span>
+                  </label>
+                  <label className="settings-field">
+                    <span>{t("settings.researchUnpaywallEmail")}</span>
+                    <input
+                      data-testid="research-unpaywall-email"
+                      type="email"
+                      value={draft.research_unpaywall_email}
+                      onChange={(event) => updateDraft({ research_unpaywall_email: event.target.value })}
+                      placeholder="researcher@example.edu"
+                    />
+                  </label>
+                  <div className="settings-inline-grid">
+                    <label className="settings-field">
+                      <span>{t("settings.researchS2ApiKeyEnv")}</span>
+                      <input
+                        data-testid="research-s2-key-env"
+                        type="text"
+                        value={draft.research_semantic_scholar_api_key_env}
+                        onChange={(event) => updateDraft({ research_semantic_scholar_api_key_env: event.target.value })}
+                        placeholder="SEMANTIC_SCHOLAR_API_KEY"
+                      />
+                    </label>
+                    <label className="settings-field">
+                      <span>{t("settings.researchDefaultMaxResults")}</span>
+                      <input
+                        data-testid="research-default-max-results"
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={draft.research_default_max_results}
+                        onChange={(event) => updateDraft({ research_default_max_results: Number(event.target.value) })}
+                      />
+                    </label>
+                  </div>
+                </section>
+              </>
+            )}
+          </div>
         ) : section === "memory" ? (
           <div className="settings-content">
             <section className="settings-card">

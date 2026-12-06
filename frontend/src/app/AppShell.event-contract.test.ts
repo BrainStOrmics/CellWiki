@@ -30,6 +30,8 @@ const EVENT_TYPE_CONTRACT: Record<AgentEventType, true> = {
   context_compaction_started: true,
   context_compaction_completed: true,
   task_confirmation_required: true,
+  job_wait_started: true,
+  background_job_updated: true,
   review_required: true,
   changeset_ready: true,
   verification: true,
@@ -217,5 +219,91 @@ describe("usage_updated 只进诊断面板", () => {
     );
 
     expect(reduced).toEqual(base);
+  });
+});
+
+describe("WAITING_JOB 挂起、进度转发与恢复", () => {
+  it("job_wait_started 把消息标为 waiting_job 并记录任务信息", () => {
+    const base: ChatMessage[] = [{ role: "user", text: "convert this pdf" }];
+
+    const reduced = reduceAgentRunMessages(
+      base,
+      event("job_wait_started", { job_id: "job_1", source_id: "pmid_42", stage: "parse" }),
+      labels,
+    );
+
+    expect(reduced).toHaveLength(2);
+    expect(reduced[1]).toMatchObject({
+      role: "agent",
+      runId: "run_1",
+      runStatus: "waiting_job",
+      waitingJob: {
+        job_id: "job_1",
+        source_id: "pmid_42",
+        stage: "parse",
+      },
+    });
+  });
+
+  it("background_job_updated 就地更新阶段与面板进度而不追加多余气泡", () => {
+    const base: ChatMessage[] = [
+      { role: "user", text: "convert this pdf" },
+      {
+        role: "agent",
+        text: "",
+        runId: "run_1",
+        runStatus: "waiting_job",
+        waitingJob: { job_id: "job_1", source_id: "pmid_42", stage: "parse" },
+      },
+    ];
+
+    const reduced = reduceAgentRunMessages(
+      base,
+      event("background_job_updated", {
+        job_id: "job_1",
+        source_id: "pmid_42",
+        status: "running",
+        stage: "descriptions",
+        progress: {
+          stage: "descriptions",
+          stage_index: 4,
+          stage_total: 8,
+          panels_done: 3,
+          panels_total: 6,
+          failed_panels: [],
+          message: "Describing panel 3/6",
+          percent: 55,
+        },
+      }),
+      labels,
+    );
+
+    expect(reduced).toHaveLength(2);
+    expect(reduced[1].waitingJob).toMatchObject({
+      job_id: "job_1",
+      stage: "descriptions",
+      progress: { panels_done: 3, panels_total: 6, percent: 55 },
+    });
+  });
+
+  it("分离或任务完成后 run_status(running) 清除 waiting_job 与等待卡片", () => {
+    const base: ChatMessage[] = [
+      {
+        role: "agent",
+        text: "",
+        runId: "run_1",
+        runStatus: "waiting_job",
+        waitingJob: { job_id: "job_1", source_id: "pmid_42", stage: "descriptions" },
+      },
+    ];
+
+    const reduced = reduceAgentRunMessages(
+      base,
+      event("run_status", { status: "running", detached: true }),
+      labels,
+    );
+
+    expect(reduced[0].runStatus).toBe("running");
+    expect(reduced[0].waitingJob).toBeNull();
   });
 });

@@ -10,11 +10,14 @@ import type {
   AgentToolEditDiff,
   AgentToolResultPreview,
   AgentUsageSegment,
+  BackgroundJobProgress,
+  BackgroundJobStatus,
   ChatMessage,
+  WaitingJobState,
 } from "../../types";
 // 单一终态来源：reducer 之前自带一份 terminalStatuses，缺 unfinished，与 AppShell
 // 的判定各自漂移——同一 run 在两个地方被判成不同生命周期。统一用 run-status 的集合。
-import { isWaitingRunStatus, terminalAgentStatuses } from "./run-status";
+import { isWaitingJobStatus, isWaitingRunStatus, terminalAgentStatuses } from "./run-status";
 
 export type AgentRunReducerLabels = {
   failed: string;
@@ -224,6 +227,36 @@ export function reduceAgentRunMessages(
     });
   }
 
+  if (event.type === "job_wait_started") {
+    const waitingJob = readWaitingJobFromEvent(event.data);
+    return updateRunMessage(next, event.run_id, (message) => ({
+      ...message,
+      runStatus: "waiting_job",
+      waitingJob: waitingJob ?? message.waitingJob ?? null,
+      streaming: true,
+    }), {
+      role: "agent",
+      text: "",
+      runId: event.run_id,
+      runStatus: "waiting_job",
+      waitingJob: waitingJob ?? null,
+      streaming: true,
+    });
+  }
+
+  if (event.type === "background_job_updated") {
+    const updated = readWaitingJobFromEvent(event.data);
+    if (!updated) return next;
+    return updateRunMessage(next, event.run_id, (message) => ({
+      ...message,
+      waitingJob: {
+        ...(message.waitingJob ?? updated),
+        ...updated,
+        progress: updated.progress ?? message.waitingJob?.progress,
+      },
+    }), null);
+  }
+
   if (event.type === "usage_updated") {
     // 用量只累积到诊断专用字段，不碰 text / timeline，也不新建气泡
     // （fallback 传 null）——聊天气泡里永远看不到"用量"这段文本。
@@ -244,13 +277,31 @@ export function reduceAgentRunMessages(
   if (event.type === "run_status") {
     const status = event.data.status as AgentRunStatus | undefined;
     if (!status) return next;
+    if (status === "waiting_job") {
+      const waitingJob = readWaitingJobFromEvent(event.data);
+      return updateRunMessage(next, event.run_id, (message) => ({
+        ...message,
+        runStatus: "waiting_job",
+        waitingJob: waitingJob
+          ? { ...(message.waitingJob ?? {}), ...waitingJob }
+          : message.waitingJob ?? null,
+        streaming: true,
+      }), {
+        role: "agent",
+        text: "",
+        runId: event.run_id,
+        runStatus: "waiting_job",
+        waitingJob: waitingJob ?? null,
+        streaming: true,
+      });
+    }
     if (!terminalAgentStatuses.has(status)) {
-      // 答题后的续跑先发一条非终态 run_status（"Answer received. Resuming the run."）：
-      // 等待标记必须就此让位，否则"请先回答上方问题"会一直挂到 run 结束（实测
-      // 2026-09-12，提问卡已回答但提示行不消失）。等待态自身的 run_status 走
-      // settleRun，与回放顺序无关；不存在的 run 不因这条事件新起气泡。
+      // 答题后的续跑或 WAITING_JOB 恢复先发一条非终态 run_status：
+      // 等待标记必须就此让位，否则等待提示/卡片会一直挂到 run 结束。
       return updateRunMessage(next, event.run_id, (message) => (
-        isWaitingRunStatus(message.runStatus) ? { ...message, runStatus: status } : message
+        isWaitingRunStatus(message.runStatus) || isWaitingJobStatus(message.runStatus)
+          ? { ...message, runStatus: status, waitingJob: null }
+          : message
       ), null);
     }
     return settleRun(next, event.run_id, status, {
@@ -303,6 +354,7 @@ function settleRun(
   return updateRunMessage(messages, runId, (message) => ({
     ...message,
     runStatus: status,
+    waitingJob: null,
     // 第一次定局就记下时间；续跑/重试复用的仍是同一条 run，不覆盖成后一次的时间。
     at: message.at ?? at,
     // meta 只有失败分支会写（"Agent 运行失败 · system"）。retry/续跑复用同一条 run 与
@@ -481,6 +533,32 @@ function readArgsDisplay(data: Record<string, unknown>): AgentToolArgsDisplay | 
 function readResultPreview(data: Record<string, unknown>): AgentToolResultPreview | undefined {
   const value = (data as { result_preview?: unknown }).result_preview;
   return value && typeof value === "object" ? value as AgentToolResultPreview : undefined;
+}
+
+function readWaitingJobFromEvent(data: Record<string, unknown>): WaitingJobState | null {
+  const nested = data.interrupt && typeof data.interrupt === "object"
+    ? data.interrupt as Record<string, unknown>
+    : null;
+  const source = nested && typeof nested.job_id === "string" ? nested : data;
+  const jobId = typeof source.job_id === "string"
+    ? source.job_id
+    : typeof source.waiting_job_id === "string"
+      ? source.waiting_job_id
+      : "";
+  if (!jobId) return null;
+  const rawProgress = source.progress && typeof source.progress === "object"
+    ? source.progress as BackgroundJobProgress
+    : undefined;
+  return {
+    job_id: jobId,
+    source_id: typeof source.source_id === "string" ? source.source_id : null,
+    stage: typeof source.stage === "string" ? source.stage : (rawProgress?.stage ?? "queued"),
+    status: typeof source.status === "string" && source.status !== "waiting_job"
+      ? source.status as BackgroundJobStatus
+      : undefined,
+    progress: rawProgress,
+    error_message: typeof source.error_message === "string" ? source.error_message : null,
+  };
 }
 
 function readEditDiff(data: Record<string, unknown>): AgentToolEditDiff | undefined {

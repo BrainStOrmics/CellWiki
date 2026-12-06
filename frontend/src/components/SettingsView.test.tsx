@@ -31,6 +31,23 @@ const { productFetch } = vi.hoisted(() => ({
           agent_context_max_tokens: init?.method === "POST" ? 1000000 : 512000,
           agent_context_max_token_presets: [200000, 400000, 512000, 1000000],
           fallback_model_input_tokens: 262144,
+          vlm_model: { provider_id: "vision-provider", model_id: "qwen-vl-max" },
+          converters: {
+            pdf2md: {
+              enabled: true,
+              python_path: "C:\\Python311\\python.exe",
+              pipeline_path: "D:\\tools\\pdf2md\\pipeline.py",
+              retry_path: "",
+              filter_size_kb: 30,
+              offline: false,
+              timeout_seconds: 1800,
+            },
+          },
+          research: {
+            unpaywall_email: "lab@example.edu",
+            semantic_scholar_api_key_env: "S2_API_KEY",
+            default_max_results: 15,
+          },
           paths: {
             config_dir: "C:\\Users\\test\\.cellwiki",
             global_settings: "C:\\Users\\test\\.cellwiki\\settings.json",
@@ -43,6 +60,52 @@ const { productFetch } = vi.hoisted(() => ({
             "agent.context_max_tokens": "global",
           },
           restart_required: false,
+        }),
+      });
+    }
+    if (path === "/api/model-providers") {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          version: 1,
+          default_selection: { provider_id: "vision-provider", model_id: "qwen-vl-max" },
+          providers: [
+            {
+              id: "vision-provider",
+              name: "Vision Provider",
+              base_url: "https://api.example.com/v1",
+              protocol: "chat_completions",
+              enabled: true,
+              models: [
+                { id: "qwen-vl-max", display_name: "Qwen VL Max", enabled: true },
+                { id: "gpt-4o", display_name: "GPT-4o", enabled: true },
+              ],
+              request_overrides: {},
+              source: "user",
+              api_key_configured: true,
+            },
+          ],
+        }),
+      });
+    }
+    if (path === "/api/settings/test-converter") {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          ok: true,
+          enabled: true,
+          python_path: "C:\\Python311\\python.exe",
+          pipeline_path: "D:\\tools\\pdf2md\\pipeline.py",
+          retry_path: "D:\\tools\\pdf2md\\retry_failures.py",
+          retry_inferred: true,
+          checks: {
+            python: { ok: true, path: "C:\\Python311\\python.exe", error: null },
+            pipeline: { ok: true, path: "D:\\tools\\pdf2md\\pipeline.py", error: null },
+            retry: { ok: true, path: "D:\\tools\\pdf2md\\retry_failures.py", inferred: true, error: null },
+          },
+          errors: [],
+          warnings: [],
+          message: "pdf2md converter paths are valid",
         }),
       });
     }
@@ -153,5 +216,76 @@ describe("SettingsView workspace", () => {
         body: expect.stringContaining('"scope":"workspace"'),
       }),
     ));
+  });
+
+  it("renders global Literature & PDF Conversion settings, tests converter, and saves payload", async () => {
+    renderSettings();
+
+    fireEvent.click(screen.getByTestId("settings-literature-nav"));
+    await waitFor(() => expect(screen.getByTestId("vlm-model-select")).toHaveValue("vision-provider/qwen-vl-max"));
+    expect(screen.getByTestId("pdf2md-enabled-toggle")).toBeChecked();
+    expect(screen.getByTestId("pdf2md-python-path")).toHaveValue("C:\\Python311\\python.exe");
+    expect(screen.getByTestId("research-unpaywall-email")).toHaveValue("lab@example.edu");
+    expect(screen.getByTestId("research-default-max-results")).toHaveValue(15);
+
+    fireEvent.click(screen.getByTestId("test-converter-btn"));
+    await waitFor(() => expect(screen.getByTestId("converter-test-result")).toHaveTextContent("pdf2md converter paths are valid"));
+    expect(productFetch).toHaveBeenCalledWith(
+      "/api/settings/test-converter",
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    fireEvent.change(screen.getByTestId("vlm-model-select"), { target: { value: "" } });
+    fireEvent.change(screen.getByTestId("research-unpaywall-email"), { target: { value: "pi@lab.org" } });
+    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
+
+    await waitFor(() => {
+      const saveCall = productFetch.mock.calls.find(
+        ([callPath, init]) => callPath === "/api/settings" && init?.method === "POST" && init.body?.includes("pi@lab.org"),
+      );
+      expect(saveCall).toBeTruthy();
+      const body = JSON.parse(String(saveCall?.[1]?.body)) as Record<string, unknown>;
+      expect(body.scope).toBe("global");
+      expect(body.vlm_model).toBeNull();
+      expect(body.converters).toMatchObject({
+        pdf2md: {
+          enabled: true,
+          python_path: "C:\\Python311\\python.exe",
+        },
+      });
+      expect(body.research).toMatchObject({
+        unpaywall_email: "pi@lab.org",
+        default_max_results: 15,
+      });
+    });
+  });
+
+  it("strictly excludes global-only vlm_model, converters, and research in workspace scope", async () => {
+    renderSettings();
+
+    fireEvent.click(screen.getByTestId("settings-literature-nav"));
+    await waitFor(() => expect(screen.getByTestId("vlm-model-select")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId("settings-scope-workspace"));
+    await waitFor(() => expect(screen.getByTestId("literature-workspace-notice")).toBeInTheDocument());
+
+    expect(screen.queryByTestId("vlm-model-select")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("pdf2md-python-path")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("research-unpaywall-email")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("external-research-toggle"));
+    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
+
+    await waitFor(() => {
+      const saveCall = productFetch.mock.calls.find(
+        ([callPath, init]) => callPath === "/api/settings" && init?.method === "POST" && init.body?.includes('"enable_external_research":true'),
+      );
+      expect(saveCall).toBeTruthy();
+      const body = JSON.parse(String(saveCall?.[1]?.body)) as Record<string, unknown>;
+      expect(body.scope).toBe("workspace");
+      expect(body).not.toHaveProperty("vlm_model");
+      expect(body).not.toHaveProperty("converters");
+      expect(body).not.toHaveProperty("research");
+    });
   });
 });

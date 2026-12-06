@@ -17,8 +17,9 @@ import { MarkdownContent } from "../../components/MarkdownContent";
 import { useI18n, type MessageKey } from "../../i18n";
 import { getText } from "../../lib/product-api";
 import { AgentRunDiagnostics } from "./AgentRunDiagnostics";
+import { JobWaitCard } from "./JobWaitCard";
 import { QuestionCard } from "./QuestionCard";
-import { isWaitingRunStatus } from "./run-status";
+import { isWaitingJobStatus, isWaitingRunStatus } from "./run-status";
 import { formatMessageTime, formatMessageTimeFull } from "./message-time";
 import type {
   AgentProcessStep,
@@ -28,6 +29,7 @@ import type {
   AgentToolEditDiff,
   AgentToolResultPreview,
   AgentUsageSegment,
+  BackgroundJob,
   ChatMessage,
 } from "../../types";
 
@@ -43,6 +45,10 @@ type AgentTranscriptMessageProps = {
   reasoningLiveLabel: string;
   runActions?: AgentRunAction[];
   onQuestionAnswered?: (runId: string) => void;
+  onJobWaitDetached?: (runId: string) => void;
+  onStopWaitingJob?: () => void;
+  onOpenJobs?: () => void;
+  liveJobsById?: ReadonlyMap<string, BackgroundJob>;
   /** 该消息在转录里的下标：左侧时间线靠它定位跳转锚点。 */
   anchorIndex?: number;
 };
@@ -58,6 +64,10 @@ export function AgentTranscriptMessage({
   reasoningLiveLabel,
   runActions,
   onQuestionAnswered,
+  onJobWaitDetached,
+  onStopWaitingJob,
+  onOpenJobs,
+  liveJobsById,
   anchorIndex,
 }: AgentTranscriptMessageProps) {
   const isAgent = message.role === "agent";
@@ -124,6 +134,16 @@ export function AgentTranscriptMessage({
           {isAwaitingUserAnswer(message.runStatus) && (
             <QuestionCard runId={message.runId} onAnswered={onQuestionAnswered} />
           )}
+          {isWaitingJobStatus(message.runStatus) && message.waitingJob && (
+            <JobWaitCard
+              runId={message.runId}
+              waitingJob={message.waitingJob}
+              liveJob={liveJobsById?.get(message.waitingJob.job_id)}
+              onDetached={onJobWaitDetached}
+              onStop={onStopWaitingJob}
+              onOpenJobs={onOpenJobs}
+            />
+          )}
         </>
       )}
     </div>
@@ -170,6 +190,7 @@ const RUN_STATUS_WORD: Partial<Record<AgentRunStatus, MessageKey>> = {
   rejected: "chat.runStatus.rejected",
   waiting_confirmation: "chat.runStatus.waiting",
   waiting_approval: "chat.runStatus.waiting",
+  waiting_job: "chat.runStatus.waitingJob",
 };
 
 function RunStatusWord({ status }: { status: AgentRunStatus | undefined }) {

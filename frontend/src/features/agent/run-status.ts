@@ -15,6 +15,11 @@ export function isWaitingRunStatus(status: AgentRunStatus | undefined): boolean 
   return status === "waiting_confirmation" || status === "waiting_approval";
 }
 
+/** 运行正挂起等待后台任务（pdf2md 等）；SSE 保持打开，可随时分离转为后台运行。 */
+export function isWaitingJobStatus(status: AgentRunStatus | undefined): boolean {
+  return status === "waiting_job";
+}
+
 /**
  * 真正定局的状态：既不可续跑，也不在等用户——终态清理（活动 run、续跑/重试标记）
  * 只认这一组。
