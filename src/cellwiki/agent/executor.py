@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 from cellwiki.domain.agent_tools import (
     AGENT_VISIBLE_TOOL_NAMES,
     MEMORY_TOOL_NAMES,
+    RESEARCH_TOOL_NAMES,
     agent_tool_names,
 )
 from cellwiki.config import settings
@@ -70,26 +71,56 @@ _RUNTIME_SQLITE_NAMES = frozenset(
 WHITELISTED_TOOL_NAMES: frozenset[str] = AGENT_VISIBLE_TOOL_NAMES
 
 
-def current_tool_order(*, memory_enabled: bool | None = None) -> tuple[str, ...]:
-    """Canonical order for the active run/process: memory tools append when enabled."""
+def current_tool_order(
+    *,
+    memory_enabled: bool | None = None,
+    research_enabled: bool | None = None,
+) -> tuple[str, ...]:
+    """Canonical order for the active run/process: optional tools append when enabled."""
 
-    flag = settings.agent_memory_enabled if memory_enabled is None else memory_enabled
-    return agent_tool_names(flag)
+    mem_flag = settings.agent_memory_enabled if memory_enabled is None else memory_enabled
+    research_flag = (
+        settings.enable_external_research
+        if research_enabled is None
+        else research_enabled
+    )
+    return agent_tool_names(
+        include_memory=mem_flag,
+        include_research=research_flag,
+    )
 
 
-def effective_whitelist(*, memory_enabled: bool | None = None) -> frozenset[str]:
-    """Allowlist for the active run/process; memory tools only when the switch is on."""
+def effective_whitelist(
+    *,
+    memory_enabled: bool | None = None,
+    research_enabled: bool | None = None,
+) -> frozenset[str]:
+    """Allowlist for the active run/process; optional tools only when switches are on."""
 
-    flag = settings.agent_memory_enabled if memory_enabled is None else memory_enabled
-    if flag:
-        return WHITELISTED_TOOL_NAMES | frozenset(MEMORY_TOOL_NAMES)
-    return WHITELISTED_TOOL_NAMES
+    mem_flag = settings.agent_memory_enabled if memory_enabled is None else memory_enabled
+    research_flag = (
+        settings.enable_external_research
+        if research_enabled is None
+        else research_enabled
+    )
+    allowed: set[str] = set(WHITELISTED_TOOL_NAMES)
+    if mem_flag:
+        allowed.update(MEMORY_TOOL_NAMES)
+    if research_flag:
+        allowed.update(RESEARCH_TOOL_NAMES)
+    return frozenset(allowed)
 
 
 def canonical_tool_sort_key(
-    tool_name: str, *, memory_enabled: bool | None = None
+    tool_name: str,
+    *,
+    memory_enabled: bool | None = None,
+    research_enabled: bool | None = None,
 ) -> tuple[int, str]:
-    order = current_tool_order(memory_enabled=memory_enabled)
+    order = current_tool_order(
+        memory_enabled=memory_enabled,
+        research_enabled=research_enabled,
+    )
     try:
         return (order.index(tool_name), tool_name)
     except ValueError:
@@ -97,7 +128,10 @@ def canonical_tool_sort_key(
 
 
 def tool_schema_text(
-    tools: list[Any], *, memory_enabled: bool | None = None
+    tools: list[Any],
+    *,
+    memory_enabled: bool | None = None,
+    research_enabled: bool | None = None,
 ) -> str:
     """Canonical tool-definition text: fingerprint and context estimate share one rendering."""
 
@@ -107,6 +141,7 @@ def tool_schema_text(
         key=lambda item: canonical_tool_sort_key(
             str(getattr(item, "name", "") or ""),
             memory_enabled=memory_enabled,
+            research_enabled=research_enabled,
         ),
     ):
         name = str(getattr(tool_item, "name", "") or "")
@@ -132,10 +167,21 @@ def tool_schema_text(
     )
 
 
-def tool_schema_fingerprint(tools: list[Any]) -> str:
+def tool_schema_fingerprint(
+    tools: list[Any],
+    *,
+    memory_enabled: bool | None = None,
+    research_enabled: bool | None = None,
+) -> str:
     """Hash tool names, descriptions, schemas, and canonical ordering."""
 
-    return hashlib.sha256(tool_schema_text(tools).encode("utf-8")).hexdigest()
+    return hashlib.sha256(
+        tool_schema_text(
+            tools,
+            memory_enabled=memory_enabled,
+            research_enabled=research_enabled,
+        ).encode("utf-8")
+    ).hexdigest()
 
 # read_attachment 的线程作用域解析器与附件读取预算：由 AgentRuntimeManager 在每次 run 前安装
 # （严格串行执行，因此单一槽位即可；run 结束或异常后必须清除）。

@@ -47,6 +47,11 @@ from cellwiki.agent.app import (
 )
 from cellwiki.config import Settings, settings
 from cellwiki.domain.contracts import WikiAgentContext
+from cellwiki.domain.jobs import (
+    BackgroundJob,
+    BackgroundJobStatus,
+    TERMINAL_JOB_STATUSES,
+)
 from cellwiki.domain.model_provider import normalize_wire_protocol
 from cellwiki.domain.model_providers import ModelSelection, ResolvedModelSpec
 from cellwiki.domain.pending_diff import PendingDiff, PendingDiffStatus
@@ -111,8 +116,10 @@ from cellwiki.agent.executor import (
     tool_schema_text,
 )
 from cellwiki.services.attachment_store import AttachmentFileStore
+from cellwiki.services.background_jobs import BackgroundJobManager, JobNotFoundError
 from cellwiki.services.git_executor import GitCommandError, GitDiff, GitExecutor
 from cellwiki.services.logging_context import log_context
+from cellwiki.services.pdf2md_worker import Pdf2MdConfig
 from cellwiki.services.quality import inspect_projection
 from cellwiki.services.schema_contract import (
     SchemaContractError,
@@ -156,6 +163,10 @@ _TOOL_ACTIVITY_CODES = {
     "grep": "searching",
     "git": "versioning",
     "lint_knowledge_base": "checking_quality",
+    "convert_source_to_markdown": "converting",
+    "background_jobs": "managing_jobs",
+    "search_literature": "searching",
+    "acquire_literature": "acquiring",
 }
 
 
@@ -369,11 +380,12 @@ def _signal_payload(
 
 @dataclass
 class _ConsumeOutcome:
-    """Result of consuming one stream: terminal info + whether a question paused the run."""
+    """Result of consuming one stream: terminal info + whether a question or job paused the run."""
 
     final_answer: str | None = None
     cancelled: bool = False
     question_pending: bool = False
+    waiting_job: dict[str, Any] | None = None
     # 本段流有没有真正吐出过信号。续跑一个已经跑完的图时它是 False，用来把
     # "没有可继续的内容"与"跑完了却没有答案"这两种零产出分开。
     saw_any_signal: bool = False
@@ -591,7 +603,20 @@ def _tool_args_summary(tool_name: str, args: Any) -> str | None:
     if not isinstance(parsed, dict):
         return None if parsed is None else str(parsed)[:120]
     picks: dict[str, Any] = {}
-    for key in ("attachment_id", "command", "file", "name", "path", "pattern", "query", "url"):
+    for key in (
+        "action",
+        "attachment_id",
+        "command",
+        "file",
+        "identifier",
+        "job_id",
+        "name",
+        "path",
+        "pattern",
+        "query",
+        "source_id",
+        "url",
+    ):
         if key in parsed:
             value = parsed[key]
             picks[key] = value[:200] if isinstance(value, str) else value
@@ -692,6 +717,10 @@ def _tool_args_display(tool_name: str, args: Any) -> dict[str, Any] | None:
         # 附件卡的标识与晋升目标类型；同样吃 200 字符的既有上界，不新增放宽。
         "attachment_id",
         "source_type",
+        "source_id",
+        "job_id",
+        "action",
+        "identifier",
     ):
         value = parsed.get(key)
         if isinstance(value, str) and value.strip():
@@ -940,8 +969,28 @@ def _interrupt_payload(value: Any) -> dict[str, Any]:
 
 
 def _signals_from_interrupt(value: Any) -> list[RuntimeSignal]:
-    """Turn one langgraph interrupt value into an ask_user_question confirmation signal."""
+    """Turn one langgraph interrupt value into a waiting_job or ask_user_question signal."""
     payload = _interrupt_payload(value)
+    if payload.get("kind") == "waiting_job":
+        job_id = str(payload.get("job_id") or "").strip()
+        if not job_id:
+            return []
+        source_id = str(payload.get("source_id") or "").strip()
+        stage = str(payload.get("stage") or "queued").strip()
+        return [
+            RuntimeSignal(
+                type=AgentEventType.JOB_WAIT_STARTED,
+                message=f"Waiting for background job {job_id} ({stage}).",
+                data={
+                    "interrupt": {
+                        "kind": "waiting_job",
+                        "job_id": job_id,
+                        "source_id": source_id,
+                        "stage": stage,
+                    }
+                },
+            )
+        ]
     question = str(payload.get("question") or "")[:2_000]
     if not question:
         return []
@@ -963,6 +1012,44 @@ def _signals_from_interrupt(value: Any) -> list[RuntimeSignal]:
             },
         )
     ]
+
+
+def _job_resume_payload(job: BackgroundJob) -> dict[str, Any]:
+    """Build the JSON payload returned to a resumed WAITING_JOB checkpoint."""
+    payload: dict[str, Any] = {
+        "job_id": job.job_id,
+        "kind": job.kind.value,
+        "status": job.status.value,
+        "source_id": job.source_id,
+        "stage": job.stage,
+        "detached": False,
+        "progress": job.progress.model_dump(mode="json"),
+        "result": dict(job.result),
+    }
+    if job.error_message:
+        payload["error_message"] = job.error_message
+    if job.status == BackgroundJobStatus.SUCCEEDED:
+        payload["message"] = (
+            f"Background job {job.job_id} succeeded for source '{job.source_id}'."
+        )
+    elif job.status == BackgroundJobStatus.PARTIAL_FAILED:
+        failed_panels = list(
+            job.result.get("failed_panels") or job.progress.failed_panels
+        )
+        payload["failed_panels"] = failed_panels
+        payload["available_actions"] = ["retry", "publish_partial"]
+        payload["message"] = (
+            f"Background job {job.job_id} ended with partial_failed "
+            f"({len(failed_panels)} failed panel(s)). Ask the user via "
+            "ask_user_question whether to retry failed panels or publish_partial."
+        )
+    elif job.status == BackgroundJobStatus.FAILED:
+        payload["message"] = (
+            f"Background job {job.job_id} failed: {job.error_message or 'unknown error'}"
+        )
+    elif job.status == BackgroundJobStatus.CANCELLED:
+        payload["message"] = f"Background job {job.job_id} was cancelled."
+    return payload
 
 
 def _signals_from_stream_item(
@@ -1416,6 +1503,7 @@ class AgentRuntimeManager:
         model_catalog: ModelCatalogService | None = None,
         settings_store: SettingsStore | None = None,
         runtime_settings: Settings | None = None,
+        job_manager: BackgroundJobManager | None = None,
     ) -> None:
         self.project_root = Path(project_root).resolve()
         self.max_retries = max_retries
@@ -1507,8 +1595,62 @@ class AgentRuntimeManager:
         # 反向获取一律禁止。
         self._run_dirty_baselines: dict[str, dict[str, str]] = {}
         self._finalize_lock = RLock()
+        self._pending_resume_runs: set[str] = set()
+        self._owns_job_manager = job_manager is None
+        self.job_manager = job_manager or BackgroundJobManager(
+            self.project_root,
+            pdf2md_config_provider=self._resolve_pdf2md_config_and_vlm,
+        )
+        self._unsub_job_events = self.job_manager.subscribe(
+            self._on_background_job_event
+        )
+        self._unsub_job_terminal = self.job_manager.on_terminal(
+            self._on_background_job_terminal
+        )
+        # Reconcile any WAITING_JOB run whose background job already terminated across a restart.
+        for candidate_run in self.store.list_runs(limit=100):
+            if (
+                candidate_run.status == AgentRunStatus.WAITING_JOB
+                and candidate_run.waiting_job_id
+            ):
+                self._reconcile_waiting_job_if_terminal(candidate_run.run_id)
         if self._live_cfg().agent_memory_enabled and self._live_cfg().agent_memory_auto_extract:
             self._start_memory_job_worker()
+
+    def _resolve_pdf2md_config_and_vlm(
+        self,
+    ) -> tuple[Pdf2MdConfig | None, dict[str, Any] | None]:
+        """Resolve live pdf2md converter config and optional VLM credentials from SettingsStore."""
+        view = self._settings_store.resolve_effective()
+        pdf2md_cfg = view.effective.converters.pdf2md
+        if (
+            not pdf2md_cfg.enabled
+            or not pdf2md_cfg.python_path
+            or not pdf2md_cfg.pipeline_path
+        ):
+            return None, None
+        config = Pdf2MdConfig(
+            python_path=pdf2md_cfg.python_path,
+            pipeline_path=pdf2md_cfg.pipeline_path,
+            retry_path=pdf2md_cfg.retry_path or None,
+            filter_size_kb=pdf2md_cfg.filter_size_kb,
+            offline=pdf2md_cfg.offline,
+            timeout_seconds=pdf2md_cfg.timeout_seconds,
+        )
+        vlm_cfg: dict[str, Any] | None = None
+        try:
+            resolved_vlm = self._settings_store.resolve_vlm_credentials()
+            if (
+                resolved_vlm is not None
+                and resolved_vlm.get("model")
+                and resolved_vlm.get("api_base")
+                and resolved_vlm.get("api_key")
+            ):
+                vlm_cfg = resolved_vlm
+        except Exception:
+            logger.warning("Failed to resolve VLM credentials for pdf2md", exc_info=True)
+            vlm_cfg = None
+        return config, vlm_cfg
 
     def _live_cfg(self) -> Settings:
         if self._settings_override is not None:
@@ -1848,6 +1990,28 @@ class AgentRuntimeManager:
             )
             self._queue_thread_naming(run.thread_id)
             return cancelled
+        if run.status == AgentRunStatus.WAITING_JOB:
+            # Stopping a WAITING_JOB run pauses it cleanly into UNFINISHED without
+            # disturbing the running background job.
+            detached_job_id = run.waiting_job_id
+            with self._finalize_lock:
+                paused = self.store.transition(
+                    run.run_id,
+                    AgentRunStatus.UNFINISHED,
+                    waiting_job_id=None,
+                    message=(
+                        "Stopped while waiting for background job. "
+                        "The background job continues running; resume or cancel when ready."
+                    ),
+                    data={
+                        "reason": "user_stop_waiting_job",
+                        "detached_job_id": detached_job_id,
+                    },
+                    finished_at=datetime.now(UTC),
+                )
+                self._publish_segment_unit_locked(run.run_id)
+            self._queue_thread_naming(run.thread_id)
+            return paused
         if run.status in {AgentRunStatus.RUNNING, AgentRunStatus.RETRYING}:
             cancelled = self.store.transition(
                 run_id,
@@ -2109,13 +2273,23 @@ class AgentRuntimeManager:
                     message="Checkpoint write-back failed for this segment.",
                 )
 
-    def _equip_run_scope(self, run: AgentRun) -> None:
+    def _equip_run_scope(
+        self,
+        run: AgentRun,
+        *,
+        resuming_job_id: str | None = None,
+    ) -> None:
         """一次配齐这一段运行的附件作用域（首段与续跑段共用）。
 
         续跑段此前只装 resolver、不装 scope：``workspace_root`` / ``thread_dir``
         与读预算都是空的，于是附件读不出来、预算也不生效。
         """
-        set_run_scope(run.run_id, run.snapshot_commit)
+        set_run_scope(
+            run.run_id,
+            run.snapshot_commit,
+            thread_id=run.thread_id,
+            resuming_job_id=resuming_job_id,
+        )
         thread_id = run.thread_id
         files = AttachmentFileStore(self.project_root)
         set_attachment_scope(
@@ -2145,9 +2319,11 @@ class AgentRuntimeManager:
         clear_attachment_scope()
         clear_run_scope()
         with self._thread_lock:
-            if self._running_run_id == run_id:
+            pending_resume = run_id in self._pending_resume_runs
+            if self._running_run_id == run_id and not pending_resume:
                 self._running_run_id = None
-            self._cancellations.pop(run_id, None)
+            if not pending_resume:
+                self._cancellations.pop(run_id, None)
             forced_close = self._forced_closes.pop(run_id, None)
         if forced_close is not None:
             # 看门狗断连后这段流可能是"正常结束"而不是抛错（取消门在安全事件边界
@@ -2167,8 +2343,16 @@ class AgentRuntimeManager:
         # 窗口里读到"终态已写、本 run 单元尚未发布"的中间态。
         with self._finalize_lock:
             self._publish_segment_unit_locked(run_id)
+        keep_snapshot = False
+        with suppress(Exception):
+            latest_run = self.store.get_run(run_id)
+            keep_snapshot = latest_run.status in {
+                AgentRunStatus.WAITING_CONFIRMATION,
+                AgentRunStatus.WAITING_JOB,
+            }
         with self._thread_lock:
-            self._run_settings_snapshots.pop(run_id, None)
+            if not keep_snapshot and run_id not in self._pending_resume_runs:
+                self._run_settings_snapshots.pop(run_id, None)
         # 会话命名：同一服务，服务内部按 title_source 幂等（只对一个会话命名一次）。
         self._queue_thread_naming(thread_id)
 
@@ -2322,6 +2506,8 @@ class AgentRuntimeManager:
             cache_policy=cache_policy,
             compaction_baseline_provider=self.store.last_prompt_tokens,
             runtime_settings=active_cfg,
+            job_manager=self.job_manager,
+            settings_store=self._settings_store,
         )
 
     def _cache_policy_for_run(self, run: AgentRun) -> Any:
@@ -2343,15 +2529,21 @@ class AgentRuntimeManager:
 
     def _cache_prefix_hash(self, schema_contract_hash: str) -> str:
         include_memory = self._cfg.agent_memory_enabled
+        include_research = bool(self._cfg.enable_external_research)
         digest = hashlib.sha256()
         digest.update(
             stable_system_prompt_text(
-                2, schema_contract_hash, include_memory=include_memory
+                2,
+                schema_contract_hash,
+                include_memory=include_memory,
+                include_research=include_research,
             ).encode("utf-8")
         )
         digest.update(
             coordinator_tool_schema_hash(
-                self.project_root, include_memory=include_memory
+                self.project_root,
+                include_memory=include_memory,
+                include_research=include_research,
             ).encode("utf-8")
         )
         return digest.hexdigest()[:16]
@@ -2384,6 +2576,7 @@ class AgentRuntimeManager:
         """
         live_cfg = self._live_cfg()
         include_memory = live_cfg.agent_memory_enabled
+        include_research = bool(live_cfg.enable_external_research)
         schema_version, schema_contract_hash = self._workspace_schema_metadata()
         records = self.store.list_model_messages(thread_id)
         estimates = {
@@ -2396,9 +2589,12 @@ class AgentRuntimeManager:
             "tools": len(
                 tool_schema_text(
                     build_coordinator_tools(
-                        self.project_root, include_memory=include_memory
+                        self.project_root,
+                        include_memory=include_memory,
+                        include_research=include_research,
                     ),
                     memory_enabled=include_memory,
+                    research_enabled=include_research,
                 )
             )
             // CHARS_PER_TOKEN,
@@ -2407,6 +2603,7 @@ class AgentRuntimeManager:
                     schema_version,
                     schema_contract_hash,
                     include_memory=include_memory,
+                    include_research=include_research,
                 )
             )
             // CHARS_PER_TOKEN,
@@ -2647,6 +2844,7 @@ class AgentRuntimeManager:
             str(active_cfg.openai_request_timeout_seconds),
             str(bool(active_cfg.agent_streaming)),
             str(bool(active_cfg.agent_memory_enabled)),
+            str(bool(active_cfg.enable_external_research)),
             str(active_cfg.agent_checkpointer),
         )
         if model_spec is None:
@@ -2713,6 +2911,7 @@ class AgentRuntimeManager:
                 )
         finally:
             self._finish_run_segment(run_id, thread_id)
+            self._reconcile_waiting_job_if_terminal(run_id)
 
     def _execute_bound(
         self,
@@ -2803,6 +3002,13 @@ class AgentRuntimeManager:
                     self._maybe_publish_pending_diff(run_id)
                 except (GitCommandError, OSError, RunVersioningError):
                     # 挂起段发布尽力而为；答题后的最终收尾会再次强制收口。
+                    pass
+                return
+            if outcome.waiting_job is not None:
+                self._enter_waiting_job(run_id, outcome.waiting_job)
+                try:
+                    self._maybe_publish_pending_diff(run_id)
+                except (GitCommandError, OSError, RunVersioningError):
                     pass
                 return
             # 收尾临界区：终态写入、本 run 单元发布与代判判定对同一次准入
@@ -3401,6 +3607,7 @@ class AgentRuntimeManager:
         tool_calls_completed = 0
         steps_at_end = 0
         question_pending = False
+        waiting_job: dict[str, Any] | None = None
         accounting_flushed = False
         saw_any_signal = False
 
@@ -3670,6 +3877,12 @@ class AgentRuntimeManager:
                             seen.add(question_key)
                         question_pending = True
                         break
+                    if signal.type == AgentEventType.JOB_WAIT_STARTED:
+                        interrupt_payload = (signal.data or {}).get("interrupt") or {}
+                        waiting_job = dict(interrupt_payload)
+                        # Disarm stream watchdog immediately; WAITING_JOB consumes no budget.
+                        self._watchdog.disarm()
+                        break
                     if signal.type == AgentEventType.MESSAGE_DELTA:
                         _flush_reasoning_buf()
                         if signal.message:
@@ -3841,7 +4054,7 @@ class AgentRuntimeManager:
                 self._watchdog.touch(
                     None if tool_open else self._cfg.agent_stream_idle_seconds
                 )
-                if question_pending:
+                if question_pending or waiting_job is not None:
                     _flush_delta_buffers()
                     break
         finally:
@@ -3888,7 +4101,12 @@ class AgentRuntimeManager:
                     )
         _flush_delta_buffers()
         assistant_text = "".join(assistant_text_parts).strip()
-        if final_answer is None and assistant_text and not question_pending:
+        if (
+            final_answer is None
+            and assistant_text
+            and not question_pending
+            and waiting_job is None
+        ):
             final_answer = assistant_text
             self.store.append_event(
                 run_id,
@@ -3910,6 +4128,7 @@ class AgentRuntimeManager:
             final_answer=final_answer,
             cancelled=cancelled,
             question_pending=question_pending,
+            waiting_job=waiting_job,
             saw_any_signal=saw_any_signal,
         )
 
@@ -4202,6 +4421,7 @@ class AgentRuntimeManager:
                 self._execute_resume_bound(run, answers, checkpoint_id)
         finally:
             self._finish_run_segment(run_id, thread_id)
+            self._reconcile_waiting_job_if_terminal(run_id)
 
     def _execute_resume_bound(
         self, run: AgentRun, answers: list[str], checkpoint_id: str | None
@@ -4244,6 +4464,13 @@ class AgentRuntimeManager:
                     # 挂起段发布尽力而为；答题后的最终收尾会再次强制收口。
                     pass
                 return
+            if outcome.waiting_job is not None:
+                self._enter_waiting_job(run_id, outcome.waiting_job)
+                try:
+                    self._maybe_publish_pending_diff(run_id)
+                except (GitCommandError, OSError, RunVersioningError):
+                    pass
+                return
             # 与首段同一条收尾临界区：续跑段的终态、单元发布与代判同样是
             # 一次不可分割的观察面。
             with self._finalize_lock:
@@ -4261,6 +4488,319 @@ class AgentRuntimeManager:
         except Exception as error:  # noqa: BLE001 - 执行器线程里必须收敛所有异常
             # 与首段同理：提问续跑也走同一条 _consume_stream，因此同样被空闲界与
             # 取消升级覆盖，断开后的原始异常不该被归类成 SYSTEM。
+            self._finalize_segment_exception(run_id, error)
+
+    # ---- WAITING_JOB 挂起、自动续跑与手动分离 ----
+    def _enter_waiting_job(
+        self,
+        run_id: str,
+        waiting_job: dict[str, Any],
+    ) -> AgentRun:
+        """Transition a run into WAITING_JOB after stream close & checkpoint persistence."""
+        self._watchdog.disarm()
+        job_id = str(waiting_job.get("job_id") or "").strip()
+        source_id = str(waiting_job.get("source_id") or "").strip()
+        stage = str(waiting_job.get("stage") or "queued").strip()
+        return self.store.enter_waiting_job(
+            run_id,
+            job_id,
+            message=f"Waiting for background job {job_id}.",
+            data={
+                "job_id": job_id,
+                "source_id": source_id,
+                "stage": stage,
+            },
+        )
+
+    def _reconcile_waiting_job_if_terminal(self, run_id: str) -> None:
+        """Guard against fast-finishing jobs that completed before WAITING_JOB was persisted."""
+        try:
+            run = self.store.get_run(run_id)
+        except KeyError:
+            return
+        if run.status != AgentRunStatus.WAITING_JOB or not run.waiting_job_id:
+            return
+        try:
+            job = self.job_manager.get_job(run.waiting_job_id)
+        except JobNotFoundError:
+            return
+        if job.status in TERMINAL_JOB_STATUSES:
+            self._on_background_job_terminal(job)
+
+    def _on_background_job_event(self, event: dict[str, Any]) -> None:
+        """Forward background_job_updated events onto any run currently waiting on that job."""
+        job_id = str(event.get("job_id") or "").strip()
+        if not job_id:
+            return
+        try:
+            waiting_runs = self.store.find_runs_waiting_for_job(job_id)
+        except Exception:
+            return
+        if not waiting_runs:
+            return
+        progress_dict = event.get("progress")
+        raw_percent = (
+            progress_dict.get("percent") if isinstance(progress_dict, dict) else None
+        )
+        percent = (
+            int(raw_percent)
+            if isinstance(raw_percent, (int, float)) and not isinstance(raw_percent, bool)
+            else None
+        )
+        stage = str(event.get("stage") or "")
+        status_str = str(event.get("status") or "")
+        message = (
+            str(progress_dict.get("message") or "")
+            if isinstance(progress_dict, dict)
+            else ""
+        ) or f"Background job {job_id}: {status_str} ({stage})"
+        for waiting_run in waiting_runs:
+            with suppress(Exception):
+                self.store.append_event(
+                    waiting_run.run_id,
+                    AgentEventType.BACKGROUND_JOB_UPDATED,
+                    message=message,
+                    progress=percent,
+                    data=dict(event),
+                )
+
+    def _on_background_job_terminal(self, job: BackgroundJob) -> None:
+        """Auto-resume any WAITING_JOB run whose awaited background job reached a terminal state."""
+        if job.status not in TERMINAL_JOB_STATUSES:
+            return
+        try:
+            waiting_runs = self.store.find_runs_waiting_for_job(job.job_id)
+        except Exception:
+            logger.exception("Failed to look up runs waiting on job %s", job.job_id)
+            return
+        if not waiting_runs:
+            return
+        payload = _job_resume_payload(job)
+        for waiting_run in waiting_runs:
+            try:
+                self._resume_waiting_job_run(
+                    waiting_run.run_id,
+                    job_id=job.job_id,
+                    resume_payload=payload,
+                    transition_message=(
+                        f"Background job {job.job_id} finished ({job.status.value}). Resuming run."
+                    ),
+                    event_data={
+                        "job_id": job.job_id,
+                        "job_status": job.status.value,
+                        "detached": False,
+                    },
+                )
+            except InvalidRunTransitionError:
+                # Another thread (e.g. detach_job_wait or reconcile) already claimed this run.
+                continue
+            except Exception:
+                logger.exception(
+                    "Failed to auto-resume WAITING_JOB run %s for job %s",
+                    waiting_run.run_id,
+                    job.job_id,
+                )
+
+    def detach_job_wait(self, run_id: str) -> dict[str, Any]:
+        """Immediately resume a WAITING_JOB run while letting its background job keep running."""
+        run = self.store.get_run(run_id)
+        if run.status != AgentRunStatus.WAITING_JOB:
+            raise InvalidRunTransitionError(
+                f"run {run_id} is not waiting on a background job ({run.status.value})"
+            )
+        job_id = run.waiting_job_id
+        current_status = "unknown"
+        if job_id:
+            try:
+                current_status = self.job_manager.get_job(job_id).status.value
+            except JobNotFoundError:
+                current_status = "unknown"
+        detach_payload: dict[str, Any] = {
+            "job_id": job_id,
+            "status": current_status,
+            "detached": True,
+            "message": "User moved this job to background.",
+        }
+        resumed = self._resume_waiting_job_run(
+            run_id,
+            job_id=job_id,
+            resume_payload=detach_payload,
+            transition_message=(
+                "User detached job wait. Resuming run while background job continues."
+            ),
+            event_data={
+                "job_id": job_id,
+                "job_status": current_status,
+                "detached": True,
+            },
+        )
+        return resumed.model_dump(mode="json")
+
+    def _resume_waiting_job_run(
+        self,
+        run_id: str,
+        *,
+        job_id: str | None,
+        resume_payload: dict[str, Any],
+        transition_message: str,
+        event_data: dict[str, Any] | None = None,
+    ) -> AgentRun:
+        """Atomically claim a WAITING_JOB run and submit checkpoint resume on the serial executor."""
+        run = self.store.get_run(run_id)
+        if run.status != AgentRunStatus.WAITING_JOB:
+            raise InvalidRunTransitionError(
+                f"run {run_id} is not in WAITING_JOB ({run.status.value})"
+            )
+        with self._thread_lock:
+            if run_id not in self._run_settings_snapshots:
+                self._run_settings_snapshots[run_id] = self._live_cfg()
+        adapter = self._ensure_adapter_for_run(run)
+        checkpoint_id = run.checkpoint_id
+        if not hasattr(adapter, "execute"):
+            if not checkpoint_id:
+                checkpoint_id = latest_checkpoint_id(adapter, run.thread_id, run_id)
+            if not checkpoint_id:
+                raise CheckpointMissingError(
+                    f"run {run_id} has no checkpoint; resend the message to start a new run"
+                )
+        claimed = self.store.claim_resume_waiting_job(
+            run_id,
+            expected_job_id=job_id,
+            message=transition_message,
+            data=event_data,
+        )
+        with self._thread_lock:
+            self._pending_resume_runs.add(run_id)
+            self._running_run_id = run_id
+            if run_id not in self._run_settings_snapshots:
+                self._run_settings_snapshots[run_id] = self._live_cfg()
+            self._cancellations[run_id] = _CancellationGate()
+        self._executor.submit(
+            self._execute_job_resume,
+            run_id,
+            job_id,
+            resume_payload,
+            checkpoint_id,
+        )
+        return claimed
+
+    def _open_stream_job_resume(
+        self,
+        adapter: Any,
+        thread_id: str,
+        context: WikiAgentContext,
+        *,
+        resume_payload: dict[str, Any],
+        run_id: str,
+        checkpoint_id: str | None,
+    ) -> Any:
+        """Resume a WAITING_JOB checkpoint with the JSON completion/detach payload."""
+        serialized = json.dumps(resume_payload, ensure_ascii=False, default=str)
+        if hasattr(adapter, "execute"):
+            return adapter.execute(
+                thread_id=thread_id,
+                message=None,
+                context=context,
+                resume=resume_payload,
+            )
+        from langgraph.types import Command
+
+        return adapter.stream(
+            Command(resume=serialized),
+            config={
+                "configurable": {
+                    "thread_id": checkpoint_state_key(thread_id, run_id),
+                    "checkpoint_id": checkpoint_id,
+                }
+            },
+            context=context,
+            stream_mode=["messages", "updates", "custom"],
+            subgraphs=True,
+        )
+
+    def _execute_job_resume(
+        self,
+        run_id: str,
+        job_id: str | None,
+        resume_payload: dict[str, Any],
+        checkpoint_id: str | None,
+    ) -> None:
+        """Background-job resume segment executed on the serial agent worker thread."""
+        run = self.store.get_run(run_id)
+        thread_id = run.thread_id
+        try:
+            with log_context(run_id=run_id, thread_id=thread_id):
+                self._execute_job_resume_bound(
+                    run, job_id, resume_payload, checkpoint_id
+                )
+        finally:
+            with self._thread_lock:
+                self._pending_resume_runs.discard(run_id)
+            self._finish_run_segment(run_id, thread_id)
+            self._reconcile_waiting_job_if_terminal(run_id)
+
+    def _execute_job_resume_bound(
+        self,
+        run: AgentRun,
+        job_id: str | None,
+        resume_payload: dict[str, Any],
+        checkpoint_id: str | None,
+    ) -> None:
+        run_id = run.run_id
+        thread_id = run.thread_id
+        with self._thread_lock:
+            self._pending_resume_runs.discard(run_id)
+            self._running_run_id = run_id
+            if run_id not in self._run_settings_snapshots:
+                self._run_settings_snapshots[run_id] = self._live_cfg()
+            self._cancellations.setdefault(run_id, _CancellationGate())
+        adapter = self._ensure_adapter_for_run(run)
+        self._equip_run_scope(run, resuming_job_id=job_id)
+        context = self._context_for_run(run)
+        try:
+            stream = self._open_stream_job_resume(
+                adapter,
+                thread_id,
+                context,
+                resume_payload=resume_payload,
+                run_id=run_id,
+                checkpoint_id=checkpoint_id,
+            )
+            seen: set[tuple[str, AgentEventType]] = set()
+            outcome = self._consume_stream(
+                run_id,
+                thread_id,
+                stream,
+                run.budget,
+                started_at=time.monotonic() - run.usage.elapsed_seconds,
+                seen=seen,
+                adapter=adapter,
+            )
+            if outcome.question_pending:
+                try:
+                    self._maybe_publish_pending_diff(run_id)
+                except (GitCommandError, OSError, RunVersioningError):
+                    pass
+                return
+            if outcome.waiting_job is not None:
+                self._enter_waiting_job(run_id, outcome.waiting_job)
+                try:
+                    self._maybe_publish_pending_diff(run_id)
+                except (GitCommandError, OSError, RunVersioningError):
+                    pass
+                return
+            with self._finalize_lock:
+                self._finalize_stream_outcome(run_id, thread_id, outcome)
+                try:
+                    published = self._maybe_publish_pending_diff(run_id)
+                except (GitCommandError, OSError, RunVersioningError):
+                    published = False
+                if published:
+                    self._forced_lint_audit(run_id)
+                self._maybe_auto_accept_pending_diff(run_id)
+        except (_RunTimeoutError, AgentBudgetExceeded, AgentRetryLimitExceeded) as error:
+            self._finalize_segment_exception(run_id, error)
+        except Exception as error:  # noqa: BLE001
             self._finalize_segment_exception(run_id, error)
 
 
@@ -4336,6 +4876,8 @@ class AgentRuntimeManager:
                     AgentEventType.TOOL_COMPLETED,
                     AgentEventType.TOOL_FAILED,
                     AgentEventType.TASK_CONFIRMATION_REQUIRED,
+                    AgentEventType.JOB_WAIT_STARTED,
+                    AgentEventType.BACKGROUND_JOB_UPDATED,
                     AgentEventType.PROGRESS,
                     AgentEventType.CONTEXT_COMPACTION_STARTED,
                     AgentEventType.CONTEXT_COMPACTION_COMPLETED,
@@ -4347,6 +4889,7 @@ class AgentRuntimeManager:
                         AgentEventType.TOOL_COMPLETED,
                         AgentEventType.TOOL_FAILED,
                         AgentEventType.TASK_CONFIRMATION_REQUIRED,
+                        AgentEventType.JOB_WAIT_STARTED,
                     }
                     for signal in signals
                 ):
@@ -5262,6 +5805,7 @@ class AgentRuntimeManager:
             AgentRunStatus.UNFINISHED,
             AgentRunStatus.CANCELLING,
             AgentRunStatus.WAITING_CONFIRMATION,
+            AgentRunStatus.WAITING_JOB,
         }
         for run in self.store.list_runs(limit=10_000):
             if run.status in active_statuses:
@@ -5535,6 +6079,13 @@ class AgentRuntimeManager:
         if running is not None:
             self._watchdog.escalate(running, 0.0)
         self._executor.shutdown(wait=True)
+        with suppress(Exception):
+            self._unsub_job_events()
+        with suppress(Exception):
+            self._unsub_job_terminal()
+        if self._owns_job_manager:
+            with suppress(Exception):
+                self.job_manager.close(wait=True, cancel_running=True)
         # 命名任务不做等待：它可能正卡在 20 秒超时的模型调用上，
         # 而关闭路径不能因此被拖住（cancel_futures 只清掉还没开跑的）。
         self._naming_executor.shutdown(wait=False, cancel_futures=True)

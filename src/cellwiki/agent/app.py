@@ -59,9 +59,13 @@ from cellwiki.agent.executor import (
     effective_whitelist,
     tool_schema_fingerprint,
 )
+from cellwiki.agent.job_tools import build_job_tools
 from cellwiki.agent.memory_tools import build_memory_tools
 from cellwiki.agent.question_tool import build_question_tool
+from cellwiki.agent.research_tools import build_research_tools
+from cellwiki.services.background_jobs import BackgroundJobManager
 from cellwiki.services.checkpoints import build_checkpointer
+from cellwiki.services.settings_store import SettingsStore
 from cellwiki.services.prompt_cache import (
     PromptCachePolicy,
     resolve_prompt_cache_policy,
@@ -102,12 +106,15 @@ Return concise results appropriate to your assigned role.
 # “不可用”清单改回独立散文常量、文本逐字保持不变：它描述的是框架通用工具的
 # 风险面，不是 CellWiki 自己的注册表；从注册表派生会在它们脱钩后把提醒变成
 # 空词，而且会改变稳定前缀与 cache_prefix_hash。
-def boundary_reminder(include_memory: bool = False) -> str:
+def boundary_reminder(
+    include_memory: bool = False,
+    include_research: bool = False,
+) -> str:
     """Tool-boundary reminder whose available list matches the live tool surface."""
 
     return (
         "CellWiki tool boundary: only the whitelisted CellWiki tools are "
-        f"available ({agent_tool_names_text(include_memory)}). Generic "
+        f"available ({agent_tool_names_text(include_memory=include_memory, include_research=include_research)}). Generic "
         "deep-agent tools such as execute, ls, task, write_todos are "
         "unavailable. Emit calls only for tool schemas visible in this request."
     )
@@ -118,13 +125,19 @@ def stable_system_prompt_text(
     schema_contract_hash: str,
     *,
     include_memory: bool | None = None,
+    include_research: bool | None = None,
 ) -> str:
     """Return the exact stable prefix used for cache hash and diagnostics."""
 
     mem = settings.agent_memory_enabled if include_memory is None else include_memory
+    research = (
+        settings.enable_external_research
+        if include_research is None
+        else include_research
+    )
     return (
-        f"{layer_a_text(mem)}\n\n{HARNESS_PROMPT}\n\n"
-        f"{boundary_reminder(mem)}"
+        f"{layer_a_text(mem, research)}\n\n{HARNESS_PROMPT}\n\n"
+        f"{boundary_reminder(mem, research)}"
         f"\n\n{schema_prompt_block(schema_version, schema_contract_hash)}"
     )
 
@@ -181,25 +194,37 @@ def build_coordinator_tools(
     registry: SubagentRegistry | None = None,
     *,
     include_memory: bool | None = None,
+    include_research: bool | None = None,
+    job_manager: BackgroundJobManager | None = None,
+    settings_store: SettingsStore | None = None,
 ) -> list[Any]:
     """Assemble the coordinator tool surface for the active run flags."""
 
     mem = settings.agent_memory_enabled if include_memory is None else include_memory
+    research = (
+        settings.enable_external_research
+        if include_research is None
+        else include_research
+    )
     tools: list[Any] = [
         *build_workspace_tools(root),
         *build_lint_tools(root),
         *build_attachment_tools(),
         *build_source_tools(root),
+        *build_job_tools(root, job_manager, settings_store),
         *build_question_tool(),
         *build_delegation_tools(registry or SubagentRegistry()),
     ]
     if mem:
         tools.extend(build_memory_tools(root))
+    if research:
+        tools.extend(build_research_tools(root, job_manager, settings_store))
     return sorted(
         tools,
         key=lambda tool: canonical_tool_sort_key(
             str(getattr(tool, "name", "") or ""),
             memory_enabled=mem,
+            research_enabled=research,
         ),
     )
 
@@ -209,9 +234,17 @@ def coordinator_tool_schema_hash(
     registry: SubagentRegistry | None = None,
     *,
     include_memory: bool | None = None,
+    include_research: bool | None = None,
 ) -> str:
     return tool_schema_fingerprint(
-        build_coordinator_tools(root, registry, include_memory=include_memory)
+        build_coordinator_tools(
+            root,
+            registry,
+            include_memory=include_memory,
+            include_research=include_research,
+        ),
+        memory_enabled=include_memory,
+        research_enabled=include_research,
     )
 
 # 哨兵对象，用于区分"未传入检查点器"和"传入了 None"
@@ -264,13 +297,22 @@ class _CellWikiToolBoundaryMiddleware(AgentMiddleware):
         cache_policy: PromptCachePolicy | None = None,
         reasoning_replay: str = "none",
         include_memory: bool | None = None,
+        include_research: bool | None = None,
     ):
         mem = settings.agent_memory_enabled if include_memory is None else include_memory
-        # Allowlist 跟随当前 run/进程开关：关闭记忆时记忆工具不进入请求面。
-        self._allowed_tools = effective_whitelist(memory_enabled=mem)
-        # 边界提醒与 allowlist 读同一个开关：开启记忆时两个工具名清单（Layer A
-        # 与提醒）都列出四个记忆工具，与请求面一致；关闭时保持 13 工具形状。
-        self._boundary_reminder = boundary_reminder(mem)
+        research = (
+            settings.enable_external_research
+            if include_research is None
+            else include_research
+        )
+        self._include_memory = mem
+        self._include_research = research
+        # Allowlist 跟随当前 run/进程开关：关闭记忆或外部检索时对应工具不进入请求面。
+        self._allowed_tools = effective_whitelist(
+            memory_enabled=mem,
+            research_enabled=research,
+        )
+        self._boundary_reminder = boundary_reminder(mem, research)
         self.append_reminder = append_reminder
         self.cache_policy = cache_policy
         # none：请求里的 assistant 消息压平成跨 run 重建后的形状（丢弃
@@ -572,7 +614,11 @@ class _CellWikiToolBoundaryMiddleware(AgentMiddleware):
                 for tool in request.tools
                 if self._tool_name(tool) in self._allowed_tools
             ),
-            key=lambda tool: canonical_tool_sort_key(self._tool_name(tool) or ""),
+            key=lambda tool: canonical_tool_sort_key(
+                self._tool_name(tool) or "",
+                memory_enabled=self._include_memory,
+                research_enabled=self._include_research,
+            ),
         )
         system_message = request.system_message
         if isinstance(system_message, SystemMessage):
@@ -776,15 +822,23 @@ def build_wiki_agent(
     compaction_baseline_provider: Any = None,
     reasoning_replay: str = "none",
     runtime_settings: Settings | None = None,
+    job_manager: BackgroundJobManager | None = None,
+    settings_store: SettingsStore | None = None,
 ):
     """组装协调器 Deep Agent：模型 + 工具面 + 提示词 + checkpointer + 中间件。"""
     cfg = runtime_settings if runtime_settings is not None else settings
     root = Path(project_root or cfg.workspace_root).resolve()
     _register_cellwiki_harness_profile(cfg.openai_model)
     include_memory = cfg.agent_memory_enabled
+    include_research = bool(cfg.enable_external_research)
     coordinator_model = model or build_model(cfg)
     coordinator_tools = build_coordinator_tools(
-        root, registry, include_memory=include_memory
+        root,
+        registry,
+        include_memory=include_memory,
+        include_research=include_research,
+        job_manager=job_manager,
+        settings_store=settings_store,
     )
     active_checkpointer = (
         build_checkpointer(root, mode=cfg.agent_checkpointer)
@@ -796,11 +850,12 @@ def build_wiki_agent(
         cache_policy=cache_policy,
         reasoning_replay=reasoning_replay,
         include_memory=include_memory,
+        include_research=include_research,
     )
     return create_deep_agent(
         name="cellwiki-agent",
         model=coordinator_model,
-        system_prompt=layer_a_text(include_memory),
+        system_prompt=layer_a_text(include_memory, include_research),
         tools=coordinator_tools,
         middleware=[
             tool_boundary,

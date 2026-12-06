@@ -26,6 +26,7 @@ class AgentRunStatus(str, Enum):
     QUEUED = "queued"                     # 已排队，等待执行
     RUNNING = "running"                   # 运行中
     WAITING_CONFIRMATION = "waiting_confirmation"  # 等待用户确认结构化任务
+    WAITING_JOB = "waiting_job"           # 等待后台任务完成（零预算消耗挂起）
     WAITING_APPROVAL = "waiting_approval"  # 等待人工审批
     APPLYING = "applying"                 # 正在应用变更
     VERIFYING = "verifying"               # 正在验证结果
@@ -69,6 +70,8 @@ class AgentEventType(str, Enum):
     CONTEXT_COMPACTION_STARTED = "context_compaction_started"    # 上下文开始压缩
     CONTEXT_COMPACTION_COMPLETED = "context_compaction_completed"  # 上下文压缩完成/跳过
     TASK_CONFIRMATION_REQUIRED = "task_confirmation_required"  # 需要确认动作型任务
+    JOB_WAIT_STARTED = "job_wait_started"                      # 运行挂起等待后台任务
+    BACKGROUND_JOB_UPDATED = "background_job_updated"          # 关联后台任务进度/状态更新
     REVIEW_REQUIRED = "review_required"     # 需要人工审查
     CHANGESET_READY = "changeset_ready"     # ChangeSet 已就绪
     VERIFICATION = "verification"           # 验证结果
@@ -139,6 +142,7 @@ class AgentRun(ContractModel):
     # 供应商目录选中链路记录 provider id；legacy .env 链为空串。
     model_provider_id: str = ""
     status: AgentRunStatus = AgentRunStatus.QUEUED            # 当前状态
+    waiting_job_id: str | None = None                         # WAITING_JOB 状态下等待的后台任务 ID
     budget: RunBudget = Field(default_factory=RunBudget)      # 资源预算
     usage: RunUsage = Field(default_factory=RunUsage)         # 资源用量
     retry_count: int = Field(default=0, ge=0)                 # 重试次数

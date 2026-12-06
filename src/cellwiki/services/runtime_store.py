@@ -55,6 +55,7 @@ _TRANSITIONS: dict[AgentRunStatus, set[AgentRunStatus]] = {
     AgentRunStatus.RUNNING: {
         AgentRunStatus.UNFINISHED,          # 预算/超时进入，可继续/恢复
         AgentRunStatus.WAITING_CONFIRMATION,
+        AgentRunStatus.WAITING_JOB,
         AgentRunStatus.WAITING_APPROVAL,
         AgentRunStatus.APPLYING,
         AgentRunStatus.SUCCEEDED,
@@ -66,6 +67,12 @@ _TRANSITIONS: dict[AgentRunStatus, set[AgentRunStatus]] = {
         AgentRunStatus.RUNNING,
         AgentRunStatus.CANCELLED,
         AgentRunStatus.UNFINISHED,  # 问题超时 -> 非终态待续
+    },
+    AgentRunStatus.WAITING_JOB: {
+        AgentRunStatus.RUNNING,
+        AgentRunStatus.UNFINISHED,
+        AgentRunStatus.CANCELLED,
+        AgentRunStatus.FAILED,
     },
     AgentRunStatus.WAITING_APPROVAL: {
         AgentRunStatus.RUNNING,
@@ -133,9 +140,12 @@ ACTIVE_RUN_STATUSES: frozenset[AgentRunStatus] = frozenset(
         AgentRunStatus.CANCELLING,
         AgentRunStatus.UNFINISHED,
         AgentRunStatus.WAITING_CONFIRMATION,
+        AgentRunStatus.WAITING_JOB,
         AgentRunStatus.WAITING_APPROVAL,
     }
 )
+
+_UNSET: Any = object()
 
 # 会话标题的确定性派生参数（不接 LLM）：折叠空白后截 40 字符。
 _THREAD_TITLE_MAX_CHARS = 40
@@ -1725,6 +1735,29 @@ class RuntimeStore:
                         finished_at=now,
                     )
                 )
+            elif run.status == AgentRunStatus.WAITING_JOB and graph_state_durable:
+                if has_run_checkpoint(self.project_root, run.thread_id, run.run_id):
+                    if not run.checkpoint_id:
+                        backfilled = latest_run_checkpoint_id(
+                            self.project_root, run.thread_id, run.run_id
+                        )
+                        if backfilled:
+                            self.set_run_checkpoint(run.run_id, backfilled)
+                    continue
+                recovered.append(
+                    self.transition(
+                        run.run_id,
+                        AgentRunStatus.UNFINISHED,
+                        waiting_job_id=None,
+                        error_type=AgentErrorType.TIMEOUT,
+                        error_message=(
+                            "Background-job wait state was lost across a restart; "
+                            "resend the message to start a new run."
+                        ),
+                        message="Job wait checkpoint lost on restart. Resend the message to continue.",
+                        finished_at=now,
+                    )
+                )
         return recovered
 
     def transition(
@@ -1738,6 +1771,7 @@ class RuntimeStore:
         progress: int | None = None,
         data: dict | None = None,
         finished_at: datetime | None = None,
+        waiting_job_id: Any = _UNSET,
     ) -> AgentRun:
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
@@ -1754,6 +1788,10 @@ class RuntimeStore:
                 "error_message": error_message,
                 "updated_at": datetime.now(UTC),
             }
+            if waiting_job_id is not _UNSET:
+                update_fields["waiting_job_id"] = waiting_job_id
+            elif status != AgentRunStatus.WAITING_JOB and current.waiting_job_id is not None:
+                update_fields["waiting_job_id"] = None
             if finished_at is not None:
                 update_fields["finished_at"] = finished_at
             updated = current.model_copy(update=update_fields)
@@ -1773,6 +1811,137 @@ class RuntimeStore:
                     data={"status": status.value, **(data or {})},
                 )
         return updated
+
+    def enter_waiting_job(
+        self,
+        run_id: str,
+        job_id: str,
+        *,
+        message: str,
+        data: dict[str, Any] | None = None,
+    ) -> AgentRun:
+        """Atomically move a RUNNING run to WAITING_JOB and emit job_wait_started."""
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT payload FROM agent_runs WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(run_id)
+            current = AgentRun.model_validate_json(row[0])
+            _assert_run_transition(
+                current.status,
+                AgentRunStatus.WAITING_JOB,
+                action="enter waiting_job",
+            )
+            now = datetime.now(UTC)
+            updated = current.model_copy(
+                update={
+                    "status": AgentRunStatus.WAITING_JOB,
+                    "waiting_job_id": job_id,
+                    "updated_at": now,
+                }
+            )
+            connection.execute(
+                "UPDATE agent_runs SET status = ?, payload = ?, updated_at = ? WHERE run_id = ?",
+                (
+                    AgentRunStatus.WAITING_JOB.value,
+                    updated.model_dump_json(),
+                    now.isoformat(),
+                    run_id,
+                ),
+            )
+            event_data = {"job_id": job_id, **(data or {})}
+            self._insert_event(
+                connection,
+                updated,
+                AgentEventType.RUN_STATUS,
+                message=message,
+                data={"status": AgentRunStatus.WAITING_JOB.value, "waiting_job_id": job_id, **event_data},
+            )
+            self._insert_event(
+                connection,
+                updated,
+                AgentEventType.JOB_WAIT_STARTED,
+                message=message,
+                data=event_data,
+            )
+        return updated
+
+    def claim_resume_waiting_job(
+        self,
+        run_id: str,
+        *,
+        expected_job_id: str | None = None,
+        message: str = "Background job completed. Resuming run.",
+        data: dict[str, Any] | None = None,
+    ) -> AgentRun:
+        """Atomically claim a WAITING_JOB run back to RUNNING (CAS on waiting_job_id)."""
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT payload FROM agent_runs WHERE run_id = ?", (run_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(run_id)
+            current = AgentRun.model_validate_json(row[0])
+            _assert_run_transition(
+                current.status,
+                AgentRunStatus.RUNNING,
+                allowed_sources=frozenset({AgentRunStatus.WAITING_JOB}),
+                action="waiting_job resume",
+            )
+            if expected_job_id is not None and current.waiting_job_id != expected_job_id:
+                raise InvalidRunTransitionError(
+                    f"run {run_id} is waiting on {current.waiting_job_id!r}, not {expected_job_id!r}"
+                )
+            now = datetime.now(UTC)
+            previous_job_id = current.waiting_job_id
+            updated = current.model_copy(
+                update={
+                    "status": AgentRunStatus.RUNNING,
+                    "waiting_job_id": None,
+                    "finished_at": None,
+                    "updated_at": now,
+                }
+            )
+            connection.execute(
+                "UPDATE agent_runs SET status = ?, payload = ?, updated_at = ? "
+                "WHERE run_id = ? AND status = ?",
+                (
+                    AgentRunStatus.RUNNING.value,
+                    updated.model_dump_json(),
+                    now.isoformat(),
+                    run_id,
+                    AgentRunStatus.WAITING_JOB.value,
+                ),
+            )
+            self._insert_event(
+                connection,
+                updated,
+                AgentEventType.RUN_STATUS,
+                message=message,
+                data={
+                    "status": AgentRunStatus.RUNNING.value,
+                    "job_id": previous_job_id,
+                    **(data or {}),
+                },
+            )
+        return updated
+
+    def find_runs_waiting_for_job(self, job_id: str) -> list[AgentRun]:
+        """Return all runs currently in WAITING_JOB waiting on the specified job_id."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT payload FROM agent_runs WHERE status = ? ORDER BY updated_at ASC",
+                (AgentRunStatus.WAITING_JOB.value,),
+            ).fetchall()
+        matched: list[AgentRun] = []
+        for row in rows:
+            run = AgentRun.model_validate_json(row[0])
+            if run.waiting_job_id == job_id:
+                matched.append(run)
+        return matched
 
     def set_run_checkpoint(self, run_id: str, checkpoint_id: str | None) -> AgentRun:
         """每段流结束时写回最新 checkpoint 标识。
@@ -1917,6 +2086,7 @@ class RuntimeStore:
             updated = current.model_copy(
                 update={
                     "status": outcome.status,
+                    "waiting_job_id": None,
                     "error_type": outcome.error_type,
                     "error_message": outcome.error_message,
                     "finished_at": outcome.finished_at,
@@ -2885,6 +3055,7 @@ class RuntimeStore:
             AgentRunStatus.SUCCEEDED.value: "completed",
             AgentRunStatus.REJECTED.value: "completed",
             AgentRunStatus.WAITING_CONFIRMATION.value: "completed",
+            AgentRunStatus.WAITING_JOB.value: "completed",
             AgentRunStatus.WAITING_APPROVAL.value: "completed",
         }.get(str(run_row[0]) if run_row else "")
         if terminal_phase:

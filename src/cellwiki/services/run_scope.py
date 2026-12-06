@@ -19,16 +19,29 @@ class RunScope:
 
     run_id: str
     snapshot_commit: str | None
+    thread_id: str | None = None
+    resuming_job_id: str | None = None
 
 
 _SCOPE: RunScope | None = None
 
 
-def set_run_scope(run_id: str, snapshot_commit: str | None) -> None:
+def set_run_scope(
+    run_id: str,
+    snapshot_commit: str | None,
+    *,
+    thread_id: str | None = None,
+    resuming_job_id: str | None = None,
+) -> None:
     """Install the active run scope (called once per run segment)."""
 
     global _SCOPE
-    _SCOPE = RunScope(run_id=run_id, snapshot_commit=snapshot_commit)
+    _SCOPE = RunScope(
+        run_id=run_id,
+        snapshot_commit=snapshot_commit,
+        thread_id=thread_id,
+        resuming_job_id=resuming_job_id,
+    )
 
 
 def clear_run_scope() -> None:
@@ -42,6 +55,22 @@ def current_run_scope() -> RunScope | None:
     """Return the active run scope, or ``None`` outside a run."""
 
     return _SCOPE
+
+
+def consume_resuming_job_id() -> str | None:
+    """Return and clear the resuming job_id once during a WAITING_JOB replay."""
+
+    global _SCOPE
+    if _SCOPE is None or not _SCOPE.resuming_job_id:
+        return None
+    job_id = _SCOPE.resuming_job_id
+    _SCOPE = RunScope(
+        run_id=_SCOPE.run_id,
+        snapshot_commit=_SCOPE.snapshot_commit,
+        thread_id=_SCOPE.thread_id,
+        resuming_job_id=None,
+    )
+    return job_id
 
 
 def porcelain_paths(porcelain: str) -> list[str]:

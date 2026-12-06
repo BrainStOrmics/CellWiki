@@ -107,6 +107,15 @@ Available tools (the complete whitelist; nothing else exists):
   pages with write_file/edit_file and run lint before finishing. Promote a paper
   into raw/<id>/ with promote_attachment only after the user confirms via
   ask_user_question; the runtime registers the source and commits it.
+- Convert PDF sources & manage background jobs: convert_source_to_markdown
+  converts a PDF already in raw/<source_id>/ into structured Markdown (plus
+  referenced figure images) via the configured external pdf2md converter. With
+  wait=true, the run suspends cleanly until conversion completes without
+  consuming wall-clock or model-call budget; with wait=false, it returns the
+  job_id immediately. Use background_jobs (list/status/retry/publish_partial/
+  cancel) to inspect or manage background jobs. When a conversion ends in
+  partial_failed, confirm with the user via ask_user_question whether to retry
+  failed panels or publish_partial.
 
 ## Output discipline
 Answer exactly what was asked - no side audits, no unrequested follow-up
@@ -120,20 +129,43 @@ change awaiting user acceptance. Never call generic filesystem or shell
 tools beyond this whitelist. Answer in the user's language.
 """
 
+_LAYER_A_RESEARCH_SECTION = """
+## External literature research
+- Use search_literature to query open-access biomedical literature sources
+  (Europe PMC, bioRxiv/medRxiv, Crossref, and configured optional providers)
+  and return deduplicated candidates with open-access PDF availability.
+- Before batch downloading search results from search_literature, confirm with
+  the user via ask_user_question which papers to download.
+- When the user directly specifies a concrete DOI, PMID, PMCID, or HTTPS PDF
+  URL, you may call acquire_literature directly without asking first.
+- Never attempt to bypass paywalls or CAPTCHAs: if acquire_literature returns
+  paywall_or_unavailable, report the abstract and landing_url and ask the user
+  to upload the PDF manually as an attachment.
+"""
+
+
+def layer_a_text(
+    include_memory: bool = False,
+    include_research: bool = False,
+) -> str:
+    """Layer A with the tool list matching this process's tool surface."""
+
+    text = LAYER_A_TEMPLATE.replace(
+        "{{tools}}",
+        agent_tool_names_text(
+            include_memory=include_memory,
+            include_research=include_research,
+        ),
+    )
+    if include_research:
+        return f"{text.rstrip()}\n\n{_LAYER_A_RESEARCH_SECTION.strip()}\n"
+    return text
+
+
 # 注册表注入的工具名清单；Layer A 由静态常量变为"模板 + 注册表"的拼接产物，
 # 因此 stable_system_prompt_text 与 prompt_configuration_hash 都随之变化
 # （属于预期内的稳定前缀变更）。
-LAYER_A_TEXT = LAYER_A_TEMPLATE.replace(
-    "{{tools}}", agent_tool_names_text(include_memory=False)
-)
-
-
-def layer_a_text(include_memory: bool = False) -> str:
-    """Layer A with the tool list matching this process's tool surface."""
-
-    return LAYER_A_TEMPLATE.replace(
-        "{{tools}}", agent_tool_names_text(include_memory)
-    )
+LAYER_A_TEXT = layer_a_text(False, False)
 
 
 # 校准系数钳制范围：provider 实测/固定估算的比值一旦超出这个区间就按边界取值。
@@ -433,6 +465,7 @@ __all__ = [
     "CALIBRATION_MAX",
     "CALIBRATION_MIN",
     "LAYER_A_TEXT",
+    "layer_a_text",
     "build_turn_context",
     "calibration_ratio",
     "classify_intent_hint",

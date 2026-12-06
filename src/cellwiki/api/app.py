@@ -21,7 +21,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 from fastapi import (
     FastAPI,
@@ -34,7 +34,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from cellwiki.config import Settings, settings
 from cellwiki.api.reader import WikiReader
@@ -55,6 +55,10 @@ from cellwiki.domain.runs import (
 from cellwiki.services.attachment_store import (
     AttachmentFileStore,
     MAX_ATTACHMENTS_PER_UPLOAD,
+)
+from cellwiki.services.background_jobs import (
+    JobNotFoundError,
+    Pdf2MdNotConfiguredError,
 )
 from cellwiki.services.agent_runtime import (
     AgentRuntimeBusyError,
@@ -106,9 +110,15 @@ CHECKPOINT_MISSING_CODE = "checkpoint_missing"
 class SettingsUpdateRequest(BaseModel):
     """Partial settings update targeting global `~/.cellwiki/settings.json` or workspace override."""
 
+    model_config = ConfigDict(populate_by_name=True)
+
     scope: SettingsScope = "global"
     reset_keys: list[str] = Field(default_factory=list)
     default_model: str | None = Field(default=None, max_length=400)
+    vlm_model: dict[str, Any] | str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("vlmModel", "vlm_model"),
+    )
     log_level: str | None = Field(default=None, max_length=20)
     app_language: str | None = Field(default=None, max_length=10)
     ui_theme: str | None = Field(default=None, max_length=40)
@@ -133,6 +143,43 @@ class SettingsUpdateRequest(BaseModel):
     agent_memory_extract_concurrency: int | None = Field(default=None, ge=1, le=8)
     agent_memory_daily_extractions: int | None = Field(default=None, ge=1, le=500)
     auto_accept_pending_diffs: bool | None = None
+    converters: dict[str, Any] | None = None
+    research: dict[str, Any] | None = None
+
+
+class ConverterTestRequest(BaseModel):
+    """Optional unsaved path overrides for static pdf2md converter validation."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    python_path: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("pythonPath", "python_path"),
+        max_length=4096,
+    )
+    pipeline_path: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("pipelinePath", "pipeline_path"),
+        max_length=4096,
+    )
+    retry_path: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("retryPath", "retry_path"),
+        max_length=4096,
+    )
+
+
+class Pdf2MdJobSubmitRequest(BaseModel):
+    """Request payload for submitting a background pdf2md conversion job."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    source_id: str = Field(
+        min_length=1,
+        max_length=128,
+        validation_alias=AliasChoices("sourceId", "source_id"),
+    )
+    resume: bool = False
 
 
 # ---- 设置测试请求（仅用于连接测试，不持久化）----
@@ -439,10 +486,10 @@ def create_app(
         raw_fields = request.model_dump(exclude_unset=True)
         scope = raw_fields.pop("scope", request.scope)
         reset_keys = raw_fields.pop("reset_keys", request.reset_keys)
-        # Drop explicit None values unless updating global default_model to None
+        # Drop explicit None values unless clearing global default_model or vlm_model
         patch: dict[str, object] = {}
         for key, value in raw_fields.items():
-            if value is None and key != "default_model":
+            if value is None and key not in {"default_model", "vlm_model"}:
                 continue
             patch[key] = value
         try:
@@ -461,6 +508,11 @@ def create_app(
         """Persist settings into global or workspace settings.json (hot-applied next run)."""
         return _apply_settings_update(request)
 
+    @app.put("/api/settings")
+    def put_settings(request: SettingsUpdateRequest) -> dict:
+        """Update settings into global or workspace settings.json (hot-applied next run)."""
+        return _apply_settings_update(request)
+
     @app.patch("/api/settings")
     def patch_settings(request: SettingsUpdateRequest) -> dict:
         """Partial update alias for `/api/settings`."""
@@ -473,6 +525,20 @@ def create_app(
             return environment.test_connection(**request.model_dump())
         except (ValueError, RuntimeError) as error:
             return {"ok": False, "message": str(error)}
+
+    @app.post("/api/settings/test-converter")
+    def test_converter_settings(
+        request: ConverterTestRequest | None = None,
+    ) -> dict:
+        """Statically validate configured or draft pdf2md converter paths."""
+        try:
+            return settings_store.test_pdf2md_converter(
+                python_path=request.python_path if request is not None else None,
+                pipeline_path=request.pipeline_path if request is not None else None,
+                retry_path=request.retry_path if request is not None else None,
+            )
+        except SettingsValidationError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
 
     # ==================== 工作区记忆（ADR-0016）====================
     def _memory_store() -> WorkspaceMemoryStore:
@@ -1290,6 +1356,178 @@ def create_app(
         except ValueError as error:
             raise HTTPException(status_code=409, detail=str(error)) from None
 
+    @app.post(
+        "/api/agent/runs/{run_id}/detach-job-wait",
+        status_code=status.HTTP_202_ACCEPTED,
+    )
+    def detach_agent_run_job_wait(run_id: str) -> dict:
+        """Detach a WAITING_JOB run immediately while letting the background job continue."""
+        runtime_mgr = get_agent_runtime()
+        try:
+            run_payload = runtime_mgr.detach_job_wait(run_id)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="agent run not found") from None
+        except InvalidRunTransitionError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+        except CheckpointMissingError as error:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": CHECKPOINT_MISSING_CODE, "message": str(error)},
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        return _agent_run_payload(
+            AgentRun.model_validate(run_payload), runtime_mgr.store
+        )
+
+    # ==================== 后台任务（pdf2md / 文献下载）====================
+    @app.get("/api/jobs")
+    def list_background_jobs(
+        job_status: str | None = Query(default=None, alias="status"),
+        source_id: str | None = Query(default=None),
+        limit: int = Query(default=50, ge=1, le=500),
+    ) -> dict:
+        """List persisted background jobs newest first."""
+        jobs = get_agent_runtime().job_manager.list_jobs(
+            status=job_status,
+            source_id=source_id,
+            limit=limit,
+        )
+        return {
+            "jobs": [job.model_dump(mode="json") for job in jobs],
+            "count": len(jobs),
+        }
+
+    # Register /api/jobs/stream BEFORE /api/jobs/{job_id} so FastAPI never shadows /stream.
+    @app.get("/api/jobs/stream")
+    async def stream_background_jobs(request: Request) -> StreamingResponse:
+        """SSE stream of background_job_updated events."""
+        job_manager = get_agent_runtime().job_manager
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+
+        def _on_job_event(event: dict[str, Any]) -> None:
+            if not loop.is_closed():
+                try:
+                    loop.call_soon_threadsafe(queue.put_nowait, event)
+                except RuntimeError:
+                    pass
+
+        unsubscribe = job_manager.subscribe(_on_job_event)
+
+        async def event_stream():
+            last_keepalive = time.monotonic()
+            try:
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        event = await asyncio.wait_for(queue.get(), timeout=0.25)
+                    except asyncio.TimeoutError:
+                        if time.monotonic() - last_keepalive >= 10:
+                            yield ": keep-alive\n\n"
+                            last_keepalive = time.monotonic()
+                        continue
+                    payload = json.dumps(
+                        event,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                        default=str,
+                    )
+                    yield f"event: background_job_updated\ndata: {payload}\n\n"
+            finally:
+                unsubscribe()
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    @app.get("/api/jobs/{job_id}")
+    def get_background_job(job_id: str) -> dict:
+        """Fetch one persisted background job by ID."""
+        try:
+            return get_agent_runtime().job_manager.get_job(job_id).model_dump(
+                mode="json"
+            )
+        except JobNotFoundError:
+            raise HTTPException(
+                status_code=404, detail="background job not found"
+            ) from None
+
+    @app.post("/api/jobs/pdf2md", status_code=status.HTTP_202_ACCEPTED)
+    def submit_pdf2md_job(request: Pdf2MdJobSubmitRequest) -> dict:
+        """Submit a background pdf2md conversion job for an existing raw/<source_id>/ PDF."""
+        try:
+            job = get_agent_runtime().job_manager.submit_pdf2md(
+                request.source_id,
+                resume=request.resume,
+            )
+            return job.model_dump(mode="json")
+        except Pdf2MdNotConfiguredError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except FileNotFoundError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from None
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except RuntimeError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+
+    @app.post("/api/jobs/{job_id}/retry", status_code=status.HTTP_202_ACCEPTED)
+    def retry_background_job(job_id: str) -> dict:
+        """Re-queue a failed, partial_failed, or cancelled background job."""
+        try:
+            return (
+                get_agent_runtime()
+                .job_manager.retry_job(job_id)
+                .model_dump(mode="json")
+            )
+        except JobNotFoundError:
+            raise HTTPException(
+                status_code=404, detail="background job not found"
+            ) from None
+        except Pdf2MdNotConfiguredError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+
+    @app.post(
+        "/api/jobs/{job_id}/publish-partial", status_code=status.HTTP_200_OK
+    )
+    def publish_partial_background_job(job_id: str) -> dict:
+        """Explicitly publish a partial_failed pdf2md conversion and mark it succeeded."""
+        try:
+            return (
+                get_agent_runtime()
+                .job_manager.publish_partial(job_id)
+                .model_dump(mode="json")
+            )
+        except JobNotFoundError:
+            raise HTTPException(
+                status_code=404, detail="background job not found"
+            ) from None
+        except FileNotFoundError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from None
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+
+    @app.post("/api/jobs/{job_id}/cancel", status_code=status.HTTP_200_OK)
+    def cancel_background_job(job_id: str) -> dict:
+        """Cancel a queued or running background job."""
+        try:
+            return (
+                get_agent_runtime()
+                .job_manager.cancel_job(job_id)
+                .model_dump(mode="json")
+            )
+        except JobNotFoundError:
+            raise HTTPException(
+                status_code=404, detail="background job not found"
+            ) from None
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+
     @app.get("/api/pending-diffs")
     def list_pending_diffs(run_id: str | None = None) -> dict:
         """列出待确认/已确认的运行 diff（可按 run_id 过滤）"""
@@ -1429,6 +1667,7 @@ def _agent_run_payload(run: AgentRun, store: RuntimeStore | None = None) -> dict
         AgentRunStatus.QUEUED,
         AgentRunStatus.RUNNING,
         AgentRunStatus.RETRYING,
+        AgentRunStatus.WAITING_JOB,
         AgentRunStatus.UNFINISHED,
     }
     payload["resumable"] = run.status == AgentRunStatus.UNFINISHED  # 是否可继续/恢复
