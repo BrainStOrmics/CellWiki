@@ -73,6 +73,7 @@ class Pdf2MdConfig:
     timeout_seconds: int = 1800
     poll_interval_seconds: float = 1.5
     enable_thinking: bool | None = None
+    extra_env: dict[str, str] = field(default_factory=dict)
 
     def resolved_pipeline_path(self) -> Path:
         return Path(self.pipeline_path).expanduser().resolve()
@@ -1220,6 +1221,8 @@ class Pdf2MdWorker:
             "encoding": "utf-8",
             "errors": "replace",
         }
+        if self.config.extra_env:
+            popen_kwargs["env"] = {**os.environ, **self.config.extra_env}
         if sys.platform == "win32":
             popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
         else:

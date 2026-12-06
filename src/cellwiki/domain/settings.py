@@ -547,6 +547,11 @@ class Pdf2MdConverterSettings(_SettingsBase):
         le=100_000,
     )
     offline: bool = False
+    use_hf_mirror: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("useHfMirror", "use_hf_mirror"),
+        serialization_alias="useHfMirror",
+    )
     timeout_seconds: int = Field(
         default=1800,
         validation_alias=AliasChoices("timeoutSeconds", "timeout_seconds"),

@@ -211,13 +211,28 @@ fn start_development(root: &Path, port: u16, token: &str) -> Result<BackendChild
         .map_err(|error| format!("failed to start development Product API: {error}"))
 }
 
+fn bundled_uv_path(app: &AppHandle) -> Option<PathBuf> {
+    let resource_dir = app.path().resource_dir().ok()?;
+    let bin_name = if cfg!(windows) { "uv.exe" } else { "uv" };
+    for candidate in [
+        resource_dir.join("resources").join("bin").join(bin_name),
+        resource_dir.join("bin").join(bin_name),
+        resource_dir.join(bin_name),
+    ] {
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
 fn start_packaged(
     app: &AppHandle,
     data_dir: &Path,
     port: u16,
     token: &str,
 ) -> Result<BackendChild, String> {
-    let sidecar = app
+    let mut sidecar = app
         .shell()
         .sidecar("cellwiki-sidecar")
         .map_err(|error| format!("packaged sidecar is unavailable: {error}"))?
@@ -225,6 +240,9 @@ fn start_packaged(
         .env("CELLWIKI_DESKTOP_TOKEN", token)
         .env("CELLWIKI_DATA_DIR", data_dir.to_string_lossy().to_string())
         .env("CELLWIKI_PACKAGED", "1");
+    if let Some(uv_path) = bundled_uv_path(app) {
+        sidecar = sidecar.env("CELLWIKI_UV_BIN", uv_path.to_string_lossy().to_string());
+    }
     let (mut events, child) = sidecar
         .spawn()
         .map_err(|error| format!("failed to start packaged sidecar: {error}"))?;

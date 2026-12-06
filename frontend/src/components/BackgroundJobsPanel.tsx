@@ -32,6 +32,7 @@ export type BackgroundJobsPanelProps = {
   onJobUpdated?: (job: BackgroundJob) => void;
 };
 
+const ACTIONABLE_KINDS = new Set(["pdf2md", "literature_download"]);
 const STAGE_KEYS: Record<string, MessageKey> = {
   queued: "jobs.stage.queued",
   parse: "jobs.stage.parse",
@@ -222,9 +223,17 @@ export function BackgroundJobsPanel({
             const panelsDone = job.progress?.panels_done ?? 0;
             const failedPanels = job.progress?.failed_panels ?? [];
             const percent = Math.max(0, Math.min(100, job.progress?.percent ?? (job.status === "succeeded" ? 100 : 0)));
-            const canRetry = job.status === "partial_failed" || job.status === "failed" || job.status === "cancelled";
-            const canPublishPartial = job.status === "partial_failed";
+            const canRetry =
+              ACTIONABLE_KINDS.has(job.kind)
+              && (job.status === "partial_failed" || job.status === "failed" || job.status === "cancelled");
+            const canPublishPartial = job.kind === "pdf2md" && job.status === "partial_failed";
             const canCancel = job.status === "queued" || job.status === "running";
+
+            const kindLabel = job.kind === "literature_download"
+              ? t("jobs.kind.literature_download")
+              : job.kind === "pdf2md_setup"
+                ? t("jobs.kind.pdf2md_setup")
+                : t("jobs.kind.pdf2md");
 
             return (
               <article
@@ -235,7 +244,7 @@ export function BackgroundJobsPanel({
                 <div className="job-card-head">
                   <div className="job-card-meta">
                     <span className="job-kind-badge">
-                      {job.kind === "literature_download" ? t("jobs.kind.literature_download") : t("jobs.kind.pdf2md")}
+                      {kindLabel}
                     </span>
                     <strong className="job-source-id">{job.source_id || job.job_id}</strong>
                     <code className="job-id-code">{job.job_id}</code>

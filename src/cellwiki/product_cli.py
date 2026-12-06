@@ -75,6 +75,56 @@ def build_parser() -> argparse.ArgumentParser:
         )
         command.set_defaults(handler=_run_daemon_command)
 
+    converter = subcommands.add_parser(
+        "converter",
+        help="Manage the isolated pdf2md document converter environment",
+    )
+    converter_commands = converter.add_subparsers(
+        dest="converter_command", required=True
+    )
+    conv_status = converter_commands.add_parser(
+        "status",
+        help="Show managed pdf2md environment status and disk usage",
+    )
+    conv_status.add_argument(
+        "--json",
+        action="store_true",
+        help="Emit raw JSON status output",
+    )
+    conv_status.set_defaults(handler=_run_converter_command)
+
+    conv_install = converter_commands.add_parser(
+        "install",
+        help="Install managed pdf2md Python 3.12 venv and pre-download models",
+    )
+    conv_install.add_argument(
+        "--mirror",
+        action="store_true",
+        help="Use https://hf-mirror.com when downloading Hugging Face models",
+    )
+    conv_install.add_argument(
+        "--cuda",
+        action="store_true",
+        help="Install standard PyTorch instead of CPU-only PyTorch",
+    )
+    conv_install.add_argument(
+        "--skip-models",
+        action="store_true",
+        help="Skip pre-downloading Docling & figpanel model weights",
+    )
+    conv_install.add_argument(
+        "--no-enable",
+        action="store_true",
+        help="Do not automatically set converters.pdf2md.enabled=true after install",
+    )
+    conv_install.set_defaults(handler=_run_converter_command)
+
+    conv_uninstall = converter_commands.add_parser(
+        "uninstall",
+        help="Remove the managed pdf2md venv and isolated model cache",
+    )
+    conv_uninstall.set_defaults(handler=_run_converter_command)
+
     parser.set_defaults(handler=_run_tui)
     return parser
 
@@ -136,6 +186,81 @@ def _run_daemon_command(arguments: argparse.Namespace) -> None:
             "CellWiki daemon restarted at "
             f"http://127.0.0.1:{coordinates.port} (pid {coordinates.pid})"
         )
+
+
+def _run_converter_command(arguments: argparse.Namespace) -> None:
+    """Dispatch managed pdf2md converter lifecycle commands."""
+
+    from cellwiki.services.pdf2md_env import Pdf2MdEnvironmentManager, Pdf2MdSetupError
+    from cellwiki.services.settings_store import SettingsStore
+
+    store = SettingsStore()
+    cfg = store.resolve_effective().effective.converters.pdf2md
+    env_mgr = Pdf2MdEnvironmentManager(store.config_dir)
+
+    if arguments.converter_command == "status":
+        payload = env_mgr.status(cfg)
+        if getattr(arguments, "json", False):
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return
+        size_mb = payload["disk_usage_bytes"] / (1024 * 1024)
+        print(f"PDF2MD environment state : {payload['state']}")
+        print(f"Managed venv            : {payload['managed_venv_dir']}")
+        print(f"Managed models          : {payload['managed_models_dir']}")
+        print(f"Disk usage              : {size_mb:.1f} MB")
+        print(
+            f"Resolved Python         : {payload['resolved']['python_path'] or '(none)'} "
+            f"[{payload['resolved']['python_source']}]"
+        )
+        print(
+            f"Resolved Pipeline       : {payload['resolved']['pipeline_path'] or '(none)'} "
+            f"[{payload['resolved']['pipeline_source']}]"
+        )
+        print(f"Settings enabled        : {cfg.enabled}")
+        return
+
+    if arguments.converter_command == "uninstall":
+        result = env_mgr.uninstall()
+        freed_mb = result["freed_bytes"] / (1024 * 1024)
+        if not cfg.python_path.strip() and cfg.enabled:
+            store.update_settings(
+                {"converters": {"pdf2md": {"enabled": False}}},
+                scope="global",
+            )
+        print(f"Removed managed pdf2md environment (freed {freed_mb:.1f} MB).")
+        return
+
+    device = "cuda" if arguments.cuda else "cpu"
+    use_mirror = bool(arguments.mirror or cfg.use_hf_mirror)
+
+    def _on_progress(progress) -> None:
+        print(
+            f"[{progress.stage_index}/{progress.stage_total}] {progress.stage}: "
+            f"{progress.message} ({progress.percent}%)"
+        )
+
+    try:
+        status_after = env_mgr.install(
+            use_hf_mirror=use_mirror,
+            device=device,  # type: ignore[arg-type]
+            pre_download_models=not arguments.skip_models,
+            progress_callback=_on_progress,
+        )
+    except Pdf2MdSetupError as error:
+        raise SystemExit(f"cellwiki converter install failed: {error}") from None
+
+    if not arguments.no_enable:
+        store.update_settings(
+            {"converters": {"pdf2md": {"enabled": True, "use_hf_mirror": use_mirror}}},
+            scope="global",
+        )
+    else:
+        store.update_settings(
+            {"converters": {"pdf2md": {"use_hf_mirror": use_mirror}}},
+            scope="global",
+        )
+    size_mb = status_after["disk_usage_bytes"] / (1024 * 1024)
+    print(f"PDF2MD environment installed ({device.upper()}, {size_mb:.1f} MB).")
 
 
 def _run_tui(arguments: argparse.Namespace) -> None:

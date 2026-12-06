@@ -5,6 +5,7 @@ import type {
   BackgroundJobListResponse,
   BackgroundJobStatus,
   ConverterTestResult,
+  Pdf2MdEnvStatus,
 } from "../types";
 
 export const PDF2MD_STAGES = [
@@ -74,6 +75,27 @@ export async function testPdf2MdConverter(body?: {
   retry_path?: string;
 }): Promise<ConverterTestResult> {
   return postJson<ConverterTestResult>("/api/settings/test-converter", body ?? {});
+}
+
+export async function getPdf2MdEnvStatus(): Promise<Pdf2MdEnvStatus> {
+  return getJson<Pdf2MdEnvStatus>("/api/converters/pdf2md/status");
+}
+
+export async function installPdf2MdEnv(body?: {
+  use_hf_mirror?: boolean;
+  device?: "cpu" | "cuda";
+  pre_download_models?: boolean;
+  auto_enable?: boolean;
+}): Promise<BackgroundJob> {
+  return postJson<BackgroundJob>("/api/converters/pdf2md/install", body ?? {});
+}
+
+export async function uninstallPdf2MdEnv(): Promise<{
+  uninstalled: boolean;
+  freed_bytes: number;
+  status: Pdf2MdEnvStatus;
+}> {
+  return postJson("/api/converters/pdf2md/uninstall", {});
 }
 
 export function jobsStreamUrl(): string {

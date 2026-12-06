@@ -99,3 +99,28 @@ def test_packaging_contains_only_the_cellwiki_package_tree() -> None:
     assert configuration["tool"]["setuptools"]["packages"]["find"]["include"] == [
         "cellwiki*"
     ]
+
+
+def test_product_packages_do_not_import_heavy_pdf2md_deps() -> None:
+    forbidden = {
+        "docling",
+        "torch",
+        "figpanel",
+        "cv2",
+        "fitz",
+        "ultralytics",
+    }
+    product_roots = ["api", "agent", "domain", "services", "adapters"]
+    offenders: list[str] = []
+
+    for product_root in product_roots:
+        for path in (PACKAGE_ROOT / product_root).rglob("*.py"):
+            imported = _imports(path)
+            if any(
+                mod == target or mod.startswith(f"{target}.")
+                for mod in imported
+                for target in forbidden
+            ):
+                offenders.append(path.relative_to(PACKAGE_ROOT).as_posix())
+
+    assert offenders == []

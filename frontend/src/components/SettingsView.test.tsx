@@ -88,6 +88,75 @@ const { productFetch } = vi.hoisted(() => ({
         }),
       });
     }
+    if (path === "/api/converters/pdf2md/status") {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          state: "ready",
+          managed_venv_dir: "C:\\Users\\demo\\.cellwiki\\venvs\\pdf2md",
+          managed_python_path: "C:\\Users\\demo\\.cellwiki\\venvs\\pdf2md\\Scripts\\python.exe",
+          managed_models_dir: "C:\\Users\\demo\\.cellwiki\\models\\pdf2md",
+          bundled_pipeline_path: "D:\\GitHub\\CellWiki\\src\\cellwiki\\converters\\pdf2md_bundle\\examples\\pipeline.py",
+          uv_available: true,
+          uv_path: "uv.exe",
+          disk_usage_bytes: 2_500_000_000,
+          device: "cpu",
+          use_hf_mirror: false,
+          models_downloaded: true,
+          resolved: {
+            python_path: "C:\\Python311\\python.exe",
+            pipeline_path: "D:\\tools\\pdf2md\\pipeline.py",
+            retry_path: "D:\\tools\\pdf2md\\retry_failures.py",
+            python_source: "custom",
+            pipeline_source: "custom",
+            retry_source: "inferred",
+          },
+        }),
+      });
+    }
+    if (path === "/api/converters/pdf2md/install" && init?.method === "POST") {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          job_id: "job_setup_1",
+          kind: "pdf2md_setup",
+          status: "queued",
+          stage: "queued",
+          progress: { stage: "queued", stage_index: 0, stage_total: 5, panels_done: 0, panels_total: 0, failed_panels: [], message: "Queued", percent: 0 },
+          result: {},
+          resume: false,
+          params: {},
+          created_at: "2026-12-07T00:00:00Z",
+          updated_at: "2026-12-07T00:00:00Z",
+        }),
+      });
+    }
+    if (path === "/api/converters/pdf2md/uninstall" && init?.method === "POST") {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          uninstalled: true,
+          freed_bytes: 2_500_000_000,
+          status: {
+            state: "not_installed",
+            managed_venv_dir: "C:\\Users\\demo\\.cellwiki\\venvs\\pdf2md",
+            managed_python_path: "C:\\Users\\demo\\.cellwiki\\venvs\\pdf2md\\Scripts\\python.exe",
+            managed_models_dir: "C:\\Users\\demo\\.cellwiki\\models\\pdf2md",
+            bundled_pipeline_path: "D:\\GitHub\\CellWiki\\src\\cellwiki\\converters\\pdf2md_bundle\\examples\\pipeline.py",
+            uv_available: true,
+            disk_usage_bytes: 0,
+            resolved: {
+              python_path: "",
+              pipeline_path: "D:\\GitHub\\CellWiki\\src\\cellwiki\\converters\\pdf2md_bundle\\examples\\pipeline.py",
+              retry_path: "",
+              python_source: "none",
+              pipeline_source: "bundled",
+              retry_source: "bundled",
+            },
+          },
+        }),
+      });
+    }
     if (path === "/api/settings/test-converter") {
       return Promise.resolve({
         ok: true,
@@ -287,5 +356,36 @@ describe("SettingsView workspace", () => {
       expect(body).not.toHaveProperty("converters");
       expect(body).not.toHaveProperty("research");
     });
+  });
+
+  it("displays managed pdf2md env card and triggers install and uninstall actions", async () => {
+    renderSettings();
+
+    fireEvent.click(screen.getByTestId("settings-literature-nav"));
+    await waitFor(() => expect(screen.getByTestId("pdf2md-env-status")).toHaveTextContent("已就绪"));
+    expect(screen.getByTestId("pdf2md-env-status")).toHaveTextContent("2.33 GB");
+
+    fireEvent.click(screen.getByTestId("pdf2md-mirror-toggle"));
+    fireEvent.change(screen.getByTestId("pdf2md-device-select"), { target: { value: "cuda" } });
+    fireEvent.click(screen.getByTestId("pdf2md-install-btn"));
+
+    await waitFor(() => expect(productFetch).toHaveBeenCalledWith(
+      "/api/converters/pdf2md/install",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          use_hf_mirror: true,
+          device: "cuda",
+          pre_download_models: true,
+          auto_enable: true,
+        }),
+      }),
+    ));
+
+    fireEvent.click(screen.getByTestId("pdf2md-uninstall-btn"));
+    await waitFor(() => expect(productFetch).toHaveBeenCalledWith(
+      "/api/converters/pdf2md/uninstall",
+      expect.objectContaining({ method: "POST" }),
+    ));
   });
 });

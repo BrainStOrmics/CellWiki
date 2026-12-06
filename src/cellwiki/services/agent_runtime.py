@@ -119,6 +119,7 @@ from cellwiki.services.attachment_store import AttachmentFileStore
 from cellwiki.services.background_jobs import BackgroundJobManager, JobNotFoundError
 from cellwiki.services.git_executor import GitCommandError, GitDiff, GitExecutor
 from cellwiki.services.logging_context import log_context
+from cellwiki.services.pdf2md_env import resolve_pdf2md_paths
 from cellwiki.services.pdf2md_worker import Pdf2MdConfig
 from cellwiki.services.quality import inspect_projection
 from cellwiki.services.schema_contract import (
@@ -1623,19 +1624,22 @@ class AgentRuntimeManager:
         """Resolve live pdf2md converter config and optional VLM credentials from SettingsStore."""
         view = self._settings_store.resolve_effective()
         pdf2md_cfg = view.effective.converters.pdf2md
-        if (
-            not pdf2md_cfg.enabled
-            or not pdf2md_cfg.python_path
-            or not pdf2md_cfg.pipeline_path
-        ):
+        if not pdf2md_cfg.enabled:
             return None, None
+        resolved = resolve_pdf2md_paths(
+            pdf2md_cfg, config_dir=self._settings_store.config_dir
+        )
+        if not resolved.python_path or not resolved.pipeline_path:
+            return None, None
+        retry_path = resolved.retry_path if resolved.retry_path else None
         config = Pdf2MdConfig(
-            python_path=pdf2md_cfg.python_path,
-            pipeline_path=pdf2md_cfg.pipeline_path,
-            retry_path=pdf2md_cfg.retry_path or None,
+            python_path=resolved.python_path,
+            pipeline_path=resolved.pipeline_path,
+            retry_path=retry_path,
             filter_size_kb=pdf2md_cfg.filter_size_kb,
             offline=pdf2md_cfg.offline,
             timeout_seconds=pdf2md_cfg.timeout_seconds,
+            extra_env=resolved.extra_env,
         )
         vlm_cfg: dict[str, Any] | None = None
         try:

@@ -24,6 +24,7 @@ from cellwiki.services.background_jobs import (
     Pdf2MdNotConfiguredError,
     _discover_source_pdf,
 )
+from cellwiki.services.pdf2md_env import resolve_pdf2md_paths
 from cellwiki.services.pdf2md_worker import validate_source_id
 from cellwiki.services.run_scope import consume_resuming_job_id, current_run_scope
 from cellwiki.services.settings_store import SettingsStore
@@ -62,18 +63,22 @@ def check_pdf2md_availability(
                     "or ask the user to enable converters.pdf2md in Settings."
                 ),
             }
-        has_paths = bool(pdf2md_cfg.python_path and pdf2md_cfg.pipeline_path)
+        resolved = resolve_pdf2md_paths(
+            pdf2md_cfg, config_dir=settings_store.config_dir
+        )
+        has_paths = bool(resolved.python_path and resolved.pipeline_path)
         if not has_paths and not job_manager._has_pdf2md_runtime():
             return {
                 "status": "converter_unconfigured",
                 "configured": False,
                 "message": (
-                    "External pdf2md converter is enabled but pythonPath or pipelinePath "
-                    "is not configured in Settings."
+                    "pdf2md converter is enabled, but neither the managed pdf2md environment "
+                    "nor a custom pythonPath is installed/configured."
                 ),
                 "fallback": (
-                    "Ask the user to configure converters.pdf2md.pythonPath and "
-                    "converters.pdf2md.pipelinePath in Settings, or fall back to plain-text extraction."
+                    "Install the managed pdf2md environment in Settings (or run "
+                    "`cellwiki converter install`), configure a custom pythonPath, "
+                    "or fall back to plain-text extraction."
                 ),
             }
     elif not job_manager._has_pdf2md_runtime():

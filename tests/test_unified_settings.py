@@ -575,11 +575,13 @@ def test_pdf2md_converter_static_path_validation(
     ws.mkdir()
     store = SettingsStore(workspace_root=ws, config_dir=cfg_dir, prefer_system_store=False)
 
-    # Unconfigured fails cleanly
+    # Unconfigured has no python installed, while pipeline auto-resolves to the bundled script
     unconfigured = store.test_pdf2md_converter()
     assert unconfigured["ok"] is False
     assert unconfigured["checks"]["python"]["ok"] is False
-    assert unconfigured["checks"]["pipeline"]["ok"] is False
+    assert unconfigured["python_source"] == "none"
+    assert unconfigured["checks"]["pipeline"]["ok"] is True
+    assert unconfigured["pipeline_source"] == "bundled"
 
     # Create fake python executable & scripts (must NEVER be executed!)
     conv_dir = tmp_path / "pdf2md_env"

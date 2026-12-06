@@ -50,6 +50,7 @@ version = { file = ["VERSION"] }
 
 [tool.setuptools.package-data]
 "cellwiki.migrations" = ["script.py.mako", "versions/*.py"]
+"cellwiki.converters" = ["pdf2md_bundle/examples/*.py", "pdf2md_bundle/references/*.md"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -58,10 +59,13 @@ include = ["cellwiki*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
+[tool.ruff]
+extend-exclude = ["src/cellwiki/converters/pdf2md_bundle"]
 
 [tool.mypy]
 # 历史适配层与模型兼容层仍有先于本次清理存在的严格类型问题；
 # 退役 CLI 后继续按模块显式忽略，待独立收敛。
+exclude = ['^src/cellwiki/converters/pdf2md_bundle/']
 
 [[tool.mypy.overrides]]
 # 历史提取/渲染适配层与模型兼容层的既有类型问题先于本次重构存在，

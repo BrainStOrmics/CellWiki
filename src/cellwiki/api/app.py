@@ -21,7 +21,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from fastapi import (
     FastAPI,
@@ -44,6 +44,7 @@ from cellwiki.api.errors import create_error_router
 from cellwiki.api.retention import create_retention_router
 from cellwiki.api.security import DesktopTokenMiddleware
 from cellwiki.domain.contracts import WikiAgentContext
+from cellwiki.domain.jobs import BackgroundJob, BackgroundJobKind
 from cellwiki.domain.model_providers import ModelSelection, ProviderModel
 from cellwiki.domain.runs import (
     AgentEvent,
@@ -60,6 +61,7 @@ from cellwiki.services.background_jobs import (
     JobNotFoundError,
     Pdf2MdNotConfiguredError,
 )
+from cellwiki.services.pdf2md_env import Pdf2MdEnvironmentManager
 from cellwiki.services.agent_runtime import (
     AgentRuntimeBusyError,
     AgentRuntimeManager,
@@ -180,6 +182,26 @@ class Pdf2MdJobSubmitRequest(BaseModel):
         validation_alias=AliasChoices("sourceId", "source_id"),
     )
     resume: bool = False
+
+
+class Pdf2MdInstallRequest(BaseModel):
+    """Request payload for installing the managed isolated pdf2md environment."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    use_hf_mirror: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("useHfMirror", "use_hf_mirror"),
+    )
+    device: Literal["cpu", "cuda"] = "cpu"
+    pre_download_models: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("preDownloadModels", "pre_download_models"),
+    )
+    auto_enable: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("autoEnable", "auto_enable"),
+    )
 
 
 # ---- 设置测试请求（仅用于连接测试，不持久化）----
@@ -539,6 +561,98 @@ def create_app(
             )
         except SettingsValidationError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
+
+    @app.get("/api/converters/pdf2md/status")
+    def get_pdf2md_env_status() -> dict:
+        """Inspect managed pdf2md venv status, disk footprint, uv availability, and resolution."""
+        cfg = settings_store.resolve_effective().effective.converters.pdf2md
+        active_setup: BackgroundJob | None = None
+        if runtime is not None:
+            active_setup = runtime.job_manager.has_active_job(
+                BackgroundJobKind.PDF2MD_SETUP
+            )
+        env_mgr = Pdf2MdEnvironmentManager(settings_store.config_dir)
+        payload = env_mgr.status(cfg, active_setup_job=active_setup)
+        payload["active_job"] = (
+            active_setup.model_dump(mode="json") if active_setup is not None else None
+        )
+        return payload
+
+    @app.post("/api/converters/pdf2md/install", status_code=status.HTTP_202_ACCEPTED)
+    def install_pdf2md_env(request: Pdf2MdInstallRequest | None = None) -> dict:
+        """Install the managed pdf2md venv and pre-download models in a background job."""
+        opts = request or Pdf2MdInstallRequest()
+        try:
+            settings_store.update_settings(
+                {"converters": {"pdf2md": {"use_hf_mirror": opts.use_hf_mirror}}},
+                scope="global",
+            )
+        except (SettingsValidationError, ValueError) as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        job_manager = get_agent_runtime().job_manager
+
+        def _setup_runner(on_progress, cancel_event):
+            env_mgr = Pdf2MdEnvironmentManager(settings_store.config_dir)
+            result = env_mgr.install(
+                use_hf_mirror=opts.use_hf_mirror,
+                device=opts.device,
+                pre_download_models=opts.pre_download_models,
+                progress_callback=on_progress,
+                cancel_event=cancel_event,
+            )
+            if opts.auto_enable:
+                settings_store.update_settings(
+                    {
+                        "converters": {
+                            "pdf2md": {
+                                "enabled": True,
+                                "use_hf_mirror": opts.use_hf_mirror,
+                            }
+                        }
+                    },
+                    scope="global",
+                )
+            return result
+
+        try:
+            job = job_manager.submit_pdf2md_setup(
+                _setup_runner,
+                params={
+                    "use_hf_mirror": opts.use_hf_mirror,
+                    "device": opts.device,
+                    "pre_download_models": opts.pre_download_models,
+                    "auto_enable": opts.auto_enable,
+                },
+            )
+            return job.model_dump(mode="json")
+        except RuntimeError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from None
+
+    @app.post("/api/converters/pdf2md/uninstall", status_code=status.HTTP_200_OK)
+    def uninstall_pdf2md_env() -> dict:
+        """Remove the managed pdf2md venv and isolated model cache."""
+        if runtime is not None:
+            conflict = runtime.job_manager.has_active_job(
+                (BackgroundJobKind.PDF2MD, BackgroundJobKind.PDF2MD_SETUP)
+            )
+            if conflict is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Cannot uninstall pdf2md environment while job {conflict.job_id} "
+                        f"({conflict.kind.value}, {conflict.status.value}) is active."
+                    ),
+                )
+        env_mgr = Pdf2MdEnvironmentManager(settings_store.config_dir)
+        result = env_mgr.uninstall()
+        cfg = settings_store.resolve_effective().effective.converters.pdf2md
+        if not cfg.python_path.strip() and cfg.enabled:
+            settings_store.update_settings(
+                {"converters": {"pdf2md": {"enabled": False}}},
+                scope="global",
+            )
+        return result
 
     # ==================== 工作区记忆（ADR-0016）====================
     def _memory_store() -> WorkspaceMemoryStore:

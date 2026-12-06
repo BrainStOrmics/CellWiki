@@ -17,6 +17,7 @@ import type {
   MessageRecord,
   ModelCatalog,
   ModelSelection,
+  Pdf2MdEnvStatus,
   PendingDiffSummary,
   PendingQuestion,
   ThreadAttachment,
@@ -255,6 +256,10 @@ export class DaemonClient {
       "POST",
       `/api/jobs/${encodeURIComponent(jobId)}/cancel`,
     );
+  }
+
+  async getPdf2MdEnvStatus(): Promise<Pdf2MdEnvStatus> {
+    return this.request<Pdf2MdEnvStatus>("GET", "/api/converters/pdf2md/status");
   }
 
   async listPendingDiffs(): Promise<PendingDiffSummary[]> {

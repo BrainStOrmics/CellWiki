@@ -22,7 +22,12 @@ import {
 } from "lucide-react";
 import { translate, useI18n } from "../i18n";
 import { isDesktopRuntime, openLogsDirectory, productFetch, restartBackend, runtimeConfig } from "../runtime";
-import { testPdf2MdConverter } from "../lib/jobs-api";
+import {
+  getPdf2MdEnvStatus,
+  installPdf2MdEnv,
+  testPdf2MdConverter,
+  uninstallPdf2MdEnv,
+} from "../lib/jobs-api";
 import { useUiStore } from "../stores/ui-store";
 import { ProviderManager } from "./ProviderManager";
 import { MemoryPanel } from "./MemoryPanel";
@@ -31,6 +36,7 @@ import type {
   ConfigSource,
   ConverterTestResult,
   ModelProviderCatalog,
+  Pdf2MdEnvStatus,
   SettingsScope,
   VlmModelRef,
 } from "../types";
@@ -62,6 +68,7 @@ type SettingsDraft = {
   pdf2md_retry_path: string;
   pdf2md_filter_size_kb: number;
   pdf2md_offline: boolean;
+  pdf2md_use_hf_mirror: boolean;
   pdf2md_timeout_seconds: number;
   research_unpaywall_email: string;
   research_semantic_scholar_api_key_env: string;
@@ -93,6 +100,7 @@ const emptyDraft: SettingsDraft = {
   pdf2md_retry_path: "",
   pdf2md_filter_size_kb: 30,
   pdf2md_offline: false,
+  pdf2md_use_hf_mirror: false,
   pdf2md_timeout_seconds: 1800,
   research_unpaywall_email: "",
   research_semantic_scholar_api_key_env: "",
@@ -231,6 +239,7 @@ function draftFromSettings(settings: AppSettings, scope: SettingsScope): Setting
     pdf2md_retry_path: pdf2md?.retry_path ?? "",
     pdf2md_filter_size_kb: pdf2md?.filter_size_kb ?? 30,
     pdf2md_offline: pdf2md?.offline ?? false,
+    pdf2md_use_hf_mirror: pdf2md?.use_hf_mirror ?? false,
     pdf2md_timeout_seconds: pdf2md?.timeout_seconds ?? 1800,
     research_unpaywall_email: research?.unpaywall_email ?? "",
     research_semantic_scholar_api_key_env: research?.semantic_scholar_api_key_env ?? "",
@@ -258,6 +267,11 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
   const [converterTesting, setConverterTesting] = useState(false);
   const [converterTestResult, setConverterTestResult] = useState<ConverterTestResult | null>(null);
   const [converterTestError, setConverterTestError] = useState<string | null>(null);
+  const [envStatus, setEnvStatus] = useState<Pdf2MdEnvStatus | null>(null);
+  const [envDevice, setEnvDevice] = useState<"cpu" | "cuda">("cpu");
+  const [envInstalling, setEnvInstalling] = useState(false);
+  const [envUninstalling, setEnvUninstalling] = useState(false);
+  const [envActionError, setEnvActionError] = useState<string | null>(null);
   const contextPresets = stored?.agent_context_max_token_presets?.length
     ? stored.agent_context_max_token_presets
     : [200000, 400000, 512000, 1000000];
@@ -293,14 +307,53 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function loadPdf2MdEnvStatus(): Promise<Pdf2MdEnvStatus | null> {
+    try {
+      const status = await getPdf2MdEnvStatus();
+      setEnvStatus(status);
+      return status;
+    } catch {
+      return null;
+    }
+  }
+
   useEffect(() => {
     void loadSettings("global");
     void loadWorkspace();
     void loadCatalog();
+    void loadPdf2MdEnvStatus();
     void productFetch("/health")
       .then((response) => setRuntime({ ...runtimeConfig(), ready: response.ok }))
       .catch(() => setRuntime({ ...runtimeConfig(), ready: false }));
   }, []);
+
+  useEffect(() => {
+    if (section !== "literature" || scope !== "global") return;
+    void loadPdf2MdEnvStatus();
+  }, [section, scope]);
+
+  useEffect(() => {
+    if (envStatus?.state !== "installing") return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      void getPdf2MdEnvStatus()
+        .then((next) => {
+          if (cancelled) return;
+          setEnvStatus(next);
+          if (next.state !== "installing") {
+            setEnvInstalling(false);
+            void loadSettings(scope);
+          }
+        })
+        .catch(() => {
+          // Keep polling quietly while backend installs.
+        });
+    }, 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [envStatus?.state, scope]);
 
   function switchScope(nextScope: SettingsScope) {
     setScope(nextScope);
@@ -384,6 +437,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               retry_path: draft.pdf2md_retry_path.trim(),
               filter_size_kb: draft.pdf2md_filter_size_kb,
               offline: draft.pdf2md_offline,
+              use_hf_mirror: draft.pdf2md_use_hf_mirror,
               timeout_seconds: draft.pdf2md_timeout_seconds,
             },
           },
@@ -518,6 +572,72 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
       setConverterTestError(error instanceof Error ? error.message : t("settings.pdf2mdTestError"));
     } finally {
       setConverterTesting(false);
+    }
+  }
+
+  function formatDiskBytes(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
+    if (bytes >= 1024 * 1024 * 1024) {
+      return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  async function handleInstallPdf2MdEnv() {
+    setEnvInstalling(true);
+    setEnvActionError(null);
+    setNotice(undefined);
+    try {
+      const job = await installPdf2MdEnv({
+        use_hf_mirror: draft.pdf2md_use_hf_mirror,
+        device: envDevice,
+        pre_download_models: true,
+        auto_enable: true,
+      });
+      const latest = await loadPdf2MdEnvStatus();
+      if (!latest) {
+        setEnvStatus((prev) =>
+          prev
+            ? { ...prev, state: "installing", active_job_id: job.job_id, active_job: job }
+            : prev,
+        );
+      } else if (latest.state !== "installing") {
+        setEnvInstalling(false);
+        await loadSettings(scope);
+      }
+      if (job.status === "succeeded") {
+        setEnvInstalling(false);
+        await loadSettings(scope);
+      }
+    } catch (error) {
+      setEnvInstalling(false);
+      setEnvActionError(
+        error instanceof Error ? error.message : t("settings.pdf2mdInstallError"),
+      );
+    }
+  }
+
+  async function handleUninstallPdf2MdEnv() {
+    setEnvUninstalling(true);
+    setEnvActionError(null);
+    setNotice(undefined);
+    try {
+      const result = await uninstallPdf2MdEnv();
+      setEnvStatus(result.status);
+      await loadSettings(scope);
+      setNotice({
+        kind: "ok",
+        text: t("settings.pdf2mdUninstallSuccess").replace(
+          "{size}",
+          formatDiskBytes(result.freed_bytes),
+        ),
+      });
+    } catch (error) {
+      setEnvActionError(
+        error instanceof Error ? error.message : t("settings.pdf2mdUninstallError"),
+      );
+    } finally {
+      setEnvUninstalling(false);
     }
   }
 
@@ -697,82 +817,210 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
                     />
                     <span><FileScan size={13} />{t("settings.pdf2mdEnabled")}</span>
                   </label>
-                  <label className="settings-field">
-                    <span>{t("settings.pdf2mdPythonPath")}</span>
-                    <input
-                      data-testid="pdf2md-python-path"
-                      type="text"
-                      value={draft.pdf2md_python_path}
-                      onChange={(event) => updateDraft({ pdf2md_python_path: event.target.value })}
-                      placeholder="C:\Python311\python.exe"
-                    />
-                  </label>
-                  <label className="settings-field">
-                    <span>{t("settings.pdf2mdPipelinePath")}</span>
-                    <input
-                      data-testid="pdf2md-pipeline-path"
-                      type="text"
-                      value={draft.pdf2md_pipeline_path}
-                      onChange={(event) => updateDraft({ pdf2md_pipeline_path: event.target.value })}
-                      placeholder="D:\tools\pdf2md\pipeline.py"
-                    />
-                  </label>
-                  <label className="settings-field">
-                    <span>{t("settings.pdf2mdRetryPath")}</span>
-                    <input
-                      data-testid="pdf2md-retry-path"
-                      type="text"
-                      value={draft.pdf2md_retry_path}
-                      onChange={(event) => updateDraft({ pdf2md_retry_path: event.target.value })}
-                      placeholder={t("settings.pdf2mdRetryPlaceholder")}
-                    />
-                  </label>
-                  <div className="settings-inline-grid">
-                    <label className="settings-field">
-                      <span>{t("settings.pdf2mdFilterSizeKb")}</span>
-                      <input
-                        data-testid="pdf2md-filter-size-kb"
-                        type="number"
-                        min={0}
-                        max={100000}
-                        value={draft.pdf2md_filter_size_kb}
-                        onChange={(event) => updateDraft({ pdf2md_filter_size_kb: Number(event.target.value) })}
-                      />
-                    </label>
-                    <label className="settings-field">
-                      <span>{t("settings.pdf2mdTimeoutSeconds")}</span>
-                      <input
-                        data-testid="pdf2md-timeout-seconds"
-                        type="number"
-                        min={10}
-                        max={86400}
-                        value={draft.pdf2md_timeout_seconds}
-                        onChange={(event) => updateDraft({ pdf2md_timeout_seconds: Number(event.target.value) })}
-                      />
-                    </label>
-                  </div>
-                  <label className="settings-toggle">
-                    <input
-                      data-testid="pdf2md-offline-toggle"
-                      type="checkbox"
-                      checked={draft.pdf2md_offline}
-                      onChange={(event) => updateDraft({ pdf2md_offline: event.target.checked })}
-                    />
-                    <span>{t("settings.pdf2mdOffline")}</span>
-                  </label>
 
-                  <div className="converter-test-actions">
-                    <button
-                      type="button"
-                      data-testid="test-converter-btn"
-                      className="converter-test-btn"
-                      disabled={converterTesting}
-                      onClick={() => void handleTestConverter()}
-                    >
-                      {converterTesting ? <LoaderCircle className="spin" size={14} /> : <Wrench size={14} />}
-                      {converterTesting ? t("settings.pdf2mdTesting") : t("settings.pdf2mdTest")}
-                    </button>
+                  <div className="pdf2md-env-box" data-testid="pdf2md-env-status">
+                    <div className="pdf2md-env-head">
+                      <strong>{t("settings.pdf2mdEnvCardTitle")}</strong>
+                      <div className="pdf2md-env-badges">
+                        <span className={`pdf2md-env-pill state-${envStatus?.state ?? "not_installed"}`}>
+                          {envStatus?.state === "ready"
+                            ? t("settings.pdf2mdEnvReady")
+                            : envStatus?.state === "installing" || envInstalling
+                              ? t("settings.pdf2mdEnvInstalling")
+                              : envStatus?.state === "broken"
+                                ? t("settings.pdf2mdEnvBroken")
+                                : t("settings.pdf2mdEnvNotInstalled")}
+                        </span>
+                        {envStatus && (envStatus.resolved.python_source === "managed" || envStatus.resolved.python_source === "custom") && (
+                          <span className="pdf2md-env-source-tag">
+                            {envStatus.resolved.python_source === "custom"
+                              ? t("settings.pdf2mdEnvSourceCustom")
+                              : t("settings.pdf2mdEnvSourceManaged")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {envStatus && envStatus.disk_usage_bytes > 0 && (
+                      <div className="pdf2md-env-meta">
+                        <span>
+                          {t("settings.pdf2mdEnvDiskUsage").replace(
+                            "{size}",
+                            formatDiskBytes(envStatus.disk_usage_bytes),
+                          )}
+                        </span>
+                        {envStatus.device && <span>{envStatus.device.toUpperCase()}</span>}
+                      </div>
+                    )}
+
+                    {envStatus && !envStatus.uv_available && (
+                      <p className="pdf2md-env-warn">{t("settings.pdf2mdEnvUvMissing")}</p>
+                    )}
+
+                    {(envStatus?.state === "installing" || envInstalling) && (
+                      <div className="pdf2md-env-progress" data-testid="pdf2md-env-progress">
+                        <div className="job-progress-wrap">
+                          <div className="job-progress-bar">
+                            <div
+                              className="job-progress-fill"
+                              style={{ width: `${envStatus?.active_job?.progress?.percent ?? 10}%` }}
+                            />
+                          </div>
+                          <span className="job-progress-percent">
+                            {envStatus?.active_job?.progress?.percent ?? 10}%
+                          </span>
+                        </div>
+                        <small>
+                          {envStatus?.active_job?.progress?.message || t("settings.pdf2mdInstallingBtn")}
+                        </small>
+                      </div>
+                    )}
+
+                    {envStatus?.error && (
+                      <p className="pdf2md-env-error">{envStatus.error}</p>
+                    )}
+                    {envActionError && (
+                      <p className="pdf2md-env-error">{envActionError}</p>
+                    )}
+
+                    <label className="settings-toggle">
+                      <input
+                        data-testid="pdf2md-mirror-toggle"
+                        type="checkbox"
+                        checked={draft.pdf2md_use_hf_mirror}
+                        onChange={(event) => updateDraft({ pdf2md_use_hf_mirror: event.target.checked })}
+                      />
+                      <span>{t("settings.pdf2mdMirrorToggle")}</span>
+                    </label>
+
+                    <label className="settings-field">
+                      <span>{t("settings.pdf2mdDeviceLabel")}</span>
+                      <select
+                        data-testid="pdf2md-device-select"
+                        value={envDevice}
+                        onChange={(event) => setEnvDevice(event.target.value === "cuda" ? "cuda" : "cpu")}
+                        disabled={envInstalling || envStatus?.state === "installing"}
+                      >
+                        <option value="cpu">{t("settings.pdf2mdDeviceCpu")}</option>
+                        <option value="cuda">{t("settings.pdf2mdDeviceCuda")}</option>
+                      </select>
+                    </label>
+
+                    <div className="converter-test-actions">
+                      <button
+                        type="button"
+                        data-testid="pdf2md-install-btn"
+                        className="converter-test-btn primary"
+                        disabled={
+                          envInstalling
+                          || envUninstalling
+                          || envStatus?.state === "installing"
+                          || envStatus?.uv_available === false
+                        }
+                        onClick={() => void handleInstallPdf2MdEnv()}
+                      >
+                        {(envInstalling || envStatus?.state === "installing")
+                          ? <LoaderCircle className="spin" size={14} />
+                          : <Wrench size={14} />}
+                        {envInstalling || envStatus?.state === "installing"
+                          ? t("settings.pdf2mdInstallingBtn")
+                          : envStatus?.state === "ready" || envStatus?.state === "broken"
+                            ? t("settings.pdf2mdReinstallBtn")
+                            : t("settings.pdf2mdInstallBtn")}
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="test-converter-btn"
+                        className="converter-test-btn"
+                        disabled={converterTesting}
+                        onClick={() => void handleTestConverter()}
+                      >
+                        {converterTesting ? <LoaderCircle className="spin" size={14} /> : <Wrench size={14} />}
+                        {converterTesting ? t("settings.pdf2mdTesting") : t("settings.pdf2mdTest")}
+                      </button>
+
+                      {(envStatus?.state === "ready" || envStatus?.state === "broken") && (
+                        <button
+                          type="button"
+                          data-testid="pdf2md-uninstall-btn"
+                          className="converter-test-btn danger"
+                          disabled={envUninstalling || envInstalling}
+                          onClick={() => void handleUninstallPdf2MdEnv()}
+                        >
+                          {envUninstalling ? <LoaderCircle className="spin" size={14} /> : <XCircle size={14} />}
+                          {envUninstalling ? t("settings.pdf2mdUninstallingBtn") : t("settings.pdf2mdUninstallBtn")}
+                        </button>
+                      )}
+                    </div>
                   </div>
+
+                  <details className="settings-advanced" data-testid="pdf2md-advanced-details">
+                    <summary>{t("settings.pdf2mdAdvancedTitle")}</summary>
+                    <label className="settings-field">
+                      <span>{t("settings.pdf2mdPythonPath")}</span>
+                      <input
+                        data-testid="pdf2md-python-path"
+                        type="text"
+                        value={draft.pdf2md_python_path}
+                        onChange={(event) => updateDraft({ pdf2md_python_path: event.target.value })}
+                        placeholder="~/.cellwiki/venvs/pdf2md/Scripts/python.exe"
+                      />
+                    </label>
+                    <label className="settings-field">
+                      <span>{t("settings.pdf2mdPipelinePath")}</span>
+                      <input
+                        data-testid="pdf2md-pipeline-path"
+                        type="text"
+                        value={draft.pdf2md_pipeline_path}
+                        onChange={(event) => updateDraft({ pdf2md_pipeline_path: event.target.value })}
+                        placeholder="(bundled pipeline.py)"
+                      />
+                    </label>
+                    <label className="settings-field">
+                      <span>{t("settings.pdf2mdRetryPath")}</span>
+                      <input
+                        data-testid="pdf2md-retry-path"
+                        type="text"
+                        value={draft.pdf2md_retry_path}
+                        onChange={(event) => updateDraft({ pdf2md_retry_path: event.target.value })}
+                        placeholder={t("settings.pdf2mdRetryPlaceholder")}
+                      />
+                    </label>
+                    <div className="settings-inline-grid">
+                      <label className="settings-field">
+                        <span>{t("settings.pdf2mdFilterSizeKb")}</span>
+                        <input
+                          data-testid="pdf2md-filter-size-kb"
+                          type="number"
+                          min={0}
+                          max={100000}
+                          value={draft.pdf2md_filter_size_kb}
+                          onChange={(event) => updateDraft({ pdf2md_filter_size_kb: Number(event.target.value) })}
+                        />
+                      </label>
+                      <label className="settings-field">
+                        <span>{t("settings.pdf2mdTimeoutSeconds")}</span>
+                        <input
+                          data-testid="pdf2md-timeout-seconds"
+                          type="number"
+                          min={10}
+                          max={86400}
+                          value={draft.pdf2md_timeout_seconds}
+                          onChange={(event) => updateDraft({ pdf2md_timeout_seconds: Number(event.target.value) })}
+                        />
+                      </label>
+                    </div>
+                    <label className="settings-toggle">
+                      <input
+                        data-testid="pdf2md-offline-toggle"
+                        type="checkbox"
+                        checked={draft.pdf2md_offline}
+                        onChange={(event) => updateDraft({ pdf2md_offline: event.target.checked })}
+                      />
+                      <span>{t("settings.pdf2mdOffline")}</span>
+                    </label>
+                  </details>
 
                   {converterTestError && (
                     <div className="provider-test-result error" data-testid="converter-test-result">

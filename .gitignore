@@ -63,6 +63,8 @@ frontend/playwright-report/
 frontend/test-results/
 frontend/src-tauri/binaries/*
 !frontend/src-tauri/binaries/.gitkeep
+frontend/src-tauri/resources/bin/uv
+frontend/src-tauri/resources/bin/uv.exe
 .playwright-cli/
 output/playwright/
 

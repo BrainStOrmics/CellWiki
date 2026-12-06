@@ -30,6 +30,7 @@ import type {
   MessageRecord,
   ModelCatalog,
   ModelSelection,
+  Pdf2MdEnvStatus,
   PendingDiffSummary,
   PendingQuestion,
   SettingsScope,
@@ -173,6 +174,7 @@ export interface ClientLike {
     pipeline_path?: string;
     retry_path?: string;
   }): Promise<ConverterTestResult>;
+  getPdf2MdEnvStatus?(): Promise<Pdf2MdEnvStatus>;
   contextUsage(threadId: string): Promise<ContextUsage>;
   listMemory(): Promise<MemoryOverview>;
   readMemoryView(fileName: string): Promise<MemoryViewContent>;
@@ -2111,13 +2113,33 @@ export class TuiController {
     if (settings.converters?.pdf2md) {
       const pdf2md = settings.converters.pdf2md;
       this.commit(
-        `pdf2md converter: ${pdf2md.enabled ? "enabled" : "disabled"} (filter=${pdf2md.filter_size_kb}KB, offline=${pdf2md.offline}, timeout=${pdf2md.timeout_seconds}s)${this.formatSourceTag(settings, "converters.pdf2md.enabled")}`,
+        `pdf2md converter: ${pdf2md.enabled ? "enabled" : "disabled"} (filter=${pdf2md.filter_size_kb}KB, offline=${pdf2md.offline}, mirror=${Boolean(pdf2md.use_hf_mirror)}, timeout=${pdf2md.timeout_seconds}s)${this.formatSourceTag(settings, "converters.pdf2md.enabled")}`,
         "dim",
       );
       this.commit(
-        `pdf2md paths: python=${pdf2md.python_path || "(unset)"}, pipeline=${pdf2md.pipeline_path || "(unset)"}, retry=${pdf2md.retry_path || "(auto)"}`,
+        `pdf2md paths: python=${pdf2md.python_path || "(auto)"}, pipeline=${pdf2md.pipeline_path || "(bundled)"}, retry=${pdf2md.retry_path || "(auto)"}`,
         "dim",
       );
+      try {
+        const client = this.requireClient();
+        if (typeof client.getPdf2MdEnvStatus === "function") {
+          const envStatus = await client.getPdf2MdEnvStatus();
+          const sizeMb = (envStatus.disk_usage_bytes / (1024 * 1024)).toFixed(1);
+          const resolvedTag = `python=${envStatus.resolved.python_source}, pipeline=${envStatus.resolved.pipeline_source}`;
+          this.commit(
+            `pdf2md managed env: ${envStatus.state} (${resolvedTag}, disk=${sizeMb}MB)`,
+            envStatus.state === "ready" ? "success" : "dim",
+          );
+          if (envStatus.state === "not_installed" && envStatus.resolved.python_source === "none") {
+            this.commit(
+              "hint: run `cellwiki converter install` (or `--mirror`) in shell to install the isolated pdf2md environment",
+              "dim",
+            );
+          }
+        }
+      } catch {
+        // Optional managed env inspection; omit cleanly on mock or older daemons.
+      }
     }
     if (settings.research) {
       const research = settings.research;
@@ -2184,7 +2206,8 @@ export class TuiController {
       case "agent_memory_enabled":
       case "enable_external_research":
       case "converters.pdf2md.enabled":
-      case "converters.pdf2md.offline": {
+      case "converters.pdf2md.offline":
+      case "converters.pdf2md.use_hf_mirror": {
         const normalized = raw.toLowerCase();
         if (normalized === "true") {
           return { ok: true, value: true };
@@ -4195,14 +4218,16 @@ export function formatBackgroundJobDetails(
       ? `${stage} (${stageIndex}/${stageTotal}, ${percent}%)`
       : `${stage} (${percent}%)`;
   lines.push({ text: `stage: ${stageDetail}`, tone: "dim" });
-  lines.push({
-    text: `panels: ${panelsDone}/${panelsTotal}`,
-    tone: "dim",
-  });
-  lines.push({
-    text: `failed_panels: ${failedPanels.length > 0 ? failedPanels.join(", ") : "none"}`,
-    tone: failedPanels.length > 0 ? "warning" : "dim",
-  });
+  if (job.kind === "pdf2md" || panelsTotal > 0 || panelsDone > 0) {
+    lines.push({
+      text: `panels: ${panelsDone}/${panelsTotal}`,
+      tone: "dim",
+    });
+    lines.push({
+      text: `failed_panels: ${failedPanels.length > 0 ? failedPanels.join(", ") : "none"}`,
+      tone: failedPanels.length > 0 ? "warning" : "dim",
+    });
+  }
   if (progress?.message) {
     lines.push({
       text: `message: ${redactSecrets(progress.message)}`,

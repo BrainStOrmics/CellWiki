@@ -59,6 +59,7 @@ from cellwiki.domain.settings import (
     WorkspaceSettingsDocument,
 )
 from cellwiki.services.credentials import CredentialStore
+from cellwiki.services.pdf2md_env import resolve_pdf2md_paths
 from cellwiki.services.prompt_cache import FALLBACK_MODEL_INPUT_TOKENS
 
 ConfigSource = Literal["default", "global", "workspace", "env"]
@@ -288,6 +289,9 @@ _FLAT_KEY_MAP: dict[str, tuple[str | None, str, bool]] = {
     "pdf2md_filter_size_kb": ("converters.pdf2md", "filter_size_kb", False),
     "converters.pdf2md.offline": ("converters.pdf2md", "offline", False),
     "pdf2md_offline": ("converters.pdf2md", "offline", False),
+    "converters.pdf2md.use_hf_mirror": ("converters.pdf2md", "use_hf_mirror", False),
+    "converters.pdf2md.useHfMirror": ("converters.pdf2md", "use_hf_mirror", False),
+    "pdf2md_use_hf_mirror": ("converters.pdf2md", "use_hf_mirror", False),
     "converters.pdf2md.timeout_seconds": ("converters.pdf2md", "timeout_seconds", False),
     "converters.pdf2md.timeoutSeconds": ("converters.pdf2md", "timeout_seconds", False),
     "pdf2md_timeout_seconds": ("converters.pdf2md", "timeout_seconds", False),
@@ -1048,6 +1052,7 @@ class SettingsStore:
                 ("retry_path", "retryPath", ()),
                 ("filter_size_kb", "filterSizeKb", ()),
                 ("offline", "offline", ()),
+                ("use_hf_mirror", "useHfMirror", ()),
                 ("timeout_seconds", "timeoutSeconds", ()),
             )
             pdf2md_values: dict[str, Any] = {}
@@ -1490,9 +1495,20 @@ class SettingsStore:
         view = self.resolve_effective()
         cfg = view.effective.converters.pdf2md
 
-        raw_python = cfg.python_path if python_path is None else python_path.strip()
-        raw_pipeline = cfg.pipeline_path if pipeline_path is None else pipeline_path.strip()
-        raw_retry = cfg.retry_path if retry_path is None else retry_path.strip()
+        override_cfg = cfg.model_copy(
+            update={
+                "python_path": cfg.python_path if python_path is None else python_path.strip(),
+                "pipeline_path": (
+                    cfg.pipeline_path if pipeline_path is None else pipeline_path.strip()
+                ),
+                "retry_path": cfg.retry_path if retry_path is None else retry_path.strip(),
+            }
+        )
+        resolved = resolve_pdf2md_paths(override_cfg, config_dir=self.config_dir)
+        raw_python = resolved.python_path
+        raw_pipeline = resolved.pipeline_path
+        raw_retry = resolved.retry_path
+        retry_inferred = resolved.retry_source in {"bundled", "inferred"}
 
         errors: list[str] = []
         warnings: list[str] = []
@@ -1505,7 +1521,9 @@ class SettingsStore:
         py_error: str | None = None
         resolved_python = raw_python
         if not raw_python:
-            py_error = "pythonPath is not configured"
+            py_error = (
+                "pdf2md environment is not installed and pythonPath is not configured"
+            )
         elif _has_control_chars(raw_python):
             py_error = "pythonPath contains invalid control characters"
         else:
@@ -1524,7 +1542,6 @@ class SettingsStore:
         pipe_ok = False
         pipe_error: str | None = None
         resolved_pipeline = raw_pipeline
-        pipe_resolved_path: Path | None = None
         if not raw_pipeline:
             pipe_error = "pipelinePath is not configured"
         elif _has_control_chars(raw_pipeline):
@@ -1539,17 +1556,15 @@ class SettingsStore:
                 pipe_error = f"pipeline script is not readable: {raw_pipeline}"
             else:
                 pipe_ok = True
-                pipe_resolved_path = pipe_candidate.resolve()
-                resolved_pipeline = str(pipe_resolved_path)
+                resolved_pipeline = str(pipe_candidate.resolve())
         if pipe_error is not None:
             errors.append(pipe_error)
 
         # 3. retry_failures.py check (explicit -> required; omitted -> infer sibling)
         retry_ok = False
         retry_error: str | None = None
-        retry_inferred = False
         resolved_retry = raw_retry
-        if raw_retry:
+        if resolved.retry_source == "custom":
             if _has_control_chars(raw_retry):
                 retry_error = "retryPath contains invalid control characters"
             else:
@@ -1565,9 +1580,8 @@ class SettingsStore:
                     resolved_retry = str(retry_candidate.resolve())
             if retry_error is not None:
                 errors.append(retry_error)
-        elif pipe_resolved_path is not None:
-            retry_inferred = True
-            inferred = pipe_resolved_path.parent / "retry_failures.py"
+        elif raw_retry:
+            inferred = Path(raw_retry).expanduser()
             resolved_retry = str(inferred)
             if inferred.is_file() and os.access(inferred, os.R_OK):
                 retry_ok = True
@@ -1586,6 +1600,8 @@ class SettingsStore:
             "pipeline_path": resolved_pipeline,
             "retry_path": resolved_retry,
             "retry_inferred": retry_inferred,
+            "python_source": resolved.python_source,
+            "pipeline_source": resolved.pipeline_source,
             "checks": {
                 "python": {"ok": py_ok, "path": resolved_python, "error": py_error},
                 "pipeline": {"ok": pipe_ok, "path": resolved_pipeline, "error": pipe_error},

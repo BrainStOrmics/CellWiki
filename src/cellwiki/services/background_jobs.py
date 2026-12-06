@@ -25,10 +25,12 @@ from pathlib import Path
 from typing import Any
 
 from cellwiki.domain.jobs import (
+    ACTIVE_JOB_STATUSES,
     BackgroundJob,
     BackgroundJobKind,
     BackgroundJobProgress,
     BackgroundJobStatus,
+    PDF2MD_SETUP_STAGES,
     TERMINAL_JOB_STATUSES,
     new_job_id,
 )
@@ -50,6 +52,10 @@ TerminalJobCallback = Callable[[BackgroundJob], None]
 Pdf2MdConfigProvider = Callable[[], tuple[Pdf2MdConfig | None, dict[str, Any] | None]]
 DownloadHandler = Callable[
     [dict[str, Any], Callable[[BackgroundJobProgress], None], threading.Event],
+    dict[str, Any],
+]
+SetupHandler = Callable[
+    [Callable[[BackgroundJobProgress], None], threading.Event],
     dict[str, Any],
 ]
 
@@ -243,6 +249,7 @@ class BackgroundJobManager:
         self._closed = False
         self._runtime_states: dict[str, _JobRuntimeState] = {}
         self._download_runners: dict[str, DownloadHandler] = {}
+        self._setup_runners: dict[str, SetupHandler] = {}
         self._subscribers: list[JobEventCallback] = []
         self._terminal_callbacks: list[TerminalJobCallback] = []
 
@@ -325,14 +332,44 @@ class BackgroundJobManager:
 
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
+            active_values = tuple(status.value for status in ACTIVE_JOB_STATUSES)
+            placeholders = ", ".join("?" for _ in active_values)
             rows = connection.execute(
                 f"SELECT {_SELECT_JOB_COLUMNS} FROM background_jobs "
-                "WHERE status = ? ORDER BY created_at ASC, rowid ASC",
-                (BackgroundJobStatus.RUNNING.value,),
+                f"WHERE status IN ({placeholders}) ORDER BY created_at ASC, rowid ASC",
+                active_values,
             ).fetchall()
 
             for row in rows:
                 job = _row_to_job(row)
+                if job.kind == BackgroundJobKind.PDF2MD_SETUP:
+                    connection.execute(
+                        """
+                        UPDATE background_jobs
+                        SET status = ?, stage = ?, error_message = ?,
+                            updated_at = ?, finished_at = ?
+                        WHERE job_id = ?
+                        """,
+                        (
+                            BackgroundJobStatus.FAILED.value,
+                            "failed",
+                            "PDF2MD environment setup was interrupted by restart; please retry.",
+                            now_iso,
+                            now_iso,
+                            job.job_id,
+                        ),
+                    )
+                    updated_row = connection.execute(
+                        f"SELECT {_SELECT_JOB_COLUMNS} FROM background_jobs WHERE job_id = ?",
+                        (job.job_id,),
+                    ).fetchone()
+                    if updated_row is not None:
+                        failed_jobs.append(_row_to_job(updated_row))
+                    continue
+
+                if job.status != BackgroundJobStatus.RUNNING:
+                    continue
+
                 if job.kind == BackgroundJobKind.PDF2MD:
                     manifest_candidate: Path | None = None
                     if job.manifest_path:
@@ -417,6 +454,35 @@ class BackgroundJobManager:
 
         return [*recovered_to_dispatch, *failed_jobs]
 
+    def has_active_job(
+        self,
+        kind: BackgroundJobKind | tuple[BackgroundJobKind, ...] | None = None,
+    ) -> BackgroundJob | None:
+        """Return the newest active (queued/running) job matching kind, if any."""
+        kinds: tuple[str, ...] | None = None
+        if isinstance(kind, BackgroundJobKind):
+            kinds = (kind.value,)
+        elif kind is not None:
+            kinds = tuple(item.value for item in kind)
+
+        active_values = tuple(status.value for status in ACTIVE_JOB_STATUSES)
+        status_placeholders = ", ".join("?" for _ in active_values)
+        clauses = [f"status IN ({status_placeholders})"]
+        args: list[Any] = list(active_values)
+        if kinds:
+            kind_placeholders = ", ".join("?" for _ in kinds)
+            clauses.append(f"kind IN ({kind_placeholders})")
+            args.extend(kinds)
+
+        where = "WHERE " + " AND ".join(clauses)
+        with self._connect() as connection:
+            row = connection.execute(
+                f"SELECT {_SELECT_JOB_COLUMNS} FROM background_jobs "
+                f"{where} ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                tuple(args),
+            ).fetchone()
+        return _row_to_job(row) if row is not None else None
+
     def submit_pdf2md(
         self,
         source_id: str,
@@ -430,6 +496,12 @@ class BackgroundJobManager:
     ) -> BackgroundJob:
         """Persist and enqueue a single-concurrency pdf2md conversion job."""
         self._assert_open()
+        active_setup = self.has_active_job(BackgroundJobKind.PDF2MD_SETUP)
+        if active_setup is not None:
+            raise RuntimeError(
+                f"PDF2MD environment setup job {active_setup.job_id} is currently active; "
+                "wait for setup to finish before starting conversions."
+            )
         safe_id = validate_source_id(source_id)
 
         # Ensure converter configuration is available before creating a job.
@@ -520,6 +592,58 @@ class BackgroundJobManager:
         self._enqueue_download(job.job_id)
         return job
 
+    def submit_pdf2md_setup(
+        self,
+        runner: SetupHandler,
+        *,
+        params: dict[str, Any] | None = None,
+    ) -> BackgroundJob:
+        """Persist and enqueue a pdf2md environment setup job mutually exclusive with pdf2md runs."""
+        self._assert_open()
+        with self._lock:
+            conflict = self.has_active_job(
+                (BackgroundJobKind.PDF2MD, BackgroundJobKind.PDF2MD_SETUP)
+            )
+            if conflict is not None:
+                raise RuntimeError(
+                    f"Cannot start PDF2MD setup while background job {conflict.job_id} "
+                    f"({conflict.kind.value}, {conflict.status.value}) is active."
+                )
+
+            now = datetime.now(UTC)
+            job = BackgroundJob(
+                job_id=new_job_id(),
+                kind=BackgroundJobKind.PDF2MD_SETUP,
+                status=BackgroundJobStatus.QUEUED,
+                source_id=None,
+                thread_id=None,
+                run_id=None,
+                stage="queued",
+                progress=BackgroundJobProgress(
+                    stage="queued",
+                    stage_index=0,
+                    stage_total=len(PDF2MD_SETUP_STAGES),
+                    message="Queued for PDF2MD environment setup",
+                ),
+                manifest_path=None,
+                result={},
+                error_message=None,
+                resume=False,
+                params=dict(params or {}),
+                created_at=now,
+                updated_at=now,
+            )
+            self._insert_job(job)
+            self._setup_runners[job.job_id] = runner
+            state = _JobRuntimeState()
+            self._runtime_states[job.job_id] = state
+            future = self._pdf2md_executor.submit(
+                self._run_pdf2md_setup_job, job.job_id, state
+            )
+            state.future = future
+        self._emit_event(job)
+        return job
+
     def list_jobs(
         self,
         *,
@@ -582,6 +706,11 @@ class BackgroundJobManager:
         if job.status not in retryable:
             raise ValueError(
                 f"cannot retry job {job_id} in status '{job.status.value}'"
+            )
+
+        if job.kind == BackgroundJobKind.PDF2MD_SETUP:
+            raise ValueError(
+                f"pdf2md_setup job {job_id} cannot be retried directly; start a new setup install"
             )
 
         if job.kind == BackgroundJobKind.PDF2MD:
@@ -1015,6 +1144,130 @@ class BackgroundJobManager:
         finally:
             state.done_event.set()
             with self._lock:
+                self._download_runners.pop(job_id, None)
+                if self._runtime_states.get(job_id) is state:
+                    self._runtime_states.pop(job_id, None)
+
+    def _run_pdf2md_setup_job(self, job_id: str, state: _JobRuntimeState) -> None:
+        try:
+            with self._lock:
+                if state.cancelled_before_start or state.cancel_event.is_set():
+                    return
+                state.started = True
+                runner = self._setup_runners.get(job_id)
+
+            if runner is None:
+                raise RuntimeError("pdf2md setup runner is unavailable")
+
+            job = self.get_job(job_id)
+            if job.status != BackgroundJobStatus.QUEUED:
+                return
+
+            now = datetime.now(UTC)
+            running_job = self._update_job(
+                job_id,
+                status=BackgroundJobStatus.RUNNING,
+                stage="check_uv",
+                progress=BackgroundJobProgress(
+                    stage="check_uv",
+                    stage_index=1,
+                    stage_total=len(PDF2MD_SETUP_STAGES),
+                    message="Starting PDF2MD environment setup",
+                    percent=2,
+                ),
+                started_at=now,
+            )
+            self._emit_event(running_job)
+
+            def _on_progress(progress: BackgroundJobProgress) -> None:
+                updated = self._update_job(
+                    job_id,
+                    stage=progress.stage,
+                    progress=progress,
+                )
+                self._emit_event(updated)
+
+            result = runner(_on_progress, state.cancel_event)
+
+            if state.cancel_event.is_set():
+                cancelled_job = self._update_job(
+                    job_id,
+                    status=BackgroundJobStatus.CANCELLED,
+                    stage="cancelled",
+                    progress=BackgroundJobProgress(
+                        stage="cancelled",
+                        stage_index=len(PDF2MD_SETUP_STAGES),
+                        stage_total=len(PDF2MD_SETUP_STAGES),
+                        message="Cancelled",
+                    ),
+                    finished_at=datetime.now(UTC),
+                )
+                self._emit_event(cancelled_job)
+                self._notify_terminal(cancelled_job)
+                return
+
+            result_dict = dict(result) if isinstance(result, dict) else {"status": result}
+            final_job = self._update_job(
+                job_id,
+                status=BackgroundJobStatus.SUCCEEDED,
+                stage="verify",
+                progress=BackgroundJobProgress(
+                    stage="verify",
+                    stage_index=len(PDF2MD_SETUP_STAGES),
+                    stage_total=len(PDF2MD_SETUP_STAGES),
+                    message="PDF2MD environment ready",
+                    percent=100,
+                ),
+                result=result_dict,
+                error_message=None,
+                clear_error=True,
+                finished_at=datetime.now(UTC),
+            )
+            self._emit_event(final_job)
+            self._notify_terminal(final_job)
+        except Exception as exc:
+            if state.cancel_event.is_set() or "cancelled" in str(exc).lower():
+                try:
+                    cancelled_job = self._update_job(
+                        job_id,
+                        status=BackgroundJobStatus.CANCELLED,
+                        stage="cancelled",
+                        progress=BackgroundJobProgress(
+                            stage="cancelled",
+                            stage_index=len(PDF2MD_SETUP_STAGES),
+                            stage_total=len(PDF2MD_SETUP_STAGES),
+                            message="Cancelled",
+                        ),
+                        finished_at=datetime.now(UTC),
+                    )
+                    self._emit_event(cancelled_job)
+                    self._notify_terminal(cancelled_job)
+                except Exception:
+                    logger.exception("Failed to persist cancellation for setup job %s", job_id)
+                return
+            logger.exception("PDF2MD environment setup job %s failed", job_id)
+            try:
+                failed_job = self._update_job(
+                    job_id,
+                    status=BackgroundJobStatus.FAILED,
+                    stage="failed",
+                    progress=BackgroundJobProgress(
+                        stage="failed",
+                        stage_index=len(PDF2MD_SETUP_STAGES),
+                        stage_total=len(PDF2MD_SETUP_STAGES),
+                        message="PDF2MD setup failed",
+                    ),
+                    error_message=str(exc)[:1000],
+                    finished_at=datetime.now(UTC),
+                )
+                self._emit_event(failed_job)
+                self._notify_terminal(failed_job)
+            except Exception:
+                logger.exception("Failed to persist failure state for setup job %s", job_id)
+        finally:
+            state.done_event.set()
+            with self._lock:
+                self._setup_runners.pop(job_id, None)
                 if self._runtime_states.get(job_id) is state:
                     self._runtime_states.pop(job_id, None)
 

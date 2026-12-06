@@ -95,6 +95,7 @@ describe("buildSettingsUpdateBody", () => {
       "converters.pdf2md.retry_path",
       "converters.pdf2md.filter_size_kb",
       "converters.pdf2md.offline",
+      "converters.pdf2md.use_hf_mirror",
       "converters.pdf2md.timeout_seconds",
       "research.unpaywall_email",
       "research.semantic_scholar_api_key_env",

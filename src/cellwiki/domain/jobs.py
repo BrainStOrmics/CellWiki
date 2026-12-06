@@ -24,6 +24,7 @@ class BackgroundJobKind(str, Enum):
     """Supported background job types."""
 
     PDF2MD = "pdf2md"
+    PDF2MD_SETUP = "pdf2md_setup"
     LITERATURE_DOWNLOAD = "literature_download"
 
 
@@ -63,6 +64,14 @@ PDF2MD_STAGES: tuple[str, ...] = (
     "prepare",
     "extract",
     "assemble",
+)
+
+PDF2MD_SETUP_STAGES: tuple[str, ...] = (
+    "check_uv",
+    "create_venv",
+    "install_deps",
+    "download_models",
+    "verify",
 )
 
 
@@ -113,6 +122,7 @@ __all__ = [
     "BackgroundJobKind",
     "BackgroundJobProgress",
     "BackgroundJobStatus",
+    "PDF2MD_SETUP_STAGES",
     "PDF2MD_STAGES",
     "TERMINAL_JOB_STATUSES",
     "new_job_id",

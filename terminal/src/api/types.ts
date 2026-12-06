@@ -107,7 +107,7 @@ export type AgentRunStatus =
   | "cancelling"
   | "cancelled";
 
-export type BackgroundJobKind = "pdf2md" | "literature_download";
+export type BackgroundJobKind = "pdf2md" | "pdf2md_setup" | "literature_download";
 
 export type BackgroundJobStatus =
   | "queued"
@@ -160,7 +160,32 @@ export interface Pdf2MdConverterSettings {
   retry_path: string;
   filter_size_kb: number;
   offline: boolean;
+  use_hf_mirror?: boolean;
   timeout_seconds: number;
+}
+
+export interface Pdf2MdEnvStatus {
+  state: "not_installed" | "installing" | "ready" | "broken";
+  managed_venv_dir: string;
+  managed_python_path: string;
+  managed_models_dir: string;
+  bundled_pipeline_path: string;
+  uv_available: boolean;
+  uv_path?: string | null;
+  disk_usage_bytes: number;
+  device?: string | null;
+  use_hf_mirror?: boolean;
+  models_downloaded?: boolean;
+  active_job_id?: string | null;
+  error?: string | null;
+  resolved: {
+    python_path: string;
+    pipeline_path: string;
+    retry_path: string;
+    python_source: "custom" | "managed" | "none";
+    pipeline_source: "custom" | "bundled" | "none";
+    retry_source: "custom" | "bundled" | "inferred" | "none";
+  };
 }
 
 export interface ConvertersSettings {
@@ -187,6 +212,8 @@ export interface ConverterTestResult {
   pipeline_path: string;
   retry_path: string;
   retry_inferred: boolean;
+  python_source?: "custom" | "managed" | "none";
+  pipeline_source?: "custom" | "bundled" | "none";
   checks: {
     python: ConverterPathCheck;
     pipeline: ConverterPathCheck;

@@ -211,6 +211,45 @@ describe("BackgroundJobsPanel", () => {
     ));
     await waitFor(() => expect(screen.getByTestId("job-card-job_new")).toBeInTheDocument());
   });
+
+  it("renders pdf2md_setup jobs without pdf2md stage pipeline or publish-partial", async () => {
+    const setupJob = makeJob({
+      job_id: "job_setup",
+      kind: "pdf2md_setup",
+      status: "running",
+      source_id: null,
+      stage: "install_deps",
+      progress: {
+        stage: "install_deps",
+        stage_index: 3,
+        stage_total: 5,
+        panels_done: 0,
+        panels_total: 0,
+        failed_panels: [],
+        message: "Installing pdf2md dependencies (CPU)",
+        percent: 45,
+      },
+    });
+    productFetch.mockImplementation((path: string) => {
+      if (path === "/api/settings") {
+        return Promise.resolve({ ok: true, json: async () => ({ app_language: "zh-CN" }) });
+      }
+      if (path.startsWith("/api/jobs")) {
+        return Promise.resolve({ ok: true, json: async () => ({ jobs: [setupJob], count: 1 }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => ({}) });
+    });
+
+    render(
+      <LanguageProvider>
+        <BackgroundJobsPanel />
+      </LanguageProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("job-card-job_setup")).toBeInTheDocument());
+    expect(screen.getByTestId("job-card-job_setup")).toHaveTextContent("PDF2MD 环境安装");
+    expect(screen.queryByTestId("job-publish-partial-job_setup")).not.toBeInTheDocument();
+  });
 });
 
 describe("JobWaitCard (WAITING_JOB detach flow)", () => {

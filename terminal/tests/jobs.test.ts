@@ -473,4 +473,37 @@ describe("WAITING_JOB SSE handling and /detach", () => {
     expect(output).toContain("/jobs [list|status|convert|retry|publish|cancel]");
     expect(output).toContain("test-converter");
   });
+
+  it("formats pdf2md_setup jobs without pdf2md panel counters", async () => {
+    const client = new FakeClient([], {
+      jobs: [
+        makeJob({
+          job_id: "job_setup_tui",
+          kind: "pdf2md_setup",
+          status: "running",
+          source_id: null,
+          stage: "install_deps",
+          progress: {
+            stage: "install_deps",
+            stage_index: 3,
+            stage_total: 5,
+            panels_done: 0,
+            panels_total: 0,
+            failed_panels: [],
+            message: "Installing pdf2md dependencies (CPU)",
+            percent: 45,
+          },
+        }),
+      ],
+    });
+    const controller = await connected(client);
+
+    await controller.submit("/jobs");
+    await controller.submit("/jobs status job_setup_tui");
+
+    const output = transcript(controller);
+    expect(output).toContain("job_setup_tui [pdf2md_setup] running · stage=install_deps · 45%");
+    expect(output).not.toContain("job_setup_tui [pdf2md_setup] running · source=");
+    expect(output).not.toContain("panels: 0/0");
+  });
 });

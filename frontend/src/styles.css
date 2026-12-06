@@ -2535,6 +2535,31 @@ select:focus-visible {
 .converter-check-item code { font-size: 10.5px; color: var(--muted); word-break: break-all; }
 .converter-check-error { color: var(--danger, #d25c5c); font-size: 11px; }
 .converter-test-warnings { display: flex; flex-direction: column; gap: 3px; color: var(--warning, #d4a359); font-size: 11px; }
+.converter-test-actions { flex-wrap: wrap; }
+.converter-test-btn.primary { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.converter-test-btn.danger { border-color: rgba(210, 92, 92, 0.5); color: var(--danger, #d25c5c); }
+.pdf2md-env-box {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg-raised);
+}
+.pdf2md-env-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pdf2md-env-badges { display: inline-flex; align-items: center; gap: 6px; }
+.pdf2md-env-pill {
+  font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted);
+}
+.pdf2md-env-pill.state-ready { border-color: rgba(76, 164, 110, 0.5); background: rgba(76, 164, 110, 0.12); color: var(--green, #4ca46e); }
+.pdf2md-env-pill.state-installing { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.pdf2md-env-pill.state-broken { border-color: rgba(210, 92, 92, 0.5); background: rgba(210, 92, 92, 0.12); color: var(--danger, #d25c5c); }
+.pdf2md-env-source-tag {
+  font-size: 10.5px; padding: 1px 7px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--text-2);
+}
+.pdf2md-env-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.pdf2md-env-warn { margin: 0; font-size: 12px; color: var(--warning, #d4a359); }
+.pdf2md-env-error { margin: 0; font-size: 12px; color: var(--danger, #d25c5c); }
+.pdf2md-env-progress { display: flex; flex-direction: column; gap: 4px; }
 
 /* ---- Topbar & Rail Background Jobs trigger ---- */
 .titlebar-jobs {
