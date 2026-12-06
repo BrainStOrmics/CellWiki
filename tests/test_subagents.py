@@ -110,6 +110,7 @@ def test_whitelist_constant_covers_runtime_boundary():
     assert "read_attachment" in WHITELISTED_TOOL_NAMES
     assert "bash" not in WHITELISTED_TOOL_NAMES
     assert "execute" not in WHITELISTED_TOOL_NAMES
-    # ls 于 2026-09-21 退役；白名单由 domain/agent_tools.py 注册表派生。
+    # ls 于 2026-09-21 退役、run_powershell 随后退役；白名单由 domain/agent_tools.py 注册表派生。
     assert "ls" not in WHITELISTED_TOOL_NAMES
+    assert "run_powershell" not in WHITELISTED_TOOL_NAMES
     assert "delete_file" in WHITELISTED_TOOL_NAMES

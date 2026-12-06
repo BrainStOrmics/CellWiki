@@ -679,7 +679,7 @@ def _register_cellwiki_harness_profile(model_name: str) -> None:
         base_system_prompt=HARNESS_PROMPT,
         general_purpose_subagent=GeneralPurposeSubagentProfile(enabled=False),
         # excluded_tools 已退役（2026-09-21）：本机七格隔离实验（每格独立进程）证明
-        # 它零独有职责——stack 里 _ToolExclusionMiddleware 排在边界中间件之后，轮到它时工具面已是 13个；
+        # 它零独有职责——stack 里 _ToolExclusionMiddleware 排在边界中间件之后，轮到它时工具面已是 12个；
         # task 由 general_purpose_subagent 关闭、TodoList 由 excluded_middleware 移除，都不靠它。
         # 反而是它在 2026-09-21 把白名单自己的 ls / delete_file 一起删掉。
         # profile 不匹配任何注册项时它根本不安装，那时靠的是

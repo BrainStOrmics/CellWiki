@@ -142,3 +142,34 @@ def test_non_lint_results_carry_no_summary():
 
     assert preview is not None
     assert "summary" not in preview
+
+
+def test_edit_diff_projects_multi_edit_hunks_and_respects_bounds():
+    diff = _tool_edit_diff_display(
+        "edit_file",
+        {
+            "path": "wiki/a.md",
+            "edits": [
+                {"old_string": "alpha\nbeta", "new_string": "alpha\nBETA"},
+                {"old_string": "gamma\ndelta", "new_string": "GAMMA\ndelta\nepsilon"},
+            ],
+        },
+    )
+
+    assert diff is not None
+    assert (diff["removed"], diff["added"], diff["truncated"]) == (2, 3, False)
+    assert any(row["kind"] == "gap" for row in diff["lines"])
+    assert any(row["kind"] == "added" and row["text"] == "epsilon" for row in diff["lines"])
+
+    huge_edits = [
+        {
+            "old_string": "\n".join(f"old_{idx}_{j} " + "x" * 250 for j in range(120)),
+            "new_string": "\n".join(f"new_{idx}_{j} " + "y" * 250 for j in range(120)),
+        }
+        for idx in range(2)
+    ]
+    bounded = _tool_edit_diff_display("edit_file", {"path": "wiki/a.md", "edits": huge_edits})
+    assert bounded is not None
+    assert bounded["truncated"] is True
+    assert len(bounded["lines"]) <= _EDIT_DIFF_LINE_MAX
+    assert sum(len(row["text"]) + 1 for row in bounded["lines"]) <= _EDIT_DIFF_CHARS

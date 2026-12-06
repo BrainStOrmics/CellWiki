@@ -1,18 +1,14 @@
 # =============================================================================
-# 白名单工具测试 —— File/Glob/Grep/Git/PowerShell 工具 + lint
+# 白名单工具测试 —— File/Glob/Grep/Git 工具 + lint
 # =============================================================================
-# P1/P2 边界由 test_path_guard.py 覆盖；这里验证工具级契约：读写编辑、
-# glob/grep 范围、git 直达白名单执行器、run_powershell 只读白名单，
-# 以及 lint 报告。
+# P1/P2 边界由 test_path_guard.py 覆盖；这里验证工具级契约：读写与批量原子
+# 编辑、glob/grep 过滤与范围隔离、git 直达白名单执行器以及 lint 报告。
 # =============================================================================
 
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
-
-import pytest
 
 from cellwiki.agent.executor import build_workspace_tools
 from cellwiki.agent.tools import build_lint_tools
@@ -206,18 +202,6 @@ def test_git_tool_forwards_to_whitelist_executor(tmp_path: Path):
     assert "error" in forbidden
 
 
-def test_run_powershell_rejects_mutation_and_non_get_verbs(tmp_path: Path):
-    root = _workspace(tmp_path)
-    tools = _tools(root)
-    for command in ("Remove-Item wiki", "Get-ChildItem; Remove-Item wiki", "iex 'x'"):
-        payload = json.loads(tools["run_powershell"].invoke({"command": command}))
-        assert "error" in payload, command
-    payload = json.loads(
-        tools["run_powershell"].invoke({"command": "Set-Content -Path x -Value 1"})
-    )
-    assert "error" in payload
-
-
 def test_lint_knowledge_base_returns_json_report(tmp_path: Path):
     _workspace(tmp_path)
     tools = {tool.name: tool for tool in build_lint_tools(tmp_path)}
@@ -354,6 +338,7 @@ def test_runtime_tool_schema_is_exactly_the_whitelist(
     assert names == set(AGENT_VISIBLE_TOOL_NAMES)
     assert "delete_file" in names
     assert "ls" not in names
+    assert "run_powershell" not in names
 
 
 def test_unregistered_provider_profile_still_gets_the_whitelist(
@@ -377,6 +362,7 @@ def test_unregistered_provider_profile_still_gets_the_whitelist(
 
     assert names == set(AGENT_VISIBLE_TOOL_NAMES)
     assert "ls" not in names
+    assert "run_powershell" not in names
     assert "task" not in names
     assert "write_todos" not in names
 
@@ -563,7 +549,7 @@ def test_glob_directory_only_match_returns_hint(tmp_path: Path):
     payload = json.loads(_tools(root)["glob"].invoke({"pattern": "raw/*"}))
     assert payload["results"] == []
     assert payload["directories_matched"] >= 1
-    assert "Get-ChildItem" in payload["hint"]
+    assert "entry_type='dirs'" in payload["hint"]
 
 
 def test_write_file_keeps_old_content_when_atomic_replace_fails(
@@ -619,74 +605,195 @@ def test_concurrent_edits_to_same_file_keep_all_changes(tmp_path: Path):
         assert f"value-{index:02d}" not in text
 
 
-def test_run_powershell_allows_read_only_pipeline(tmp_path: Path, monkeypatch):
-    from subprocess import CompletedProcess
-
+def test_edit_file_multi_edit_sequential_success_and_replace_all(tmp_path: Path):
     root = _workspace(tmp_path)
+    target = root / "wiki" / "cell_types" / "alpha-cell.md"
+    target.write_text(
+        "# Alpha Cell\n\nMarker: FOXP3\nAlias: alpha\nNote: alpha note\n",
+        encoding="utf-8",
+    )
     tools = _tools(root)
-    calls: list[list[str]] = []
 
-    def fake_run(args, **kwargs):  # noqa: ANN001
-        calls.append(args)
-        return CompletedProcess(args, 0, "name\n", "")
-
-    monkeypatch.setattr("cellwiki.agent.executor.subprocess.run", fake_run)
-    payload = json.loads(
-        tools["run_powershell"].invoke(
+    multi = json.loads(
+        tools["edit_file"].invoke(
             {
-                "command": (
-                    "Get-ChildItem -Recurse raw -File "
-                    "| Select-Object FullName, Length"
-                )
+                "path": "wiki/cell_types/alpha-cell.md",
+                "edits": [
+                    {"old_string": "Marker: FOXP3", "new_string": "Marker: FOXP3, IL2RA"},
+                    {"old_string": "alpha", "new_string": "beta", "replace_all": True},
+                ],
             }
         )
     )
-    assert "error" not in payload
-    assert payload["returncode"] == 0
-    assert calls
+    assert multi["ok"] is True
+    assert multi["edits_applied"] == 2
+    assert multi["replacements"] == 3
+    assert (
+        target.read_text(encoding="utf-8")
+        == "# Alpha Cell\n\nMarker: FOXP3, IL2RA\nAlias: beta\nNote: beta note\n"
+    )
 
-
-@pytest.mark.skipif(sys.platform != "win32", reason="requires Windows PowerShell")
-def test_run_powershell_executes_a_real_read_only_pipeline(tmp_path: Path):
-    root = _workspace(tmp_path)
-    payload = json.loads(
-        _tools(root)["run_powershell"].invoke(
-            {"command": "Get-ChildItem -File | Select-Object Name"}
+    single_all = json.loads(
+        tools["edit_file"].invoke(
+            {
+                "path": "wiki/cell_types/alpha-cell.md",
+                "old_string": "beta",
+                "new_string": "gamma",
+                "replace_all": True,
+            }
         )
     )
+    assert single_all["ok"] is True
+    assert single_all["edits_applied"] == 1
+    assert single_all["replacements"] == 2
+    assert "Alias: gamma\nNote: gamma note\n" in target.read_text(encoding="utf-8")
 
-    assert "error" not in payload
-    assert payload["returncode"] == 0
-    assert "README.md" in payload["stdout"]
 
+def test_edit_file_multi_edit_is_atomic_and_rejects_invalid_combinations(tmp_path: Path):
+    root = _workspace(tmp_path)
+    target = root / "wiki" / "cell_types" / "alpha-cell.md"
+    original = "# Alpha Cell\n\nline one\nline two\nline two\n"
+    target.write_text(original, encoding="utf-8")
+    tools = _tools(root)
 
-def test_run_powershell_rejects_unsafe_pipeline_segments(tmp_path: Path):
-    tools = _tools(_workspace(tmp_path))
-    commands = (
-        "Get-ChildItem | Remove-Item -Recurse",
-        "Get-ChildItem | ForEach-Object { Remove-Item $_ }",
-        "Get-ChildItem |",
-        "| Select-Object Name",
-        "Get-ChildItem | Select-Object @{Name='x';Expression={$_.Name}}",
-        "Get-ChildItem | Invoke-Expression",
-        "Get-Item x | Select-Object Name || Select-Object Name",
+    failed = json.loads(
+        tools["edit_file"].invoke(
+            {
+                "path": "wiki/cell_types/alpha-cell.md",
+                "edits": [
+                    {"old_string": "line one", "new_string": "LINE ONE"},
+                    {"old_string": "line missing", "new_string": "X"},
+                ],
+            }
+        )
     )
-    for command in commands:
-        payload = json.loads(tools["run_powershell"].invoke({"command": command}))
-        assert "error" in payload, command
+    assert failed["error"] == "old_string not found"
+    assert failed["failed_index"] == 1
+    assert failed["nearest_line"] >= 1
+    assert target.read_text(encoding="utf-8") == original
 
-
-def test_run_powershell_rejects_newline_injection_and_outside_paths(tmp_path: Path):
-    tools = _tools(_workspace(tmp_path))
-    commands = (
-        "Get-ChildItem\npython -c \"print(1)\"",
-        "Get-ChildItem\r\nWrite-Output hi",
-        "Get-Content C:\\Windows\\win.ini",
-        "Get-Content /etc/passwd",
-        "Get-Content ../outside.txt",
-        "Get-ChildItem env:",
-        "Get-Content $env:PATH",
+    ambiguous = json.loads(
+        tools["edit_file"].invoke(
+            {
+                "path": "wiki/cell_types/alpha-cell.md",
+                "edits": [
+                    {"old_string": "line one", "new_string": "LINE ONE"},
+                    {"old_string": "line two", "new_string": "LINE TWO"},
+                ],
+            }
+        )
     )
-    for command in commands:
-        payload = json.loads(tools["run_powershell"].invoke({"command": command}))
-        assert "error" in payload, command
+    assert "ambiguous" in ambiguous["error"]
+    assert ambiguous["failed_index"] == 1
+    assert target.read_text(encoding="utf-8") == original
+
+    empty_edits = json.loads(
+        tools["edit_file"].invoke({"path": "wiki/cell_types/alpha-cell.md", "edits": []})
+    )
+    assert "edits must not be empty" in empty_edits["error"]
+
+    both = json.loads(
+        tools["edit_file"].invoke(
+            {
+                "path": "wiki/cell_types/alpha-cell.md",
+                "old_string": "line one",
+                "new_string": "X",
+                "edits": [{"old_string": "line one", "new_string": "Y"}],
+            }
+        )
+    )
+    assert "not both" in both["error"]
+
+
+def test_glob_supports_dirs_all_counts_and_excludes_internal_dirs(tmp_path: Path):
+    root = _workspace(tmp_path)
+    (root / ".git" / "objects").mkdir(parents=True)
+    (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+    (root / ".cellwiki").mkdir(parents=True)
+    (root / ".cellwiki" / "settings.json").write_text("{}", encoding="utf-8")
+    (root / "data" / "runtime" / "tool-results" / "run_1").mkdir(parents=True)
+    (root / "data" / "runtime" / "tool-results" / "run_1" / "out.txt").write_text(
+        "marker log\n", encoding="utf-8"
+    )
+    (root / "wiki" / "marker_genes").mkdir(parents=True)
+    (root / "wiki" / "marker_genes" / "CD4.md").write_text("# CD4\n", encoding="utf-8")
+    tools = _tools(root)
+
+    root_all = json.loads(tools["glob"].invoke({"pattern": "**/*", "entry_type": "all"}))
+    assert not any(
+        item.startswith((".git/", ".cellwiki/", "data/runtime/")) or item == "data/runtime"
+        for item in root_all["results"]
+    )
+    assert "wiki/cell_types/" in root_all["results"]
+    assert "wiki/marker_genes/CD4.md" in root_all["results"]
+
+    dirs_only = json.loads(tools["glob"].invoke({"pattern": "wiki/*", "entry_type": "dirs"}))
+    assert dirs_only["results"] == ["wiki/cell_types/", "wiki/marker_genes/"]
+    assert dirs_only["total_matched"] == 2
+    assert dirs_only["truncated"] is False
+
+    dir_hint = json.loads(tools["glob"].invoke({"pattern": "wiki/marker_genes"}))
+    assert dir_hint["results"] == []
+    assert dir_hint["directories_matched"] == 1
+    assert "entry_type='dirs'" in dir_hint["hint"]
+
+    limited = json.loads(
+        tools["glob"].invoke({"pattern": "**/*.md", "max_results": 1})
+    )
+    assert len(limited["results"]) == 1
+    assert limited["total_matched"] >= 3
+    assert limited["truncated"] is True
+
+
+def test_grep_supports_files_only_glob_filter_context_and_runtime_scoping(tmp_path: Path):
+    root = _workspace(tmp_path)
+    (root / ".cellwiki").mkdir(parents=True)
+    (root / ".cellwiki" / "settings.json").write_text('{"needle": "FOXP3"}\n', encoding="utf-8")
+    (root / "data" / "runtime" / "tool-results" / "run_1").mkdir(parents=True)
+    (root / "data" / "runtime" / "tool-results" / "run_1" / "out.txt").write_text(
+        "alpha\nFOXP3 pruned output\nomega\n", encoding="utf-8"
+    )
+    (root / "data" / "runtime" / "cellwiki.db").write_text("FOXP3", encoding="utf-8")
+    (root / "wiki" / "cell_types" / "beta-cell.md").write_text(
+        "line 1\nline 2 FOXP3\nline 3 FOXP3\nline 4\n", encoding="utf-8"
+    )
+    (root / "notes.txt").write_text("FOXP3 plain text\n", encoding="utf-8")
+    tools = _tools(root)
+
+    root_files = json.loads(tools["grep"].invoke({"pattern": "FOXP3", "files_only": True}))
+    assert root_files["results"] == [
+        {"file": "notes.txt", "matches": 1},
+        {"file": "wiki/cell_types/alpha-cell.md", "matches": 1},
+        {"file": "wiki/cell_types/beta-cell.md", "matches": 2},
+    ]
+
+    md_ctx = json.loads(
+        tools["grep"].invoke(
+            {
+                "pattern": "FOXP3",
+                "glob_filter": "*.md",
+                "context_lines": 1,
+            }
+        )
+    )
+    files = [item["file"] for item in md_ctx["results"]]
+    assert "notes.txt" not in files
+    beta_hits = [item for item in md_ctx["results"] if item["file"] == "wiki/cell_types/beta-cell.md"]
+    assert len(beta_hits) == 2
+    assert beta_hits[0]["before"] == ["line 1"]
+    assert beta_hits[0]["after"] == ["line 3 FOXP3"]
+
+    runtime_hits = json.loads(
+        tools["grep"].invoke(
+            {"pattern": "FOXP3", "path": "data/runtime/tool-results/run_1"}
+        )
+    )
+    assert [item["file"] for item in runtime_hits["results"]] == [
+        "data/runtime/tool-results/run_1/out.txt"
+    ]
+    explicit_runtime = json.loads(
+        tools["grep"].invoke({"pattern": "FOXP3", "path": "data/runtime"})
+    )
+    assert all(
+        not item["file"].endswith("cellwiki.db") for item in explicit_runtime["results"]
+    )

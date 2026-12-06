@@ -1,34 +1,31 @@
 # =============================================================================
-# 白名单工具执行器 —— 九工具 + P1-P4 沙箱 + P4 审计
+# 白名单工具执行器 —— 八工具 + P1-P4 沙箱 + P4 审计
 # =============================================================================
-# File/Glob/Grep/Git/PowerShell 工具进入白名单，作为 Coordinator 的默认工具集：
+# File/Glob/Grep/Git 工具进入白名单，作为 Coordinator 的默认工作区工具集：
 #   glob / grep / read_file / write_file / edit_file / delete_file /
-#   rename_file / git / run_powershell
+#   rename_file / git
 # 工具名与规范顺序的唯一定义在 domain/agent_tools.py，此处只实现工具本身。
 
 # - P1 路径校验、P2 symlink 策略：统一走 services/path_guard.py；
 # - P3 进程白名单：git 仅白名单六动作（services/git_executor.py）；
-#   run_powershell 仅只读 examine 命令（动词白名单 + 分隔符/危险动词拒绝）；
 # - P4 审计：工具输入参数与输出哈希由运行时 Seam 记录（run 级只读），
 #   不重复实现框架级日志；本模块不依赖任何真实工具化/AST 方案。
 # =============================================================================
 
-"""Whitelisted workspace tools: File ops, Glob, Grep, Git, and read-only PowerShell."""
+"""Whitelisted workspace tools: File ops, Glob, Grep, and Git."""
 
 from __future__ import annotations
 
 import difflib
+import fnmatch
 import hashlib
 import json
 import os
 import re
-import shlex
-import subprocess
-import sys
 import tempfile
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from langchain_core.tools import BaseTool, tool
@@ -53,78 +50,18 @@ MAX_GREP_RESULTS = 200
 MAX_TOOL_OUTPUT = 60_000          # 工具返回给模型的输出上限
 MAX_ATTACHMENT_READ_BYTES = MAX_READ_BYTES  # 附件读取沿用同一字节上限
 
-# run_powershell：只读 examine 动词白名单（其余动词一律拒绝）
-_PS_EXAMINE_VERBS = (
-    "get-",
-    "test-",
-    "measure-",
-    "select-",
-    "where-",
-    "sort-",
-    "group-",
-    "compare-",
-    "format-",
-    "out-string",
-    "write-output",
-    "echo",
-    "dir",
-    "ls",
-    "type",
-    "cat",
-)
-# run_powershell：任何位置出现的危险 token 一律拒绝（含 PowerShell 分隔符）
-_PS_FORBIDDEN_TOKENS = (
-    "remove-item",
-    "rm ",
-    "del ",
-    "new-item",
-    "move-item",
-    "copy-item",
-    "rename-item",
-    "clear-content",
-    "set-content",
-    "add-content",
-    "append-content",
-    "out-file",
-    "set-item",
-    "set-variable",
-    "remove-variable",
-    "new-alias",
-    "set-alias",
-    "import-module",
-    "invoke-expression",
-    "iex ",
-    "invoke-webrequest",
-    "invoke-restmethod",
-    "invoke-command",
-    "start-process",
-    "start-job",
-    "remove-job",
-    "stop-process",
-    "install-",
-    "uninstall-",
-    "set-executionpolicy",
-    "downloadfile",
-    "add-type",
-    "register-",
-    "unregister-",
-    "write-eventlog",
-    "clear-eventlog",
-    "remove-eventlog",
-    "disconnect-",
-    "connect-",
-    "enter-pssession",
-    "exit-pssession",
-    "sync-",
-    "wait-",
-)
-# 管道符单独处理：每个管道段的首个 token 都必须命中只读动词白名单。
-_PS_FORBIDDEN_SEPARATORS = (";", ">", "&", "\n", "\r", "`n", "`r", "&&", "||")
-# 脚本块、子表达式、环境变量与静态方法调用可以绕过动词白名单，按子串直接拒绝。
-_PS_FORBIDDEN_SUBSTRINGS = ("$(", "::", "{", "}", "$env:", "`")
-
 _EVIDENCE_TIER_PATTERN = re.compile(r"\bTier\s+([1-5])\b")
 _WIKI_PAGE_KINDS = frozenset({"cell_types", "marker_genes", "tissues", "diseases"})
+_RUNTIME_SQLITE_NAMES = frozenset(
+    {
+        "cellwiki.db",
+        "cellwiki.db-wal",
+        "cellwiki.db-shm",
+        "checkpoints.sqlite",
+        "checkpoints.sqlite-wal",
+        "checkpoints.sqlite-shm",
+    }
+)
 
 
 # 工具清单由 domain/agent_tools.py 的注册表派生——它是"Agent 能干什么"的
@@ -295,12 +232,35 @@ def _attachment_allowed(target: Path) -> bool:
 
 def _is_blocked_runtime_file(target: Path) -> bool:
     """Deny runtime databases, staging files, and git internals."""
-    if target.name == 'cellwiki.db':
+    if target.name in _RUNTIME_SQLITE_NAMES:
         return True
     if target.name.endswith('.staging'):
         return True
     if '.git' in target.parts:
         return True
+    return False
+
+
+def _is_under_runtime_dir(root: Path, target: Path) -> bool:
+    """Return True when target is equal to or inside <root>/data/runtime."""
+    runtime_dir = (root / "data" / "runtime").resolve()
+    resolved = target.resolve()
+    return resolved == runtime_dir or runtime_dir in resolved.parents
+
+
+def _is_ignored_search_path(rel: str, *, include_runtime: bool) -> bool:
+    """Exclude internal metadata directories (.git, .cellwiki) and runtime storage."""
+    cleaned = rel.strip("/")
+    if not cleaned:
+        return False
+    parts = cleaned.split("/")
+    if ".git" in parts or ".cellwiki" in parts:
+        return True
+    if cleaned == "data/runtime" or cleaned.startswith("data/runtime/"):
+        if not include_runtime:
+            return True
+        if parts[-1] in _RUNTIME_SQLITE_NAMES or parts[-1].endswith(".staging"):
+            return True
     return False
 
 
@@ -698,11 +658,44 @@ def _read_text_safely(path: Path, max_bytes: int) -> str:
     return _normalize_newlines(text)
 
 
-def build_workspace_tools(project_root: Path) -> list[BaseTool]:
-    """Assemble the nine whitelisted workspace tools for the coordinator.
+class _EditOperation(BaseModel):
+    """One exact string replacement step inside edit_file."""
 
-    ``ls`` 已于 2026-09-21 退役：它不返回任何目录，能力被 ``glob``
-    （列文件）与 ``run_powershell`` 的只读 ``Get-*``（列目录）完全覆盖。
+    old_string: str = Field(description="Exact text to replace.")
+    new_string: str = Field(description="Replacement text.")
+    replace_all: bool = Field(
+        default=False,
+        description="Replace every occurrence of old_string instead of requiring a unique match.",
+    )
+
+
+class _EditFileArgs(BaseModel):
+    """Single-edit or atomic multi-edit replacement parameters for edit_file."""
+
+    path: str = Field(description="Workspace-relative file path to edit.")
+    old_string: str = Field(
+        default="",
+        description="Exact text to replace (single-edit mode; omit when passing edits).",
+    )
+    new_string: str = Field(
+        default="",
+        description="Replacement text (single-edit mode; omit when passing edits).",
+    )
+    replace_all: bool = Field(
+        default=False,
+        description="Replace all occurrences in single-edit mode.",
+    )
+    edits: list[_EditOperation] | None = Field(
+        default=None,
+        description="Ordered list of atomic replacements applied sequentially; omit when passing old_string/new_string.",
+    )
+
+
+def build_workspace_tools(project_root: Path) -> list[BaseTool]:
+    """Assemble the eight whitelisted workspace tools for the coordinator.
+
+    ``ls`` 已于 2026-09-21 退役；目录枚举与计数由 ``glob(entry_type='dirs'|'all')``
+    覆盖，``run_powershell`` 已随 search 增强一并退役。
     """
 
     root = Path(project_root).resolve()
@@ -770,33 +763,82 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
             payload["warnings"] = warnings
         return _tool_json(payload)
 
-    @tool("edit_file")
-    def edit_file(path: str, old_string: str, new_string: str) -> str:
-        """Replace one exact occurrence of old_string in a workspace file; ambiguous matches fail."""
+    @tool("edit_file", args_schema=_EditFileArgs)
+    def edit_file(
+        path: str,
+        old_string: str = "",
+        new_string: str = "",
+        replace_all: bool = False,
+        edits: list[_EditOperation] | None = None,
+    ) -> str:
+        """Apply one exact replacement (old_string/new_string, optional replace_all) or an atomic list of sequential edits (edits=[...])."""
         try:
             target = validate_workspace_path(root, path)
         except PathGuardError as error:
             return _tool_json({"error": str(error)})
         if _is_agent_read_only_file(target, root):
             return _tool_json({"error": "system-owned file is not writable", "path": _rel_or_name(root, target)})
-        if not old_string:
-            return _tool_json({"error": "old_string must not be empty"})
+        if edits is not None:
+            if old_string or new_string:
+                return _tool_json(
+                    {"error": "provide either edits or old_string/new_string, not both"}
+                )
+            if not edits:
+                return _tool_json({"error": "edits must not be empty"})
+            operations = [
+                op if isinstance(op, _EditOperation) else _EditOperation.model_validate(op)
+                for op in edits
+            ]
+            multi_mode = True
+        else:
+            if not old_string:
+                return _tool_json({"error": "old_string must not be empty"})
+            operations = [
+                _EditOperation(
+                    old_string=old_string,
+                    new_string=new_string,
+                    replace_all=replace_all,
+                )
+            ]
+            multi_mode = False
         try:
             with file_write_lock:
                 if not target.is_file():
                     return _tool_json({"error": "file_not_found", "path": target.relative_to(root).as_posix()})
                 content = _read_text_safely(target, MAX_READ_BYTES)
-                count = content.count(old_string)
-                if count == 0:
-                    error_payload: dict[str, Any] = {"error": "old_string not found"}
-                    nearest = _nearest_line(content, old_string)
-                    if nearest is not None:
-                        error_payload["nearest_line"] = nearest[0]
-                        error_payload["nearest_text"] = nearest[1][:200]
-                    return _tool_json(error_payload)
-                if count > 1:
-                    return _tool_json({"error": "old_string is ambiguous; include more context"})
-                updated = content.replace(old_string, new_string, 1)
+                updated = content
+                total_replacements = 0
+                for index, op in enumerate(operations):
+                    norm_old = _normalize_newlines(op.old_string)
+                    norm_new = _normalize_newlines(op.new_string)
+                    if not norm_old:
+                        error_payload: dict[str, Any] = {"error": "old_string must not be empty"}
+                        if multi_mode:
+                            error_payload["failed_index"] = index
+                        return _tool_json(error_payload)
+                    count = updated.count(norm_old)
+                    if count == 0:
+                        error_payload = {"error": "old_string not found"}
+                        if multi_mode:
+                            error_payload["failed_index"] = index
+                        nearest = _nearest_line(updated, norm_old)
+                        if nearest is not None:
+                            error_payload["nearest_line"] = nearest[0]
+                            error_payload["nearest_text"] = nearest[1][:200]
+                        return _tool_json(error_payload)
+                    if count > 1 and not op.replace_all:
+                        error_payload = {
+                            "error": "old_string is ambiguous; include more context or set replace_all=True"
+                        }
+                        if multi_mode:
+                            error_payload["failed_index"] = index
+                        return _tool_json(error_payload)
+                    if op.replace_all:
+                        updated = updated.replace(norm_old, norm_new)
+                        total_replacements += count
+                    else:
+                        updated = updated.replace(norm_old, norm_new, 1)
+                        total_replacements += 1
                 encoded = updated.encode("utf-8")
                 if len(encoded) > MAX_WRITE_BYTES:
                     return _tool_json({"error": f"result exceeds the {MAX_WRITE_BYTES}-byte limit"})
@@ -807,6 +849,8 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
             "ok": True,
             "path": target.relative_to(root).as_posix(),
             "bytes": len(encoded),
+            "edits_applied": len(operations),
+            "replacements": total_replacements,
         }
         warnings = _wiki_page_warnings(root, target, updated)
         if warnings:
@@ -859,11 +903,25 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
         )
 
     @tool("glob")
-    def glob(pattern: str, folder: str = ".") -> str:
-        """List workspace files matching a glob pattern (e.g. **/*.md);
-        a trailing ** matches every file below it and simple {a,b} expands."""
+    def glob(
+        pattern: str,
+        folder: str = ".",
+        entry_type: Literal["files", "dirs", "all"] = "files",
+        max_results: int = MAX_GLOB_RESULTS,
+    ) -> str:
+        """List workspace files and/or directories matching a glob pattern (e.g. **/*.md).
+
+        Supports entry_type='files' (default), 'dirs', or 'all', simple {a,b} expansion,
+        trailing ** matching everything underneath, and always reports total_matched.
+        Excludes .git, .cellwiki, and root-level data/runtime unless folder targets runtime.
+        """
         if not (pattern or "").strip():
             return _tool_json({"error": "pattern must not be empty"})
+        if entry_type not in {"files", "dirs", "all"}:
+            return _tool_json(
+                {"error": "entry_type must be one of 'files', 'dirs', or 'all'"}
+            )
+        limit = max(1, min(int(max_results or MAX_GLOB_RESULTS), MAX_GLOB_RESULTS))
         patterns = [
             _normalize_glob_pattern(item) for item in _expand_braces(pattern.strip())
         ]
@@ -876,33 +934,43 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
                 base = validate_workspace_path(root, folder, allow_missing=True)
             except PathGuardError as error:
                 return _tool_json({"error": str(error)})
+        include_runtime = _is_under_runtime_dir(root, base)
         results: list[str] = []
         seen: set[str] = set()
         directories_matched = 0
+        total_matched = 0
         for glob_pattern in patterns:
             if not base.is_dir():
                 break
             for candidate in sorted(base.rglob(glob_pattern)):
-                if not candidate.is_file():
-                    directories_matched += 1
-                    continue
                 rel = candidate.relative_to(root).as_posix()
-                if ".git/" in f"/{rel}" or rel in seen:
+                if _is_ignored_search_path(rel, include_runtime=include_runtime):
                     continue
-                seen.add(rel)
-                results.append(rel)
-                if len(results) >= MAX_GLOB_RESULTS:
-                    break
-            if len(results) >= MAX_GLOB_RESULTS:
-                break
+                if candidate.is_dir():
+                    directories_matched += 1
+                    if entry_type in {"dirs", "all"}:
+                        entry = f"{rel}/"
+                        if entry not in seen:
+                            seen.add(entry)
+                            total_matched += 1
+                            if len(results) < limit:
+                                results.append(entry)
+                elif candidate.is_file():
+                    if entry_type in {"files", "all"}:
+                        if rel not in seen:
+                            seen.add(rel)
+                            total_matched += 1
+                            if len(results) < limit:
+                                results.append(rel)
         payload: dict[str, Any] = {
             "results": results,
-            "truncated": len(results) >= MAX_GLOB_RESULTS,
+            "total_matched": total_matched,
+            "truncated": total_matched > limit,
         }
-        if not results and directories_matched:
+        if entry_type == "files" and not results and directories_matched:
             payload["directories_matched"] = directories_matched
             payload["hint"] = (
-                "glob returns files only; use run_powershell Get-ChildItem for directories"
+                "glob defaults to entry_type='files'; pass entry_type='dirs' or entry_type='all' to include directories"
             )
         return _tool_json(payload)
 
@@ -913,8 +981,16 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
         case_sensitive: bool = False,
         max_results: int = MAX_GREP_RESULTS,
         regex: bool = True,
+        glob_filter: str = "",
+        files_only: bool = False,
+        context_lines: int = 0,
     ) -> str:
-        """Search workspace text files line by line using regex by default (set regex=False for literal); excludes .git."""
+        """Search workspace text files line by line using regex by default (set regex=False for literal).
+
+        Supports glob_filter (e.g. '*.md'), files_only=True (per-file match counts), and
+        context_lines (0..5 surrounding lines). Automatically excludes .git, .cellwiki, and
+        root-level data/runtime unless path explicitly targets data/runtime/.
+        """
         if (path or ".") == ".":
             base = root
         else:
@@ -934,8 +1010,17 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
                         "hint": "Escape regex metacharacters or pass regex=False for literal search.",
                     }
                 )
+        limit = max(1, min(int(max_results or MAX_GREP_RESULTS), MAX_GREP_RESULTS))
+        ctx = max(0, min(int(context_lines or 0), 5))
+        filter_patterns = (
+            _expand_braces(glob_filter.strip().replace("\\", "/"))
+            if (glob_filter or "").strip()
+            else []
+        )
+        include_runtime = _is_under_runtime_dir(root, base)
         needle = pattern if case_sensitive else pattern.lower()
-        matches: list[dict[str, str | int]] = []
+        matches: list[dict[str, Any]] = []
+        truncated = False
         if base.is_dir():
             candidates = sorted(base.rglob("*"))
         else:
@@ -944,30 +1029,67 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
             if not candidate.is_file():
                 continue
             rel = candidate.relative_to(root).as_posix()
-            if ".git/" in f"/{rel}":
+            if _is_ignored_search_path(rel, include_runtime=include_runtime) or _is_blocked_runtime_file(candidate):
                 continue
+            if filter_patterns:
+                matched_filter = any(
+                    fnmatch.fnmatch(rel, flt) if "/" in flt else fnmatch.fnmatch(candidate.name, flt)
+                    for flt in filter_patterns
+                )
+                if not matched_filter:
+                    continue
             try:
                 size = candidate.stat().st_size
                 if size > 2_000_000:
                     continue
-                for lineno, line in enumerate(
-                    candidate.read_text(encoding="utf-8", errors="replace").splitlines(),
-                    start=1,
-                ):
+                lines = candidate.read_text(encoding="utf-8", errors="replace").splitlines()
+            except OSError:
+                continue
+            if files_only:
+                file_hits = 0
+                for line in lines:
                     if compiled is not None:
                         matched = compiled.search(line) is not None
                     else:
                         haystack = line if case_sensitive else line.lower()
                         matched = needle in haystack
                     if matched:
-                        matches.append({"file": rel, "line": lineno, "text": line[:400]})
-                        if len(matches) >= max_results:
-                            break
-            except OSError:
+                        file_hits += 1
+                if file_hits > 0:
+                    if len(matches) >= limit:
+                        truncated = True
+                        break
+                    matches.append({"file": rel, "matches": file_hits})
                 continue
-            if len(matches) >= max_results:
+            for idx, line in enumerate(lines):
+                if compiled is not None:
+                    matched = compiled.search(line) is not None
+                else:
+                    haystack = line if case_sensitive else line.lower()
+                    matched = needle in haystack
+                if matched:
+                    if len(matches) >= limit:
+                        truncated = True
+                        break
+                    entry: dict[str, Any] = {
+                        "file": rel,
+                        "line": idx + 1,
+                        "text": line[:400],
+                    }
+                    if ctx > 0:
+                        before = [lines[j][:400] for j in range(max(0, idx - ctx), idx)]
+                        after = [
+                            lines[j][:400]
+                            for j in range(idx + 1, min(len(lines), idx + 1 + ctx))
+                        ]
+                        if before:
+                            entry["before"] = before
+                        if after:
+                            entry["after"] = after
+                    matches.append(entry)
+            if truncated:
                 break
-        return _tool_json({"results": matches, "truncated": len(matches) >= max_results})
+        return _tool_json({"results": matches, "truncated": truncated})
 
     class _GitArgs(BaseModel):
         """Whitelisted git action plus its flags and explicit paths."""
@@ -985,74 +1107,6 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
         except GitCommandError as error:
             return _tool_json({"error": str(error)[:2000]})
 
-    @tool("run_powershell")
-    def run_powershell(command: str) -> str:
-        """Run a read-only PowerShell command inside the workspace; pipelines are
-        allowed only when every segment starts with an allowlisted read-only verb."""
-        cleaned = command.strip()
-        if not cleaned:
-            return _tool_json({"error": "empty command"})
-        lowered = f" {cleaned.lower()} "
-        for separator in _PS_FORBIDDEN_SEPARATORS:
-            if separator in lowered:
-                return _tool_json({"error": f"forbidden separator '{separator.strip()}'"})
-        for token in _PS_FORBIDDEN_SUBSTRINGS:
-            if token in lowered:
-                return _tool_json({"error": f"forbidden PowerShell token '{token}'"})
-        for token in _PS_FORBIDDEN_TOKENS:
-            if f" {token} " in lowered or lowered.startswith(f"{token} ") or lowered.endswith(f" {token}"):
-                return _tool_json({"error": f"forbidden PowerShell token '{token.strip()}'"})
-        try:
-            tokens = shlex.split(cleaned, posix=False)
-        except ValueError as error:
-            return _tool_json({"error": f"cannot parse command: {error}"})
-        if not tokens:
-            return _tool_json({"error": "empty command"})
-        segments: list[list[str]] = [[]]
-        for token in tokens:
-            if token == "|":
-                segments.append([])
-            else:
-                segments[-1].append(token)
-        if any(not segment for segment in segments):
-            return _tool_json({"error": "empty pipeline segment"})
-        for segment in segments:
-            verb = segment[0].lower()
-            if not verb.startswith(_PS_EXAMINE_VERBS):
-                return _tool_json(
-                    {"error": f"verb '{segment[0]}' is not on the read-only whitelist"}
-                )
-            for arg in segment[1:]:
-                stripped = arg.strip().strip("\"'")
-                if not stripped or stripped.startswith("-"):
-                    continue
-                if stripped.startswith(("~", "/", "\\")) or ":" in stripped:
-                    return _tool_json({"error": f"path '{stripped}' escapes the workspace"})
-                normalized = stripped.replace("\\", "/")
-                if ".." in normalized.split("/") or "/" in normalized:
-                    try:
-                        validate_workspace_path(root, stripped, allow_missing=True)
-                    except PathGuardError as error:
-                        return _tool_json({"error": str(error)})
-        executable = "powershell.exe" if sys.platform == "win32" else "pwsh"
-        try:
-            completed = subprocess.run(
-                [executable, "-NoProfile", "-NonInteractive", "-Command", cleaned],
-                cwd=str(root),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=25,
-            )
-        except (OSError, subprocess.TimeoutExpired) as error:
-            return _tool_json({"error": f"powershell failed: {error}"})
-        output = (completed.stdout or "")[:MAX_TOOL_OUTPUT]
-        if completed.returncode != 0:
-            error_text = (completed.stderr or completed.stdout or "")[:2000]
-            return _tool_json({"error": f"command failed with {completed.returncode}: {error_text}"})
-        return _tool_json({"stdout": output, "returncode": completed.returncode})
-
     return [
         read_file,
         write_file,
@@ -1060,7 +1114,6 @@ def build_workspace_tools(project_root: Path) -> list[BaseTool]:
         glob,
         grep,
         git,
-        run_powershell,
         delete_file,
         rename_file,
     ]

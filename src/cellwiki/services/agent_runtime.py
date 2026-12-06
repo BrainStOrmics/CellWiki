@@ -155,7 +155,6 @@ _TOOL_ACTIVITY_CODES = {
     "glob": "searching",
     "grep": "searching",
     "git": "versioning",
-    "run_powershell": "running_tool",
     "lint_knowledge_base": "checking_quality",
 }
 
@@ -716,34 +715,13 @@ def _tool_args_display(tool_name: str, args: Any) -> dict[str, Any] | None:
     return display
 
 
-def _tool_edit_diff_display(tool_name: str, args: Any) -> dict[str, Any] | None:
-    """新增的有界投影：``edit_file`` 的真行级 diff。
-
-    卡片此前只有一个路径，用户看不到 Agent 到底改了什么。这里从工具自己的
-    ``old_string`` / ``new_string`` 参数算 diff（stdlib difflib，不新增依赖），
-    作为独立字段 ``edit_diff_display`` 下发，自带行数/字符上界与截断标记——
-    **不放宽** ``_tool_args_display`` 里 200 字符的既有上界。
-    """
-    if tool_name != "edit_file":
-        return None
-    parsed: Any = args
-    if isinstance(args, str):
-        try:
-            parsed = json.loads(args)
-        except (TypeError, ValueError):
-            parsed = None
-    if not isinstance(parsed, dict):
-        return None
-    old = parsed.get("old_string")
-    new = parsed.get("new_string")
-    if not isinstance(old, str) or not isinstance(new, str):
-        return None
+def _diff_edit_pair(old: str, new: str) -> tuple[list[dict[str, Any]], int, int]:
+    """Compute bounded line-level diff rows for one old/new string pair."""
     old_lines = old.splitlines()
     new_lines = new.splitlines()
 
     rows: list[dict[str, Any]] = []
     removed = added = 0
-    truncated = False
     old_no = new_no = 0
     for tag, old_start, old_end, new_start, new_end in difflib.SequenceMatcher(
         a=old_lines, b=new_lines, autojunk=False
@@ -773,7 +751,59 @@ def _tool_edit_diff_display(tool_name: str, args: Any) -> dict[str, Any] | None:
             rows.append(
                 {"kind": "added", "text": line[:_EDIT_DIFF_LINE_CHARS], "old_no": None, "new_no": new_no}
             )
+    return rows, removed, added
 
+
+def _tool_edit_diff_display(tool_name: str, args: Any) -> dict[str, Any] | None:
+    """新增的有界投影：``edit_file`` 的真行级 diff（支持单次替换与 edits[] 多段编辑）。
+
+    卡片此前只有一个路径，用户看不到 Agent 到底改了什么。这里从工具自己的
+    ``old_string`` / ``new_string`` 或 ``edits[]`` 参数算 diff（stdlib difflib，
+    不新增依赖），作为独立字段 ``edit_diff_display`` 下发，自带行数/字符上界与截断
+    标记——**不放宽** ``_tool_args_display`` 里 200 字符的既有上界。
+    """
+    if tool_name != "edit_file":
+        return None
+    parsed: Any = args
+    if isinstance(args, str):
+        try:
+            parsed = json.loads(args)
+        except (TypeError, ValueError):
+            parsed = None
+    if not isinstance(parsed, dict):
+        return None
+
+    pairs: list[tuple[str, str]] = []
+    old = parsed.get("old_string")
+    new = parsed.get("new_string")
+    raw_edits = parsed.get("edits")
+    if isinstance(old, str) and isinstance(new, str) and old:
+        pairs.append((old, new))
+    elif isinstance(raw_edits, list) and raw_edits:
+        for item in raw_edits:
+            if not isinstance(item, dict):
+                continue
+            item_old = item.get("old_string")
+            item_new = item.get("new_string")
+            if isinstance(item_old, str) and isinstance(item_new, str) and item_old:
+                pairs.append((item_old, item_new))
+    elif isinstance(old, str) and isinstance(new, str):
+        pairs.append((old, new))
+
+    if not pairs:
+        return None
+
+    rows: list[dict[str, Any]] = []
+    removed = added = 0
+    for idx, (pair_old, pair_new) in enumerate(pairs):
+        if idx > 0 and rows:
+            rows.append({"kind": "gap", "text": "", "count": 0})
+        pair_rows, pair_removed, pair_added = _diff_edit_pair(pair_old, pair_new)
+        rows.extend(pair_rows)
+        removed += pair_removed
+        added += pair_added
+
+    truncated = False
     if len(rows) > _EDIT_DIFF_LINE_MAX:
         rows = rows[:_EDIT_DIFF_LINE_MAX]
         truncated = True

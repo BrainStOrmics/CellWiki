@@ -81,6 +81,7 @@ def test_prompt_tool_name_lists_come_from_the_registry():
     # 已退役与框架残留的工具名不得出现在 Layer A 的可用工具清单里。
     for retired in (
         "ls",
+        "run_powershell",
         "ingest_sources",
         "move_file",
         "move_folder",

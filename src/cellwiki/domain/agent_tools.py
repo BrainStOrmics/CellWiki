@@ -37,7 +37,6 @@ AGENT_TOOL_SPECS: tuple[AgentToolSpec, ...] = (
     AgentToolSpec("delete_file", "File"),
     AgentToolSpec("rename_file", "File"),
     AgentToolSpec("git", "Git"),
-    AgentToolSpec("run_powershell", "Shell"),
     AgentToolSpec("lint_knowledge_base", "Lint"),
     AgentToolSpec("ask_user_question", "Question"),
     AgentToolSpec("read_attachment", "Context"),
