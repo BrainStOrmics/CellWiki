@@ -57,16 +57,144 @@ export interface WorkspaceEditResult {
   pending_diff_id?: string | null;
 }
 
+export type AgentEventType =
+  | "run_status"
+  | "message_delta"
+  | "reasoning_delta"
+  | "final_response"
+  | "tool_started"
+  | "tool_completed"
+  | "tool_failed"
+  | "subagent_started"
+  | "subagent_completed"
+  | "progress"
+  | "context_compaction_started"
+  | "context_compaction_completed"
+  | "task_confirmation_required"
+  | "job_wait_started"
+  | "background_job_updated"
+  | "review_required"
+  | "changeset_ready"
+  | "verification"
+  | "usage_updated"
+  | "error";
+
 export interface AgentEvent {
   event_id?: string;
   run_id: string;
   thread_id?: string;
   sequence: number;
-  type: string;
+  type: AgentEventType | (string & {});
   message?: string;
   progress?: number | null;
   data?: Record<string, unknown>;
   created_at?: string;
+}
+
+export type AgentRunStatus =
+  | "queued"
+  | "running"
+  | "waiting_confirmation"
+  | "waiting_job"
+  | "waiting_approval"
+  | "applying"
+  | "verifying"
+  | "succeeded"
+  | "rejected"
+  | "failed"
+  | "retrying"
+  | "unfinished"
+  | "cancelling"
+  | "cancelled";
+
+export type BackgroundJobKind = "pdf2md" | "literature_download";
+
+export type BackgroundJobStatus =
+  | "queued"
+  | "running"
+  | "partial_failed"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export interface BackgroundJobProgress {
+  stage: string;
+  stage_index: number;
+  stage_total: number;
+  panels_done: number;
+  panels_total: number;
+  failed_panels: string[];
+  message: string;
+  percent: number;
+}
+
+export interface BackgroundJob {
+  job_id: string;
+  kind: BackgroundJobKind;
+  status: BackgroundJobStatus;
+  source_id?: string | null;
+  thread_id?: string | null;
+  run_id?: string | null;
+  stage: string;
+  progress: BackgroundJobProgress;
+  manifest_path?: string | null;
+  result?: Record<string, unknown>;
+  error_message?: string | null;
+  resume?: boolean;
+  params?: Record<string, unknown>;
+  created_at?: string;
+  updated_at?: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+}
+
+export interface VlmModelRef {
+  provider_id: string;
+  model_id: string;
+}
+
+export interface Pdf2MdConverterSettings {
+  enabled: boolean;
+  python_path: string;
+  pipeline_path: string;
+  retry_path: string;
+  filter_size_kb: number;
+  offline: boolean;
+  timeout_seconds: number;
+}
+
+export interface ConvertersSettings {
+  pdf2md: Pdf2MdConverterSettings;
+}
+
+export interface ResearchSettings {
+  unpaywall_email: string;
+  semantic_scholar_api_key_env?: string | null;
+  default_max_results: number;
+}
+
+export interface ConverterPathCheck {
+  ok: boolean;
+  path: string;
+  error?: string | null;
+  inferred?: boolean;
+}
+
+export interface ConverterTestResult {
+  ok: boolean;
+  enabled: boolean;
+  python_path: string;
+  pipeline_path: string;
+  retry_path: string;
+  retry_inferred: boolean;
+  checks: {
+    python: ConverterPathCheck;
+    pipeline: ConverterPathCheck;
+    retry: ConverterPathCheck;
+  };
+  errors: string[];
+  warnings: string[];
+  message: string;
 }
 
 export interface RunUsage {
@@ -83,7 +211,8 @@ export interface RunUsage {
 export interface AgentRun {
   run_id: string;
   thread_id: string;
-  status: string;
+  status: AgentRunStatus | (string & {});
+  waiting_job_id?: string | null;
   pending_diff_id?: string | null;
   error_message?: string | null;
   retryable?: boolean;
@@ -175,6 +304,7 @@ export interface AppSettings {
   };
   sources?: Record<string, ConfigSource>;
   default_model?: string | null;
+  vlm_model?: VlmModelRef | null;
   ui_theme?: string;
   ui_editor?: string;
   fallback_model_input_tokens?: number;
@@ -190,6 +320,8 @@ export interface AppSettings {
   log_level?: string;
   app_language?: string;
   enable_external_research?: boolean;
+  converters?: ConvertersSettings;
+  research?: ResearchSettings;
   agent_memory_enabled?: boolean;
   agent_memory_generate?: boolean;
   agent_memory_use?: boolean;

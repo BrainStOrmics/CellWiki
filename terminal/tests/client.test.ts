@@ -577,4 +577,109 @@ describe("DaemonClient", () => {
     );
   });
 
+  it("calls background job, detach-job-wait, and test-converter endpoints", async () => {
+    const job = {
+      job_id: "job/1",
+      kind: "pdf2md" as const,
+      status: "running" as const,
+      source_id: "paper_1",
+      stage: "panels",
+      progress: {
+        stage: "panels",
+        stage_index: 3,
+        stage_total: 8,
+        panels_done: 2,
+        panels_total: 5,
+        failed_panels: [],
+        message: "working",
+        percent: 40,
+      },
+    };
+    const converterResult = {
+      ok: true,
+      enabled: true,
+      python_path: "/usr/bin/python3",
+      pipeline_path: "/opt/pipeline.py",
+      retry_path: "/opt/retry_failures.py",
+      retry_inferred: true,
+      checks: {
+        python: { ok: true, path: "/usr/bin/python3", error: null },
+        pipeline: { ok: true, path: "/opt/pipeline.py", error: null },
+        retry: {
+          ok: true,
+          path: "/opt/retry_failures.py",
+          inferred: true,
+          error: null,
+        },
+      },
+      errors: [],
+      warnings: [],
+      message: "pdf2md converter paths are valid",
+    };
+    const detachedRun = {
+      run_id: "run/1",
+      thread_id: "thread_1",
+      status: "running",
+      waiting_job_id: null,
+    };
+
+    const fetchMock = vi.fn(async (input: unknown) => {
+      const url = String(input);
+      if (url.includes("/api/jobs?")) {
+        return new Response(JSON.stringify({ jobs: [job], count: 1 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/detach-job-wait")) {
+        return new Response(JSON.stringify(detachedRun), {
+          status: 202,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/api/settings/test-converter")) {
+        return new Response(JSON.stringify(converterResult), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify(job), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new DaemonClient("http://127.0.0.1:1", "token");
+
+    await expect(
+      client.listJobs({ status: "running", sourceId: "paper_1", limit: 10 }),
+    ).resolves.toEqual([job]);
+    await expect(client.getJob("job/1")).resolves.toEqual(job);
+    await expect(client.startPdf2MdJob("paper_1", true)).resolves.toEqual(job);
+    await expect(client.retryJob("job/1")).resolves.toEqual(job);
+    await expect(client.publishPartialJob("job/1")).resolves.toEqual(job);
+    await expect(client.cancelJob("job/1")).resolves.toEqual(job);
+    await expect(client.detachJobWait("run/1")).resolves.toEqual(detachedRun);
+    await expect(client.testPdf2MdConverter()).resolves.toEqual(converterResult);
+
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls.map(([url, init]) => [init.method, url])).toEqual([
+      [
+        "GET",
+        "http://127.0.0.1:1/api/jobs?status=running&source_id=paper_1&limit=10",
+      ],
+      ["GET", "http://127.0.0.1:1/api/jobs/job%2F1"],
+      ["POST", "http://127.0.0.1:1/api/jobs/pdf2md"],
+      ["POST", "http://127.0.0.1:1/api/jobs/job%2F1/retry"],
+      ["POST", "http://127.0.0.1:1/api/jobs/job%2F1/publish-partial"],
+      ["POST", "http://127.0.0.1:1/api/jobs/job%2F1/cancel"],
+      ["POST", "http://127.0.0.1:1/api/agent/runs/run%2F1/detach-job-wait"],
+      ["POST", "http://127.0.0.1:1/api/settings/test-converter"],
+    ]);
+    expect(JSON.parse(String(calls[2]![1].body))).toEqual({
+      source_id: "paper_1",
+      resume: true,
+    });
+  });
+
 });

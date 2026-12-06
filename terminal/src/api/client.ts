@@ -6,7 +6,10 @@ import type {
   AgentEvent,
   AgentRun,
   AppSettings,
+  BackgroundJob,
+  BackgroundJobStatus,
   ContextUsage,
+  ConverterTestResult,
   DeleteThreadResult,
   MemoryEntryDetail,
   MemoryOverview,
@@ -189,6 +192,71 @@ export class DaemonClient {
     );
   }
 
+  async detachJobWait(runId: string): Promise<AgentRun> {
+    return this.request<AgentRun>(
+      "POST",
+      `/api/agent/runs/${encodeURIComponent(runId)}/detach-job-wait`,
+    );
+  }
+
+  async listJobs(options?: {
+    status?: BackgroundJobStatus | string;
+    sourceId?: string;
+    limit?: number;
+  }): Promise<BackgroundJob[]> {
+    const params = new URLSearchParams();
+    if (options?.status) {
+      params.set("status", options.status);
+    }
+    if (options?.sourceId) {
+      params.set("source_id", options.sourceId);
+    }
+    if (options?.limit !== undefined) {
+      params.set("limit", String(options.limit));
+    }
+    const query = params.toString();
+    const payload = await this.request<{ jobs: BackgroundJob[]; count?: number }>(
+      "GET",
+      `/api/jobs${query ? `?${query}` : ""}`,
+    );
+    return payload.jobs;
+  }
+
+  async getJob(jobId: string): Promise<BackgroundJob> {
+    return this.request<BackgroundJob>(
+      "GET",
+      `/api/jobs/${encodeURIComponent(jobId)}`,
+    );
+  }
+
+  async startPdf2MdJob(sourceId: string, resume = false): Promise<BackgroundJob> {
+    return this.request<BackgroundJob>("POST", "/api/jobs/pdf2md", {
+      source_id: sourceId,
+      resume,
+    });
+  }
+
+  async retryJob(jobId: string): Promise<BackgroundJob> {
+    return this.request<BackgroundJob>(
+      "POST",
+      `/api/jobs/${encodeURIComponent(jobId)}/retry`,
+    );
+  }
+
+  async publishPartialJob(jobId: string): Promise<BackgroundJob> {
+    return this.request<BackgroundJob>(
+      "POST",
+      `/api/jobs/${encodeURIComponent(jobId)}/publish-partial`,
+    );
+  }
+
+  async cancelJob(jobId: string): Promise<BackgroundJob> {
+    return this.request<BackgroundJob>(
+      "POST",
+      `/api/jobs/${encodeURIComponent(jobId)}/cancel`,
+    );
+  }
+
   async listPendingDiffs(): Promise<PendingDiffSummary[]> {
     const payload = await this.request<{ pending_diffs: PendingDiffSummary[] }>(
       "GET",
@@ -275,6 +343,18 @@ export class DaemonClient {
       "POST",
       "/api/settings",
       body,
+    );
+  }
+
+  async testPdf2MdConverter(overrides?: {
+    python_path?: string;
+    pipeline_path?: string;
+    retry_path?: string;
+  }): Promise<ConverterTestResult> {
+    return this.request<ConverterTestResult>(
+      "POST",
+      "/api/settings/test-converter",
+      overrides,
     );
   }
 

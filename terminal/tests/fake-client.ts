@@ -5,7 +5,10 @@ import type {
   AgentEvent,
   AgentRun,
   AppSettings,
+  BackgroundJob,
+  BackgroundJobStatus,
   ContextUsage,
+  ConverterTestResult,
   DeleteThreadResult,
   MemoryEntryDetail,
   MemoryOverview,
@@ -52,6 +55,11 @@ export interface FakeClientOptions {
   memory?: MemoryOverview;
   memoryViewContents?: Record<string, string>;
   memoryBodies?: Record<string, string>;
+  jobs?: BackgroundJob[];
+  converterTestResult?: ConverterTestResult;
+  converterTestError?: Error;
+  detachJobWaitError?: Error;
+  streamEventsHook?: (runId: string, after: number) => AsyncGenerator<AgentEvent>;
 }
 
 export class FakeClient implements ClientLike {
@@ -81,6 +89,19 @@ export class FakeClient implements ClientLike {
   cancelled: string[] = [];
   retried: string[] = [];
   resumed: string[] = [];
+  detachedRuns: string[] = [];
+  jobs: BackgroundJob[];
+  startedPdf2MdJobs: Array<{ sourceId: string; resume: boolean }> = [];
+  retriedJobs: string[] = [];
+  publishedJobs: string[] = [];
+  cancelledJobs: string[] = [];
+  converterTestCalls = 0;
+  private converterTestResult: ConverterTestResult;
+  private converterTestError: Error | undefined;
+  private detachJobWaitError: Error | undefined;
+  private streamEventsHook:
+    | ((runId: string, after: number) => AsyncGenerator<AgentEvent>)
+    | undefined;
   workspaceTreeCalls = 0;
   workspaceFileCalls: string[] = [];
   workspaceEdits: Array<[string, string]> = [];
@@ -170,6 +191,31 @@ export class FakeClient implements ClientLike {
     this.memory = options.memory ? cloneMemory(options.memory) : emptyMemory();
     this.memoryViewContents = { ...(options.memoryViewContents ?? {}) };
     this.memoryBodies = { ...(options.memoryBodies ?? {}) };
+    this.jobs = (options.jobs ?? []).map((job) => cloneJob(job));
+    this.converterTestResult = options.converterTestResult ?? {
+      ok: true,
+      enabled: true,
+      python_path: "/usr/bin/python3",
+      pipeline_path: "/opt/pdf2md/pipeline.py",
+      retry_path: "/opt/pdf2md/retry_failures.py",
+      retry_inferred: true,
+      checks: {
+        python: { ok: true, path: "/usr/bin/python3", error: null },
+        pipeline: { ok: true, path: "/opt/pdf2md/pipeline.py", error: null },
+        retry: {
+          ok: true,
+          path: "/opt/pdf2md/retry_failures.py",
+          inferred: true,
+          error: null,
+        },
+      },
+      errors: [],
+      warnings: [],
+      message: "pdf2md converter paths are valid",
+    };
+    this.converterTestError = options.converterTestError;
+    this.detachJobWaitError = options.detachJobWaitError;
+    this.streamEventsHook = options.streamEventsHook;
     this.settings = {
       openai_base_url: "",
       openai_model: "gpt-5",
@@ -193,6 +239,24 @@ export class FakeClient implements ClientLike {
       agent_memory_extract_concurrency: 2,
       agent_memory_daily_extractions: 24,
       auto_accept_pending_diffs: false,
+      enable_external_research: false,
+      vlm_model: null,
+      converters: {
+        pdf2md: {
+          enabled: false,
+          python_path: "",
+          pipeline_path: "",
+          retry_path: "",
+          filter_size_kb: 30,
+          offline: false,
+          timeout_seconds: 1800,
+        },
+      },
+      research: {
+        unpaywall_email: "",
+        semantic_scholar_api_key_env: null,
+        default_max_results: 10,
+      },
       ...(options.settings ?? {}),
     };
   }
@@ -333,6 +397,126 @@ export class FakeClient implements ClientLike {
     return { run_id: runId, thread_id: "thread_1", status: "running" };
   }
 
+  async detachJobWait(runId: string): Promise<AgentRun> {
+    this.detachedRuns.push(runId);
+    if (this.detachJobWaitError) {
+      throw this.detachJobWaitError;
+    }
+    this.blockingRuns = this.blockingRuns.map((run) =>
+      run.run_id === runId
+        ? { ...run, status: "running", waiting_job_id: null }
+        : run,
+    );
+    if (this.current.run_id === runId) {
+      this.current = {
+        ...this.current,
+        status: "running",
+        waiting_job_id: null,
+      };
+    }
+    return {
+      run_id: runId,
+      thread_id: "thread_1",
+      status: "running",
+      waiting_job_id: null,
+    };
+  }
+
+  async listJobs(options?: {
+    status?: BackgroundJobStatus | string;
+    sourceId?: string;
+    limit?: number;
+  }): Promise<BackgroundJob[]> {
+    let items = this.jobs.map((job) => cloneJob(job));
+    if (options?.status) {
+      items = items.filter((job) => job.status === options.status);
+    }
+    if (options?.sourceId) {
+      items = items.filter((job) => job.source_id === options.sourceId);
+    }
+    if (options?.limit !== undefined) {
+      items = items.slice(0, options.limit);
+    }
+    return items;
+  }
+
+  async getJob(jobId: string): Promise<BackgroundJob> {
+    const found = this.jobs.find((job) => job.job_id === jobId);
+    if (!found) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): background job not found",
+        404,
+      );
+    }
+    return cloneJob(found);
+  }
+
+  async startPdf2MdJob(sourceId: string, resume = false): Promise<BackgroundJob> {
+    this.startedPdf2MdJobs.push({ sourceId, resume });
+    const created: BackgroundJob = {
+      job_id: `job_pdf2md_${this.startedPdf2MdJobs.length}`,
+      kind: "pdf2md",
+      status: "queued",
+      source_id: sourceId,
+      stage: "queued",
+      resume,
+      progress: {
+        stage: "queued",
+        stage_index: 0,
+        stage_total: 8,
+        panels_done: 0,
+        panels_total: 0,
+        failed_panels: [],
+        message: "",
+        percent: 0,
+      },
+    };
+    this.jobs.unshift(created);
+    return cloneJob(created);
+  }
+
+  async retryJob(jobId: string): Promise<BackgroundJob> {
+    const found = this.jobs.find((job) => job.job_id === jobId);
+    if (!found) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): background job not found",
+        404,
+      );
+    }
+    this.retriedJobs.push(jobId);
+    found.status = "queued";
+    found.stage = "queued";
+    found.error_message = null;
+    return cloneJob(found);
+  }
+
+  async publishPartialJob(jobId: string): Promise<BackgroundJob> {
+    const found = this.jobs.find((job) => job.job_id === jobId);
+    if (!found) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): background job not found",
+        404,
+      );
+    }
+    this.publishedJobs.push(jobId);
+    found.status = "succeeded";
+    found.stage = "assemble";
+    return cloneJob(found);
+  }
+
+  async cancelJob(jobId: string): Promise<BackgroundJob> {
+    const found = this.jobs.find((job) => job.job_id === jobId);
+    if (!found) {
+      throw new DaemonRequestError(
+        "daemon request failed (404): background job not found",
+        404,
+      );
+    }
+    this.cancelledJobs.push(jobId);
+    found.status = "cancelled";
+    return cloneJob(found);
+  }
+
   async pendingDiffPatch(_diffId: string): Promise<string> {
     return this.patch;
   }
@@ -428,7 +612,40 @@ export class FakeClient implements ClientLike {
     }
     const next: Record<string, unknown> = { ...this.settings };
     for (const [key, value] of Object.entries(body)) {
-      if (key !== "openai_api_key" && key !== "clear_openai_api_key") {
+      if (key === "openai_api_key" || key === "clear_openai_api_key") {
+        continue;
+      }
+      if (
+        key === "converters" &&
+        value &&
+        typeof value === "object" &&
+        "pdf2md" in value
+      ) {
+        const pdf2mdPatch = (value as { pdf2md?: Record<string, unknown> }).pdf2md ?? {};
+        next.converters = {
+          pdf2md: {
+            ...(this.settings.converters?.pdf2md ?? {
+              enabled: false,
+              python_path: "",
+              pipeline_path: "",
+              retry_path: "",
+              filter_size_kb: 30,
+              offline: false,
+              timeout_seconds: 1800,
+            }),
+            ...pdf2mdPatch,
+          },
+        };
+      } else if (key === "research" && value && typeof value === "object") {
+        next.research = {
+          ...(this.settings.research ?? {
+            unpaywall_email: "",
+            semantic_scholar_api_key_env: null,
+            default_max_results: 10,
+          }),
+          ...(value as Record<string, unknown>),
+        };
+      } else {
         next[key] = value;
       }
     }
@@ -436,6 +653,27 @@ export class FakeClient implements ClientLike {
     return {
       ...this.settings,
       restart_required: this.updateSettingsRestartRequired,
+    };
+  }
+
+  async testPdf2MdConverter(_overrides?: {
+    python_path?: string;
+    pipeline_path?: string;
+    retry_path?: string;
+  }): Promise<ConverterTestResult> {
+    this.converterTestCalls += 1;
+    if (this.converterTestError) {
+      throw this.converterTestError;
+    }
+    return {
+      ...this.converterTestResult,
+      checks: {
+        python: { ...this.converterTestResult.checks.python },
+        pipeline: { ...this.converterTestResult.checks.pipeline },
+        retry: { ...this.converterTestResult.checks.retry },
+      },
+      errors: [...this.converterTestResult.errors],
+      warnings: [...this.converterTestResult.warnings],
     };
   }
 
@@ -566,6 +804,10 @@ export class FakeClient implements ClientLike {
     if (this.failStreamOnce && this.streamCalls === 1) {
       throw new DaemonRequestError("daemon unreachable");
     }
+    if (this.streamEventsHook) {
+      yield* this.streamEventsHook(runId, after);
+      return;
+    }
     for (const event of this.events[runId] ?? []) {
       if (event.sequence > after) {
         yield { ...event };
@@ -620,5 +862,17 @@ function cloneMemory(memory: MemoryOverview): MemoryOverview {
     })),
     views: memory.views.map((view) => ({ ...view })),
     status: { ...memory.status },
+  };
+}
+
+function cloneJob(job: BackgroundJob): BackgroundJob {
+  return {
+    ...job,
+    progress: {
+      ...job.progress,
+      failed_panels: [...(job.progress?.failed_panels ?? [])],
+    },
+    ...(job.result ? { result: { ...job.result } } : {}),
+    ...(job.params ? { params: { ...job.params } } : {}),
   };
 }

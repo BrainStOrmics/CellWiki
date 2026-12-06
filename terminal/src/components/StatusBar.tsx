@@ -26,6 +26,9 @@ export function StatusBar({
     parts.push({ text: truncateToWidth(state.threadTitle, 12), optional: true });
   }
   parts.push({ text: `run ${state.runStatus}` });
+  if (state.waitingJobId) {
+    parts.push({ text: `job ${state.waitingJobId} (/detach)`, optional: true });
+  }
   if (state.contextLabel) {
     parts.push({ text: state.contextLabel });
   }

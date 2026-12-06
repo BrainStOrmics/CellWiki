@@ -19,7 +19,10 @@ import type {
   AgentEvent,
   AgentRun,
   AppSettings,
+  BackgroundJob,
+  BackgroundJobStatus,
   ContextUsage,
+  ConverterTestResult,
   DeleteThreadResult,
   MemoryEntryDetail,
   MemoryOverview,
@@ -32,6 +35,7 @@ import type {
   SettingsScope,
   ThreadAttachment,
   ThreadRecord,
+  VlmModelRef,
   WorkspaceEditResult,
   WorkspaceSearchHit,
   WorkspaceTreeEntry,
@@ -139,6 +143,17 @@ export interface ClientLike {
   cancelRun(runId: string): Promise<AgentRun>;
   retryRun(runId: string): Promise<AgentRun>;
   resumeRun(runId: string): Promise<AgentRun>;
+  detachJobWait(runId: string): Promise<AgentRun>;
+  listJobs(options?: {
+    status?: BackgroundJobStatus | string;
+    sourceId?: string;
+    limit?: number;
+  }): Promise<BackgroundJob[]>;
+  getJob(jobId: string): Promise<BackgroundJob>;
+  startPdf2MdJob(sourceId: string, resume?: boolean): Promise<BackgroundJob>;
+  retryJob(jobId: string): Promise<BackgroundJob>;
+  publishPartialJob(jobId: string): Promise<BackgroundJob>;
+  cancelJob(jobId: string): Promise<BackgroundJob>;
   pendingDiffPatch(diffId: string): Promise<string>;
   listPendingDiffs(): Promise<PendingDiffSummary[]>;
   getPendingDiff(diffId: string): Promise<PendingDiffSummary | null>;
@@ -153,6 +168,11 @@ export interface ClientLike {
   updateSettings(
     body: Record<string, unknown>,
   ): Promise<AppSettings & { restart_required?: boolean }>;
+  testPdf2MdConverter(overrides?: {
+    python_path?: string;
+    pipeline_path?: string;
+    retry_path?: string;
+  }): Promise<ConverterTestResult>;
   contextUsage(threadId: string): Promise<ContextUsage>;
   listMemory(): Promise<MemoryOverview>;
   readMemoryView(fileName: string): Promise<MemoryViewContent>;
@@ -227,6 +247,8 @@ export interface TuiState {
   runId: string | null;
   lastRunId: string | null;
   runStatus: string;
+  waitingJobId: string | null;
+  waitingJobStatus: string;
   cursor: number;
   streaming: string;
   reasoning: string;
@@ -285,6 +307,7 @@ const BLOCKING_RUN_STATUSES = new Set([
   "retrying",
   "cancelling",
   "waiting_confirmation",
+  "waiting_job",
   "unfinished",
 ]);
 // The runtime writes a run's terminal status before publishing its pending
@@ -337,6 +360,8 @@ export class TuiController {
       runId: null,
       lastRunId: null,
       runStatus: "idle",
+      waitingJobId: null,
+      waitingJobStatus: "",
       cursor: 0,
       streaming: "",
       reasoning: "",
@@ -1092,6 +1117,8 @@ export class TuiController {
         runId: run.run_id,
         lastRunId: run.run_id,
         runStatus: "running",
+        waitingJobId: null,
+        waitingJobStatus: "",
         cursor: 0,
         streaming: "",
         reasoning: "",
@@ -1140,6 +1167,16 @@ export class TuiController {
       }
       if (await this.openGateFromRun(run)) {
         return;
+      }
+      if (run.status === "waiting_job") {
+        const waitingJobId = run.waiting_job_id ?? this.state.waitingJobId;
+        this.update({
+          runStatus: "waiting_job",
+          waitingJobId,
+          ...(waitingJobId && !this.state.waitingJobStatus
+            ? { waitingJobStatus: formatWaitingJobLabel(waitingJobId, "", "") }
+            : {}),
+        });
       }
       if (TERMINAL_STATUSES.has(run.status)) {
         await this.completeRun(run);
@@ -1279,10 +1316,66 @@ export class TuiController {
         );
         return false;
       }
+      case "job_wait_started": {
+        const interrupt =
+          data.interrupt && typeof data.interrupt === "object"
+            ? (data.interrupt as Record<string, unknown>)
+            : null;
+        const jobId = String(data.job_id ?? interrupt?.job_id ?? "").trim();
+        const sourceId = String(data.source_id ?? interrupt?.source_id ?? "").trim();
+        const stage = String(data.stage ?? interrupt?.stage ?? "queued").trim();
+        const waitingLabel = formatWaitingJobLabel(jobId, sourceId, stage);
+        this.update({
+          runStatus: "waiting_job",
+          waitingJobId: jobId || this.state.waitingJobId,
+          waitingJobStatus: waitingLabel,
+        });
+        this.commit(
+          `... waiting for background job ${waitingLabel} (/detach to continue in background)`,
+          "dim",
+        );
+        return false;
+      }
+      case "background_job_updated": {
+        const update = parseBackgroundJobEvent(data, event, this.state.waitingJobId);
+        if (update.jobId || update.summaryLabel) {
+          this.update({
+            ...(update.jobId ? { waitingJobId: update.jobId } : {}),
+            ...(update.summaryLabel ? { waitingJobStatus: update.summaryLabel } : {}),
+          });
+        }
+        this.commit(update.timelineLine, update.tone);
+        return false;
+      }
       case "run_status": {
         const status = String(data.status ?? "");
         if (status) {
-          this.update({ runStatus: status });
+          if (status === "waiting_job") {
+            const waitingJobId =
+              String(data.waiting_job_id ?? data.job_id ?? "").trim() ||
+              this.state.waitingJobId;
+            const sourceId = String(data.source_id ?? "").trim();
+            const stage = String(data.stage ?? "").trim();
+            this.update({
+              runStatus: status,
+              waitingJobId,
+              ...(waitingJobId && !this.state.waitingJobStatus
+                ? {
+                    waitingJobStatus: formatWaitingJobLabel(
+                      waitingJobId,
+                      sourceId,
+                      stage,
+                    ),
+                  }
+                : {}),
+            });
+          } else {
+            this.update({
+              runStatus: status,
+              waitingJobId: null,
+              waitingJobStatus: "",
+            });
+          }
         }
         if (status === "waiting_confirmation") {
           const question = await this.requireClient().getQuestion(event.run_id);
@@ -1398,6 +1491,8 @@ export class TuiController {
     this.update({
       runId: null,
       runStatus: run.status,
+      waitingJobId: null,
+      waitingJobStatus: "",
       gate: null,
       pendingDiffId: run.pending_diff_id ?? null,
       pendingDiffRunId: run.pending_diff_id ? run.run_id : null,
@@ -1673,6 +1768,8 @@ export class TuiController {
           runId: null,
           lastRunId: null,
           runStatus: "idle",
+          waitingJobId: null,
+          waitingJobStatus: "",
           gate: null,
           streaming: "",
           reasoning: "",
@@ -1720,11 +1817,17 @@ export class TuiController {
       case "/continue":
         await this.recoverRun(true);
         return;
+      case "/detach":
+        await this.detachJobWait(parsed.argument);
+        return;
       case "/retry":
         await this.recoverRun(false);
         return;
       case "/cancel":
         await this.cancelBlockingRun(parsed.argument);
+        return;
+      case "/jobs":
+        await this.handleJobs(parsed.argument);
         return;
       case "/diff":
         if (
@@ -1812,6 +1915,10 @@ export class TuiController {
       this.cancelSettingsChange();
       return;
     }
+    if (key.toLowerCase() === "test-converter") {
+      await this.runConverterTest();
+      return;
+    }
     if (key.toLowerCase() === "reset") {
       if (!value) {
         this.commit("usage: /settings --workspace reset <key>", "warning");
@@ -1821,7 +1928,15 @@ export class TuiController {
         this.commit(`unknown or read-only setting: ${value}`, "warning");
         return;
       }
-      await this.sendSettingsReset(value as EditableSettingKey, scope);
+      const editableResetKey = value as EditableSettingKey;
+      if (scope === "workspace" && GLOBAL_ONLY_SETTING_KEYS.has(editableResetKey)) {
+        this.commit(
+          `${editableResetKey} is global-only and cannot be overridden per workspace`,
+          "warning",
+        );
+        return;
+      }
+      await this.sendSettingsReset(editableResetKey, scope);
       return;
     }
     if (!(EDITABLE_SETTING_KEYS as readonly string[]).includes(key)) {
@@ -1982,22 +2097,94 @@ export class TuiController {
       `auto-accept pending diffs: ${settings.auto_accept_pending_diffs ? "enabled" : "disabled"}${this.formatSourceTag(settings, "auto_accept_pending_diffs")}`,
       "dim",
     );
-    this.commit(keyLine, "dim");
     this.commit(
-      `edit with /settings [--workspace] <key> <value> (or /settings --workspace reset <key>); editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
+      `external research: ${settings.enable_external_research ? "enabled" : "disabled"}${this.formatSourceTag(settings, "enable_external_research")}`,
       "dim",
     );
+    const vlmLabel = settings.vlm_model
+      ? `${settings.vlm_model.provider_id}/${settings.vlm_model.model_id}`
+      : "none";
+    this.commit(
+      `vlm model: ${vlmLabel}${this.formatSourceTag(settings, "vlm_model")}`,
+      "dim",
+    );
+    if (settings.converters?.pdf2md) {
+      const pdf2md = settings.converters.pdf2md;
+      this.commit(
+        `pdf2md converter: ${pdf2md.enabled ? "enabled" : "disabled"} (filter=${pdf2md.filter_size_kb}KB, offline=${pdf2md.offline}, timeout=${pdf2md.timeout_seconds}s)${this.formatSourceTag(settings, "converters.pdf2md.enabled")}`,
+        "dim",
+      );
+      this.commit(
+        `pdf2md paths: python=${pdf2md.python_path || "(unset)"}, pipeline=${pdf2md.pipeline_path || "(unset)"}, retry=${pdf2md.retry_path || "(auto)"}`,
+        "dim",
+      );
+    }
+    if (settings.research) {
+      const research = settings.research;
+      this.commit(
+        `research: unpaywall_email=${research.unpaywall_email || "(unset)"}, semantic_scholar_api_key_env=${research.semantic_scholar_api_key_env || "(unset)"}, default_max_results=${research.default_max_results}`,
+        "dim",
+      );
+    }
+    this.commit(keyLine, "dim");
+    this.commit(
+      `edit with /settings [--workspace] <key> <value>, /settings --workspace reset <key>, or /settings test-converter; editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
+      "dim",
+    );
+  }
+
+  private async runConverterTest(): Promise<void> {
+    let result: ConverterTestResult;
+    try {
+      result = await this.requireClient().testPdf2MdConverter();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    const headerStatus = result.ok ? "PASS" : "FAIL";
+    this.commit(
+      `pdf2md converter test: ${headerStatus} (${result.enabled ? "enabled" : "disabled"}) - ${result.message}`,
+      result.ok ? "success" : "error",
+    );
+    const checkEntries: Array<{
+      name: string;
+      check: ConverterTestResult["checks"]["python"];
+      allowWarn?: boolean;
+    }> = [
+      { name: "python", check: result.checks.python },
+      { name: "pipeline", check: result.checks.pipeline },
+      {
+        name: result.checks.retry.inferred ? "retry (inferred)" : "retry",
+        check: result.checks.retry,
+        allowWarn: Boolean(result.checks.retry.inferred && result.ok),
+      },
+    ];
+    for (const { name, check, allowWarn } of checkEntries) {
+      const badge = check.ok ? "PASS" : allowWarn ? "WARN" : "FAIL";
+      const pathText = check.path || "(unset)";
+      const suffix = check.error ? ` - ${check.error}` : "";
+      this.commit(
+        `  [${badge}] ${name}: ${pathText}${suffix}`,
+        check.ok ? "success" : allowWarn ? "warning" : "error",
+      );
+    }
+    for (const warning of result.warnings ?? []) {
+      this.commit(`  warning: ${warning}`, "warning");
+    }
   }
 
   private parseSettingValue(
     key: EditableSettingKey,
     raw: string,
   ):
-    | { ok: true; value: string | number | boolean }
+    | { ok: true; value: string | number | boolean | VlmModelRef | null }
     | { ok: false; message: string } {
     switch (key) {
       case "auto_accept_pending_diffs":
-      case "agent_memory_enabled": {
+      case "agent_memory_enabled":
+      case "enable_external_research":
+      case "converters.pdf2md.enabled":
+      case "converters.pdf2md.offline": {
         const normalized = raw.toLowerCase();
         if (normalized === "true") {
           return { ok: true, value: true };
@@ -2009,6 +2196,111 @@ export class TuiController {
           ok: false,
           message: `invalid ${key}: expected true or false`,
         };
+      }
+      case "vlm_model": {
+        const cleaned = raw.trim();
+        if (!cleaned) {
+          return {
+            ok: false,
+            message: "invalid vlm_model: expected provider/model or none",
+          };
+        }
+        if (cleaned.toLowerCase() === "none") {
+          return { ok: true, value: null };
+        }
+        const slash = cleaned.indexOf("/");
+        if (slash <= 0 || slash === cleaned.length - 1) {
+          return {
+            ok: false,
+            message: "invalid vlm_model: expected provider/model or none",
+          };
+        }
+        const providerId = cleaned.slice(0, slash).trim();
+        const modelId = cleaned.slice(slash + 1).trim();
+        if (!providerId || !modelId || /\s/.test(providerId)) {
+          return {
+            ok: false,
+            message: "invalid vlm_model: expected provider/model or none",
+          };
+        }
+        return {
+          ok: true,
+          value: { provider_id: providerId, model_id: modelId },
+        };
+      }
+      case "converters.pdf2md.python_path":
+      case "converters.pdf2md.pipeline_path":
+      case "converters.pdf2md.retry_path": {
+        return { ok: true, value: stripSurroundingQuotes(raw) };
+      }
+      case "converters.pdf2md.filter_size_kb": {
+        const parsed = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+        if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 100_000) {
+          return {
+            ok: false,
+            message:
+              "invalid converters.pdf2md.filter_size_kb: expected integer between 0 and 100000",
+          };
+        }
+        return { ok: true, value: parsed };
+      }
+      case "converters.pdf2md.timeout_seconds": {
+        const parsed = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+        if (!Number.isSafeInteger(parsed) || parsed < 10 || parsed > 86_400) {
+          return {
+            ok: false,
+            message:
+              "invalid converters.pdf2md.timeout_seconds: expected integer between 10 and 86400",
+          };
+        }
+        return { ok: true, value: parsed };
+      }
+      case "research.unpaywall_email": {
+        const cleaned = raw.trim();
+        if (!cleaned || cleaned.toLowerCase() === "none") {
+          return { ok: true, value: "" };
+        }
+        const atIndex = cleaned.indexOf("@");
+        const local = atIndex >= 0 ? cleaned.slice(0, atIndex) : "";
+        const domain = atIndex >= 0 ? cleaned.slice(atIndex + 1) : "";
+        if (
+          /\s/.test(cleaned) ||
+          !local ||
+          !domain ||
+          !domain.includes(".")
+        ) {
+          return {
+            ok: false,
+            message:
+              "invalid research.unpaywall_email: expected valid email address or none",
+          };
+        }
+        return { ok: true, value: cleaned };
+      }
+      case "research.semantic_scholar_api_key_env": {
+        const cleaned = raw.trim();
+        if (!cleaned || cleaned.toLowerCase() === "none") {
+          return { ok: true, value: null };
+        }
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(cleaned)) {
+          return {
+            ok: false,
+            message:
+              "invalid research.semantic_scholar_api_key_env: expected environment variable name or none",
+          };
+        }
+        return { ok: true, value: cleaned };
+      }
+      case "research.default_max_results": {
+        const parsed = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+        if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 100) {
+          return {
+            ok: false,
+            message:
+              "invalid research.default_max_results: expected integer between 1 and 100",
+          };
+        }
+        return { ok: true, value: parsed };
       }
       case "log_level":
       case "app_language":
@@ -2127,8 +2419,19 @@ export class TuiController {
   }
 
   private formatSettingValue(value: unknown): string {
+    if (value === null) {
+      return "none";
+    }
     if (typeof value === "boolean") {
       return value ? "true" : "false";
+    }
+    if (
+      typeof value === "object" &&
+      "provider_id" in value &&
+      "model_id" in value
+    ) {
+      const ref = value as VlmModelRef;
+      return `${ref.provider_id}/${ref.model_id}`;
     }
     return String(value);
   }
@@ -3109,12 +3412,25 @@ export class TuiController {
     if (this.state.pendingDiffId) {
       this.commit(`pending diff: ${this.state.pendingDiffId} (/diff)`, "dim");
     }
+    if (this.state.waitingJobId) {
+      this.commit(
+        `waiting job: ${this.state.waitingJobStatus || this.state.waitingJobId} (/detach to continue in background)`,
+        "dim",
+      );
+    }
     const blocking = await this.blockingRun();
     if (blocking) {
-      this.commit(
-        `blocking run: ${blocking.run_id} (${blocking.status}) - /continue to resume, /cancel to abandon`,
-        "warning",
-      );
+      if (blocking.status === "waiting_job") {
+        this.commit(
+          `blocking run: ${blocking.run_id} (waiting_job${blocking.waiting_job_id ? `, job ${blocking.waiting_job_id}` : ""}) - /detach to continue without waiting, /cancel to abandon`,
+          "warning",
+        );
+      } else {
+        this.commit(
+          `blocking run: ${blocking.run_id} (${blocking.status}) - /continue to resume, /cancel to abandon`,
+          "warning",
+        );
+      }
     }
   }
 
@@ -3154,8 +3470,12 @@ export class TuiController {
           patch.runId = null;
           patch.gate = null;
           patch.runStatus = "cancelled";
+          patch.waitingJobId = null;
+          patch.waitingJobStatus = "";
         } else if (this.state.lastRunId === target) {
           patch.runStatus = "cancelled";
+          patch.waitingJobId = null;
+          patch.waitingJobStatus = "";
         }
         if (Object.keys(patch).length > 0) {
           this.update(patch);
@@ -3165,6 +3485,242 @@ export class TuiController {
         this.commit(`cancelling ${target} (${run.status})`, "warning");
       }
     } catch (error) {
+      this.reportError(error);
+    }
+  }
+
+  private async detachJobWait(argument: string): Promise<void> {
+    const requested = argument.trim();
+    let targetRunId = requested;
+    if (!targetRunId) {
+      if (this.state.runId && this.state.runStatus === "waiting_job") {
+        targetRunId = this.state.runId;
+      } else {
+        const blocking = await this.blockingRun();
+        if (blocking?.status === "waiting_job") {
+          targetRunId = blocking.run_id;
+        }
+      }
+    }
+    if (!targetRunId) {
+      if (this.state.runId) {
+        this.commit(
+          `run ${this.state.runId} is ${this.state.runStatus}, not waiting on a background job`,
+          "warning",
+        );
+      } else {
+        this.commit("no run is waiting on a background job", "dim");
+      }
+      return;
+    }
+
+    let resumed: AgentRun;
+    try {
+      resumed = await this.requireClient().detachJobWait(targetRunId);
+    } catch (error) {
+      if (error instanceof DaemonRequestError && error.status === 409) {
+        this.commit(`cannot detach ${targetRunId}: ${error.message}`, "warning");
+        return;
+      }
+      if (this.isNotFound(error)) {
+        this.commit(`run not found: ${targetRunId}`, "warning");
+        return;
+      }
+      this.reportError(error);
+      return;
+    }
+
+    const nextStatus = resumed.status || "running";
+    this.commit(
+      `detached job wait for ${resumed.run_id}; background job continues in background`,
+      "success",
+    );
+    const shouldStartDriver =
+      !this.driverRunning || this.state.runId !== resumed.run_id;
+    this.update({
+      runId: resumed.run_id,
+      lastRunId: resumed.run_id,
+      runStatus: nextStatus,
+      waitingJobId: null,
+      waitingJobStatus: "",
+    });
+    if (shouldStartDriver) {
+      this.startDriver(resumed.run_id);
+    }
+  }
+
+  private async handleJobs(argument: string): Promise<void> {
+    const trimmed = argument.trim();
+    const spaceIndex = trimmed.indexOf(" ");
+    const subcommand =
+      spaceIndex < 0
+        ? trimmed.toLowerCase()
+        : trimmed.slice(0, spaceIndex).toLowerCase();
+    const rest = spaceIndex < 0 ? "" : trimmed.slice(spaceIndex + 1).trim();
+
+    if (!subcommand || subcommand === "list") {
+      await this.listBackgroundJobs();
+      return;
+    }
+    switch (subcommand) {
+      case "status":
+        await this.showBackgroundJobStatus(rest);
+        return;
+      case "convert":
+        await this.startPdf2MdConversionJob(rest);
+        return;
+      case "retry":
+        await this.retryBackgroundJob(rest);
+        return;
+      case "publish":
+        await this.publishPartialBackgroundJob(rest);
+        return;
+      case "cancel":
+        await this.cancelBackgroundJob(rest);
+        return;
+      default:
+        this.commit(
+          "usage: /jobs [list|status <job_id>|convert <source_id> [--resume]|retry <job_id>|publish <job_id>|cancel <job_id>]",
+          "warning",
+        );
+    }
+  }
+
+  private async listBackgroundJobs(): Promise<void> {
+    let jobs: BackgroundJob[];
+    try {
+      jobs = await this.requireClient().listJobs();
+    } catch (error) {
+      this.reportError(error);
+      return;
+    }
+    if (jobs.length === 0) {
+      this.commit("no background jobs", "dim");
+      return;
+    }
+    this.commit(`background jobs (${jobs.length}):`, "dim");
+    for (const job of jobs) {
+      this.commit(formatBackgroundJobSummary(job), jobStatusTone(job.status));
+    }
+    this.commit(
+      "use /jobs status <job_id> · /jobs convert <source_id> [--resume] · /jobs retry|publish|cancel <job_id>",
+      "dim",
+    );
+  }
+
+  private async showBackgroundJobStatus(argument: string): Promise<void> {
+    const jobId = argument.trim();
+    if (!jobId) {
+      this.commit("usage: /jobs status <job_id>", "warning");
+      return;
+    }
+    let job: BackgroundJob;
+    try {
+      job = await this.requireClient().getJob(jobId);
+    } catch (error) {
+      if (this.isNotFound(error)) {
+        this.commit(`background job not found: ${jobId}`, "warning");
+        return;
+      }
+      this.reportError(error);
+      return;
+    }
+    for (const line of formatBackgroundJobDetails(job)) {
+      this.commit(line.text, line.tone);
+    }
+  }
+
+  private async startPdf2MdConversionJob(argument: string): Promise<void> {
+    const tokens = argument
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    let sourceId = "";
+    let resume = false;
+    for (const token of tokens) {
+      if (token === "--resume") {
+        resume = true;
+      } else if (token.startsWith("-")) {
+        this.commit("usage: /jobs convert <source_id> [--resume]", "warning");
+        return;
+      } else if (!sourceId) {
+        sourceId = token;
+      } else {
+        this.commit("usage: /jobs convert <source_id> [--resume]", "warning");
+        return;
+      }
+    }
+    if (!sourceId) {
+      this.commit("usage: /jobs convert <source_id> [--resume]", "warning");
+      return;
+    }
+    try {
+      const job = await this.requireClient().startPdf2MdJob(sourceId, resume);
+      this.commit(
+        `started pdf2md job ${job.job_id} for ${sourceId}${resume ? " (resume)" : ""} [${job.status}, stage=${job.progress?.stage || job.stage}]`,
+        "success",
+      );
+    } catch (error) {
+      this.reportError(error);
+    }
+  }
+
+  private async retryBackgroundJob(argument: string): Promise<void> {
+    const jobId = argument.trim();
+    if (!jobId) {
+      this.commit("usage: /jobs retry <job_id>", "warning");
+      return;
+    }
+    try {
+      const job = await this.requireClient().retryJob(jobId);
+      this.commit(
+        `retried job ${job.job_id} [${job.status}, stage=${job.progress?.stage || job.stage}]`,
+        "success",
+      );
+    } catch (error) {
+      if (this.isNotFound(error)) {
+        this.commit(`background job not found: ${jobId}`, "warning");
+        return;
+      }
+      this.reportError(error);
+    }
+  }
+
+  private async publishPartialBackgroundJob(argument: string): Promise<void> {
+    const jobId = argument.trim();
+    if (!jobId) {
+      this.commit("usage: /jobs publish <job_id>", "warning");
+      return;
+    }
+    try {
+      const job = await this.requireClient().publishPartialJob(jobId);
+      this.commit(
+        `published partial job ${job.job_id}${job.source_id ? ` (${job.source_id})` : ""} [${job.status}]`,
+        "success",
+      );
+    } catch (error) {
+      if (this.isNotFound(error)) {
+        this.commit(`background job not found: ${jobId}`, "warning");
+        return;
+      }
+      this.reportError(error);
+    }
+  }
+
+  private async cancelBackgroundJob(argument: string): Promise<void> {
+    const jobId = argument.trim();
+    if (!jobId) {
+      this.commit("usage: /jobs cancel <job_id>", "warning");
+      return;
+    }
+    try {
+      const job = await this.requireClient().cancelJob(jobId);
+      this.commit(`cancelled job ${job.job_id} [${job.status}]`, "warning");
+    } catch (error) {
+      if (this.isNotFound(error)) {
+        this.commit(`background job not found: ${jobId}`, "warning");
+        return;
+      }
       this.reportError(error);
     }
   }
@@ -3185,12 +3741,14 @@ const HELP_LINES = [
   "/clear           clear the transcript view",
   "/status          workspace, model, run and context status",
   "/continue        resume an unfinished run",
+  "/detach [id]     detach a run waiting on a background job",
   "/retry           retry a failed run",
   "/cancel [id]     abandon the run blocking this workspace",
   "/diff            reopen the pending diff approval",
+  "/jobs [list|status|convert|retry|publish|cancel]  manage background jobs",
   "/model [id]      choose a model for this session",
   "/context         show context usage",
-  "/settings [key value|confirm|cancel]  view or edit workspace settings",
+  "/settings [key value|test-converter|confirm|cancel]  view or edit settings",
   "/memory [list|view|delete|confirm|cancel|status]  inspect workspace memory",
   "/quit            leave the TUI (the daemon keeps running)",
   "↑/↓             scroll the conversation (fullscreen)",
@@ -3551,4 +4109,213 @@ function memoryOrdinal(value: string): number | null {
   }
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function formatWaitingJobLabel(
+  jobId: string,
+  sourceId: string,
+  stage: string,
+): string {
+  const parts: string[] = [];
+  if (jobId) {
+    parts.push(jobId);
+  }
+  if (sourceId) {
+    parts.push(`source=${sourceId}`);
+  }
+  if (stage) {
+    parts.push(`stage=${stage}`);
+  }
+  return parts.join(" ") || "background job";
+}
+
+function jobStatusTone(status: BackgroundJobStatus | string): Tone | undefined {
+  switch (status) {
+    case "succeeded":
+      return "success";
+    case "failed":
+      return "error";
+    case "partial_failed":
+    case "cancelled":
+      return "warning";
+    default:
+      return "dim";
+  }
+}
+
+export function formatBackgroundJobSummary(job: BackgroundJob): string {
+  const progress = job.progress;
+  const stage = progress?.stage || job.stage || "queued";
+  const panelsDone = progress?.panels_done ?? 0;
+  const panelsTotal = progress?.panels_total ?? 0;
+  const failedPanels = progress?.failed_panels ?? [];
+  const percent = progress?.percent ?? 0;
+  const parts: string[] = [`${job.job_id} [${job.kind}] ${job.status}`];
+  if (job.source_id) {
+    parts.push(`source=${job.source_id}`);
+  }
+  parts.push(`stage=${stage}`);
+  if (job.kind === "pdf2md" || panelsTotal > 0 || panelsDone > 0) {
+    parts.push(`panels=${panelsDone}/${panelsTotal}`);
+  }
+  if (failedPanels.length > 0) {
+    parts.push(`failed_panels=${failedPanels.length}`);
+  }
+  if (percent > 0 && job.status === "running") {
+    parts.push(`${percent}%`);
+  }
+  if (job.error_message) {
+    parts.push(`error: ${truncate(redactSecrets(job.error_message), 140)}`);
+  }
+  return parts.join(" · ");
+}
+
+export function formatBackgroundJobDetails(
+  job: BackgroundJob,
+): Array<{ text: string; tone?: Tone }> {
+  const progress = job.progress;
+  const stage = progress?.stage || job.stage || "queued";
+  const stageIndex = progress?.stage_index ?? 0;
+  const stageTotal = progress?.stage_total ?? 0;
+  const panelsDone = progress?.panels_done ?? 0;
+  const panelsTotal = progress?.panels_total ?? 0;
+  const failedPanels = progress?.failed_panels ?? [];
+  const percent = progress?.percent ?? 0;
+  const lines: Array<{ text: string; tone?: Tone }> = [
+    {
+      text: `job: ${job.job_id} (${job.kind}) [${job.status}]`,
+      tone: jobStatusTone(job.status),
+    },
+  ];
+  if (job.source_id) {
+    lines.push({ text: `source: ${job.source_id}`, tone: "dim" });
+  }
+  const stageDetail =
+    stageTotal > 0
+      ? `${stage} (${stageIndex}/${stageTotal}, ${percent}%)`
+      : `${stage} (${percent}%)`;
+  lines.push({ text: `stage: ${stageDetail}`, tone: "dim" });
+  lines.push({
+    text: `panels: ${panelsDone}/${panelsTotal}`,
+    tone: "dim",
+  });
+  lines.push({
+    text: `failed_panels: ${failedPanels.length > 0 ? failedPanels.join(", ") : "none"}`,
+    tone: failedPanels.length > 0 ? "warning" : "dim",
+  });
+  if (progress?.message) {
+    lines.push({
+      text: `message: ${redactSecrets(progress.message)}`,
+      tone: "dim",
+    });
+  }
+  if (job.run_id) {
+    lines.push({ text: `run: ${job.run_id}`, tone: "dim" });
+  }
+  if (job.manifest_path) {
+    lines.push({ text: `manifest: ${job.manifest_path}`, tone: "dim" });
+  }
+  if (job.error_message) {
+    lines.push({
+      text: `error: ${redactSecrets(job.error_message)}`,
+      tone: "error",
+    });
+  }
+  if (job.status === "partial_failed") {
+    lines.push({
+      text: `next: /jobs retry ${job.job_id} to retry failed panels, or /jobs publish ${job.job_id} to publish partial output`,
+      tone: "dim",
+    });
+  }
+  return lines;
+}
+
+function parseBackgroundJobEvent(
+  data: Record<string, unknown>,
+  event: AgentEvent,
+  fallbackJobId: string | null,
+): {
+  jobId: string;
+  summaryLabel: string;
+  timelineLine: string;
+  tone: Tone;
+} {
+  const jobObj =
+    data.job && typeof data.job === "object"
+      ? (data.job as Record<string, unknown>)
+      : null;
+  const jobId = String(
+    data.job_id ?? jobObj?.job_id ?? fallbackJobId ?? "",
+  ).trim();
+  const status = String(data.status ?? jobObj?.status ?? "").trim();
+  const sourceId = String(data.source_id ?? jobObj?.source_id ?? "").trim();
+  const progress =
+    data.progress && typeof data.progress === "object"
+      ? (data.progress as Record<string, unknown>)
+      : jobObj?.progress && typeof jobObj.progress === "object"
+        ? (jobObj.progress as Record<string, unknown>)
+        : null;
+  const stage = String(
+    progress?.stage ?? data.stage ?? jobObj?.stage ?? "",
+  ).trim();
+  const panelsDone =
+    typeof progress?.panels_done === "number" ? progress.panels_done : 0;
+  const panelsTotal =
+    typeof progress?.panels_total === "number" ? progress.panels_total : 0;
+  const failedPanels = Array.isArray(progress?.failed_panels)
+    ? progress.failed_panels.map((item) => String(item))
+    : [];
+  const percent =
+    typeof progress?.percent === "number"
+      ? progress.percent
+      : typeof event.progress === "number"
+        ? event.progress
+        : null;
+  const errorMessage = String(
+    data.error_message ?? jobObj?.error_message ?? "",
+  ).trim();
+
+  const labelParts: string[] = [];
+  if (jobId) {
+    labelParts.push(jobId);
+  }
+  if (sourceId) {
+    labelParts.push(`source=${sourceId}`);
+  }
+  if (status) {
+    labelParts.push(status);
+  }
+  if (stage) {
+    labelParts.push(`stage=${stage}`);
+  }
+  if (panelsTotal > 0 || panelsDone > 0) {
+    labelParts.push(`panels=${panelsDone}/${panelsTotal}`);
+  }
+  if (failedPanels.length > 0) {
+    labelParts.push(`failed_panels=${failedPanels.length}`);
+  }
+  if (percent !== null && percent > 0 && status === "running") {
+    labelParts.push(`${percent}%`);
+  }
+
+  const summaryLabel = labelParts.join(" ");
+  const lineParts = [`... job ${summaryLabel || event.message || "updated"}`];
+  if (errorMessage) {
+    lineParts.push(`error: ${truncate(redactSecrets(errorMessage), 140)}`);
+  }
+  const tone: Tone =
+    status === "failed"
+      ? "error"
+      : status === "partial_failed" || status === "cancelled"
+        ? "warning"
+        : status === "succeeded"
+          ? "success"
+          : "dim";
+
+  return {
+    jobId,
+    summaryLabel,
+    timelineLine: lineParts.join(" · "),
+    tone,
+  };
 }

@@ -18,6 +18,9 @@ export interface LiveInput {
   streaming: string;
   tools: Array<{ id: string; summary: string }>;
   runId: string | null;
+  runStatus?: string;
+  waitingJobId?: string | null;
+  waitingJobStatus?: string;
   verbose: boolean;
 }
 
@@ -109,9 +112,13 @@ export function buildLiveLines(
   }
   const busy = state.runId !== null || state.tools.length > 0;
   if (busy && !state.streaming && !state.reasoning && state.tools.length === 0) {
+    const label =
+      state.runStatus === "waiting_job"
+        ? `waiting on ${state.waitingJobStatus || state.waitingJobId || "background job"} (/detach to continue, Esc to stop)`
+        : "working… (Esc to interrupt)";
     push(undefined, [
       { text: `${spinner} `, color: theme?.tokens.claude },
-      { text: "working… (Esc to interrupt)", dim: true },
+      { text: label, dim: true },
     ]);
   }
   return lines;

@@ -14,6 +14,8 @@ describe("commands", () => {
     expect(filterCommands("/")).toContain("/model");
     expect(filterCommands("/att")).toEqual(["/attach", "/attachments"]);
     expect(filterCommands("/del")).toEqual(["/delete"]);
+    expect(filterCommands("/det")).toEqual(["/detach"]);
+    expect(filterCommands("/jo")).toEqual(["/jobs"]);
     expect(filterCommands("/th")).toEqual(["/theme"]);
     expect(filterCommands("/tr")).toEqual(["/tree"]);
     expect(filterCommands("/sea")).toEqual(["/search"]);
@@ -34,6 +36,8 @@ describe("commands", () => {
     expect(isKnownCommand("/search")).toBe(true);
     expect(isKnownCommand("/open")).toBe(true);
     expect(isKnownCommand("/edit")).toBe(true);
+    expect(isKnownCommand("/jobs")).toBe(true);
+    expect(isKnownCommand("/detach")).toBe(true);
     expect(isKnownCommand("/nope")).toBe(false);
   });
 });
