@@ -426,32 +426,42 @@ def create_app(
     effective_desktop_token = (
         local_token if local_token is not None else os.getenv("CELLWIKI_DESKTOP_TOKEN", "")
     )
-    # 空 token 表示开发模式，打包桌面构建始终通过侧车环境注入随机 token
+    is_packaged_desktop = (
+        os.getenv("CELLWIKI_PACKAGED", "").strip().lower() in {"1", "true", "yes"}
+    )
+    # 空 token 表示浏览器开发模式；Tauri 开发态带 token 但不设 CELLWIKI_PACKAGED=1；
+    # 打包桌面构建始终同时注入随机 token 与 CELLWIKI_PACKAGED=1。
     app.add_middleware(
         DesktopTokenMiddleware,
         token=effective_desktop_token,
     )
-    # CORS 配置：打包模式仅放行 Tauri 桌面来源，开发模式放行本机环回动态端口
+    # CORS 配置：打包态仅放行 Tauri 桌面来源；Tauri 开发态仅额外放行 Vite 5173 源；
+    # 浏览器本地开发（无 token）放行本机环回动态端口。
     cors_origins = [
         "http://tauri.localhost",
         "https://tauri.localhost",
         "tauri://localhost",
     ]
-    if not effective_desktop_token:
+    if not is_packaged_desktop:
         cors_origins.extend(
             [
-                "http://127.0.0.1:5173",       # Vite 开发服务器
+                "http://127.0.0.1:5173",       # Vite 开发服务器（含 Tauri desktop:dev）
                 "http://localhost:5173",
-                "http://127.0.0.1:15173",      # Isolated Playwright workbench
-                "http://localhost:15173",
             ]
         )
+        if not effective_desktop_token:
+            cors_origins.extend(
+                [
+                    "http://127.0.0.1:15173",  # Isolated Playwright workbench
+                    "http://localhost:15173",
+                ]
+            )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
         allow_origin_regex=(
             None
-            if effective_desktop_token
+            if (effective_desktop_token or is_packaged_desktop)
             else r"^https?://(?:127\.0\.0\.1|localhost):\d+$"
         ),
         allow_credentials=False,

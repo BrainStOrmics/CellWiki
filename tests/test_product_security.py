@@ -81,3 +81,35 @@ def test_cors_blocks_arbitrary_localhost_ports_in_packaged_mode(tmp_path: Path):
 
     assert "access-control-allow-origin" not in arbitrary_localhost.headers
     assert tauri_origin.headers["access-control-allow-origin"] == "http://tauri.localhost"
+
+
+def test_cors_allows_vite_dev_origin_for_desktop_dev_but_blocks_when_packaged(
+    tmp_path: Path, monkeypatch
+):
+    monkeypatch.delenv("CELLWIKI_PACKAGED", raising=False)
+    dev_desktop = TestClient(create_app(tmp_path, local_token="dev-launch-secret"))
+
+    dev_preflight = dev_desktop.options(
+        "/api/settings",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+    assert dev_preflight.status_code == 200
+    assert dev_preflight.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
+
+    monkeypatch.setenv("CELLWIKI_PACKAGED", "1")
+    packaged_desktop = TestClient(create_app(tmp_path, local_token="packaged-secret"))
+
+    packaged_vite = packaged_desktop.options(
+        "/api/settings",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+    assert packaged_vite.status_code == 400
+    assert "access-control-allow-origin" not in packaged_vite.headers
