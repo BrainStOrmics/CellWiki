@@ -1409,18 +1409,29 @@ def test_question_timeout_survives_pending_diff_bookkeeping_race(
 
     monkeypatch.setattr(runtime, "_collect_run_agent_diff", slow_collect)
     thread_id = f"thread_q_{abs(hash(tmp_path)) & 0xFFFF}"
+    stale_publish_thread: threading.Thread | None = None
     try:
         run = runtime.start(
             thread_id=thread_id,
             message="开始",
             context=WikiAgentContext(project_id="cellwiki", thread_id=thread_id),
         )
+        _wait_for_status(runtime, run.run_id, {AgentRunStatus.WAITING_CONFIRMATION})
+        # 挂起时不提前发布 pending diff；随后模拟并发迟到的 _maybe_publish_pending_diff
+        # 捕获到挂起态快照并在 timed_out 终结之后才完成写入，确认不会把终态回写成 WAITING_CONFIRMATION。
+        stale_publish_thread = threading.Thread(
+            target=runtime._maybe_publish_pending_diff,
+            args=(run.run_id,),
+            daemon=True,
+        )
+        stale_publish_thread.start()
         assert collected.wait(timeout=WAIT_TIMEOUT), (
             "worker never collected the pending diff"
         )
         result = runtime.answer_question(run.run_id, [], timed_out=True)
         assert result["status"] == AgentRunStatus.UNFINISHED.value
         release.set()
+        stale_publish_thread.join(timeout=WAIT_TIMEOUT)
         deadline = time.monotonic() + WAIT_TIMEOUT
         while time.monotonic() < deadline:
             if runtime.store.get_run(run.run_id).pending_diff_id:
@@ -1429,6 +1440,8 @@ def test_question_timeout_survives_pending_diff_bookkeeping_race(
         assert runtime.store.get_run(run.run_id).status == AgentRunStatus.UNFINISHED
     finally:
         release.set()
+        if stale_publish_thread is not None:
+            stale_publish_thread.join(timeout=2.0)
         runtime.close()
 
 
@@ -1797,7 +1810,7 @@ class _MaintenanceWritingAdapter:
     def execute(self, *, thread_id, message, context) -> Any:
         self.calls += 1
         schema = self.repo / "schema.md"
-        if not schema.exists():
+        if self.calls == 1:
             schema.write_text(_maintenance_schema_contract(), encoding="utf-8")
         wiki = self.repo / "wiki" / "cell_types"
         wiki.mkdir(parents=True, exist_ok=True)
@@ -2143,13 +2156,69 @@ def test_run_finishing_with_uncommitted_changes_is_auto_versioned(tmp_path: Path
         manager.close()
 
 
-def test_question_park_with_dirty_tree_publishes_versioned_unit(tmp_path: Path):
-    """挂起（ask_user_question）时也收口：脏改动进审批单元，run 停在等待。"""
+def test_question_park_defers_versioning_until_run_settles(tmp_path: Path):
+    """挂起（ask_user_question）不提前版本化或发布半成品 diff；答题续跑完成后统一收口为单个审批单元。"""
+    repo = _prepared_workspace(tmp_path)
+
+    class ParkThenFinishWriter:
+        def execute(
+            self, *, thread_id, message, context, resume=None
+        ) -> Any:
+            if resume is None:
+                (repo / "parked.md").write_text("parked note", encoding="utf-8")
+                yield RuntimeSignal(
+                    type=AgentEventType.TASK_CONFIRMATION_REQUIRED,
+                    message="继续吗？",
+                    data={
+                        "interrupt": {
+                            "question": "继续吗？",
+                            "options": ["是", "否"],
+                            "required": True,
+                        }
+                    },
+                )
+                return
+            (repo / "resumed.md").write_text("resumed note", encoding="utf-8")
+            yield RuntimeSignal(
+                type=AgentEventType.FINAL_RESPONSE,
+                message="已完成全部写入",
+                data={},
+            )
+
+    manager = AgentRuntimeManager(repo, adapter=ParkThenFinishWriter())
+    try:
+        started = manager.start(
+            thread_id="t_park_dirty",
+            message="写完问我",
+            context=_context("t_park_dirty"),
+        )
+        _wait_for_status(manager, started.run_id, {AgentRunStatus.WAITING_CONFIRMATION})
+        # 等段尾清理完成后确认：挂起态不触发自动提交，不提前发布 pending diff
+        time.sleep(0.15)
+        assert manager.store.list_pending_diffs(run_id=started.run_id) == []
+        log_while_waiting = GitExecutor(repo).run("log", "--oneline")
+        assert f"wip(agent): auto-version uncommitted changes from run {started.run_id}" not in log_while_waiting
+
+        # 用户作答续跑 -> 最终收口一次性打包挂起前后的全部变更
+        manager.answer_question(started.run_id, "是")
+        _wait_for_status(manager, started.run_id, {AgentRunStatus.SUCCEEDED})
+        diffs = _wait_for_diff(manager, started.run_id)
+        assert len(diffs) == 1
+        assert "parked.md" in diffs[0].files
+        assert "resumed.md" in diffs[0].files
+        log_after = GitExecutor(repo).run("log", "--oneline")
+        assert f"wip(agent): auto-version uncommitted changes from run {started.run_id}" in log_after
+    finally:
+        manager.close()
+
+
+def test_question_timeout_versions_and_publishes_dirty_changes(tmp_path: Path):
+    """挂起提问超时跳过转入 UNFINISHED 时，挂起前的未提交变更仍按不变式 1 收口进待审 diff。"""
     repo = _prepared_workspace(tmp_path)
 
     class ParkWriter:
-        def execute(self, *, thread_id, message, context) -> Any:
-            (repo / "parked.md").write_text("parked note", encoding="utf-8")
+        def execute(self, *, thread_id, message, context, resume=None) -> Any:
+            (repo / "parked_timeout.md").write_text("timeout note", encoding="utf-8")
             yield RuntimeSignal(
                 type=AgentEventType.TASK_CONFIRMATION_REQUIRED,
                 message="继续吗？",
@@ -2165,15 +2234,18 @@ def test_question_park_with_dirty_tree_publishes_versioned_unit(tmp_path: Path):
     manager = AgentRuntimeManager(repo, adapter=ParkWriter())
     try:
         started = manager.start(
-            thread_id="t_park_dirty",
+            thread_id="t_park_timeout",
             message="写完问我",
-            context=_context("t_park_dirty"),
+            context=_context("t_park_timeout"),
         )
         _wait_for_status(manager, started.run_id, {AgentRunStatus.WAITING_CONFIRMATION})
-        diff = _wait_for_diff(manager, started.run_id)[0]
-        assert "parked.md" in diff.files
-        log = GitExecutor(repo).run("log", "--oneline")
-        assert f"wip(agent): auto-version uncommitted changes from run {started.run_id}" in log
+        assert manager.store.list_pending_diffs(run_id=started.run_id) == []
+
+        manager.answer_question(started.run_id, None, timed_out=True)
+        assert manager.store.get_run(started.run_id).status == AgentRunStatus.UNFINISHED
+        diffs = _wait_for_diff(manager, started.run_id)
+        assert len(diffs) == 1
+        assert "parked_timeout.md" in diffs[0].files
     finally:
         manager.close()
 

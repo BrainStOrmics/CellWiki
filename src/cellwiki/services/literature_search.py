@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any, Iterator
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -30,6 +30,7 @@ from cellwiki.domain.literature import (
     normalize_pmcid,
     normalize_pmid,
     normalize_title,
+    pmc_opendata_pdf_url,
     strip_markup,
 )
 
@@ -47,6 +48,26 @@ BIORXIV_DETAILS_BASE_URL = "https://api.biorxiv.org/details"
 CROSSREF_WORKS_URL = "https://api.crossref.org/works"
 UNPAYWALL_BASE_URL = "https://api.unpaywall.org/v2"
 SEMANTIC_SCHOLAR_SEARCH_URL = "https://api.semanticscholar.org/graph/v1/paper/search"
+OPENALEX_WORKS_URL = "https://api.openalex.org/works"
+PMC_OPENDATA_S3_HOST = "pmc-oa-opendata.s3.amazonaws.com"
+
+_INTERSTITIAL_PDF_HOSTS = frozenset(
+    {
+        "pmc.ncbi.nlm.nih.gov",
+        "www.ncbi.nlm.nih.gov",
+        "www.biorxiv.org",
+        "www.medrxiv.org",
+        "journals.plos.org",
+        "www.frontiersin.org",
+        "www.mdpi.com",
+        "onlinelibrary.wiley.com",
+        "academic.oup.com",
+        "www.sciencedirect.com",
+        "www.cell.com",
+        "www.tandfonline.com",
+        "journals.sagepub.com",
+    }
+)
 
 _QUERY_TOKEN_RE = re.compile(r"[A-Za-z0-9]{2,}")
 _DOI_IN_TEXT_RE = re.compile(r"10\.\d{4,9}/[^\s\"'<>]+", re.IGNORECASE)
@@ -80,6 +101,49 @@ def _clean_url(url: Any) -> str | None:
     return None
 
 
+def pdf_url_priority(url: str) -> int:
+    """Rank OA PDF URLs by programmatic reliability (lower is preferred).
+
+    0: Official open-data buckets & direct HTTPS PDF endpoints (e.g. NCBI PMC AWS S3,
+       Springer/Nature/arXiv/Zenodo, or generic direct HTTPS PDF links).
+    1: Publisher/web hosts that often serve WAF challenges or HTML interstitials.
+    2: Legacy Europe PMC web render endpoints (?pdf=render / ptpmcrender.fcgi) behind WAF.
+    3: Non-HTTPS URLs (lowest priority).
+    """
+    cleaned = (url or "").strip()
+    if not _is_https_url(cleaned):
+        return 3
+    parsed = urlsplit(cleaned)
+    host = (parsed.hostname or "").lower()
+    path_lower = (parsed.path or "").lower()
+    query_lower = (parsed.query or "").lower()
+    if host == PMC_OPENDATA_S3_HOST:
+        return 0
+    if host in {"europepmc.org", "www.europepmc.org"} and (
+        "ptpmcrender.fcgi" in path_lower or "pdf=render" in query_lower
+    ):
+        return 2
+    if host in _INTERSTITIAL_PDF_HOSTS:
+        return 1
+    return 0
+
+
+def merge_pdf_urls(*groups: Sequence[str | None]) -> tuple[str | None, list[str]]:
+    """Deduplicate and stably prioritize candidate OA PDF URLs into (primary, alternates)."""
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for group in groups:
+        for raw in group:
+            cleaned = _clean_url(raw)
+            if cleaned and cleaned not in seen:
+                seen.add(cleaned)
+                deduped.append(cleaned)
+    if not deduped:
+        return None, []
+    ordered = sorted(deduped, key=pdf_url_priority)
+    return ordered[0], ordered[1:]
+
+
 def _extract_query_tokens(query: str) -> list[str]:
     tokens = [token.lower() for token in _QUERY_TOKEN_RE.findall(query)]
     significant = [token for token in tokens if len(token) >= 3]
@@ -106,11 +170,10 @@ def _merge_two_candidates(
     incoming_abs = incoming.abstract or ""
     abstract = (existing_abs if len(existing_abs) >= len(incoming_abs) else incoming_abs) or None
 
-    pdf_url = existing.pdf_url
-    if not pdf_url:
-        pdf_url = incoming.pdf_url
-    elif not _is_https_url(pdf_url) and _is_https_url(incoming.pdf_url):
-        pdf_url = incoming.pdf_url
+    pdf_url, alternate_pdf_urls = merge_pdf_urls(
+        [existing.pdf_url, *existing.alternate_pdf_urls],
+        [incoming.pdf_url, *incoming.alternate_pdf_urls],
+    )
 
     landing_url = existing.landing_url or incoming.landing_url
     is_open_access = existing.is_open_access or incoming.is_open_access or bool(pdf_url)
@@ -131,6 +194,7 @@ def _merge_two_candidates(
         abstract=abstract,
         is_open_access=is_open_access,
         pdf_url=pdf_url,
+        alternate_pdf_urls=alternate_pdf_urls,
         source_providers=providers,
         landing_url=landing_url,
     )
@@ -494,7 +558,7 @@ class LiteratureSearchService:
             journal = self._parse_europe_pmc_journal(item)
             abstract = strip_markup(item.get("abstractText"))
             is_oa = str(item.get("isOpenAccess", "")).strip().upper() == "Y"
-            pdf_url, landing_url = self._parse_europe_pmc_urls(
+            pdf_url, alternate_pdf_urls, landing_url = self._parse_europe_pmc_urls(
                 item,
                 doi=doi,
                 pmid=pmid,
@@ -513,6 +577,7 @@ class LiteratureSearchService:
                     abstract=abstract,
                     is_open_access=is_oa or bool(pdf_url),
                     pdf_url=pdf_url,
+                    alternate_pdf_urls=alternate_pdf_urls,
                     source_providers=["europe_pmc"],
                     landing_url=landing_url,
                 )
@@ -563,8 +628,8 @@ class LiteratureSearchService:
         pmid: str | None,
         pmcid: str | None,
         is_oa: bool,
-    ) -> tuple[str | None, str | None]:
-        pdf_url: str | None = None
+    ) -> tuple[str | None, list[str], str | None]:
+        pdf_candidates: list[str] = []
         landing_url: str | None = None
         ft_wrapper = item.get("fullTextUrlList")
         entries = ft_wrapper.get("fullTextUrl", []) if isinstance(ft_wrapper, dict) else []
@@ -580,13 +645,18 @@ class LiteratureSearchService:
                 avail_text = str(entry.get("availability") or "").strip().lower()
                 entry_is_oa = avail_code in {"OA", "F"} or "open" in avail_text or "free" in avail_text
                 if doc_style == "pdf" and (entry_is_oa or is_oa):
-                    if pdf_url is None or (not _is_https_url(pdf_url) and _is_https_url(url)):
-                        pdf_url = url
+                    pdf_candidates.append(url)
                 elif doc_style in {"html", "doi"} and landing_url is None:
                     landing_url = url
 
-        if pdf_url is None and pmcid and is_oa:
-            pdf_url = f"https://europepmc.org/backend/ptpmcrender.fcgi?accid={pmcid}&blobtype=pdf"
+        if pmcid and is_oa:
+            # Official NCBI PMC Open Access AWS Open Data direct HTTPS PDF (no WAF/bot wall).
+            pdf_candidates.append(pmc_opendata_pdf_url(pmcid))
+            pdf_candidates.append(
+                f"https://europepmc.org/backend/ptpmcrender.fcgi?accid={pmcid}&blobtype=pdf"
+            )
+
+        pdf_url, alternate_pdf_urls = merge_pdf_urls(pdf_candidates)
 
         if landing_url is None:
             if doi:
@@ -595,7 +665,7 @@ class LiteratureSearchService:
                 landing_url = f"https://europepmc.org/article/PMC/{pmcid}"
             elif pmid:
                 landing_url = f"https://europepmc.org/article/MED/{pmid}"
-        return pdf_url, landing_url
+        return pdf_url, alternate_pdf_urls, landing_url
 
     def _search_biorxiv(
         self,
@@ -806,7 +876,7 @@ class LiteratureSearchService:
                         has_oa_license = True
                         break
 
-        pdf_url: str | None = None
+        pdf_candidates: list[str] = []
         links = item.get("link", [])
         if isinstance(links, list):
             for link in links:
@@ -815,8 +885,8 @@ class LiteratureSearchService:
                 ctype = str(link.get("content-type") or "").lower()
                 link_url = _clean_url(link.get("URL"))
                 if link_url and "pdf" in ctype and has_oa_license:
-                    if pdf_url is None or (not _is_https_url(pdf_url) and _is_https_url(link_url)):
-                        pdf_url = link_url
+                    pdf_candidates.append(link_url)
+        pdf_url, alternate_pdf_urls = merge_pdf_urls(pdf_candidates)
 
         return LiteratureCandidate(
             title=title,
@@ -827,6 +897,7 @@ class LiteratureSearchService:
             abstract=abstract,
             is_open_access=has_oa_license or bool(pdf_url),
             pdf_url=pdf_url,
+            alternate_pdf_urls=alternate_pdf_urls,
             source_providers=["crossref"],
             landing_url=landing_url,
         )
@@ -961,13 +1032,14 @@ class LiteratureSearchService:
                 if isinstance(loc, dict) and loc is not best_loc:
                     locations.append(loc)
 
+        pdf_candidates: list[str] = []
         for loc in locations:
             candidate_pdf = _clean_url(loc.get("url_for_pdf"))
             if candidate_pdf:
-                if pdf_url is None or (not _is_https_url(pdf_url) and _is_https_url(candidate_pdf)):
-                    pdf_url = candidate_pdf
+                pdf_candidates.append(candidate_pdf)
             if landing_url is None:
                 landing_url = _clean_url(loc.get("url_for_landing_page")) or _clean_url(loc.get("url"))
+        pdf_url, alternate_pdf_urls = merge_pdf_urls(pdf_candidates)
 
         if not landing_url:
             landing_url = _clean_url(payload.get("doi_url")) or f"https://doi.org/{doi}"
@@ -994,9 +1066,70 @@ class LiteratureSearchService:
             doi=normalize_doi(payload.get("doi")) or doi,
             is_open_access=is_oa or bool(pdf_url),
             pdf_url=pdf_url,
+            alternate_pdf_urls=alternate_pdf_urls,
             source_providers=["unpaywall"],
             landing_url=landing_url,
         )
+
+    def lookup_openalex_oa(
+        self,
+        client: httpx.Client,
+        doi: str,
+    ) -> tuple[str | None, list[str]]:
+        """Query the public OpenAlex API by DOI for legitimate OA PDF URLs and PMCID."""
+        cleaned_doi = normalize_doi(doi)
+        if not cleaned_doi:
+            return None, []
+        params: dict[str, str] = {}
+        if self.unpaywall_email:
+            params["mailto"] = self.unpaywall_email
+        encoded = quote(f"https://doi.org/{cleaned_doi}", safe=":/")
+        response = client.get(f"{OPENALEX_WORKS_URL}/{encoded}", params=params)
+        if response.status_code == 404:
+            return None, []
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            return None, []
+
+        pmcid: str | None = None
+        ids_obj = payload.get("ids")
+        if isinstance(ids_obj, dict):
+            raw_pmc = str(ids_obj.get("pmc") or "").strip()
+            if raw_pmc:
+                pmc_match = re.search(r"PMC\d+", raw_pmc, re.IGNORECASE)
+                if pmc_match:
+                    pmcid = normalize_pmcid(pmc_match.group(0))
+
+        pdf_candidates: list[str] = []
+        oa_obj = payload.get("open_access")
+        is_oa = bool(oa_obj.get("is_oa")) if isinstance(oa_obj, dict) else False
+        if isinstance(oa_obj, dict):
+            oa_url = _clean_url(oa_obj.get("oa_url"))
+            if oa_url and (oa_url.lower().endswith(".pdf") or "/pdf" in oa_url.lower()):
+                pdf_candidates.append(oa_url)
+
+        for key in ("best_oa_location", "primary_location"):
+            loc = payload.get(key)
+            if isinstance(loc, dict) and (loc.get("is_oa") or is_oa):
+                cand = _clean_url(loc.get("pdf_url"))
+                if cand:
+                    pdf_candidates.append(cand)
+
+        locations = payload.get("locations")
+        if isinstance(locations, list):
+            for loc in locations:
+                if isinstance(loc, dict) and loc.get("is_oa"):
+                    cand = _clean_url(loc.get("pdf_url"))
+                    if cand:
+                        pdf_candidates.append(cand)
+
+        if pmcid and (is_oa or pdf_candidates):
+            pdf_candidates.append(pmc_opendata_pdf_url(pmcid))
+
+        primary, alternates = merge_pdf_urls(pdf_candidates)
+        ordered = ([primary] if primary else []) + alternates
+        return pmcid, ordered
 
 
 __all__ = [
@@ -1004,5 +1137,9 @@ __all__ = [
     "DEFAULT_TIMEOUT_SECONDS",
     "LiteratureSearchService",
     "MAX_RESULTS_CAP",
+    "OPENALEX_WORKS_URL",
+    "PMC_OPENDATA_S3_HOST",
     "deduplicate_candidates",
+    "merge_pdf_urls",
+    "pdf_url_priority",
 ]

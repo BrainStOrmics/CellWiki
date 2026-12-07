@@ -575,3 +575,32 @@ def test_fetch_models_draft_scrubs_draft_key_from_errors(
             api_key="sk-draft-secret",
         )
     assert "sk-draft-secret" not in str(error.value)
+
+
+def test_delete_or_disable_provider_clears_dangling_vlm_model(
+    service: ModelCatalogService,
+) -> None:
+    service.create_provider(**_provider_kwargs(), provider_id="vision-gw")
+    service.store.update_settings(
+        {"vlm_model": {"provider_id": "vision-gw", "model_id": "model-a1"}},
+        scope="global",
+    )
+    assert service.store.resolve_effective().effective.vlm_model is not None
+
+    # Disabling the referenced model clears vlm_model automatically
+    service.update_provider(
+        "vision-gw",
+        models=[ProviderModel(id="model-a1", enabled=False), ProviderModel(id="model-a2")],
+    )
+    assert service.store.resolve_effective().effective.vlm_model is None
+
+    # Re-assign vlm_model to model-a2, then delete provider -> clears vlm_model in settings.json
+    service.store.update_settings(
+        {"vlm_model": {"provider_id": "vision-gw", "model_id": "model-a2"}},
+        scope="global",
+    )
+    assert service.store.resolve_effective().effective.vlm_model is not None
+    service.delete_provider("vision-gw")
+    assert service.store.resolve_effective().effective.vlm_model is None
+    raw = json.loads(service.catalog_path.read_text(encoding="utf-8"))
+    assert raw.get("vlmModel") is None

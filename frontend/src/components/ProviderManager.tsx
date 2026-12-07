@@ -100,8 +100,10 @@ function emptyDraft(baseUrl = ""): ProviderDraft {
 
 export function ProviderManager({
   onNotice,
+  onCatalogChanged,
 }: {
   onNotice: (notice: { kind: "ok" | "error"; text: string } | undefined) => void;
+  onCatalogChanged?: () => void;
 }) {
   const { t } = useI18n();
   const [catalog, setCatalog] = useState<ModelProviderCatalog>();
@@ -374,6 +376,7 @@ export function ProviderManager({
         queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
         queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
       ]);
+      onCatalogChanged?.();
       onNotice({ kind: "ok", text: t("settings.providerSaved") });
     } catch (error) {
       onNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.saveError") });
@@ -397,6 +400,7 @@ export function ProviderManager({
         queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
         queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
       ]);
+      onCatalogChanged?.();
       selectProvider(payload.providers[0]?.id ?? null);
     } catch (error) {
       onNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.saveError") });

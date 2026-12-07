@@ -729,6 +729,112 @@ def test_waiting_job_fast_completing_job_race_still_auto_resumes(tmp_path: Path)
         job_mgr.close(wait=True, cancel_running=True)
 
 
+def test_waiting_job_defers_pending_diff_until_resumed_run_finishes(tmp_path: Path):
+    import subprocess
+
+    ws = _make_workspace(tmp_path)
+    _seed_raw_pdf(ws, "paper_defer")
+    # Commit initial scaffold so only this run's changes are tracked
+    subprocess.run(["git", "-C", str(ws), "add", "--all"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(ws), "commit", "-m", "initial scaffold"],
+        check=True,
+        capture_output=True,
+    )
+    gate = threading.Event()
+    worker = _ControlledPdf2MdWorker(gate=gate, outcome_status=BackgroundJobStatus.SUCCEEDED)
+
+    class _WriteBeforeWaitModel(_ScriptedToolModel):
+        def _next_message(self, messages: list[Any]) -> AIMessage:
+            if not any(isinstance(m, ToolMessage) for m in messages):
+                # Simulate meta.json written right before convert_source_to_markdown(wait=True)
+                (ws / "raw" / "paper_defer" / "meta.json").write_text(
+                    json.dumps({"source_id": "paper_defer"}), encoding="utf-8"
+                )
+            return super()._next_message(messages)
+
+    model = _WriteBeforeWaitModel(source_id="paper_defer", wait_flag=True)
+    runtime, job_mgr, _ = _build_runtime_with_scripted_model(tmp_path, ws, worker, model)
+    try:
+        runtime.store.create_thread("thread_defer")
+        run = runtime.start(
+            "thread_defer",
+            "Convert paper_defer",
+            WikiAgentContext(thread_id="thread_defer"),
+        )
+        _wait_until(
+            lambda: runtime.store.get_run(run.run_id).status == AgentRunStatus.WAITING_JOB
+        )
+        assert worker.started.wait(timeout=5.0)
+        # Allow segment finish cleanup to run; WAITING_JOB must not publish a partial pending diff
+        time.sleep(0.15)
+        assert runtime.store.list_pending_diffs(run_id=run.run_id) == []
+
+        # Complete job -> run auto-resumes & finishes -> single unified pending diff unit
+        gate.set()
+        _wait_until(
+            lambda: runtime.store.get_run(run.run_id).status == AgentRunStatus.SUCCEEDED
+        )
+        _wait_until(lambda: len(runtime.store.list_pending_diffs(run_id=run.run_id)) == 1)
+        diffs = runtime.store.list_pending_diffs(run_id=run.run_id)
+        assert len(diffs) == 1
+        assert "raw/paper_defer/meta.json" in diffs[0].files
+        assert "raw/paper_defer/paper_defer_complete.md" in diffs[0].files
+    finally:
+        gate.set()
+        runtime.close()
+        job_mgr.close(wait=True, cancel_running=True)
+
+
+def test_waiting_job_stop_versions_and_publishes_pre_wait_changes(tmp_path: Path):
+    import subprocess
+
+    ws = _make_workspace(tmp_path)
+    _seed_raw_pdf(ws, "paper_stop_dirty")
+    subprocess.run(["git", "-C", str(ws), "add", "--all"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(ws), "commit", "-m", "initial scaffold"],
+        check=True,
+        capture_output=True,
+    )
+    gate = threading.Event()
+    worker = _ControlledPdf2MdWorker(gate=gate, outcome_status=BackgroundJobStatus.SUCCEEDED)
+
+    class _WriteBeforeWaitModel(_ScriptedToolModel):
+        def _next_message(self, messages: list[Any]) -> AIMessage:
+            if not any(isinstance(m, ToolMessage) for m in messages):
+                (ws / "raw" / "paper_stop_dirty" / "meta.json").write_text(
+                    json.dumps({"source_id": "paper_stop_dirty"}), encoding="utf-8"
+                )
+            return super()._next_message(messages)
+
+    model = _WriteBeforeWaitModel(source_id="paper_stop_dirty", wait_flag=True)
+    runtime, job_mgr, _ = _build_runtime_with_scripted_model(tmp_path, ws, worker, model)
+    try:
+        runtime.store.create_thread("thread_stop_dirty")
+        run = runtime.start(
+            "thread_stop_dirty",
+            "Convert paper_stop_dirty",
+            WikiAgentContext(thread_id="thread_stop_dirty"),
+        )
+        _wait_until(
+            lambda: runtime.store.get_run(run.run_id).status == AgentRunStatus.WAITING_JOB
+        )
+        assert worker.started.wait(timeout=5.0)
+        time.sleep(0.15)
+        assert runtime.store.list_pending_diffs(run_id=run.run_id) == []
+
+        stopped = runtime.cancel(run.run_id)
+        assert stopped.status == AgentRunStatus.UNFINISHED
+        diffs = runtime.store.list_pending_diffs(run_id=run.run_id)
+        assert len(diffs) == 1
+        assert "raw/paper_stop_dirty/meta.json" in diffs[0].files
+    finally:
+        gate.set()
+        runtime.close()
+        job_mgr.close(wait=True, cancel_running=True)
+
+
 # ---------------------------------------------------------------------------
 # 4. Research Tools (search_literature & acquire_literature) with Mocked HTTP
 # ---------------------------------------------------------------------------

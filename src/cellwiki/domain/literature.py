@@ -89,6 +89,12 @@ def normalize_title(raw: str | None) -> str:
     return _WHITESPACE_RE.sub(" ", alnum_only).strip()
 
 
+def pmc_opendata_pdf_url(pmcid: str, version: int = 1) -> str:
+    """Return the official NCBI PMC Open Access AWS S3 HTTPS PDF URL for a PMCID."""
+    normalized = normalize_pmcid(pmcid) or pmcid.strip().upper()
+    return f"https://pmc-oa-opendata.s3.amazonaws.com/{normalized}.{version}/{normalized}.{version}.pdf"
+
+
 class LiteratureCandidate(ContractModel):
     """One deduplicated biomedical literature candidate aggregated across providers."""
 
@@ -102,6 +108,7 @@ class LiteratureCandidate(ContractModel):
     abstract: str | None = None
     is_open_access: bool = False
     pdf_url: str | None = None
+    alternate_pdf_urls: list[str] = Field(default_factory=list)
     source_providers: list[str] = Field(default_factory=list)
     landing_url: str | None = None
 
@@ -149,5 +156,6 @@ __all__ = [
     "normalize_pmcid",
     "normalize_pmid",
     "normalize_title",
+    "pmc_opendata_pdf_url",
     "strip_markup",
 ]

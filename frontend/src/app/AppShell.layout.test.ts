@@ -184,4 +184,15 @@ describe("Agent sidebar layout", () => {
     // 发言与答题是回到现场的显式动作：即使此前在翻历史也要恢复跟随。
     expect(appShellSource).toContain("chatPinnedToBottomRef.current = true;");
   });
+
+  it("设置页内点击左侧导轨 CewiPilot / Wiki / 设置图标均可退出设置返回工作区", () => {
+    const railStart = appShellSource.indexOf('<nav className="icon-rail"');
+    const railEnd = appShellSource.indexOf("</nav>", railStart);
+    expect(railStart).toBeGreaterThan(-1);
+    const railSource = appShellSource.slice(railStart, railEnd);
+    expect(railSource).toContain('if (activeView === "settings")');
+    expect(railSource).toContain('setActiveView("wiki")');
+    expect(railSource).toContain('setActiveView(activeView === "settings" ? "wiki" : "settings")');
+    expect(railSource).toContain('if (diffPanelOpen) leaveDiffPanelForNavigation();');
+  });
 });

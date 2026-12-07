@@ -312,10 +312,20 @@ class ModelCatalogService:
                 if disabled:
                     default_model = None
 
+            vlm_model = global_doc.vlm_model
+            if vlm_model is not None and vlm_model.provider_id == provider_id:
+                vlm_disabled = updated_entry.enabled is False or not any(
+                    m.id == vlm_model.model_id and m.enabled
+                    for m in updated_entry.models
+                )
+                if vlm_disabled:
+                    vlm_model = None
+
             updated_doc = global_doc.model_copy(
                 update={
                     "providers": updated_providers,
                     "default_model": default_model,
+                    "vlm_model": vlm_model,
                 }
             )
             self.store.save_global(updated_doc)
@@ -346,9 +356,17 @@ class ModelCatalogService:
             if global_sel is not None and global_sel.provider_id == provider_id:
                 default_model = None
 
+            vlm_model = global_doc.vlm_model
+            if vlm_model is not None and vlm_model.provider_id == provider_id:
+                vlm_model = None
+
             self.store.save_global(
                 global_doc.model_copy(
-                    update={"providers": remaining, "default_model": default_model}
+                    update={
+                        "providers": remaining,
+                        "default_model": default_model,
+                        "vlm_model": vlm_model,
+                    }
                 )
             )
             self._prune_invalid_workspace_default_locked(provider_id, None)

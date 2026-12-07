@@ -6,7 +6,8 @@
 ## 术语表
 
 - **工作目录（workspace）**：用户选定并交给 CellWiki 管理的知识库目录。选定后
-  CellWiki 自动 `git init` 并创建 `wiki/`、`raw/` 与六个根级 md；它是 Agent 的
+  CellWiki 自动 `git init` 并创建 `wiki/`、`raw/`、六个根级 md、`.gitignore` 与
+  默认 `schema.md`（首次初始化时补齐，不覆盖用户已有契约，也不在已初始化工作区中静默恢复已删除的 `schema.md`）；它是 Agent 的
   唯一操作域，所有路径解析必须落在其中。
 - **raw/**：论文等原始资料目录，用户与 Agent 均可读写。`raw/<source_id>/` 实行文本/元数据入 Git、二进制留本地分层：`meta.json`（含 `source_pdf_sha256`、`converter`、DOI/质检摘要等）与 `*_complete.md` / `*.extracted.txt` 纳入 Git；原始 `.pdf` 与转换提取图块 `images/`（及图片文件）留在本地供预览但由 `.gitignore` 排除；转换中间产物隔离在 `data/runtime/conversions/<source_id>/`。
 - **wiki/**：Agent 维护的知识条目目录（例如 `cell_types/`）。

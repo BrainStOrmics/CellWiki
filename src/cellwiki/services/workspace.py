@@ -18,7 +18,10 @@ from pathlib import Path
 
 
 
+from cellwiki.templates import default_schema_template
+
 WORKSPACE_DIR_NAMES = ("wiki", "raw")
+WORKSPACE_SCHEMA_FILE_NAME = "schema.md"
 WORKSPACE_FILE_NAMES = (
     "index.md",
     "contradictions.md",
@@ -136,6 +139,11 @@ def ensure_workspace(root: Path) -> WorkspaceLayout:
     """Create the workspace layout and govern the repository, then verify toplevel."""
     root_resolved = Path(root).resolve()
     root_resolved.mkdir(parents=True, exist_ok=True)
+    # 仅在首次初始化为 CellWiki 工作区时补齐默认 schema.md：既让全新空目录
+    # 开箱即用，又尊重用户在既有工作区里显式删除 schema.md 后的门禁语义。
+    is_new_workspace = not (root_resolved / ".git").exists() or not any(
+        (root_resolved / name).exists() for name in WORKSPACE_FILE_NAMES
+    )
     wiki = root_resolved / "wiki"
     raw = root_resolved / "raw"
     wiki.mkdir(exist_ok=True)
@@ -151,6 +159,14 @@ def ensure_workspace(root: Path) -> WorkspaceLayout:
                 newline="\n",
             )
         files[name] = path
+
+    schema_path = root_resolved / WORKSPACE_SCHEMA_FILE_NAME
+    if is_new_workspace and not schema_path.exists():
+        schema_path.write_text(
+            default_schema_template().replace("\r\n", "\n"),
+            encoding="utf-8",
+            newline="\n",
+        )
 
     # 已存在的 .gitignore 一律不碰：用户可能另有忽略规则，覆盖会吞掉他的意图。
     if not (root_resolved / WORKSPACE_IGNORE_FILE_NAME).exists():

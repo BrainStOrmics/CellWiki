@@ -954,7 +954,7 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 /* Formal Markdown renderer: raw HTML is ignored and all tables/links are controlled.
    阅读页对齐参考稿：正文 16px，标题走 30/23/18 阶梯，章节靠留白分层，
    链接是下划线紫，行内代码是浅灰药丸；字号只在这一层定义，子元素一律继承。 */
-.formal-markdown-reader { position: relative; color: var(--text-2); font-size: 16px; line-height: 1.7; }
+.formal-markdown-reader { position: relative; min-width: 0; color: var(--text-2); font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
 .formal-markdown-reader > :first-child { margin-top: 0; }
 .formal-markdown-reader h1 { margin: 34px 0 16px; color: var(--text); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.28; }
 .formal-markdown-reader h2 { margin: 40px 0 14px; color: var(--text); font-size: 23px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.32; }
@@ -971,15 +971,15 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .formal-markdown-reader li > ul,
 .formal-markdown-reader li > ol { margin: 5px 0 0; }
 .formal-markdown-reader blockquote { margin: 18px 0; padding: 12px 18px; border-left: 3px solid var(--accent-line); border-radius: 0 var(--radius-m) var(--radius-m) 0; color: var(--text-2); background: var(--accent-soft-2); }
-.formal-markdown-reader a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 2px; }
+.formal-markdown-reader a { color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 2px; overflow-wrap: anywhere; }
 .formal-markdown-reader a:hover { color: var(--accent-strong); }
 .formal-markdown-reader a > svg { margin-left: 3px; color: var(--subtle); vertical-align: -1px; }
 .wiki-inline-link { padding: 0; border: 0; color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 2px; background: transparent; }
 .wiki-inline-link:hover { color: var(--accent-strong); }
 /* 行内代码/代码块沿用 markdown-content 的浅灰药丸，但按阅读字号缩放。 */
-.formal-markdown-reader code { padding: 1px 5px; border-radius: var(--radius-s); color: var(--text); background: var(--bg-code); font-family: var(--font-mono); font-size: .88em; }
+.formal-markdown-reader code { padding: 1px 5px; border-radius: var(--radius-s); color: var(--text); background: var(--bg-code); font-family: var(--font-mono); font-size: .88em; overflow-wrap: anywhere; word-break: break-word; }
 .formal-markdown-reader pre { margin: 0 0 18px; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-m); background: var(--bg-code); font-size: 13.5px; line-height: 1.6; }
-.formal-markdown-reader pre code { padding: 0; background: transparent; font-size: inherit; }
+.formal-markdown-reader pre code { padding: 0; background: transparent; font-size: inherit; overflow-wrap: normal; word-break: normal; }
 .formal-markdown-reader hr { margin: 28px 0; border: 0; border-top: 1px solid var(--line); }
 .formal-markdown-reader .markdown-table-wrap { margin: 6px 0 22px; }
 .formal-markdown-reader .markdown-table-wrap table { font-size: 14.5px; }
@@ -2669,10 +2669,16 @@ select:focus-visible {
 .job-progress-message { margin: 0; font-size: 11px; color: var(--muted); }
 .job-failed-panels {
   padding: 7px 9px; border-radius: 7px; border: 1px solid rgba(212, 163, 89, 0.45);
-  background: rgba(212, 163, 89, 0.1); font-size: 11px;
+  background: rgba(212, 163, 89, 0.1); font-size: 11px; overflow: hidden;
 }
 .job-failed-panels strong { display: inline-flex; align-items: center; gap: 4px; color: var(--warning, #d4a359); }
-.job-failed-panels ul { margin: 4px 0 0; padding-left: 16px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.job-failed-panels ul {
+  margin: 4px 0 0; padding-left: 16px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 12px;
+}
+.job-failed-panels li { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.job-failed-panels code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; word-break: break-all; }
 .job-error-message {
   padding: 6px 8px; border-radius: 6px; background: rgba(210, 92, 92, 0.1);
   color: var(--danger, #d25c5c); font-size: 11px; word-break: break-word;

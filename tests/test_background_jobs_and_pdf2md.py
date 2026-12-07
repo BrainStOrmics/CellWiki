@@ -247,6 +247,9 @@ def test_eight_stage_manifest_polling_and_atomic_publish(tmp_path: Path) -> None
     assert "extract" in observed_stages
     assert "publishing" in observed_stages
     assert any(e["progress"]["panels_done"] >= 1 for e in events)
+    observed_percents = [int(e["progress"]["percent"]) for e in events]
+    assert observed_percents == sorted(observed_percents), observed_percents
+    assert observed_percents[-1] == 100
 
     # Published markdown & referenced images only (unused_pic.png not copied)
     published_md = workspace / "raw" / "tang_2025" / "tang_2025_complete.md"

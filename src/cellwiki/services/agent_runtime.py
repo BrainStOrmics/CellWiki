@@ -2013,7 +2013,7 @@ class AgentRuntimeManager:
                     },
                     finished_at=datetime.now(UTC),
                 )
-                self._publish_segment_unit_locked(run.run_id)
+                self._publish_segment_unit_locked(run.run_id, version_first=True)
             self._queue_thread_naming(run.thread_id)
             return paused
         if run.status in {AgentRunStatus.RUNNING, AgentRunStatus.RETRYING}:
@@ -2343,37 +2343,43 @@ class AgentRuntimeManager:
                 forced_close,
             )
             self._rotate_agent_after_forced_close()
-        # 段尾兜底发布与代判同属收尾：持同一把收尾锁，避免准入判定在这个
-        # 窗口里读到"终态已写、本 run 单元尚未发布"的中间态。
-        with self._finalize_lock:
-            self._publish_segment_unit_locked(run_id)
-        keep_snapshot = False
+        latest_run: AgentRun | None = None
         with suppress(Exception):
             latest_run = self.store.get_run(run_id)
-            keep_snapshot = latest_run.status in {
-                AgentRunStatus.WAITING_CONFIRMATION,
-                AgentRunStatus.WAITING_JOB,
-            }
+        is_suspended = latest_run is not None and latest_run.status in {
+            AgentRunStatus.WAITING_CONFIRMATION,
+            AgentRunStatus.WAITING_JOB,
+        }
+        # 挂起态（WAITING_CONFIRMATION / WAITING_JOB）不是 run 结束：不提前触发
+        # 自动版本化、schema lint 或待审 diff 发布，避免把单次任务拆成半成品审批单元。
+        # 挂起恢复后在最终收尾点（或用户停止/跳过进入 UNFINISHED 时）统一收口。
+        if not is_suspended:
+            # 段尾兜底发布与代判同属收尾：持同一把收尾锁，避免准入判定在这个
+            # 窗口里读到"终态已写、本 run 单元尚未发布"的中间态。
+            with self._finalize_lock:
+                self._publish_segment_unit_locked(run_id)
         with self._thread_lock:
-            if not keep_snapshot and run_id not in self._pending_resume_runs:
+            if not is_suspended and run_id not in self._pending_resume_runs:
                 self._run_settings_snapshots.pop(run_id, None)
         # 会话命名：同一服务，服务内部按 title_source 幂等（只对一个会话命名一次）。
         self._queue_thread_naming(thread_id)
 
-    def _publish_segment_unit_locked(self, run_id: str) -> None:
+    def _publish_segment_unit_locked(
+        self, run_id: str, *, version_first: bool = False
+    ) -> None:
         """在 ``_finalize_lock`` 内补发本段已产生的 pending diff、审计快照与自动代判。"""
         try:
-            # 先基于已提交的 agent 变更完成强制 lint 审计快照（若存在待发布单元），
+            # 先基于已提交（或按需刚版本化）的 agent 变更完成强制 lint 审计快照，
             # 再把 PendingDiff 写入 SQLite：这样任何等待 diff 出现的调用方（或外部
             # git 操作）都不会与审计提交竞争 .git/index.lock。
-            collected = self._collect_run_agent_diff(run_id, version_first=False)
+            collected = self._collect_run_agent_diff(run_id, version_first=version_first)
             if collected is not None:
                 self._forced_lint_audit(
                     run_id,
                     diff_id=collected[1],
                     changed_paths=list(collected[-1].files),
                 )
-            # 段尾兜底发布不对脏树做自动版本化收口，收口由各终态收尾点负责。
+            # 上一步已按需完成版本化；这里保持只读发布。
             self._maybe_publish_pending_diff(run_id, version_first=False)
         except (GitCommandError, OSError, RunVersioningError) as error:
             # 发布是幂等收尾；git 异常不得掩盖这一段真正的运行结果。收口失败在
@@ -3001,19 +3007,11 @@ class AgentRuntimeManager:
             )
             if outcome.question_pending:
                 # ask_user_question 挂起：保持 WAITING_CONFIRMATION 直到用户回复；
-                # answer_question() 以 Command(resume=answers) 续跑。
-                try:
-                    self._maybe_publish_pending_diff(run_id)
-                except (GitCommandError, OSError, RunVersioningError):
-                    # 挂起段发布尽力而为；答题后的最终收尾会再次强制收口。
-                    pass
+                # answer_question() 以 Command(resume=answers) 续跑，在最终收尾统一收口。
                 return
             if outcome.waiting_job is not None:
+                # 后台任务挂起：等待任务终态自动续跑或用户分离/停止，不提前发布半成品 diff。
                 self._enter_waiting_job(run_id, outcome.waiting_job)
-                try:
-                    self._maybe_publish_pending_diff(run_id)
-                except (GitCommandError, OSError, RunVersioningError):
-                    pass
                 return
             # 收尾临界区：终态写入、本 run 单元发布与代判判定对同一次准入
             # 判定必须是一个观察面，窗口内不得放行新 run。
@@ -4377,7 +4375,7 @@ class AgentRuntimeManager:
             with self._finalize_lock:
                 self.store.answer_question(run_id, [], timed_out=True)
                 self._finalize_unfinished(run_id, AgentErrorType.TIMEOUT, "question timed out")
-                self._publish_segment_unit_locked(run_id)
+                self._publish_segment_unit_locked(run_id, version_first=True)
             return self.store.get_run(run_id).model_dump(mode="json")  # type: ignore[union-attr]
         if question.get("required") and not answers_list:
             raise ValueError("required question needs at least one answer")
@@ -4461,19 +4459,10 @@ class AgentRuntimeManager:
                 adapter=adapter,
             )
             if outcome.question_pending:
-                # 又停在新的问题上：保持 WAITING_CONFIRMATION，等下一次作答。
-                try:
-                    self._maybe_publish_pending_diff(run_id)
-                except (GitCommandError, OSError, RunVersioningError):
-                    # 挂起段发布尽力而为；答题后的最终收尾会再次强制收口。
-                    pass
+                # 又停在新的问题上：保持 WAITING_CONFIRMATION，等下一次作答后再统一收口。
                 return
             if outcome.waiting_job is not None:
                 self._enter_waiting_job(run_id, outcome.waiting_job)
-                try:
-                    self._maybe_publish_pending_diff(run_id)
-                except (GitCommandError, OSError, RunVersioningError):
-                    pass
                 return
             # 与首段同一条收尾临界区：续跑段的终态、单元发布与代判同样是
             # 一次不可分割的观察面。
@@ -4781,17 +4770,9 @@ class AgentRuntimeManager:
                 adapter=adapter,
             )
             if outcome.question_pending:
-                try:
-                    self._maybe_publish_pending_diff(run_id)
-                except (GitCommandError, OSError, RunVersioningError):
-                    pass
                 return
             if outcome.waiting_job is not None:
                 self._enter_waiting_job(run_id, outcome.waiting_job)
-                try:
-                    self._maybe_publish_pending_diff(run_id)
-                except (GitCommandError, OSError, RunVersioningError):
-                    pass
                 return
             with self._finalize_lock:
                 self._finalize_stream_outcome(run_id, thread_id, outcome)

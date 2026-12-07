@@ -335,7 +335,8 @@ def parse_manifest_progress(manifest_data: dict[str, Any]) -> BackgroundJobProgr
     panels_total = max(expected_panels, len(panels))
 
     if stages.get("assemble", {}).get("status") == "completed":
-        percent = 100
+        # Cap pre-publish completion at 98% so publishing (99%) -> Completed (100%) stays monotonic.
+        percent = 98
     else:
         stage_weight = 100.0 / stage_total
         base_percent = completed_count * stage_weight
@@ -998,7 +999,7 @@ class Pdf2MdWorker:
                     panels_total=final_progress.panels_total,
                     failed_panels=[],
                     message="Publishing converted markdown to raw/",
-                    percent=98,
+                    percent=min(99, max(99, final_progress.percent)),
                 )
                 if progress_callback is not None:
                     progress_callback(publishing_progress)

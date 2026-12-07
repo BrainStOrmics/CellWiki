@@ -8,15 +8,18 @@ from pathlib import Path
 
 import pytest
 
+from cellwiki.services.schema_contract import SchemaContractError, load_workspace_schema
 from cellwiki.services.workspace import (
     AGENT_GIT_IDENTITY_EMAIL,
     AGENT_GIT_IDENTITY_NAME,
     SYSTEM_OWNED_FILES,
     WORKSPACE_IGNORE_CONTENT,
     WORKSPACE_IGNORE_FILE_NAME,
+    WORKSPACE_SCHEMA_FILE_NAME,
     ensure_workspace,
     workspace_toplevel,
 )
+from cellwiki.templates import default_schema_template
 
 
 def test_ensure_workspace_creates_directories_and_six_files(tmp_path: Path):
@@ -119,6 +122,41 @@ def test_existing_ignore_file_is_never_rewritten(tmp_path: Path):
     ensure_workspace(root)
 
     assert (root / WORKSPACE_IGNORE_FILE_NAME).read_text(encoding="utf-8") == "output/\n"
+
+
+def test_ensure_workspace_seeds_valid_default_schema_for_new_workspace(tmp_path: Path):
+    root = tmp_path / "kb"
+    ensure_workspace(root)
+
+    schema_path = root / WORKSPACE_SCHEMA_FILE_NAME
+    assert schema_path.is_file()
+    schema = load_workspace_schema(root)
+    assert schema.schema_version == 2
+    assert "cell_type" in schema.pages
+    assert "method" in schema.pages
+
+
+def test_ensure_workspace_preserves_custom_schema_and_respects_user_deletion(tmp_path: Path):
+    root = tmp_path / "kb"
+    root.mkdir()
+    (root / WORKSPACE_SCHEMA_FILE_NAME).write_text("# custom schema\n", encoding="utf-8")
+
+    ensure_workspace(root)
+    assert (root / WORKSPACE_SCHEMA_FILE_NAME).read_text(encoding="utf-8") == "# custom schema\n"
+
+    # Deleting schema.md in an already-initialized workspace must not silently resurrect it.
+    (root / WORKSPACE_SCHEMA_FILE_NAME).unlink()
+    ensure_workspace(root)
+    assert not (root / WORKSPACE_SCHEMA_FILE_NAME).exists()
+    with pytest.raises(SchemaContractError, match="missing"):
+        load_workspace_schema(root)
+
+
+def test_bundled_default_schema_matches_repo_root_schema():
+    repo_root_schema = Path(__file__).resolve().parents[1] / WORKSPACE_SCHEMA_FILE_NAME
+    assert default_schema_template().replace("\r\n", "\n") == repo_root_schema.read_text(
+        encoding="utf-8"
+    ).replace("\r\n", "\n")
 
 
 def _git(root: Path, *args: str) -> str:

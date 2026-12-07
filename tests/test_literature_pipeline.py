@@ -687,3 +687,162 @@ def test_successful_oa_download_creates_pdf_meta_and_source_registry(tmp_path: P
         p for p in (tmp_path / "raw").rglob("*") if p.name.endswith((".staging", ".tmp"))
     ]
     assert leftovers == []
+
+
+def test_europe_pmc_oa_prioritizes_ncbi_pmc_opendata_over_pdf_render(tmp_path: Path) -> None:
+    requested_urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        requested_urls.append(url)
+        if "ebi.ac.uk/europepmc" in url:
+            return httpx.Response(
+                200,
+                json={
+                    "resultList": {
+                        "result": [
+                            {
+                                "title": "Frontiers Single-Cell OA Paper",
+                                "pubYear": "2026",
+                                "doi": "10.3389/fimmu.2026.1979359",
+                                "pmcid": "PMC13754813",
+                                "isOpenAccess": "Y",
+                                "fullTextUrlList": {
+                                    "fullTextUrl": [
+                                        {
+                                            "documentStyle": "pdf",
+                                            "availabilityCode": "OA",
+                                            "url": "https://europepmc.org/articles/PMC13754813?pdf=render",
+                                        }
+                                    ]
+                                },
+                            }
+                        ]
+                    }
+                },
+            )
+        if "api.crossref.org" in url:
+            return httpx.Response(404)
+        if url == "https://pmc-oa-opendata.s3.amazonaws.com/PMC13754813.1/PMC13754813.1.pdf":
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "binary/octet-stream"},
+                content=SAMPLE_PDF_BYTES,
+            )
+        if "europepmc.org/articles/PMC13754813?pdf=render" in url:
+            return httpx.Response(403, text="Cloudflare blocked")
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    search_svc = LiteratureSearchService(client=client)
+    acquirer = LiteratureAcquireService(
+        search_service=search_svc,
+        client=client,
+        dns_resolver=_public_dns,
+    )
+
+    result = acquirer.acquire(tmp_path, "10.3389/fimmu.2026.1979359")
+    assert result.status == "downloaded"
+    assert result.sha256 == SAMPLE_PDF_SHA256
+    assert "https://pmc-oa-opendata.s3.amazonaws.com/PMC13754813.1/PMC13754813.1.pdf" in requested_urls
+    # Never even had to hit the WAF-fronted ?pdf=render URL
+    assert not any("pdf=render" in u for u in requested_urls)
+
+
+def test_multi_url_fallback_on_403_and_html_interstitial_plus_openalex(tmp_path: Path) -> None:
+    requested_urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        requested_urls.append(url)
+        if url == "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/test":
+            return httpx.Response(403, text="WAF 403")
+        if url == "https://pmc.ncbi.nlm.nih.gov/articles/PMC55555/pdf/test.pdf":
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "text/html; charset=utf-8"},
+                content=b"<!doctype html><html><body>JS interstitial</body></html>",
+            )
+        if "api.openalex.org/works/" in url:
+            return httpx.Response(
+                200,
+                json={
+                    "ids": {"pmc": "https://pmc.ncbi.nlm.nih.gov/articles/PMC55555"},
+                    "open_access": {"is_oa": True},
+                    "best_oa_location": {
+                        "is_oa": True,
+                        "pdf_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC55555/pdf/test.pdf",
+                    },
+                    "locations": [],
+                },
+            )
+        if url == "https://pmc-oa-opendata.s3.amazonaws.com/PMC55555.1/PMC55555.1.pdf":
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "application/pdf"},
+                content=SAMPLE_PDF_BYTES,
+            )
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    search_svc = LiteratureSearchService(client=client)
+    acquirer = LiteratureAcquireService(
+        search_service=search_svc,
+        client=client,
+        dns_resolver=_public_dns,
+        enable_openalex_fallback=True,
+    )
+
+    candidate = LiteratureCandidate(
+        title="Wiley OA Paper",
+        doi="10.1002/test",
+        is_open_access=True,
+        pdf_url="https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/test",
+        alternate_pdf_urls=["https://pmc.ncbi.nlm.nih.gov/articles/PMC55555/pdf/test.pdf"],
+    )
+    result = acquirer.acquire(tmp_path, candidate=candidate)
+    assert result.status == "downloaded"
+    assert result.sha256 == SAMPLE_PDF_SHA256
+    assert "https://pmc-oa-opendata.s3.amazonaws.com/PMC55555.1/PMC55555.1.pdf" in requested_urls
+
+
+def test_pmc_s3_prefix_listing_discovers_v2_when_v1_missing(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url == "https://pmc-oa-opendata.s3.amazonaws.com/PMC77777.1/PMC77777.1.pdf":
+            return httpx.Response(404)
+        if "pmc-oa-opendata.s3.amazonaws.com/" in url and "list-type=2" in url:
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "application/xml"},
+                text=(
+                    '<?xml version="1.0" encoding="UTF-8"?>'
+                    '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+                    "<Contents><Key>PMC77777.2/PMC77777.2.pdf</Key></Contents>"
+                    "</ListBucketResult>"
+                ),
+            )
+        if url == "https://pmc-oa-opendata.s3.amazonaws.com/PMC77777.2/PMC77777.2.pdf":
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "application/pdf"},
+                content=SAMPLE_PDF_BYTES,
+            )
+        if "ptpmcrender.fcgi" in url:
+            return httpx.Response(403)
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    acquirer = LiteratureAcquireService(
+        client=client,
+        dns_resolver=_public_dns,
+        enable_pmc_s3_listing=True,
+    )
+    candidate = LiteratureCandidate(
+        title="Versioned PMC Paper",
+        pmcid="PMC77777",
+        is_open_access=True,
+    )
+    result = acquirer.acquire(tmp_path, candidate=candidate)
+    assert result.status == "downloaded"
+    assert result.sha256 == SAMPLE_PDF_SHA256

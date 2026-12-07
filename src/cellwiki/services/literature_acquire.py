@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin, urlsplit
+import xml.etree.ElementTree as ET
 
 import httpx
 
@@ -36,11 +37,14 @@ from cellwiki.domain.literature import (
     normalize_doi,
     normalize_pmcid,
     normalize_pmid,
+    pmc_opendata_pdf_url,
 )
 from cellwiki.services.attachment_store import sanitize_file_name
 from cellwiki.services.literature_search import (
     DEFAULT_USER_AGENT,
+    PMC_OPENDATA_S3_HOST,
     LiteratureSearchService,
+    merge_pdf_urls,
 )
 from cellwiki.services.promotion import _resolve_source_id, _slugify_source_id
 
@@ -276,6 +280,8 @@ class LiteratureAcquireService:
         max_redirects: int = MAX_REDIRECTS,
         max_retries: int = 1,
         user_agent: str = DEFAULT_USER_AGENT,
+        enable_openalex_fallback: bool | None = None,
+        enable_pmc_s3_listing: bool | None = None,
     ) -> None:
         self._search_service = search_service or LiteratureSearchService(client=client)
         self._injected_client = client
@@ -286,6 +292,12 @@ class LiteratureAcquireService:
         self.max_redirects = max(0, int(max_redirects))
         self.max_retries = max(0, int(max_retries))
         self.user_agent = user_agent
+        self._enable_openalex_fallback = (
+            (client is None) if enable_openalex_fallback is None else bool(enable_openalex_fallback)
+        )
+        self._enable_pmc_s3_listing = (
+            (client is None) if enable_pmc_s3_listing is None else bool(enable_pmc_s3_listing)
+        )
 
     @contextmanager
     def _http_client(self) -> Iterator[httpx.Client]:
@@ -300,10 +312,62 @@ class LiteratureAcquireService:
         )
         with httpx.Client(
             timeout=timeout,
-            headers={"User-Agent": self.user_agent},
+            headers={
+                "User-Agent": self.user_agent,
+                "Accept": "application/pdf, application/octet-stream;q=0.9, */*;q=0.8",
+            },
             follow_redirects=False,
         ) as created:
             yield created
+
+    def _discover_pmc_s3_pdfs(self, pmcid: str) -> list[str]:
+        """List alternative versioned PDF objects under the public NCBI PMC Open Data prefix."""
+        list_url = f"https://{PMC_OPENDATA_S3_HOST}/"
+        try:
+            validate_download_url(list_url, dns_resolver=self._dns_resolver)
+        except SSRFBlockedError:
+            return []
+        try:
+            with self._http_client() as client:
+                response = client.get(
+                    list_url,
+                    params={"list-type": "2", "prefix": f"{pmcid}."},
+                )
+            if response.status_code != 200:
+                return []
+            root = ET.fromstring(response.text)
+        except Exception as exc:
+            logger.debug("PMC S3 prefix listing failed for %s: %s", pmcid, exc)
+            return []
+
+        pdf_keys: list[str] = []
+        for elem in root.iter():
+            if elem.tag.endswith("Key") and elem.text:
+                key = elem.text.strip()
+                if key.lower().endswith(".pdf") and key.upper().startswith(f"{pmcid}."):
+                    pdf_keys.append(key)
+        # Prefer newest version directory (e.g. PMC123.2/... before PMC123.1/...)
+        pdf_keys.sort(reverse=True)
+        return [f"https://{PMC_OPENDATA_S3_HOST}/{key}" for key in pdf_keys[:4]]
+
+    def _lookup_openalex_fallback(self, doi: str) -> tuple[str | None, list[str]]:
+        """Query OpenAlex via SSRF-safe HTTPS to discover alternate OA PDF URLs or PMCID."""
+        try:
+            with self._http_client() as client:
+                return self._search_service.lookup_openalex_oa(client, doi)
+        except Exception as exc:
+            logger.debug("OpenAlex OA fallback lookup failed for %s: %s", doi, exc)
+            return None, []
+
+    @staticmethod
+    def _is_fallback_eligible(outcome: _StreamDownloadOutcome) -> bool:
+        if outcome.kind in {"paywall", "unavailable"}:
+            return True
+        if outcome.kind == "error":
+            lowered = outcome.message.lower()
+            if "not a valid pdf" in lowered or "content-type" in lowered or "%pdf-" in lowered:
+                return True
+        return False
 
     def acquire(
         self,
@@ -380,46 +444,159 @@ class LiteratureAcquireService:
             or (f"https://europepmc.org/article/MED/{pmid}" if pmid else None)
         )
 
-        pdf_url = direct_url or (resolved_candidate.pdf_url if resolved_candidate else None)
-        if not pdf_url and pmcid:
-            pdf_url = f"https://europepmc.org/backend/ptpmcrender.fcgi?accid={pmcid}&blobtype=pdf"
-
-        if not pdf_url:
-            return LiteratureAcquireResult(
-                status="paywall_or_unavailable",
-                doi=doi,
-                abstract=abstract,
-                landing_url=landing_url,
-                message=(
-                    "No open-access PDF URL was found for this article (it may be paywalled or "
-                    "not yet deposited in an open repository). Please obtain the PDF via "
-                    "legitimate access and upload it manually as an attachment."
-                ),
-            )
+        candidate_urls: list[str]
+        if direct_url:
+            candidate_urls = [direct_url]
+        else:
+            raw_pool: list[str | None] = []
+            if resolved_candidate is not None:
+                raw_pool.append(resolved_candidate.pdf_url)
+                raw_pool.extend(resolved_candidate.alternate_pdf_urls)
+            if pmcid and (
+                resolved_candidate is None
+                or resolved_candidate.is_open_access
+                or bool(raw_pool)
+                or cleaned_identifier.upper().startswith(("PMC", "PMCID:"))
+            ):
+                raw_pool.append(pmc_opendata_pdf_url(pmcid))
+                raw_pool.append(
+                    f"https://europepmc.org/backend/ptpmcrender.fcgi?accid={pmcid}&blobtype=pdf"
+                )
+            primary_pdf, alternate_pdfs = merge_pdf_urls(raw_pool)
+            candidate_urls = ([primary_pdf] if primary_pdf else []) + alternate_pdfs
 
         raw_dir = root / "raw"
         raw_dir.mkdir(parents=True, exist_ok=True)
         staging_pdf = raw_dir / f".acquire_{uuid.uuid4().hex}.pdf.staging"
 
         try:
-            outcome = self._download_with_guards(pdf_url, staging_pdf)
-            if outcome.kind in {"paywall", "unavailable"}:
+            outcome: _StreamDownloadOutcome | None = None
+            last_paywall: _StreamDownloadOutcome | None = None
+            last_unavailable: _StreamDownloadOutcome | None = None
+            last_error: _StreamDownloadOutcome | None = None
+            attempted_urls: list[str] = []
+            attempted_set: set[str] = set()
+            s3_listed_pmcids: set[str] = set()
+            openalex_queried = False
+            queue: list[str] = list(candidate_urls)
+
+            while True:
+                if not queue:
+                    # Fallback stage: ask free public OpenAlex API for OA repository PDFs / PMCID
+                    if (
+                        not direct_url
+                        and doi
+                        and self._enable_openalex_fallback
+                        and not openalex_queried
+                    ):
+                        openalex_queried = True
+                        oa_pmcid, oa_urls = self._lookup_openalex_fallback(doi)
+                        if oa_pmcid and not pmcid:
+                            pmcid = oa_pmcid
+                            if landing_url is None:
+                                landing_url = f"https://europepmc.org/article/PMC/{pmcid}"
+                        extra_primary, extra_alts = merge_pdf_urls(oa_urls)
+                        for extra_url in ([extra_primary] if extra_primary else []) + extra_alts:
+                            if extra_url not in attempted_set:
+                                queue.append(extra_url)
+                    if not queue:
+                        break
+
+                current_pdf_url = queue.pop(0)
+                if current_pdf_url in attempted_set:
+                    continue
+                attempted_set.add(current_pdf_url)
+                attempted_urls.append(current_pdf_url)
                 staging_pdf.unlink(missing_ok=True)
-                return LiteratureAcquireResult(
-                    status="paywall_or_unavailable",
-                    doi=doi,
-                    abstract=abstract,
-                    landing_url=landing_url or (pdf_url if pdf_url.startswith("https://") else None),
-                    message=outcome.message,
-                )
-            if outcome.kind != "ok" or not outcome.sha256_hex:
+
+                attempt_outcome = self._download_with_guards(current_pdf_url, staging_pdf)
+                if attempt_outcome.kind == "ok" and attempt_outcome.sha256_hex:
+                    outcome = attempt_outcome
+                    break
+
+                if attempt_outcome.kind == "paywall":
+                    last_paywall = attempt_outcome
+                elif attempt_outcome.kind == "unavailable":
+                    last_unavailable = attempt_outcome
+                else:
+                    last_error = attempt_outcome
+
+                # If PMC AWS Open Data .1.pdf returned 404, check S3 prefix for .2/.3 versions.
+                if (
+                    not direct_url
+                    and pmcid
+                    and self._enable_pmc_s3_listing
+                    and attempt_outcome.kind == "unavailable"
+                    and pmcid not in s3_listed_pmcids
+                    and (urlsplit(current_pdf_url).hostname or "").lower() == PMC_OPENDATA_S3_HOST
+                ):
+                    s3_listed_pmcids.add(pmcid)
+                    for discovered_url in self._discover_pmc_s3_pdfs(pmcid):
+                        if discovered_url not in attempted_set:
+                            queue.insert(0, discovered_url)
+
+                # For explicit direct URLs, preserve strict single-URL error semantics.
+                if direct_url:
+                    break
+                if not self._is_fallback_eligible(attempt_outcome) and not queue:
+                    # Still allow OpenAlex fallback if not yet tried, otherwise stop.
+                    continue
+
+            if outcome is None:
                 staging_pdf.unlink(missing_ok=True)
+                if not attempted_urls:
+                    return LiteratureAcquireResult(
+                        status="paywall_or_unavailable",
+                        doi=doi,
+                        abstract=abstract,
+                        landing_url=landing_url,
+                        message=(
+                            "No open-access PDF URL was found for this article (it may be paywalled or "
+                            "not yet deposited in an open repository). Please obtain the PDF via "
+                            "legitimate access and upload it manually as an attachment."
+                        ),
+                    )
+                if direct_url and last_error is not None and last_paywall is None and last_unavailable is None:
+                    return LiteratureAcquireResult(
+                        status="error",
+                        doi=doi,
+                        abstract=abstract,
+                        landing_url=landing_url,
+                        message=last_error.message or "PDF download failed.",
+                    )
+                if last_paywall is not None or last_unavailable is not None:
+                    chosen = last_paywall or last_unavailable
+                    assert chosen is not None
+                    tried_note = (
+                        f" (tried {len(attempted_urls)} OA endpoint(s))"
+                        if len(attempted_urls) > 1
+                        else ""
+                    )
+                    return LiteratureAcquireResult(
+                        status="paywall_or_unavailable",
+                        doi=doi,
+                        abstract=abstract,
+                        landing_url=landing_url
+                        or (attempted_urls[0] if attempted_urls[0].startswith("https://") else None),
+                        message=f"{chosen.message}{tried_note}",
+                    )
+                if last_error is not None and self._is_fallback_eligible(last_error) and not direct_url:
+                    return LiteratureAcquireResult(
+                        status="paywall_or_unavailable",
+                        doi=doi,
+                        abstract=abstract,
+                        landing_url=landing_url,
+                        message=(
+                            f"Open-access PDF could not be retrieved directly ({last_error.message}). "
+                            "Please download the PDF manually from the publisher landing page and upload it."
+                        ),
+                    )
                 return LiteratureAcquireResult(
                     status="error",
                     doi=doi,
                     abstract=abstract,
                     landing_url=landing_url,
-                    message=outcome.message or "PDF download failed.",
+                    message=(last_error.message if last_error else "PDF download failed."),
                 )
 
             safe_filename = _derive_pdf_filename(

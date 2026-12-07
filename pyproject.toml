@@ -51,6 +51,7 @@ version = { file = ["VERSION"] }
 [tool.setuptools.package-data]
 "cellwiki.migrations" = ["script.py.mako", "versions/*.py"]
 "cellwiki.converters" = ["pdf2md_bundle/examples/*.py", "pdf2md_bundle/references/*.md"]
+"cellwiki.templates" = ["*.md"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

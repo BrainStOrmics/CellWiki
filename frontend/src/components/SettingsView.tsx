@@ -1221,7 +1221,13 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               </div>
             )}
             <section className="settings-card provider-catalog-card">
-              <ProviderManager onNotice={setNotice} />
+              <ProviderManager
+                onNotice={setNotice}
+                onCatalogChanged={() => {
+                  void loadCatalog();
+                  void loadSettings(scope);
+                }}
+              />
             </section>
           </div>
         ) : section === "interface" ? (

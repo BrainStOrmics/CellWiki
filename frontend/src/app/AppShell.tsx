@@ -1803,8 +1803,30 @@ export function AppShell() {
       <div className="app-body">
         <nav className="icon-rail" aria-label={t("nav.workspace")}>
           <div className="rail-main">
-            <button className={activeView === "wiki" ? "rail-button active" : "rail-button"} onClick={() => setActiveView("wiki")} title={t("nav.wiki")} aria-label={t("nav.wiki")}><PanelLeft size={19} /></button>
-            <button className="rail-button" onClick={() => document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus()} title={t("nav.agent")} aria-label={t("nav.agent")}><MessageSquareText size={19} /></button>
+            <button
+              className={activeView === "wiki" ? "rail-button active" : "rail-button"}
+              onClick={() => {
+                if (diffPanelOpen) leaveDiffPanelForNavigation();
+                setActiveView("wiki");
+              }}
+              title={t("nav.wiki")}
+              aria-label={t("nav.wiki")}
+            ><PanelLeft size={19} /></button>
+            <button
+              className="rail-button"
+              onClick={() => {
+                if (activeView === "settings") {
+                  setActiveView("wiki");
+                  window.requestAnimationFrame(() => {
+                    document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
+                  });
+                } else {
+                  document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
+                }
+              }}
+              title={t("nav.agent")}
+              aria-label={t("nav.agent")}
+            ><MessageSquareText size={19} /></button>
             <button className={activeView === "search" ? "rail-button active" : "rail-button"} onClick={() => setActiveView("search")} title={t("nav.search")} aria-label={t("nav.search")}><Search size={19} /></button>
             <button
               className={jobsDrawerOpen ? "rail-button active rail-jobs-button" : "rail-button rail-jobs-button"}
@@ -1819,7 +1841,12 @@ export function AppShell() {
           </div>
           <div className="rail-bottom">
             <span className={apiOnline ? "rail-health online" : "rail-health"} title={apiOnline ? t("runtime.online") : t("runtime.offline")} />
-            <button className={activeView === "settings" ? "rail-button active" : "rail-button"} onClick={() => setActiveView("settings")} title={t("nav.settings")} aria-label={t("nav.settings")}><Settings size={18} /></button>
+            <button
+              className={activeView === "settings" ? "rail-button active" : "rail-button"}
+              onClick={() => setActiveView(activeView === "settings" ? "wiki" : "settings")}
+              title={t("nav.settings")}
+              aria-label={t("nav.settings")}
+            ><Settings size={18} /></button>
           </div>
         </nav>
 
