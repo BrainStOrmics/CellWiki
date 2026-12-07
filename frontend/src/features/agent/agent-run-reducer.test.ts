@@ -403,6 +403,32 @@ describe("reduceAgentRunMessages timeline", () => {
     expect(reviewNode.kind).toBe("status");
     if (reviewNode.kind === "status") expect(reviewNode.tone).toBe("warning");
 
+    const schemaBlocked = reduceAgentRunMessages(
+      [],
+      event(
+        2,
+        "review_required",
+        {
+          error_count: 2,
+          issues: [
+            { page_path: "wiki/cell_types/cd14.md", detail: "[Markers] Evidence '2' must be Tier 1 through Tier 5." },
+            { page_path: "wiki/marker_genes/CD14.md", detail: "Frontmatter field 'last_updated' must be string." },
+          ],
+        },
+        "Schema lint blocked pending diff.",
+      ),
+      labels,
+    );
+    const blockedNode = (schemaBlocked[0].timeline ?? []).at(-1);
+    expect(blockedNode?.kind).toBe("status");
+    if (blockedNode?.kind === "status") {
+      expect(blockedNode.label).toBe("Schema lint blocked pending diff. (2)");
+      expect(blockedNode.details).toEqual([
+        "wiki/cell_types/cd14.md: [Markers] Evidence '2' must be Tier 1 through Tier 5.",
+        "wiki/marker_genes/CD14.md: Frontmatter field 'last_updated' must be string.",
+      ]);
+    }
+
     const verified = reduceAgentRunMessages([], event(1, "verification", {}, "校验通过"), labels);
     const verifyNodes = verified[0].timeline ?? [];
     const verifyNode = verifyNodes[verifyNodes.length - 1];

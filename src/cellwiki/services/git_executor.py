@@ -151,6 +151,40 @@ class GitExecutor:
         except GitCommandError:
             return False
 
+    def status_porcelain_all(self) -> str:
+        """Return porcelain v1 status with untracked directories expanded per gitignore.
+
+        System-owned read-only query; never widens the agent-facing git flag allowlist.
+        """
+        return self._run_unchecked(
+            "-c",
+            "core.quotepath=false",
+            "status",
+            "--porcelain",
+            "--untracked-files=all",
+            label="status",
+        )
+
+    def commit_files(self, sha: str) -> list[str]:
+        """Return workspace-relative paths recorded in a single commit."""
+        self._validate_ref(sha, None)
+        output = self._run_unchecked(
+            "-c",
+            "core.quotepath=false",
+            "diff-tree",
+            "--no-commit-id",
+            "--name-only",
+            "-r",
+            "--root",
+            sha,
+            label="diff-tree",
+        )
+        return [
+            line.strip().replace("\\", "/")
+            for line in output.splitlines()
+            if line.strip()
+        ]
+
     def commits_since(self, snapshot: str | None) -> list[str]:
         """Return run commits after ``snapshot``, newest first (excluding merge commits).
 

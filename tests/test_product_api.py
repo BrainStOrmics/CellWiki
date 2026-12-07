@@ -657,6 +657,21 @@ def test_workspace_select_persists_project_root(tmp_path: Path):
     assert same.status_code == 200 and same.json()["status"] == "unchanged"
 
 
+def test_workspace_select_initializes_current_uninitialized_root(tmp_path: Path):
+    """P3 回归：以空目录启动应用时，选择当前目录也必须初始化工作区脚手架与默认 schema.md。"""
+    empty_root = tmp_path / "fresh_empty_ws"
+    empty_root.mkdir()
+    client = TestClient(create_app(empty_root))
+    assert not (empty_root / ".git").exists()
+    response = client.post("/api/workspace/select", json={"path": str(empty_root)})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "unchanged"
+    assert payload["requires_restart"] is False
+    assert (empty_root / ".git").exists()
+    assert (empty_root / "schema.md").is_file()
+
+
 def test_event_endpoints_redact_provider_secrets(tmp_path: Path, monkeypatch):
     """实测交接问题 E 的另一半：密钥经事件流直达前端。
 

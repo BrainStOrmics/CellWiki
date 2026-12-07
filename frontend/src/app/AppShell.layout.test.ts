@@ -195,4 +195,14 @@ describe("Agent sidebar layout", () => {
     expect(railSource).toContain('setActiveView(activeView === "settings" ? "wiki" : "settings")');
     expect(railSource).toContain('if (diffPanelOpen) leaveDiffPanelForNavigation();');
   });
+
+  it("切换或空工作区时无条件清理残留 composerPageRef，避免旧库页面引用滞留", () => {
+    const syncStart = appShellSource.indexOf("setPages(workspaceQuery.data.pages);");
+    const syncEnd = appShellSource.indexOf("}, [workspaceQuery.data, selectedId, composerPageRef, setComposerPageRef]);", syncStart);
+    expect(syncStart).toBeGreaterThan(-1);
+    const syncSource = appShellSource.slice(syncStart, syncEnd);
+    expect(syncSource.indexOf("setComposerPageRef(null);"))
+      .toBeLessThan(syncSource.indexOf("if (workspaceQuery.data.pages.length === 0)"));
+    expect(appShellSource).toContain("cellwiki.last_workspace_path");
+  });
 });

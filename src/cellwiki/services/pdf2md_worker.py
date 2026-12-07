@@ -333,6 +333,9 @@ def parse_manifest_progress(manifest_data: dict[str, Any]) -> BackgroundJobProgr
     failed_panels.sort()
 
     panels_total = max(expected_panels, len(panels))
+    descriptions_raw = artifacts.get("descriptions")
+    descriptions_done = len(descriptions_raw) if isinstance(descriptions_raw, dict) else 0
+    descriptions_total = max(expected_panels, descriptions_done) if active_stage == "descriptions" else expected_panels
 
     if stages.get("assemble", {}).get("status") == "completed":
         # Cap pre-publish completion at 98% so publishing (99%) -> Completed (100%) stays monotonic.
@@ -340,14 +343,24 @@ def parse_manifest_progress(manifest_data: dict[str, Any]) -> BackgroundJobProgr
     else:
         stage_weight = 100.0 / stage_total
         base_percent = completed_count * stage_weight
-        if active_stage == "extract" and panels_total > 0:
+        if active_stage == "descriptions" and descriptions_total > 0:
+            desc_status = (stages.get("descriptions") or {}).get("status")
+            if desc_status != "completed":
+                fraction = min(1.0, descriptions_done / descriptions_total)
+                base_percent += fraction * stage_weight
+                if not panels:
+                    panels_done = min(descriptions_done, descriptions_total)
+                    panels_total = descriptions_total
+        elif active_stage == "extract" and panels_total > 0:
             extract_status = (stages.get("extract") or {}).get("status")
             if extract_status != "completed":
                 fraction = min(1.0, (panels_done + len(failed_panels)) / panels_total)
                 base_percent += fraction * stage_weight
-        percent = max(0, min(99, int(round(base_percent))))
+        percent = max(0, min(98, int(round(base_percent))))
 
-    if active_stage == "extract" and panels_total > 0:
+    if active_stage == "descriptions" and panels_total > 0:
+        message = f"descriptions ({panels_done}/{panels_total} panels)"
+    elif active_stage == "extract" and panels_total > 0:
         message = f"extract ({panels_done}/{panels_total} panels)"
     else:
         message = active_stage
@@ -935,6 +948,7 @@ class Pdf2MdWorker:
                 and time.monotonic() < deadline
             ):
                 retry_attempted = True
+                retry_floor = max(last_progress_holder[0].percent, 88)
                 retry_progress = BackgroundJobProgress(
                     stage="retrying_panels",
                     stage_index=len(PDF2MD_STAGES),
@@ -943,7 +957,7 @@ class Pdf2MdWorker:
                     panels_total=last_progress_holder[0].panels_total,
                     failed_panels=list(failed_panels),
                     message=f"Retrying {len(failed_panels)} failed panel(s)",
-                    percent=92,
+                    percent=retry_floor,
                 )
                 last_progress_holder[0] = retry_progress
                 if progress_callback is not None:
@@ -960,6 +974,7 @@ class Pdf2MdWorker:
                     cancel_event=cancel,
                     progress_callback=progress_callback,
                     last_progress_holder=last_progress_holder,
+                    min_percent=retry_floor,
                 )
                 if retry_outcome.cancelled:
                     progress = self._latest_progress(manifest_path, last_progress_holder[0])
@@ -979,6 +994,10 @@ class Pdf2MdWorker:
                 failed_panels = _collect_failed_panels(conv_dir, manifest_data, quality_report)
 
             final_progress = self._latest_progress(manifest_path, last_progress_holder[0])
+            if final_progress.percent < last_progress_holder[0].percent:
+                final_progress = final_progress.model_copy(
+                    update={"percent": last_progress_holder[0].percent}
+                )
             md_path = _locate_assembled_markdown(conv_dir, manifest_data, pdf_stem=resolved_pdf.stem)
             has_valid_markdown = bool(
                 md_path is not None and md_path.is_file() and md_path.read_text(encoding="utf-8").strip()
@@ -1123,6 +1142,7 @@ class Pdf2MdWorker:
         cancel_event: threading.Event,
         progress_callback: ProgressCallback | None,
         last_progress_holder: list[BackgroundJobProgress],
+        min_percent: int = 88,
     ) -> _SubprocessOutcome:
         retry_path = self.config.resolved_retry_path()
         if retry_path.is_file():
@@ -1141,6 +1161,8 @@ class Pdf2MdWorker:
                 cancel_event=cancel_event,
                 progress_callback=progress_callback,
                 last_progress_holder=last_progress_holder,
+                stage_override="retrying_panels",
+                min_percent=min_percent,
             )
             # Fallback if an external retry_failures.py version does not accept --config
             if (
@@ -1177,6 +1199,8 @@ class Pdf2MdWorker:
                     cancel_event=cancel_event,
                     progress_callback=progress_callback,
                     last_progress_holder=last_progress_holder,
+                    stage_override="retrying_panels",
+                    min_percent=min_percent,
                 )
             return outcome
 
@@ -1201,6 +1225,8 @@ class Pdf2MdWorker:
             cancel_event=cancel_event,
             progress_callback=progress_callback,
             last_progress_holder=last_progress_holder,
+            stage_override="retrying_panels",
+            min_percent=min_percent,
         )
 
     def _run_subprocess_with_polling(
@@ -1213,6 +1239,8 @@ class Pdf2MdWorker:
         cancel_event: threading.Event,
         progress_callback: ProgressCallback | None,
         last_progress_holder: list[BackgroundJobProgress],
+        stage_override: str | None = None,
+        min_percent: int = 0,
     ) -> _SubprocessOutcome:
         popen_kwargs: dict[str, Any] = {
             "cwd": str(conv_dir),
@@ -1251,8 +1279,36 @@ class Pdf2MdWorker:
         poll_interval = max(0.02, float(self.config.poll_interval_seconds))
         next_poll = time.monotonic()
         last_emitted: BackgroundJobProgress | None = None
+        high_water = max(int(min_percent), int(last_progress_holder[0].percent))
         timed_out = False
         cancelled = False
+
+        def _normalize_progress(raw_manifest: dict[str, Any]) -> BackgroundJobProgress:
+            nonlocal high_water
+            parsed = parse_manifest_progress(raw_manifest)
+            if stage_override == "retrying_panels" and parsed.stage != "assemble":
+                retry_pct = high_water
+                if parsed.panels_total > 0:
+                    ratio = min(1.0, parsed.panels_done / parsed.panels_total)
+                    retry_pct = max(high_water, min(95, 88 + int(round(ratio * 7))))
+                retry_msg = (
+                    f"Retrying panels ({parsed.panels_done}/{parsed.panels_total} done, "
+                    f"{len(parsed.failed_panels)} remaining)"
+                    if parsed.panels_total > 0
+                    else "Retrying failed panels"
+                )
+                parsed = parsed.model_copy(
+                    update={
+                        "stage": "retrying_panels",
+                        "stage_index": len(PDF2MD_STAGES),
+                        "message": retry_msg,
+                        "percent": retry_pct,
+                    }
+                )
+            if parsed.percent < high_water:
+                parsed = parsed.model_copy(update={"percent": high_water})
+            high_water = max(high_water, parsed.percent)
+            return parsed
 
         try:
             while True:
@@ -1270,7 +1326,7 @@ class Pdf2MdWorker:
                 if now >= next_poll:
                     manifest_data = _read_json_safe(manifest_path)
                     if manifest_data is not None:
-                        progress = parse_manifest_progress(manifest_data)
+                        progress = _normalize_progress(manifest_data)
                         last_progress_holder[0] = progress
                         if progress != last_emitted:
                             last_emitted = progress
@@ -1292,7 +1348,7 @@ class Pdf2MdWorker:
         if not cancelled:
             manifest_data = _read_json_safe(manifest_path)
             if manifest_data is not None:
-                progress = parse_manifest_progress(manifest_data)
+                progress = _normalize_progress(manifest_data)
                 last_progress_holder[0] = progress
                 if progress != last_emitted and progress_callback is not None:
                     progress_callback(progress)

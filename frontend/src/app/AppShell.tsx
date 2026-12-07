@@ -445,17 +445,38 @@ export function AppShell() {
   }, [t]);
 
   useEffect(() => {
+    let cancelled = false;
+    void getJson<{ path?: string }>("/api/workspace")
+      .then((info) => {
+        if (cancelled || !info?.path) return;
+        const storageKey = "cellwiki.last_workspace_path";
+        const previous = window.localStorage.getItem(storageKey);
+        if (previous && previous !== info.path) {
+          setComposerPageRef(null);
+        }
+        window.localStorage.setItem(storageKey, info.path);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [setComposerPageRef]);
+
+  useEffect(() => {
     if (!workspaceQuery.data) return;
     setPages(workspaceQuery.data.pages);
     setApiOnline(true);
+    if (
+      composerPageRef
+      && !workspaceQuery.data.pages.some((page) => page.page_id === composerPageRef.page_id)
+    ) {
+      setComposerPageRef(null);
+    }
     if (workspaceQuery.data.pages.length === 0) {
       setSelectedId("");
       setDetail(emptyPageDetail);
     } else if (!workspaceQuery.data.pages.some((page) => page.page_id === selectedId)) {
       setSelectedId(resolveInitialPageId(workspaceQuery.data.pages, composerPageRef));
-      if (composerPageRef && !workspaceQuery.data.pages.some((page) => page.page_id === composerPageRef.page_id)) {
-        setComposerPageRef(null);
-      }
     }
   }, [workspaceQuery.data, selectedId, composerPageRef, setComposerPageRef]);
 

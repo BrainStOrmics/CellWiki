@@ -127,17 +127,24 @@ def changed_paths_for_scope(project_root: Path) -> list[str] | None:
     paths: list[str] = []
     try:
         git = GitExecutor(project_root)
-        dirty = porcelain_paths(git.run("status", "--porcelain"))
-        paths.extend(_expand_directory_paths(Path(project_root).resolve(), dirty))
-        refs = (
-            frozenset({scope.snapshot_commit, "HEAD"})
-            if scope.snapshot_commit
-            else frozenset({"HEAD"})
-        )
-        diff = git.diff_between(scope.snapshot_commit, "HEAD", enabled_refs=refs)
-        paths.extend(diff.files)
     except (GitCommandError, OSError):
         return []
+    try:
+        dirty = porcelain_paths(git.status_porcelain_all())
+        paths.extend(_expand_directory_paths(Path(project_root).resolve(), dirty))
+    except (GitCommandError, OSError):
+        pass
+    try:
+        if git.has_commits():
+            refs = (
+                frozenset({scope.snapshot_commit, "HEAD"})
+                if scope.snapshot_commit
+                else frozenset({"HEAD"})
+            )
+            diff = git.diff_between(scope.snapshot_commit, "HEAD", enabled_refs=refs)
+            paths.extend(diff.files)
+    except (GitCommandError, OSError):
+        pass
     normalized = {
         path.replace("\\", "/").removeprefix("./")
         for path in paths

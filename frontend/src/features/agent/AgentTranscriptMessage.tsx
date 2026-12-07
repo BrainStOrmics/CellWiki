@@ -307,9 +307,18 @@ function TimelineNode({ node, streaming, reasoningTitle, reasoningLiveLabel }: T
       return <ToolCard node={node} />;
     case "status":
       return (
-        <div className={`agent-timeline-node tone-${node.tone}`}>
-          {node.glyph === "document" ? <FileText size={12} /> : <span className="at-dot" />}
-          <span className="at-label">{node.label}</span>
+        <div className={`agent-timeline-node tone-${node.tone}${node.details?.length ? " has-details" : ""}`}>
+          <div className="agent-timeline-status-head">
+            {node.glyph === "document" ? <FileText size={12} /> : <span className="at-dot" />}
+            <span className="at-label">{node.label}</span>
+          </div>
+          {node.details && node.details.length > 0 && (
+            <ul className="agent-timeline-details">
+              {node.details.map((detail, idx) => (
+                <li key={`${idx}-${detail}`}>{detail}</li>
+              ))}
+            </ul>
+          )}
         </div>
       );
     case "text":

@@ -1071,12 +1071,12 @@ def create_app(
             resolved = candidate.resolve()
         except OSError as error:
             raise HTTPException(status_code=422, detail=f"cannot resolve workspace path: {error}") from None
-        if resolved == root:
-            return {"path": str(root), "status": "unchanged", "requires_restart": False}
         try:
             ensure_workspace(resolved)
         except (WorkspaceNotInitializedError, OSError) as error:
             raise HTTPException(status_code=409, detail=str(error)) from None
+        if resolved == root:
+            return {"path": str(root), "status": "unchanged", "requires_restart": False}
         settings_store.set_last_workspace(str(resolved))
         return {"path": str(resolved), "status": "saved", "requires_restart": True}
 

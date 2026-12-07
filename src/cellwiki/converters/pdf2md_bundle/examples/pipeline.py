@@ -452,37 +452,106 @@ def main():
         print(f"  [RESUME] Reusing {len(descriptions)} descriptions", flush=True)
     else:
         manifest.set_stage("descriptions", "running")
-        descriptions = {}
+        existing_descriptions = (
+            manifest.artifact("descriptions", {})
+            if args.resume and isinstance(manifest.artifact("descriptions", {}), dict)
+            else {}
+        )
+        descriptions = dict(existing_descriptions)
         relabel_map = {}
+        vlm_labels_by_fig = {i: {} for i in figure_panels}
 
+        desc_tasks = []
         for i, panels in figure_panels.items():
-            vlm_labels = {}
             for panel in panels:
-                label = panel["label"]
                 panel_path = output_dir / panel["path"]
-                print(f"  [pic {i+1} panel {label}] {panel_path.name}...", end=" ", flush=True)
+                if (
+                    args.resume
+                    and panel_path.name in descriptions
+                    and not str(descriptions[panel_path.name]).startswith("(failed:")
+                ):
+                    vlm_labels_by_fig[i][panel["label"]] = None
+                    continue
+                desc_tasks.append(("panel", i, panel["label"], panel_path))
+
+        for picture in pictures:
+            i = int(picture["index"])
+            if i in figure_panels and figure_panels[i]:
+                continue
+            pic_path = output_dir / picture["path"]
+            if (
+                args.resume
+                and pic_path.name in descriptions
+                and not str(descriptions[pic_path.name]).startswith("(failed:")
+            ):
+                continue
+            desc_tasks.append(("fallback", i, None, pic_path))
+
+        def _describe_item(kind, fig_idx, label, img_path):
+            if kind == "panel":
                 try:
                     resp_text = client.analyze_image(
-                        panel_path,
+                        img_path,
                         CAPTION_PROMPT,
                         max_tokens=400,
                         timeout=90,
                     )
-                    m_desc = re.search(r"^DESCRIPTION:\s*(.*)$", resp_text, re.MULTILINE | re.DOTALL)
+                    m_desc = re.search(
+                        r"^DESCRIPTION:\s*(.*)$", resp_text, re.MULTILINE | re.DOTALL
+                    )
                     desc_text = m_desc.group(1).strip() if m_desc else resp_text
-                    descriptions[panel_path.name] = desc_text
                     m_label = re.search(r"^LABEL:\s*(.+)$", resp_text, re.MULTILINE)
                     if m_label:
                         raw = m_label.group(1).strip().upper()
-                        vlm_labels[label] = raw if len(raw) == 1 and raw.isalpha() else None
+                        parsed_label = raw if len(raw) == 1 and raw.isalpha() else None
                     else:
-                        vlm_labels[label] = None
-                    print(f"OK ({len(desc_text)} chars)")
+                        parsed_label = None
+                    return kind, fig_idx, label, img_path.name, desc_text, parsed_label, None
                 except Exception as e:
-                    print(f"FAIL: {e}")
-                    descriptions[panel_path.name] = f"(failed: {e})"
-                    vlm_labels[label] = None
+                    return kind, fig_idx, label, img_path.name, f"(failed: {e})", None, e
+            try:
+                desc = client.analyze_image(
+                    img_path,
+                    FALLBACK_CAPTION_PROMPT,
+                    max_tokens=300,
+                    timeout=90,
+                )
+                return kind, fig_idx, label, img_path.name, desc, None, None
+            except Exception as e:
+                return kind, fig_idx, label, img_path.name, f"(failed: {e})", None, e
 
+        def _record_description(kind, fig_idx, label, name, desc_text, parsed_label, error, done_idx):
+            descriptions[name] = desc_text
+            if kind == "panel" and label is not None:
+                vlm_labels_by_fig.setdefault(fig_idx, {})[label] = parsed_label
+            manifest.set_artifact("descriptions", descriptions, save=False)
+            manifest.set_usage("vlm", client.snapshot_usage())
+            manifest.save()
+            tag = f"pic {fig_idx + 1} panel {label}" if kind == "panel" else f"pic {fig_idx + 1} fallback"
+            if error is not None:
+                print(f"  [{done_idx}/{len(desc_tasks)}] [{tag}] {name}... FAIL: {error}", flush=True)
+            else:
+                print(f"  [{done_idx}/{len(desc_tasks)}] [{tag}] {name}... OK ({len(desc_text)} chars)", flush=True)
+
+        desc_workers = max(1, int(os.environ.get("PDF2MD_PARALLEL_WORKERS", "10")))
+        if len(desc_tasks) > 1 and desc_workers > 1:
+            print(
+                f"  Describing {len(desc_tasks)} image(s) in parallel (max {desc_workers} workers)...",
+                flush=True,
+            )
+            with concurrent.futures.ThreadPoolExecutor(max_workers=desc_workers) as executor:
+                futures = [
+                    executor.submit(_describe_item, kind, fig_idx, label, img_path)
+                    for kind, fig_idx, label, img_path in desc_tasks
+                ]
+                for done_idx, future in enumerate(concurrent.futures.as_completed(futures), 1):
+                    _record_description(*future.result(), done_idx)
+        else:
+            for done_idx, (kind, fig_idx, label, img_path) in enumerate(desc_tasks, 1):
+                _record_description(*_describe_item(kind, fig_idx, label, img_path), done_idx)
+
+        for i, panels in figure_panels.items():
+            vlm_labels = vlm_labels_by_fig.get(i, {})
             positional_labels = {panel["label"] for panel in panels}
             used = set()
             for panel in panels:
@@ -495,25 +564,6 @@ def main():
                     used.add(label)
             for lbl, actual in relabel_map.get(i, {}).items():
                 print(f"    relabel {lbl}->{actual}", flush=True)
-
-        for picture in pictures:
-            i = int(picture["index"])
-            if i in figure_panels and figure_panels[i]:
-                continue
-            pic_path = output_dir / picture["path"]
-            print(f"  [pic {i+1} fallback] {pic_path.name}...", end=" ", flush=True)
-            try:
-                desc = client.analyze_image(
-                    pic_path,
-                    FALLBACK_CAPTION_PROMPT,
-                    max_tokens=300,
-                    timeout=90,
-                )
-                descriptions[pic_path.name] = desc
-                print(f"OK ({len(desc)} chars)")
-            except Exception as e:
-                print(f"FAIL: {e}")
-                descriptions[pic_path.name] = f"(failed: {e})"
 
         manifest.set_artifact("descriptions", descriptions, save=False)
         manifest.set_artifact("relabel_map", relabel_map, save=False)

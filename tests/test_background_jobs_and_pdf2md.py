@@ -1136,3 +1136,126 @@ def test_list_get_and_error_guards(tmp_path: Path) -> None:
             manager.retry_job(dl.job_id)
         with pytest.raises(ValueError):
             manager.cancel_job(dl.job_id)
+
+
+def test_parse_manifest_progress_tracks_descriptions_progress() -> None:
+    """P3 回归：descriptions 阶段应根据已落盘 descriptions 数量平滑递增进度而非停在 38% 0/N。"""
+    from cellwiki.services.pdf2md_worker import parse_manifest_progress
+
+    manifest = {
+        "stages": {
+            "parse": {"status": "completed"},
+            "filter": {"status": "completed"},
+            "panels": {"status": "completed"},
+            "descriptions": {"status": "running"},
+        },
+        "artifacts": {
+            "figure_panels": {
+                "0": [{"label": f"P{i}", "path": f"panels/p{i}.png"} for i in range(4)],
+            },
+            "descriptions": {
+                "p0.png": "desc 0",
+                "p1.png": "desc 1",
+            },
+        },
+        "panels": {},
+    }
+    progress = parse_manifest_progress(manifest)
+    assert progress.stage == "descriptions"
+    assert progress.panels_done == 2
+    assert progress.panels_total == 4
+    assert progress.percent == 44
+    assert progress.message == "descriptions (2/4 panels)"
+
+
+def test_pdf2md_retry_progress_is_monotonically_non_decreasing(tmp_path: Path) -> None:
+    """P2 回归：retrying_panels 期间重读 manifest 不得导致进度从 92% 跌回 88%。"""
+    workspace = tmp_path / "ws_retry_mono"
+    pdf_path = _create_dummy_pdf(workspace, "retry_mono", "retry_mono.pdf")
+    scripts_dir = tmp_path / "pdf2md_retry_mono"
+
+    pipeline_script = _write_script(
+        scripts_dir / "pipeline.py",
+        """
+        import argparse, json, sys
+        from pathlib import Path
+
+        p = argparse.ArgumentParser()
+        p.add_argument("pdf")
+        p.add_argument("--output", "-o", required=True)
+        p.add_argument("--filter-size", type=int, default=30)
+        p.add_argument("--config", required=True)
+        p.add_argument("--overwrite", action="store_true")
+        args = p.parse_args()
+
+        out = Path(args.output)
+        out.mkdir(parents=True, exist_ok=True)
+        md_name = f"{Path(args.pdf).stem}_complete.md"
+        (out / md_name).write_text("# Partial Paper\\nBody text.\\n", encoding="utf-8")
+        manifest = {
+            "manifest_version": 1,
+            "stages": {
+                "parse": {"status": "completed"},
+                "filter": {"status": "completed"},
+                "panels": {"status": "completed"},
+                "descriptions": {"status": "completed"},
+                "tables": {"status": "completed"},
+                "prepare": {"status": "completed"},
+                "extract": {"status": "failed"},
+            },
+            "artifacts": {"assembled_markdown": md_name},
+            "panels": {
+                "Fig1_A.png": {"status": "completed"},
+                "Fig1_B.png": {"status": "failed"},
+            },
+        }
+        (out / "run_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (out / "quality_report.json").write_text(
+            json.dumps({"ok": False, "errors": ["Panels with error entries: ['Fig1_B.png']"]}),
+            encoding="utf-8",
+        )
+        sys.exit(1)
+        """,
+    )
+    retry_script = _write_script(
+        scripts_dir / "retry_failures.py",
+        """
+        import argparse, json, sys, time
+        from pathlib import Path
+
+        p = argparse.ArgumentParser()
+        p.add_argument("conv_dir")
+        p.add_argument("--config", required=True)
+        args = p.parse_args()
+
+        out = Path(args.conv_dir)
+        manifest_path = out / "run_manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["stages"]["extract"] = {"status": "running"}
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        time.sleep(0.1)
+        manifest["stages"]["extract"] = {"status": "failed"}
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        sys.exit(1)
+        """,
+    )
+
+    config = Pdf2MdConfig(
+        python_path=sys.executable,
+        pipeline_path=str(pipeline_script),
+        retry_path=str(retry_script),
+        poll_interval_seconds=0.02,
+    )
+    vlm_cfg = {"model": "vl", "api_base": "https://api.invalid/v1", "api_key": "k-1234"}
+    worker = Pdf2MdWorker(config, vlm_config=vlm_cfg)
+    observed: list[tuple[str, int]] = []
+    result = worker.run(
+        workspace,
+        "retry_mono",
+        pdf_path,
+        progress_callback=lambda prog: observed.append((prog.stage, prog.percent)),
+    )
+    assert result.status == BackgroundJobStatus.PARTIAL_FAILED
+    percents = [pct for _, pct in observed]
+    assert percents == sorted(percents), f"progress regressed during retry: {observed}"
+    assert result.progress.percent >= max(percents)

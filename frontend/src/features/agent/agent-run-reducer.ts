@@ -516,12 +516,58 @@ function appendProcessEventNode(
       step,
     }];
   }
+  if (event.type === "review_required") {
+    const details = readReviewIssueDetails(event.data);
+    const baseLabel = event.message || event.type.replaceAll("_", " ");
+    const errorCount = typeof event.data.error_count === "number" ? event.data.error_count : details.length;
+    const label = details.length > 0 && errorCount > 0 && !baseLabel.includes(`(${errorCount})`)
+      ? `${baseLabel} (${errorCount})`
+      : baseLabel;
+    return [
+      ...base,
+      {
+        kind: "status",
+        tone: statusTones[event.type] ?? "warning",
+        label,
+        ...(details.length > 0 ? { details } : {}),
+        step,
+      },
+    ];
+  }
   const tone: AgentTimelineStatusTone = event.type === "error" ? "danger" : (statusTones[event.type] ?? "info");
   // 失败 run 真正被读到的就是这一条：气泡只在"没有时间线节点"时才渲染 message.text，
   // 而失败 run 必有节点。原始报错留在 step.message 上，不在这里显示。
   const label = localizedError(event, labels)
     ?? (event.message || event.type.replaceAll("_", " "));
   return [...base, { kind: "status", tone, label, step }];
+}
+
+function readReviewIssueDetails(data: Record<string, unknown>): string[] {
+  const raw = Array.isArray(data.issues)
+    ? data.issues
+    : Array.isArray(data.schema_gate_errors)
+      ? data.schema_gate_errors
+      : [];
+  if (raw.length === 0) return [];
+  const lines: string[] = [];
+  for (const item of raw.slice(0, 20)) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const location = typeof record.page_path === "string" && record.page_path.trim()
+      ? record.page_path.trim()
+      : typeof record.locator === "string" && record.locator.trim()
+        ? record.locator.trim()
+        : "schema";
+    const detail = typeof record.detail === "string" && record.detail.trim()
+      ? record.detail.trim()
+      : "schema violation";
+    lines.push(`${location}: ${detail}`);
+  }
+  const total = typeof data.error_count === "number" ? data.error_count : lines.length;
+  if (total > lines.length && lines.length > 0) {
+    lines.push(`+${total - lines.length} more`);
+  }
+  return lines;
 }
 
 /** Bounded projections ride the durable event payload; tolerate their absence. */

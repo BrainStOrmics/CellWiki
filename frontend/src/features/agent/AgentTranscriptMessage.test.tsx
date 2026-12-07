@@ -469,4 +469,23 @@ describe("AgentTranscriptMessage", () => {
 
     expect(screen.queryByTestId("agent-footnote")).toBeNull();
   });
+
+  it("renders schema gate violation details under warning status nodes", () => {
+    const timeline: AgentTimelineNode[] = [{
+      kind: "status",
+      tone: "warning",
+      label: "Schema lint blocked pending diff. (2)",
+      details: [
+        "wiki/cell_types/cd14.md: [Markers] Evidence '2' must be Tier 1 through Tier 5.",
+        "wiki/marker_genes/CD14.md: Frontmatter field 'last_updated' must be string.",
+      ],
+    }];
+    const { container } = renderMessage({ role: "agent", text: "", timeline });
+    expect(screen.getByText("Schema lint blocked pending diff. (2)")).toBeInTheDocument();
+    const items = [...container.querySelectorAll(".agent-timeline-details li")].map((el) => el.textContent);
+    expect(items).toEqual([
+      "wiki/cell_types/cd14.md: [Markers] Evidence '2' must be Tier 1 through Tier 5.",
+      "wiki/marker_genes/CD14.md: Frontmatter field 'last_updated' must be string.",
+    ]);
+  });
 });

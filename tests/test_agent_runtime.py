@@ -3038,3 +3038,175 @@ def test_propose_workspace_edit_schema_failure_leaves_head_and_file_clean(tmp_pa
         assert runs[0].error_type == AgentErrorType.STRUCTURED_OUTPUT
     finally:
         manager.close()
+
+
+def test_changed_paths_for_scope_includes_untracked_wiki_on_unborn_repo(tmp_path: Path):
+    """P1 回归：空仓尚无首次 commit（HEAD 不存在）时，lint 范围必须包含未提交的 wiki/ 页面并忽略 gitignore 二进制。"""
+    import json
+
+    from cellwiki.agent.tools import build_lint_tools
+    from cellwiki.services.run_scope import (
+        changed_paths_for_scope,
+        clear_run_scope,
+        set_run_scope,
+    )
+    from cellwiki.services.workspace import ensure_workspace
+
+    repo = tmp_path / "unborn_ws"
+    ensure_workspace(repo)
+    assert not GitExecutor(repo).has_commits()
+
+    bad_page = repo / "wiki" / "cell_types" / "cd14_monocyte.md"
+    bad_page.parent.mkdir(parents=True, exist_ok=True)
+    bad_page.write_text(_schema_gate_page(valid=False), encoding="utf-8")
+
+    # gitignored binaries under raw/ must not leak into changed paths
+    ignored_pdf = repo / "raw" / "paper_one" / "paper_one.pdf"
+    ignored_png = repo / "raw" / "paper_one" / "images" / "fig1.png"
+    meta = repo / "raw" / "paper_one" / "meta.json"
+    ignored_pdf.parent.mkdir(parents=True, exist_ok=True)
+    ignored_png.parent.mkdir(parents=True, exist_ok=True)
+    ignored_pdf.write_bytes(b"%PDF-1.4\n")
+    ignored_png.write_bytes(b"\x89PNG\r\n")
+    meta.write_text("{}", encoding="utf-8")
+
+    set_run_scope("run_unborn", None, thread_id="t_unborn")
+    try:
+        changed = changed_paths_for_scope(repo)
+        assert changed is not None
+        assert "wiki/cell_types/cd14_monocyte.md" in changed
+        assert "raw/paper_one/meta.json" in changed
+        assert "raw/paper_one/paper_one.pdf" not in changed
+        assert "raw/paper_one/images/fig1.png" not in changed
+
+        lint_tool = build_lint_tools(repo)[0]
+        report = json.loads(lint_tool.invoke({}))
+        assert report["status"] == "failed"
+        assert report["error_count"] > 0
+    finally:
+        clear_run_scope()
+
+
+def test_repair_run_after_cancelled_schema_gate_carries_forward_baseline_and_issues(
+    tmp_path: Path,
+):
+    """P2 回归：门禁阻断后用户取消旧 run 并发送修复指令，新 run 承接前序错误列表与未审批基线。"""
+    import json
+
+    from cellwiki.services.workspace import ensure_workspace
+
+    repo = tmp_path / "carryover_ws"
+    ensure_workspace(repo)
+    (repo / "schema.md").write_text(_schema_gate_contract(), encoding="utf-8")
+    (repo / "raw" / "paper_one").mkdir(parents=True, exist_ok=True)
+    (repo / "raw" / "paper_one" / "meta.json").write_text(
+        json.dumps({"source_id": "paper_one"}), encoding="utf-8"
+    )
+    (repo / "raw" / "paper_one" / "paper_one_complete.md").write_text(
+        "# Paper One\n", encoding="utf-8"
+    )
+
+    step = {"count": 0}
+
+    class ThreeStepAdapter:
+        def execute(self, *, thread_id, message, context) -> Any:
+            step["count"] += 1
+            if step["count"] == 1:
+                target = repo / "wiki" / "cell_types" / "cd8_t_cell.md"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(_schema_gate_page(valid=False), encoding="utf-8")
+                git = GitExecutor(repo)
+                git.run("add", "wiki/cell_types/cd8_t_cell.md", "raw/paper_one/meta.json")
+                git.run("commit", "-m", "initial ingest with schema violation")
+                yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="ingested", data={})
+            elif step["count"] == 2:
+                # Read-only Q&A turn after cancel must NOT trigger schema gate or publish a diff.
+                yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="explained", data={})
+            else:
+                target = repo / "wiki" / "cell_types" / "cd8_t_cell.md"
+                target.write_text(_schema_gate_page(valid=True), encoding="utf-8")
+                git = GitExecutor(repo)
+                git.run("add", "wiki/cell_types/cd8_t_cell.md")
+                git.run("commit", "-m", "repair schema violation")
+                yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="repaired", data={})
+
+    manager = AgentRuntimeManager(repo, adapter=ThreeStepAdapter())
+    try:
+        run1 = manager.start(
+            thread_id="t_carryover",
+            message="ingest paper_one",
+            context=_context("t_carryover"),
+        )
+        parked = _wait_for_status(manager, run1.run_id, {AgentRunStatus.UNFINISHED})
+        assert (parked.error_message or "").startswith("schema_contract_failed:")
+        _wait_for_segment_finish(manager, run1.run_id)
+        assert not manager.store.list_pending_diffs(run_id=run1.run_id)
+
+        # User sends a follow-up message -> frontend cancels unfinished run1 first.
+        cancelled = manager.cancel(run1.run_id)
+        assert cancelled.status == AgentRunStatus.CANCELLED
+
+        # Intervening read-only Q&A still sees previous gate issues and stays diff-free.
+        qa_run = manager.start(
+            thread_id="t_carryover",
+            message="why did it fail?",
+            context=_context("t_carryover"),
+        )
+        assert manager._previous_gate_issues(qa_run), "cancelled gate-blocked issues must remain visible"
+        _wait_for_status(manager, qa_run.run_id, {AgentRunStatus.SUCCEEDED})
+        _wait_for_segment_finish(manager, qa_run.run_id)
+        assert not manager.store.list_pending_diffs(run_id=qa_run.run_id)
+
+        # Repair run fixes the invalid page -> unified pending diff covers BOTH run1 and repair commits.
+        repair_run = manager.start(
+            thread_id="t_carryover",
+            message="fix the schema errors",
+            context=_context("t_carryover"),
+        )
+        assert manager._previous_gate_issues(repair_run)
+        _wait_for_status(manager, repair_run.run_id, {AgentRunStatus.SUCCEEDED})
+        _wait_for_segment_finish(manager, repair_run.run_id)
+
+        diffs = _wait_for_diff(manager, repair_run.run_id)
+        assert len(diffs) == 1
+        assert len(diffs[0].commits) >= 2
+        assert "wiki/cell_types/cd8_t_cell.md" in diffs[0].files
+        assert "raw/paper_one/meta.json" in diffs[0].files
+    finally:
+        manager.close()
+
+
+def test_auto_version_reports_only_non_ignored_committed_files(tmp_path: Path):
+    """P2 回归：不变式 1 自动收口事件计数与路径清单必须排除 .gitignore 忽略的二进制文件。"""
+    repo = _prepared_workspace(tmp_path)
+
+    class WriterWithIgnoredBinaries:
+        def execute(self, *, thread_id, message, context) -> Any:
+            (repo / "raw" / "paper_x" / "images").mkdir(parents=True, exist_ok=True)
+            (repo / "raw" / "paper_x" / "paper_x.pdf").write_bytes(b"%PDF-1.4\n")
+            (repo / "raw" / "paper_x" / "images" / "fig1.png").write_bytes(b"\x89PNG\r\n")
+            (repo / "raw" / "paper_x" / "meta.json").write_text("{}", encoding="utf-8")
+            (repo / "note.md").write_text("hello\n", encoding="utf-8")
+            yield RuntimeSignal(type=AgentEventType.MESSAGE_DELTA, message="done", data={})
+
+    manager = AgentRuntimeManager(repo, adapter=WriterWithIgnoredBinaries())
+    try:
+        started = manager.start(
+            thread_id="t_autoversion_count",
+            message="write files",
+            context=_context("t_autoversion_count"),
+        )
+        _wait_for_status(manager, started.run_id, {AgentRunStatus.SUCCEEDED})
+        _wait_for_segment_finish(manager, started.run_id)
+
+        events = manager.store.list_events(started.run_id)
+        auto_events = [
+            ev for ev in events
+            if isinstance(ev.data, dict) and "auto_versioned_paths" in ev.data
+        ]
+        assert auto_events, "expected auto-version progress event"
+        reported = auto_events[-1].data["auto_versioned_paths"]
+        assert sorted(reported) == ["note.md", "raw/paper_x/meta.json"]
+        assert "2 个未提交文件" in auto_events[-1].message
+    finally:
+        manager.close()

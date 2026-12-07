@@ -1762,6 +1762,14 @@ class AgentRuntimeManager:
         run_id = _new_run_id()
         run_cfg = self._live_cfg()
         snapshot = self._git_snapshot()
+        task_payload: dict[str, Any] = {}
+        has_carryover, carryover_snapshot, carryover_run_id = (
+            self._unapproved_carryover_baseline(thread_id, snapshot)
+        )
+        if has_carryover:
+            task_payload["carryover_baseline_present"] = True
+            task_payload["carryover_snapshot_commit"] = carryover_snapshot
+            task_payload["carryover_from_run_id"] = carryover_run_id
         configured_model_call_budget = (
             run_cfg.agent_max_model_calls
             if run_cfg.agent_max_model_calls is not None
@@ -1781,6 +1789,7 @@ class AgentRuntimeManager:
             source_id=context.source_id,
             page_id=context.page_id,
             selected_text=context.selected_text,
+            task_payload=task_payload,
             status=AgentRunStatus.QUEUED,
             input_message=message.strip()[:60_000],
             budget=budget,
@@ -2288,9 +2297,16 @@ class AgentRuntimeManager:
         续跑段此前只装 resolver、不装 scope：``workspace_root`` / ``thread_dir``
         与读预算都是空的，于是附件读不出来、预算也不生效。
         """
+        scope_snapshot = run.snapshot_commit
+        if (
+            isinstance(run.task_payload, dict)
+            and run.task_payload.get("carryover_baseline_present") is True
+        ):
+            carried = run.task_payload.get("carryover_snapshot_commit")
+            scope_snapshot = str(carried) if carried is not None else None
         set_run_scope(
             run.run_id,
-            run.snapshot_commit,
+            scope_snapshot,
             thread_id=run.thread_id,
             resuming_job_id=resuming_job_id,
         )
@@ -5106,9 +5122,80 @@ class AgentRuntimeManager:
                 shas.update(str(item) for item in recorded)
         return frozenset(shas)
 
+    def _unapproved_carryover_baseline(
+        self, thread_id: str, current_snapshot: str | None
+    ) -> tuple[bool, str | None, str | None]:
+        """Carry forward an interrupted/cancelled run's unapproved commit baseline.
+
+        When a user sends a follow-up repair message after a schema-blocked or
+        unfinished run is cancelled, the cancelled run's unapproved commits still
+        sit on HEAD (Invariant 2 forbids history rewrite). Recording its baseline
+        lets the follow-up write run include those commits in a single approval
+        unit while keeping pure read-only queries unaffected.
+        """
+        try:
+            recent = self.store.list_runs(thread_id=thread_id, limit=1)
+        except Exception:  # noqa: BLE001 - baseline lookup must not block run creation
+            return False, None, None
+        if not recent:
+            return False, None, None
+        previous = recent[0]
+        prev_payload = (
+            previous.task_payload if isinstance(previous.task_payload, dict) else {}
+        )
+        try:
+            prev_diffs = self.store.list_pending_diffs(run_id=previous.run_id, limit=500)
+        except Exception:  # noqa: BLE001
+            return False, None, None
+        if previous.status == AgentRunStatus.CANCELLED:
+            if prev_diffs:
+                latest_diff = sorted(prev_diffs, key=lambda d: d.created_at)[-1]
+                if latest_diff.status == PendingDiffStatus.PENDING:
+                    return False, None, None
+                candidate = latest_diff.head_commit
+            elif prev_payload.get("carryover_baseline_present") is True:
+                carried = prev_payload.get("carryover_snapshot_commit")
+                candidate = str(carried) if carried is not None else None
+            else:
+                candidate = previous.snapshot_commit
+        elif (
+            previous.status == AgentRunStatus.SUCCEEDED
+            and not prev_diffs
+            and prev_payload.get("carryover_baseline_present") is True
+        ):
+            carried = prev_payload.get("carryover_snapshot_commit")
+            candidate = str(carried) if carried is not None else None
+        else:
+            return False, None, None
+        if candidate == current_snapshot:
+            return False, None, None
+        git = self._git_executor()
+        if git is None:
+            return False, None, None
+        try:
+            if not git.has_commits():
+                return False, None, None
+            commits = git.commits_since(candidate)
+            reverted = self._resolved_revert_commits(previous.run_id)
+            unapproved = [
+                sha
+                for sha in commits
+                if sha not in reverted and not self._is_system_maintenance_commit(git, sha)
+            ]
+        except GitCommandError:
+            return False, None, None
+        if not unapproved:
+            return False, None, None
+        return True, candidate, previous.run_id
+
     def _workspace_dirty_paths(self, git: GitExecutor) -> list[str]:
-        """Worktree/index paths that differ from HEAD (porcelain v1, any status)."""
-        return _porcelain_dirty_paths(git.run("status", "--porcelain"))
+        """Worktree/index paths that differ from HEAD (porcelain v1, gitignore-aware)."""
+        output = (
+            git.status_porcelain_all()
+            if hasattr(git, "status_porcelain_all")
+            else git.run("status", "--porcelain")
+        )
+        return _porcelain_dirty_paths(output)
 
     def _expand_dirty_files(self, dirty: list[str]) -> list[str]:
         expanded: list[str] = []
@@ -5233,6 +5320,14 @@ class AgentRuntimeManager:
                     ".",
                     *excludes,
                 )
+                committed_paths = versionable
+                if hasattr(git, "commit_files"):
+                    try:
+                        actual_files = git.commit_files(git.current_head())
+                        if actual_files:
+                            committed_paths = actual_files
+                    except GitCommandError:
+                        pass
         except GitCommandError as error:
             raise RunVersioningError(
                 f"run {run_id} finished with uncommitted changes that could not "
@@ -5244,10 +5339,10 @@ class AgentRuntimeManager:
                 run_id,
                 AgentEventType.PROGRESS,
                 message=(
-                    f"系统已自动提交 {len(versionable)} 个未提交文件以进入待确认 "
+                    f"系统已自动提交 {len(committed_paths)} 个未提交文件以进入待确认 "
                     "diff 审批（不变式 1 收口）"
                 ),
-                data={"auto_versioned_paths": versionable},
+                data={"auto_versioned_paths": committed_paths},
             )
         except TerminalRunError:
             pass
@@ -5325,6 +5420,32 @@ class AgentRuntimeManager:
         ]
         if not agent_commits:
             return None
+        # 本 run 确实产出了新提交（非只读查询）且为首单元时，若携带了前序被取消
+        # run 未入审批的基线，则把前序未审提交一并纳入同一个审批单元（不变式 1）。
+        if (
+            isinstance(run.task_payload, dict)
+            and run.task_payload.get("carryover_baseline_present") is True
+            and not self.store.list_pending_diffs(run_id=run.run_id, limit=1)
+        ):
+            carried_raw = run.task_payload.get("carryover_snapshot_commit")
+            carried_baseline = str(carried_raw) if carried_raw is not None else None
+            carried_from = run.task_payload.get("carryover_from_run_id")
+            combined_reverted = set(reverted)
+            if isinstance(carried_from, str) and carried_from:
+                combined_reverted.update(self._resolved_revert_commits(carried_from))
+            try:
+                carried_commits = git.commits_since(carried_baseline)
+                expanded_commits = [
+                    sha
+                    for sha in carried_commits
+                    if sha not in combined_reverted
+                    and not self._is_system_maintenance_commit(git, sha)
+                ]
+                if expanded_commits:
+                    baseline = carried_baseline
+                    agent_commits = expanded_commits
+            except GitCommandError:
+                pass
         head = agent_commits[0]
         refs = frozenset({head})
         if baseline is not None:
@@ -5426,9 +5547,22 @@ class AgentRuntimeManager:
         for previous in runs:
             if previous.run_id == run.run_id:
                 continue
-            if previous.status != AgentRunStatus.UNFINISHED:
+            if previous.status == AgentRunStatus.SUCCEEDED:
+                try:
+                    if self.store.list_pending_diffs(run_id=previous.run_id, limit=1):
+                        return []
+                except Exception:  # noqa: BLE001
+                    return []
                 continue
-            if not (previous.error_message or "").startswith(SCHEMA_GATE_ERROR_PREFIX):
+            if previous.status not in {
+                AgentRunStatus.UNFINISHED,
+                AgentRunStatus.CANCELLED,
+            }:
+                continue
+            if (
+                previous.status == AgentRunStatus.UNFINISHED
+                and not (previous.error_message or "").startswith(SCHEMA_GATE_ERROR_PREFIX)
+            ):
                 continue
             try:
                 events = self.store.list_events(previous.run_id)

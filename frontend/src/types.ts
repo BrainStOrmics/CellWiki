@@ -168,6 +168,7 @@ export type AgentTimelineNode =
       kind: "status";
       tone: AgentTimelineStatusTone;
       label: string;
+      details?: string[];
       step?: AgentProcessStep;
       /** 上下文压缩这类"系统记事"行：渲染成文档图标而不是状态点（对齐参考稿）。 */
       glyph?: "document";

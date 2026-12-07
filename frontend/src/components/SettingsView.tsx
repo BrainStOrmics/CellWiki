@@ -546,6 +546,12 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
       const payload = await response.json().catch(() => null) as { path?: string; status?: string; requires_restart?: boolean; detail?: string } | null;
       if (!response.ok || !payload) throw new Error(payload?.detail ?? t("settings.workspaceError"));
       if (payload.path) setWorkspacePath(payload.path);
+      if (payload.requires_restart) {
+        useUiStore.getState().setComposerPageRef(null);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: ["workspace"] });
+        void queryClient.invalidateQueries({ queryKey: ["workspace-tree"] });
+      }
       setNotice({
         kind: payload.requires_restart ? "restart" : "ok",
         text: payload.requires_restart ? t("settings.workspaceSavedRestart") : t("settings.saved"),

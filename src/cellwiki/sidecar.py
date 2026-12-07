@@ -89,6 +89,9 @@ def main() -> None:
         if saved_ws and Path(saved_ws).expanduser().exists()
         else paths.project_root
     )
+    from cellwiki.services.workspace import ensure_workspace
+
+    ensure_workspace(active_workspace)
     settings_store = SettingsStore(
         workspace_root=active_workspace,
         prefer_system_store=True,
