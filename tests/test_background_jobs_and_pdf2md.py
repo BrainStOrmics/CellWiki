@@ -1259,3 +1259,274 @@ def test_pdf2md_retry_progress_is_monotonically_non_decreasing(tmp_path: Path) -
     percents = [pct for _, pct in observed]
     assert percents == sorted(percents), f"progress regressed during retry: {observed}"
     assert result.progress.percent >= max(percents)
+
+
+def test_vlm_client_default_max_size_2048_and_max_tokens_stepdown(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """回归：encode_image 默认放宽至 2048px 保住 500 DPI 清晰度，且 16384 max_tokens 在旧模型 400 时自动降档。"""
+    import base64
+    import importlib.util
+    import io
+    from PIL import Image
+
+    vlm_path = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "cellwiki"
+        / "converters"
+        / "pdf2md_bundle"
+        / "examples"
+        / "vlm_client.py"
+    )
+    spec = importlib.util.spec_from_file_location("cellwiki_test_vlm_client", vlm_path)
+    assert spec is not None and spec.loader is not None
+    vlm_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vlm_mod)
+
+    monkeypatch.delenv("PDF2MD_VLM_MAX_IMAGE_SIZE", raising=False)
+    monkeypatch.delenv("PDF2MD_VLM_EXTRACT_MAX_TOKENS", raising=False)
+
+    # 1508x741 should NOT be downscaled at default 2048 cap
+    med_path = tmp_path / "med.png"
+    Image.new("RGB", (1508, 741), (255, 255, 255)).save(med_path)
+    med_out = Image.open(io.BytesIO(base64.b64decode(vlm_mod.encode_image(med_path))))
+    assert med_out.size == (1508, 741)
+
+    # 3000x1500 should scale proportionally to 2048x1024
+    big_path = tmp_path / "big.png"
+    Image.new("RGB", (3000, 1500), (255, 255, 255)).save(big_path)
+    big_out = Image.open(io.BytesIO(base64.b64decode(vlm_mod.encode_image(big_path))))
+    assert big_out.size == (2048, 1024)
+
+    # Env override works
+    monkeypatch.setenv("PDF2MD_VLM_MAX_IMAGE_SIZE", "1200")
+    env_out = Image.open(io.BytesIO(base64.b64decode(vlm_mod.encode_image(med_path))))
+    assert max(env_out.size) == 1200
+    monkeypatch.delenv("PDF2MD_VLM_MAX_IMAGE_SIZE", raising=False)
+
+    # HTTP 400 on max_tokens=16384 steps down cleanly: 16384 -> 8192 -> 4096
+    seen_max_tokens: list[int] = []
+
+    class _FakeResp:
+        def __init__(self, status_code: int, payload: dict[str, Any] | None = None, text: str = "") -> None:
+            self.status_code = status_code
+            self._payload = payload or {}
+            self.text = text
+
+        def json(self) -> dict[str, Any]:
+            return self._payload
+
+    class _FakeSession:
+        def post(self, _url: str, *, headers: dict[str, str], json: dict[str, Any], timeout: int) -> _FakeResp:
+            mt = int(json["max_tokens"])
+            seen_max_tokens.append(mt)
+            if mt > 4096:
+                return _FakeResp(400, text="Invalid parameter: max_tokens must be <= 4096")
+            return _FakeResp(
+                200,
+                payload={
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {
+                                "content": '[{"fig_type": "dot plot", "data_type": "num_table", "content": "a,b\\n1,2"}]'
+                            },
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30},
+                },
+            )
+
+    client = vlm_mod.VLMClient(
+        model="legacy-vl",
+        api_base="https://api.invalid/v1",
+        api_key="test-key",
+        session=_FakeSession(),
+        max_attempts=1,
+        sleep=lambda _s: None,
+    )
+    rows = client.analyze_json_array(med_path, "extract")
+    assert seen_max_tokens == [16384, 8192, 4096]
+    assert rows[0]["fig_type"] == "dot plot"
+
+    # Empty content with finish_reason=length surfaces actionable truncation error
+    class _TruncatedSession:
+        def post(self, _url: str, *, headers: dict[str, str], json: dict[str, Any], timeout: int) -> _FakeResp:
+            return _FakeResp(
+                200,
+                payload={
+                    "choices": [{"finish_reason": "length", "message": {"content": ""}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 4000, "total_tokens": 4010},
+                },
+            )
+
+    trunc_client = vlm_mod.VLMClient(
+        model="reasoning-vl",
+        api_base="https://api.invalid/v1",
+        api_key="test-key",
+        session=_TruncatedSession(),
+        max_attempts=1,
+        sleep=lambda _s: None,
+    )
+    with pytest.raises(vlm_mod.VLMError, match="finish_reason=length"):
+        trunc_client.analyze_image(med_path, "describe", max_tokens=4000)
+
+
+def test_pipeline_uses_lightweight_docling_and_fitz_500dpi_crop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """回归：pipeline 应关闭 Docling 图片缓存、选用 PyPdfium 后端并由 PyMuPDF 逐图 500 DPI 局部裁剪。"""
+    import importlib.util
+    import types
+
+    examples_dir = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "cellwiki"
+        / "converters"
+        / "pdf2md_bundle"
+        / "examples"
+    )
+    saved_calls: list[dict[str, Any]] = []
+
+    class _FakeRect:
+        def __init__(self, x0: float, y0: float, x1: float, y1: float) -> None:
+            self.x0, self.y0, self.x1, self.y1 = x0, y0, x1, y1
+            self.width = max(0.0, x1 - x0)
+            self.height = max(0.0, y1 - y0)
+            self.is_empty = self.width <= 0 or self.height <= 0
+
+        def __and__(self, other: _FakeRect) -> _FakeRect:
+            return _FakeRect(
+                max(self.x0, other.x0),
+                max(self.y0, other.y0),
+                min(self.x1, other.x1),
+                min(self.y1, other.y1),
+            )
+
+    class _FakePix:
+        def save(self, path: str) -> None:
+            Path(path).write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    class _FakePage:
+        rect = _FakeRect(0.0, 0.0, 600.0, 800.0)
+
+        def get_pixmap(self, *, dpi: int, clip: _FakeRect, alpha: bool) -> _FakePix:
+            saved_calls.append(
+                {
+                    "dpi": dpi,
+                    "clip": (clip.x0, clip.y0, clip.x1, clip.y1),
+                    "alpha": alpha,
+                }
+            )
+            return _FakePix()
+
+    class _FakeDoc:
+        def __len__(self) -> int:
+            return 2
+
+        def __getitem__(self, idx: int) -> _FakePage:
+            assert idx == 1
+            return _FakePage()
+
+        def close(self) -> None:
+            pass
+
+    fake_fitz = types.ModuleType("fitz")
+    fake_fitz.Rect = _FakeRect  # type: ignore[attr-defined]
+    fake_fitz.open = lambda _path: _FakeDoc()  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "fitz", fake_fitz)
+
+    # Stub numpy if unavailable in test venv
+    if "numpy" not in sys.modules and importlib.util.find_spec("numpy") is None:
+        monkeypatch.setitem(sys.modules, "numpy", types.ModuleType("numpy"))
+
+    spec = importlib.util.spec_from_file_location("cellwiki_test_pipeline", examples_dir / "pipeline.py")
+    assert spec is not None and spec.loader is not None
+    pipe_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pipe_mod)
+
+    class _FakeBBox:
+        def __init__(self, left: float, top: float, right: float, bottom: float) -> None:
+            self.l, self.t, self.r, self.b = left, top, right, bottom
+
+        def to_top_left_origin(self, *, page_height: float) -> _FakeBBox:
+            assert page_height == 800.0
+            return _FakeBBox(self.l, page_height - self.t, self.r, page_height - self.b)
+
+    class _FakeProv:
+        page_no = 2
+        bbox = _FakeBBox(50.0, 700.0, 550.0, 300.0)
+
+    class _FakePic:
+        prov = [_FakeProv()]
+
+    class _FakeDoclingDoc:
+        pictures = [_FakePic()]
+
+    monkeypatch.delenv("PDF2MD_PICTURE_DPI", raising=False)
+    out_dir = tmp_path / "conv_out"
+    pictures = pipe_mod.extract_picture_images_with_fitz(
+        tmp_path / "paper.pdf",
+        _FakeDoclingDoc(),
+        out_dir,
+    )
+    assert len(pictures) == 1
+    assert pictures[0]["index"] == 0
+    assert (out_dir / pictures[0]["path"]).is_file()
+    assert saved_calls == [
+        {"dpi": 500, "clip": (49.0, 99.0, 551.0, 501.0), "alpha": False}
+    ]
+
+    # Verify build_docling_converter configures lightweight options + PyPdfium backend
+    captured_fmt: dict[str, Any] = {}
+
+    class _FakeBackend:
+        pass
+
+    class _FakeOpts:
+        def __init__(self, **kwargs: Any) -> None:
+            self.kwargs = kwargs
+
+    class _FakeConverter:
+        def __init__(self, *, format_options: dict[Any, Any]) -> None:
+            captured_fmt.update(format_options)
+
+    fake_docling = types.ModuleType("docling")
+    fake_dm = types.ModuleType("docling.datamodel")
+    fake_bm = types.ModuleType("docling.datamodel.base_models")
+    fake_bm.InputFormat = types.SimpleNamespace(PDF="pdf")  # type: ignore[attr-defined]
+    fake_po = types.ModuleType("docling.datamodel.pipeline_options")
+    fake_po.PdfPipelineOptions = _FakeOpts  # type: ignore[attr-defined]
+    fake_po.TableFormerMode = types.SimpleNamespace(FAST="fast")  # type: ignore[attr-defined]
+    fake_po.TableStructureOptions = lambda **kw: kw  # type: ignore[attr-defined]
+    fake_dc = types.ModuleType("docling.document_converter")
+    fake_dc.DocumentConverter = _FakeConverter  # type: ignore[attr-defined]
+    fake_dc.PdfFormatOption = lambda **kw: kw  # type: ignore[attr-defined]
+    fake_be_pkg = types.ModuleType("docling.backend")
+    fake_be = types.ModuleType("docling.backend.pypdfium2_backend")
+    fake_be.PyPdfiumDocumentBackend = _FakeBackend  # type: ignore[attr-defined]
+
+    for mod_name, mod_obj in (
+        ("docling", fake_docling),
+        ("docling.datamodel", fake_dm),
+        ("docling.datamodel.base_models", fake_bm),
+        ("docling.datamodel.pipeline_options", fake_po),
+        ("docling.document_converter", fake_dc),
+        ("docling.backend", fake_be_pkg),
+        ("docling.backend.pypdfium2_backend", fake_be),
+    ):
+        monkeypatch.setitem(sys.modules, mod_name, mod_obj)
+
+    monkeypatch.delenv("PDF2MD_DOCLING_BACKEND", raising=False)
+    pipe_mod.build_docling_converter()
+    pdf_opt = captured_fmt["pdf"]
+    assert pdf_opt["backend"] is _FakeBackend
+    opts_kw = pdf_opt["pipeline_options"].kwargs
+    assert opts_kw["generate_picture_images"] is False
+    assert opts_kw["generate_page_images"] is False
+    assert opts_kw["images_scale"] == 1.0
+    assert opts_kw["do_table_structure"] is True
