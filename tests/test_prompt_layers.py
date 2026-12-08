@@ -28,6 +28,8 @@ def test_layer_a_defaults_to_the_static_registry_baseline():
     assert "pending diff" in LAYER_A_TEXT
     assert "ingest_sources" not in LAYER_A_TEXT
     assert "raw/<source_id>/" in LAYER_A_TEXT
+    assert "index.md navigation body" in LAYER_A_TEXT
+    assert "both control/baseline and treatment/target values" in LAYER_A_TEXT
     assert "multiple write_file calls in the same assistant turn" in LAYER_A_TEXT
     assert re.search(
         r"batch independent reads and writes in the\s+same assistant turn",

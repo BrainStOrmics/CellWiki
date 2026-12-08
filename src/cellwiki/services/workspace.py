@@ -93,7 +93,10 @@ def _file_template(name: str) -> str:
     templates = {
         "index.md": (
             "# 知识库导航\n\n"
-            "(系统注入统计与目录；正文由 Agent 维护)\n"
+            "> 本页导航正文与主题目录由 Agent 维护；下方 `cellwiki:stats` 区块由系统在审批后自动刷新，请保留定界注释。\n\n"
+            "<!-- cellwiki:stats:start -->\n"
+            "- 知识条目总数：0\n"
+            "<!-- cellwiki:stats:end -->\n"
         ),
         "contradictions.md": (
             "# CellWiki Contradictions Log\n\n"

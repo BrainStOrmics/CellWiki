@@ -331,10 +331,14 @@ def maintain_after_accept(
 ) -> MaintenanceOutcome:
     """Accepted diff: rebuild derived files, inject index stats, append log record."""
     stats = _collect_stats(root)
-    snapshot = diff.snapshot_commit if diff is not None else None
+    git = GitExecutor(root)
+    snapshot = (
+        (diff.head_commit or diff.snapshot_commit)
+        if diff is not None
+        else None
+    ) or git.current_head()
     _write_text(root / "overview.md", _overview_content(stats, snapshot))
     _write_text(root / "statistics.md", _statistics_content(stats, snapshot))
-    git = GitExecutor(root)
     # index.md body is agent/user-owned: never sweep uncommitted or staged body
     # edits into a system maintenance commit (which would bypass Pending Diff).
     index_dirty_before = bool(_paths_with_changes(git, ("index.md",)))

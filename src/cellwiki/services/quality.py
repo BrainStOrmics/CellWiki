@@ -127,6 +127,7 @@ def inspect_projection(
     page_count = 0
     if schema is not None and changed is not None:
         index, terms = _index_pages(root, schema, all_pages)
+        cell_type_facts = _index_cell_type_facts(index)
         page_count = len(index)
         for page_id, entries in index.items():
             if len(entries) < 2 or not any(_page_changed(entry["path"], changed) for entry in entries):
@@ -184,7 +185,16 @@ def inspect_projection(
             page_type, contract, page_id = matches[0]
             issues.extend(
                 _inspect_page(
-                    path, relative, page_type, contract, page_id, root, index, terms
+                    path,
+                    relative,
+                    page_type,
+                    contract,
+                    page_id,
+                    root,
+                    index,
+                    terms,
+                    cell_type_facts=cell_type_facts,
+                    changed=changed,
                 )
             )
     return _report(issues, page_count=page_count, schema=schema, schema_status=schema_status, changed=changed)
@@ -239,7 +249,7 @@ def _report(
             "L1": {
                 "status": "warning" if warning_count else "passed",
                 "issue_count": warning_count,
-                "description": "Advisory free-prose wikilink checks",
+                "description": "Advisory free-prose wikilink and cross-reference consistency checks",
             },
             "L2": {
                 "status": "not_run",
@@ -297,6 +307,9 @@ def _inspect_page(
     root: Path,
     index: dict[str, list[dict[str, Any]]],
     terms: dict[str, list[tuple[str, str]]],
+    *,
+    cell_type_facts: dict[str, dict[str, Any]] | None = None,
+    changed: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     issues: list[dict[str, Any]] = []
     raw = path.read_text(encoding="utf-8")
@@ -637,6 +650,20 @@ def _inspect_page(
             terms,
             root=root,
             start_line=body_start_line,
+        )
+    )
+    issues.extend(
+        _inspect_consistency(
+            path=path,
+            relative=relative,
+            page_type=page_type,
+            page_id=page_id,
+            frontmatter=frontmatter,
+            body=body,
+            headings=headings,
+            root=root,
+            cell_type_facts=cell_type_facts or {},
+            changed=changed,
         )
     )
     return issues
@@ -1580,6 +1607,337 @@ def _missing_wikilink_issues(
                 )
             )
             break
+    return issues
+
+
+_PARENT_PREFIX = re.compile(r"^Parent:\s*(.+)$")
+
+
+def _section_lines_by_name(
+    body: str,
+    headings: list[tuple[str, int, int]],
+    section_name: str,
+) -> list[str] | None:
+    body_lines = body.splitlines()
+    for name, start, end in headings:
+        if name == section_name:
+            return body_lines[start + 1 : end]
+    return None
+
+
+def _extract_parent_links(lines: list[str] | None) -> list[str]:
+    if not lines:
+        return []
+    parents: list[str] = []
+    for item in _parse_list_items(lines):
+        text = " ".join(line.strip() for line in item)
+        match = _PARENT_PREFIX.match(text)
+        if match is None:
+            continue
+        link_match = _WIKILINK_FULL.match(match.group(1).strip())
+        if link_match is None:
+            continue
+        target = link_match.group(1).strip()
+        if target and target not in parents:
+            parents.append(target)
+    return parents
+
+
+def _extract_subpopulation_links(lines: list[str] | None) -> set[str]:
+    if not lines:
+        return set()
+    targets: set[str] = set()
+    for item in _parse_list_items(lines):
+        text = " ".join(line.strip() for line in item)
+        for target in _WIKILINK.findall(text):
+            cleaned = target.strip()
+            if cleaned:
+                targets.add(cleaned)
+    return targets
+
+
+def _extract_markers_table_sets(
+    lines: list[str] | None,
+) -> tuple[set[str], set[str]] | None:
+    if not lines:
+        return None
+    table = _parse_table(lines)
+    if table is None:
+        return None
+    columns = table.get("columns") or []
+    if "Marker" not in columns or "Type" not in columns:
+        return None
+    marker_idx = columns.index("Marker")
+    type_idx = columns.index("Type")
+    pos: set[str] = set()
+    neg: set[str] = set()
+    for row in table.get("rows") or []:
+        if len(row) <= max(marker_idx, type_idx):
+            continue
+        raw_marker = row[marker_idx].strip().strip("`")
+        link_match = _WIKILINK_FULL.match(raw_marker)
+        if link_match is None:
+            continue
+        marker_id = link_match.group(1).strip()
+        marker_type = row[type_idx].strip().strip("`")
+        if marker_type in {"positive", "transcript"}:
+            pos.add(marker_id)
+        elif marker_type == "negative":
+            neg.add(marker_id)
+    return pos, neg
+
+
+def _extract_marker_expression_targets(
+    body: str,
+    headings: list[tuple[str, int, int]],
+) -> tuple[set[str], set[str]]:
+    pos_targets: set[str] = set()
+    neg_targets: set[str] = set()
+    expr_lines = _section_lines_by_name(body, headings, "Expression")
+    expr_table = _parse_table(expr_lines) if expr_lines else None
+    if expr_table is not None:
+        columns = expr_table.get("columns") or []
+        if "Cell Type" in columns:
+            ct_idx = columns.index("Cell Type")
+            det_idx = columns.index("Detection") if "Detection" in columns else None
+            for row in expr_table.get("rows") or []:
+                if len(row) <= ct_idx:
+                    continue
+                link_match = _WIKILINK_FULL.match(row[ct_idx].strip().strip("`"))
+                if link_match is None:
+                    continue
+                ct_id = link_match.group(1).strip()
+                detection = (
+                    row[det_idx].strip().strip("`")
+                    if det_idx is not None and len(row) > det_idx
+                    else "positive"
+                )
+                if detection == "negative":
+                    neg_targets.add(ct_id)
+                else:
+                    pos_targets.add(ct_id)
+    neg_lines = _section_lines_by_name(body, headings, "Negative Evidence")
+    neg_table = _parse_table(neg_lines) if neg_lines else None
+    if neg_table is not None:
+        columns = neg_table.get("columns") or []
+        if "Cell Type" in columns:
+            ct_idx = columns.index("Cell Type")
+            for row in neg_table.get("rows") or []:
+                if len(row) <= ct_idx:
+                    continue
+                link_match = _WIKILINK_FULL.match(row[ct_idx].strip().strip("`"))
+                if link_match is not None:
+                    neg_targets.add(link_match.group(1).strip())
+    return pos_targets, neg_targets
+
+
+def _index_cell_type_facts(
+    index: dict[str, list[dict[str, Any]]],
+) -> dict[str, dict[str, Any]]:
+    facts: dict[str, dict[str, Any]] = {}
+    for page_id, entries in index.items():
+        if len(entries) != 1 or entries[0].get("page_type") != "cell_type":
+            continue
+        file_path = Path(entries[0]["file"])
+        try:
+            raw = file_path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        frontmatter, body, err = _split_frontmatter(raw)
+        if err:
+            continue
+        headings = _headings(body)
+        marker_sets = _extract_markers_table_sets(
+            _section_lines_by_name(body, headings, "Markers")
+        )
+        raw_parent = frontmatter.get("parent_type")
+        parent_value = (
+            raw_parent.strip()
+            if isinstance(raw_parent, str) and raw_parent.strip()
+            else None
+        )
+        facts[page_id] = {
+            "path": str(entries[0]["path"]),
+            "standard_name": frontmatter.get("standard_name"),
+            "parent_type": parent_value,
+            "subpopulations": _extract_subpopulation_links(
+                _section_lines_by_name(body, headings, "Subpopulations")
+            ),
+            "pos_markers": marker_sets[0] if marker_sets is not None else set(),
+            "neg_markers": marker_sets[1] if marker_sets is not None else set(),
+        }
+    return facts
+
+
+def _inspect_consistency(
+    *,
+    path: Path,
+    relative: str,
+    page_type: str,
+    page_id: str,
+    frontmatter: dict[str, Any],
+    body: str,
+    headings: list[tuple[str, int, int]],
+    root: Path,
+    cell_type_facts: dict[str, dict[str, Any]],
+    changed: set[str] | None,
+) -> list[dict[str, Any]]:
+    issues: list[dict[str, Any]] = []
+    if page_type == "cell_type":
+        raw_parent = frontmatter.get("parent_type")
+        fm_parent = (
+            raw_parent.strip()
+            if isinstance(raw_parent, str) and raw_parent.strip()
+            else None
+        )
+        related_parents = _extract_parent_links(
+            _section_lines_by_name(body, headings, "Related Cell Types")
+        )
+        if related_parents and (fm_parent is None or fm_parent not in related_parents):
+            issues.append(
+                _issue(
+                    path,
+                    "parent_type_mismatch",
+                    f"Frontmatter parent_type is {fm_parent!r}, but ## Related Cell Types declares Parent: {related_parents}.",
+                    root=root,
+                    level="L0",
+                    category="consistency",
+                    severity="error",
+                    target_id=page_id,
+                    locator=f"{relative}#field=parent_type",
+                )
+            )
+
+        table_sets = _extract_markers_table_sets(
+            _section_lines_by_name(body, headings, "Markers")
+        )
+        if table_sets is not None:
+            table_pos, table_neg = table_sets
+            fm_pos_raw = frontmatter.get("positive_markers")
+            if isinstance(fm_pos_raw, list):
+                fm_pos = {str(m).strip() for m in fm_pos_raw if str(m).strip()}
+                pos_fm_only = sorted(fm_pos - table_pos)
+                pos_tbl_only = sorted(table_pos - fm_pos)
+                if pos_fm_only or pos_tbl_only:
+                    parts: list[str] = []
+                    if pos_fm_only:
+                        parts.append(f"in frontmatter only: {pos_fm_only}")
+                    if pos_tbl_only:
+                        parts.append(f"in ## Markers only: {pos_tbl_only}")
+                    issues.append(
+                        _issue(
+                            path,
+                            "frontmatter_markers_mismatch",
+                            f"Frontmatter positive_markers diverges from ## Markers table ({'; '.join(parts)}).",
+                            root=root,
+                            level="L1",
+                            category="consistency",
+                            severity="warning",
+                            target_id=page_id,
+                            locator=f"{relative}#field=positive_markers",
+                        )
+                    )
+            fm_neg_raw = frontmatter.get("negative_markers")
+            if isinstance(fm_neg_raw, list):
+                fm_neg = {str(m).strip() for m in fm_neg_raw if str(m).strip()}
+                neg_fm_only = sorted(fm_neg - table_neg)
+                neg_tbl_only = sorted(table_neg - fm_neg)
+                if neg_fm_only or neg_tbl_only:
+                    parts = []
+                    if neg_fm_only:
+                        parts.append(f"in frontmatter only: {neg_fm_only}")
+                    if neg_tbl_only:
+                        parts.append(f"in ## Markers only: {neg_tbl_only}")
+                    issues.append(
+                        _issue(
+                            path,
+                            "frontmatter_markers_mismatch",
+                            f"Frontmatter negative_markers diverges from ## Markers table ({'; '.join(parts)}).",
+                            root=root,
+                            level="L1",
+                            category="consistency",
+                            severity="warning",
+                            target_id=page_id,
+                            locator=f"{relative}#field=negative_markers",
+                        )
+                    )
+
+        if fm_parent and fm_parent in cell_type_facts:
+            parent_info = cell_type_facts[fm_parent]
+            if (
+                parent_info.get("standard_name") == fm_parent
+                and page_id not in parent_info["subpopulations"]
+            ):
+                issues.append(
+                    _issue(
+                        path,
+                        "parent_subpopulation_asymmetry",
+                        f"Frontmatter parent_type is {fm_parent!r}, but {parent_info['path']} does not list [[{page_id}]] in ## Subpopulations.",
+                        root=root,
+                        level="L1",
+                        category="consistency",
+                        severity="warning",
+                        target_id=page_id,
+                        locator=f"{relative}#field=parent_type&parent={fm_parent}",
+                    )
+                )
+
+        subpops = _extract_subpopulation_links(
+            _section_lines_by_name(body, headings, "Subpopulations")
+        )
+        for child_id in sorted(subpops):
+            child_info = cell_type_facts.get(child_id)
+            if child_info is None:
+                continue
+            if not _page_changed(child_info["path"], changed):
+                continue
+            if child_info.get("parent_type") != page_id:
+                issues.append(
+                    _issue(
+                        path,
+                        "parent_subpopulation_asymmetry",
+                        f"## Subpopulations lists [[{child_id}]], but {child_info['path']} has parent_type={child_info.get('parent_type')!r} instead of {page_id!r}.",
+                        root=root,
+                        level="L1",
+                        category="consistency",
+                        severity="warning",
+                        target_id=page_id,
+                        locator=f"{relative}#section=Subpopulations&child={child_id}",
+                    )
+                )
+
+    elif page_type == "marker_gene":
+        pos_targets, neg_targets = _extract_marker_expression_targets(body, headings)
+        for ct_id, ct_info in sorted(cell_type_facts.items()):
+            if page_id in ct_info["pos_markers"] and ct_id not in pos_targets:
+                issues.append(
+                    _issue(
+                        path,
+                        "missing_reciprocal_expression",
+                        f"Cell type {ct_id!r} lists [[{page_id}]] in ## Markers, but this page does not record [[{ct_id}]] in ## Expression.",
+                        root=root,
+                        level="L1",
+                        category="consistency",
+                        severity="warning",
+                        target_id=page_id,
+                        locator=f"{relative}#section=Expression&cell_type={ct_id}",
+                    )
+                )
+            if page_id in ct_info["neg_markers"] and ct_id not in neg_targets:
+                issues.append(
+                    _issue(
+                        path,
+                        "missing_reciprocal_expression",
+                        f"Cell type {ct_id!r} lists [[{page_id}]] as negative in ## Markers, but this page does not record [[{ct_id}]] in ## Negative Evidence or negative ## Expression.",
+                        root=root,
+                        level="L1",
+                        category="consistency",
+                        severity="warning",
+                        target_id=page_id,
+                        locator=f"{relative}#section=Negative Evidence&cell_type={ct_id}",
+                    )
+                )
+
     return issues
 
 

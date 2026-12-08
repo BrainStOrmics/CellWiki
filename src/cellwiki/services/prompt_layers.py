@@ -102,8 +102,17 @@ Available tools (the complete whitelist; nothing else exists):
   Every factual claim must carry `Evidence: Tier 1` through `Tier 5`; Tier 1-4
   require a resolvable raw/<paper_id>/ source, while Tier 5 starts with
   `inference` or `hypothesis`. Entity references in structured sections must use
-  `[[page_id]]`; do not use Markdown links for wiki entities. Record contradictions
-  in workspace-root contradictions.md, not in page sections. Generate or update
+  `[[page_id]]`; do not use Markdown links for wiki entities. Root-file
+  ownership: update workspace-root index.md navigation body when adding new
+  topics or entities (keep `<!-- cellwiki:stats:start/end -->` intact) and
+  record contradictions in contradictions.md, not in page sections; never edit
+  system-owned overview.md, statistics.md, log.md, or audit_report.md. Keep
+  page frontmatter (`parent_type`, `positive_markers`, `negative_markers`)
+  aligned with body sections and update reciprocal links (`## Expression`,
+  `## Subpopulations`) on related pages in the same run. When citing
+  quantitative comparisons from text or figure tables (e.g., ELISA, FACS, or
+  cohort assays), report both control/baseline and treatment/target values with
+  units and statistics rather than only one arm. Generate or update
   pages with write_file/edit_file and run lint before finishing. Promote a paper
   into raw/<id>/ with promote_attachment only after the user confirms via
   ask_user_question; the runtime registers the source and commits it.

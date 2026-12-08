@@ -448,3 +448,96 @@ def test_tool_directive_comment_is_l0(tmp_path: Path):
         issue["type"] == "tool_directive_residue" and issue["level"] == "L0"
         for issue in report["issues"]
     )
+
+
+def test_parent_type_mismatch_between_frontmatter_and_related_section_is_l0(tmp_path: Path):
+    _write_schema(tmp_path)
+    _write_support_pages(tmp_path)
+    _write_related_cell(tmp_path)
+    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
+    page.write_text(
+        _template_shaped_cell_page(related_item="- Parent: [[alpha_cell]]"),
+        encoding="utf-8",
+    )
+    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
+    assert report["status"] == "failed"
+    assert any(
+        issue["type"] == "parent_type_mismatch"
+        and issue["level"] == "L0"
+        and issue["severity"] == "error"
+        for issue in report["issues"]
+    )
+
+
+def test_frontmatter_markers_drift_is_l1_warning(tmp_path: Path):
+    _write_schema(tmp_path)
+    _write_support_pages(tmp_path)
+    _write_related_cell(tmp_path)
+    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
+    text = _template_shaped_cell_page().replace(
+        "positive_markers: [CD8A]\nnegative_markers: []\n",
+        "positive_markers: [CD8A, JUND]\nnegative_markers: [CD3E]\n",
+    )
+    page.write_text(text, encoding="utf-8")
+    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
+    assert report["status"] == "passed_with_warnings"
+    assert report["error_count"] == 0
+    drift = [
+        issue for issue in report["issues"] if issue["type"] == "frontmatter_markers_mismatch"
+    ]
+    assert len(drift) == 2
+    assert all(issue["level"] == "L1" and issue["severity"] == "warning" for issue in drift)
+    assert any("JUND" in issue["detail"] for issue in drift)
+    assert any("CD3E" in issue["detail"] for issue in drift)
+
+
+def test_marker_page_missing_reciprocal_cell_type_expression_is_l1_warning(tmp_path: Path):
+    _write_schema(tmp_path)
+    _write_support_pages(tmp_path)
+    _write_cell_page(tmp_path)
+    # Second cell type cites [[CD8A]] in ## Markers, while CD8A.md only lists [[cd8_t_cell]].
+    second_cell = tmp_path / "wiki/cell_types/nk_cell.md"
+    second_cell.write_text(
+        _valid_cell_page().replace("standard_name: cd8_t_cell", "standard_name: nk_cell").replace(
+            "display_name: CD8 T Cell", "display_name: NK Cell"
+        ).replace("# CD8 T Cell", "# NK Cell"),
+        encoding="utf-8",
+    )
+    report = inspect_projection(tmp_path, changed_paths=["wiki/marker_genes/CD8A.md"])
+    assert report["status"] == "passed_with_warnings"
+    assert report["error_count"] == 0
+    assert any(
+        issue["type"] == "missing_reciprocal_expression"
+        and issue["level"] == "L1"
+        and "nk_cell" in issue["detail"]
+        for issue in report["issues"]
+    )
+
+
+def test_parent_subpopulation_asymmetry_is_l1_and_ignores_unchanged_stub(tmp_path: Path):
+    _write_schema(tmp_path)
+    _write_support_pages(tmp_path)
+    # Full parent cell_type page WITHOUT [[cd8_t_cell]] in ## Subpopulations.
+    parent = tmp_path / "wiki/cell_types/t_cell.md"
+    parent.parent.mkdir(parents=True, exist_ok=True)
+    parent.write_text(
+        _valid_cell_page()
+        .replace("standard_name: cd8_t_cell", "standard_name: t_cell")
+        .replace("display_name: CD8 T Cell", "display_name: T Cell")
+        .replace("# CD8 T Cell", "# T Cell"),
+        encoding="utf-8",
+    )
+    child = tmp_path / "wiki/cell_types/cd8_t_cell.md"
+    child.write_text(
+        _valid_cell_page().replace("parent_type: null", "parent_type: t_cell"),
+        encoding="utf-8",
+    )
+    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
+    assert report["status"] == "passed_with_warnings"
+    assert report["error_count"] == 0
+    assert any(
+        issue["type"] == "parent_subpopulation_asymmetry"
+        and issue["level"] == "L1"
+        and "t_cell" in issue["detail"]
+        for issue in report["issues"]
+    )

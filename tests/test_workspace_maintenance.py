@@ -75,9 +75,12 @@ def test_maintain_after_accept_rebuilds_derived_and_commits(tmp_path: Path):
     outcome = maintain_after_accept(root, run_id="run_x", diff=diff)
 
     assert outcome.commit_sha is not None
-    assert "知识条目总数：1" in (root / "overview.md").read_text(encoding="utf-8")
+    overview = (root / "overview.md").read_text(encoding="utf-8")
+    assert "知识条目总数：1" in overview
+    assert f"内容快照：`{diff.head_commit}`" in overview
     stats = (root / "statistics.md").read_text(encoding="utf-8")
     assert "| cell_types | 1 |" in stats and "| **总计** | 1 |" in stats
+    assert f"内容快照：`{diff.head_commit}`" in stats
     log = (root / "log.md").read_text(encoding="utf-8")
     assert "accepted | run run_x" in log
     assert "commits:" in log and "+1/-0" in log and "alpha-cell.md" in log
@@ -208,3 +211,44 @@ def test_multiple_units_in_same_run_both_write_log_and_mm_foreign_staged(tmp_pat
     log_text = (root / "log.md").read_text(encoding="utf-8")
     assert "diff_multi_1" in log_text
     assert "diff_multi_2" in log_text
+
+
+def test_maintain_after_accept_records_head_commit_on_unborn_first_run(tmp_path: Path):
+    """空仓首轮 diff.snapshot_commit 为 None 时，overview/statistics 仍应记录被接受的 head_commit。"""
+    root = tmp_path / "unborn"
+    root.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "-C", str(root), "init"], check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-C", str(root), "config", "user.email", "tests@cellwiki.local"],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(root), "config", "user.name", "CellWiki Tests"],
+        check=True,
+        capture_output=True,
+    )
+    wiki = root / "wiki" / "cell_types"
+    wiki.mkdir(parents=True, exist_ok=True)
+    (wiki / "nk.md").write_text("# NK\n", encoding="utf-8")
+    git = GitExecutor(root)
+    git.run("add", "wiki/cell_types/nk.md")
+    git.run("commit", "-m", "first ingest")
+    head = git.current_head()
+    diff = PendingDiff(
+        diff_id="diff_first_1",
+        run_id="run_first",
+        thread_id="thread_first",
+        snapshot_commit=None,
+        head_commit=head,
+        commits=[head],
+        files=["wiki/cell_types/nk.md"],
+        insertions=1,
+        deletions=0,
+    )
+
+    outcome = maintain_after_accept(root, run_id="run_first", diff=diff)
+    assert outcome.commit_sha is not None
+    assert f"内容快照：`{head}`" in (root / "overview.md").read_text(encoding="utf-8")
+    assert f"内容快照：`{head}`" in (root / "statistics.md").read_text(encoding="utf-8")
+    assert "`n/a`" not in (root / "overview.md").read_text(encoding="utf-8")

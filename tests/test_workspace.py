@@ -159,6 +159,15 @@ def test_bundled_default_schema_matches_repo_root_schema():
     ).replace("\r\n", "\n")
 
 
+def test_initial_index_template_clarifies_agent_ownership_and_stats_block(tmp_path: Path):
+    root = tmp_path / "kb"
+    ensure_workspace(root)
+    index_text = (root / "index.md").read_text(encoding="utf-8")
+    assert "由 Agent 维护" in index_text
+    assert "<!-- cellwiki:stats:start -->" in index_text
+    assert "<!-- cellwiki:stats:end -->" in index_text
+
+
 def _git(root: Path, *args: str) -> str:
     import subprocess
 
