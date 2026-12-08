@@ -667,9 +667,10 @@ def create_app(
     # ==================== 工作区记忆（ADR-0016）====================
     def _memory_store() -> WorkspaceMemoryStore:
         """Memory artifacts of the current workspace, sharing the runtime DB."""
-        from cellwiki.services.runtime_store import runtime_db_path
+        from cellwiki.services.runtime_store import RuntimeStore
 
-        return WorkspaceMemoryStore(root, runtime_db_path(root))
+        runtime_store = RuntimeStore(root, backfill=False)
+        return WorkspaceMemoryStore(root, runtime_store.path)
 
     def _memory_payload(store: WorkspaceMemoryStore, entry) -> dict:
         return {

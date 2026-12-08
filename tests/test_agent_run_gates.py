@@ -151,7 +151,7 @@ def test_claim_task_confirmation_still_reopens_a_waiting_question_run(tmp_path: 
 
 
 def test_active_run_statuses_cover_every_gated_state(tmp_path: Path):
-    """删除护栏的活动集合必须覆盖串行闸门与两个等待态，否则护栏可被绕过。"""
+    """删除护栏的活动集合必须覆盖串行闸门与全部等待态，否则护栏可被绕过。"""
     assert ACTIVE_RUN_STATUSES == frozenset(
         {
             AgentRunStatus.QUEUED,
@@ -160,6 +160,7 @@ def test_active_run_statuses_cover_every_gated_state(tmp_path: Path):
             AgentRunStatus.CANCELLING,
             AgentRunStatus.UNFINISHED,
             AgentRunStatus.WAITING_CONFIRMATION,
+            AgentRunStatus.WAITING_JOB,
             AgentRunStatus.WAITING_APPROVAL,
         }
     )
