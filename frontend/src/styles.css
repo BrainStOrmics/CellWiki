@@ -564,7 +564,10 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .markdown-table-wrap { margin: 8px 0 24px; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-m); }
 .markdown-table-wrap table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .markdown-table-wrap th { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--muted); background: var(--bg-raised); font-size: 12.5px; font-weight: 600; text-align: left; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
-.markdown-table-wrap td { padding: 8px 12px; border-bottom: 1px solid var(--border-soft); color: var(--text-2); overflow-wrap: break-word; word-break: normal; }
+.markdown-table-wrap td { padding: 8px 12px; border-bottom: 1px solid var(--border-soft); color: var(--text-2); overflow-wrap: normal; word-break: normal; }
+.markdown-table-wrap td code,
+.markdown-table-wrap td a,
+.markdown-table-wrap td .wiki-inline-link { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .markdown-table-wrap tr:last-child td { border-bottom: 0; }
 .markdown-table-wrap td:first-child { color: var(--text); font-weight: 520; }
 
@@ -981,10 +984,13 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .formal-markdown-reader pre { margin: 0 0 18px; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-m); background: var(--bg-code); font-size: 13.5px; line-height: 1.6; }
 .formal-markdown-reader pre code { padding: 0; background: transparent; font-size: inherit; overflow-wrap: normal; word-break: normal; }
 .formal-markdown-reader hr { margin: 28px 0; border: 0; border-top: 1px solid var(--line); }
-.formal-markdown-reader .markdown-table-wrap { margin: 6px 0 22px; }
+.formal-markdown-reader .markdown-table-wrap { margin: 6px 0 22px; overflow-wrap: normal; }
 .formal-markdown-reader .markdown-table-wrap table { font-size: 14.5px; }
 .formal-markdown-reader .markdown-table-wrap th,
-.formal-markdown-reader .markdown-table-wrap td { padding: 9px 13px; }
+.formal-markdown-reader .markdown-table-wrap td { padding: 9px 13px; overflow-wrap: normal; word-break: normal; }
+.formal-markdown-reader .markdown-table-wrap td code,
+.formal-markdown-reader .markdown-table-wrap td a,
+.formal-markdown-reader .markdown-table-wrap td .wiki-inline-link { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .selection-actions { position: absolute; z-index: 12; display: flex; width: 250px; padding: 4px; border: 1px solid #3b4656; border-radius: 7px; background: #171b22; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42); }
 .selection-actions button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 4px; padding: 6px 4px; border: 0; border-radius: 4px; color: #bbc5d2; background: transparent; font-size: 8px; }
 .selection-actions button:hover { color: white; background: var(--panel-hover); }
@@ -1325,8 +1331,8 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .markdown-content hr { margin: 15px 0; border: 0; border-top: 1px solid var(--line); }
 .markdown-content .markdown-table-wrap { margin: 10px 0 13px; overflow-x: auto; border: 1px solid var(--border-soft); border-radius: var(--radius-m); }
 .markdown-content table { width: 100%; min-width: 260px; border-collapse: collapse; font-size: 12px; }
-.markdown-content th { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--muted); background: var(--bg-raised); font-size: 11.5px; font-weight: 600; text-align: left; }
-.markdown-content td { padding: 7px 10px; border-bottom: 1px solid var(--border-soft); color: var(--text-2); vertical-align: top; }
+.markdown-content th { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--muted); background: var(--bg-raised); font-size: 11.5px; font-weight: 600; text-align: left; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.markdown-content td { padding: 7px 10px; border-bottom: 1px solid var(--border-soft); color: var(--text-2); vertical-align: top; overflow-wrap: normal; word-break: normal; }
 .markdown-content tr:last-child td { border-bottom: 0; }
 .markdown-content pre.markdown-code-block {
   margin: 10px 0 12px;
