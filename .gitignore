@@ -35,6 +35,10 @@ raw/
 # directory has to be re-included or its source files silently stay untracked.
 wiki/
 !frontend/src/features/wiki/
+!evals/fixtures/core_kb/raw/
+!evals/fixtures/core_kb/raw/**
+!evals/fixtures/core_kb/wiki/
+!evals/fixtures/core_kb/wiki/**
 
 # Runtime data (can be regenerated)
 data/extraction/
@@ -80,3 +84,6 @@ HANDOFF.md
 
 # Ingest test data (large, local-only)
 data/ingest/
+
+# Agent evaluation run logs (local Inspect AI .eval artifacts)
+evals/logs/

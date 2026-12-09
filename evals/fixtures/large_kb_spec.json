@@ -1,0 +1,1848 @@
+{
+  "papers": [
+    {
+      "paper_id": "paper_atlas_01",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "year": 2025,
+      "abstract": "Single-cell multi-omic profiling cohort 1 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_02",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "year": 2024,
+      "abstract": "Single-cell multi-omic profiling cohort 2 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_03",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "year": 2025,
+      "abstract": "Single-cell multi-omic profiling cohort 3 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_04",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "year": 2024,
+      "abstract": "Single-cell multi-omic profiling cohort 4 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_05",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "year": 2025,
+      "abstract": "Single-cell multi-omic profiling cohort 5 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_06",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "year": 2024,
+      "abstract": "Single-cell multi-omic profiling cohort 6 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_07",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "year": 2025,
+      "abstract": "Single-cell multi-omic profiling cohort 7 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_08",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "year": 2024,
+      "abstract": "Single-cell multi-omic profiling cohort 8 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_09",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 9",
+      "year": 2025,
+      "abstract": "Single-cell multi-omic profiling cohort 9 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_10",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "year": 2024,
+      "abstract": "Single-cell multi-omic profiling cohort 10 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_11",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "year": 2025,
+      "abstract": "Single-cell multi-omic profiling cohort 11 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    },
+    {
+      "paper_id": "paper_atlas_12",
+      "title": "Human and murine multi-organ single-cell reference atlas cohort 12",
+      "year": 2024,
+      "abstract": "Single-cell multi-omic profiling cohort 12 covering immune, epithelial, stromal, and parenchymal lineages across major tissues."
+    }
+  ],
+  "cell_types": [
+    {
+      "id": "mait_cell",
+      "display_name": "Mucosal-Associated Invariant T Cell",
+      "aliases": [
+        "SLC4A10+ innate-like T lymphocyte",
+        "MR1-restricted T cell"
+      ],
+      "positive_markers": [
+        "SLC4A10",
+        "KLRB1"
+      ],
+      "negative_markers": [
+        "FOXP3"
+      ],
+      "tissues": [
+        "liver_sinusoid",
+        "colonic_lamina_propria"
+      ],
+      "diseases": [
+        "metabolic_liver_disease",
+        "ulcerative_colitis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Recognizes riboflavin metabolites presented by MR1 and secretes rapid IFN-gamma and IL-17",
+      "summary": "Innate-like MR1-restricted T lymphocyte enriched in liver sinusoids and colonic mucosa.",
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "ilc3_cell",
+      "display_name": "Group 3 Innate Lymphoid Cell",
+      "aliases": [
+        "NCR+ ILC3"
+      ],
+      "positive_markers": [
+        "RORC",
+        "IL23R"
+      ],
+      "negative_markers": [
+        "TBX21"
+      ],
+      "tissues": [
+        "colonic_lamina_propria"
+      ],
+      "diseases": [
+        "ulcerative_colitis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "RORC-driven barrier-protective mucosal lymphocyte secreting IL-22 in intestinal lamina propria",
+      "summary": "Mucosal innate lymphoid population maintaining epithelial barrier integrity via IL-22.",
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "tfh_cell",
+      "display_name": "T Follicular Helper Cell",
+      "aliases": [
+        "CD4+CXCR5+ Tfh"
+      ],
+      "positive_markers": [
+        "CXCL13"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "lymph_node"
+      ],
+      "diseases": [
+        "rheumatoid_arthritis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Guides germinal center B cell affinity maturation via IL-21 and CXCL13",
+      "summary": "Follicular helper CD4+ T cell localized to B-cell follicles.",
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "exhausted_cd8_til",
+      "display_name": "Exhausted CD8 Tumor-Infiltrating Lymphocyte",
+      "aliases": [
+        "CD8+PD1+ Tex"
+      ],
+      "positive_markers": [
+        "CXCL13",
+        "PDCD1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "lung_adenocarcinoma"
+      ],
+      "diseases": [
+        "non_small_cell_lung_cancer"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Forms tertiary lymphoid niche signals via CXCL13 despite effector dysfunction",
+      "summary": "Tumor-reactive exhausted CD8+ T cell marked by PDCD1 and CXCL13.",
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "gc_b_helper_t",
+      "display_name": "Colonic Germinal-Center Helper T Cell",
+      "aliases": [
+        "Mucosal CXCL13+ T cell"
+      ],
+      "positive_markers": [
+        "CXCL13"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "colonic_lamina_propria"
+      ],
+      "diseases": [
+        "ulcerative_colitis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Recruits B cells to inflamed colonic lymphoid aggregates via CXCL13",
+      "summary": "Mucosal helper T cell producing CXCL13 during chronic colitis.",
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "kupffer_cell",
+      "display_name": "Kupffer Cell",
+      "aliases": [
+        "Hepatic resident macrophage"
+      ],
+      "positive_markers": [
+        "CLEC4F",
+        "TIMD4",
+        "VSIG4"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "liver_sinusoid"
+      ],
+      "diseases": [
+        "metabolic_liver_disease"
+      ],
+      "species": [
+        "Homo sapiens",
+        "Mus musculus"
+      ],
+      "function_summary": "Human Kupffer cells express VSIG4 and MARCO whereas murine Kupffer cells specifically co-express CLEC4F and TIMD4",
+      "summary": "Liver-resident sinusoidal macrophage with distinct human (VSIG4) and mouse (CLEC4F/TIMD4) marker profiles.",
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "hematopoietic_stem_cell",
+      "display_name": "Hematopoietic Stem Cell",
+      "aliases": [
+        "HSC",
+        "LT-HSC"
+      ],
+      "positive_markers": [
+        "CD34",
+        "KIT"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "bone_marrow"
+      ],
+      "diseases": [
+        "acute_myeloid_leukemia"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Maintains lifelong multipotent self-renewal in endosteal bone marrow niches",
+      "summary": "Multipotent quiescent stem cell at the apex of hematopoiesis.",
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "common_myeloid_progenitor",
+      "display_name": "Common Myeloid Progenitor",
+      "aliases": [
+        "CMP"
+      ],
+      "positive_markers": [
+        "CD34"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "bone_marrow"
+      ],
+      "diseases": [
+        "acute_myeloid_leukemia"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Branches into granulocyte-monocyte and megakaryocyte-erythroid lineages",
+      "summary": "Oligopotent bone marrow progenitor intermediate downstream of HSCs.",
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "classical_monocyte",
+      "display_name": "Classical Monocyte",
+      "aliases": [
+        "CD14+ monocyte"
+      ],
+      "positive_markers": [
+        "CD14",
+        "LYZ"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "peripheral_blood",
+        "bone_marrow"
+      ],
+      "diseases": [
+        "acute_myeloid_leukemia"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Patrols circulation and extravasates into inflamed tissues to differentiate into macrophages",
+      "summary": "Circulating CD14+LYZ+ innate myeloid effector cell.",
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "nonclassical_monocyte",
+      "display_name": "Non-Classical Monocyte",
+      "aliases": [
+        "Patrolling monocyte"
+      ],
+      "positive_markers": [
+        "FCGR3A",
+        "CX3CR1"
+      ],
+      "negative_markers": [
+        "CD14"
+      ],
+      "tissues": [
+        "peripheral_blood"
+      ],
+      "diseases": [
+        "rheumatoid_arthritis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Surveys vascular endothelium via CX3CR1-mediated crawling",
+      "summary": "Patrolling blood monocyte expressing FCGR3A and low CD14.",
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "plasmacytoid_dc",
+      "display_name": "Plasmacytoid Dendritic Cell",
+      "aliases": [
+        "pDC"
+      ],
+      "positive_markers": [
+        "IRF7"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "peripheral_blood",
+        "lymph_node"
+      ],
+      "diseases": [
+        "ulcerative_colitis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Produces massive type I interferon upon TLR7/TLR9 sensing",
+      "summary": "Specialized type-I-interferon-producing dendritic cell.",
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "conventional_dc1",
+      "display_name": "Conventional Type 1 Dendritic Cell",
+      "aliases": [
+        "cDC1"
+      ],
+      "positive_markers": [
+        "CLEC9A"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "lymph_node",
+        "lung_adenocarcinoma"
+      ],
+      "diseases": [
+        "non_small_cell_lung_cancer"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Cross-presents tumor antigens to CD8+ T cells",
+      "summary": "Cross-presenting dendritic cell subset marked by CLEC9A.",
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "naive_b_cell",
+      "display_name": "Naive B Cell",
+      "aliases": [
+        "IgD+ B cell"
+      ],
+      "positive_markers": [
+        "MS4A1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "peripheral_blood",
+        "lymph_node"
+      ],
+      "diseases": [
+        "rheumatoid_arthritis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Circulates between lymphoid follicles awaiting cognate B-cell receptor engagement",
+      "summary": "Antigen-inexperienced B lymphocyte expressing MS4A1.",
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "plasma_cell",
+      "display_name": "Plasma Cell",
+      "aliases": [
+        "Antibody-secreting cell"
+      ],
+      "positive_markers": [
+        "SDC1"
+      ],
+      "negative_markers": [
+        "MS4A1"
+      ],
+      "tissues": [
+        "bone_marrow",
+        "colonic_lamina_propria"
+      ],
+      "diseases": [
+        "ulcerative_colitis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Secretes high-titer immunoglobulins via expanded endoplasmic reticulum",
+      "summary": "Terminally differentiated antibody-secreting B lineage cell.",
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "nk_cd56dim",
+      "display_name": "CD56dim Cytotoxic NK Cell",
+      "aliases": [
+        "Circulating NK"
+      ],
+      "positive_markers": [
+        "FCGR3A",
+        "PRF1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "peripheral_blood"
+      ],
+      "diseases": [
+        "non_small_cell_lung_cancer"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Executes perforin/granzyme-mediated antibody-dependent cellular cytotoxicity",
+      "summary": "Cytolytic circulating natural killer cell expressing FCGR3A and PRF1.",
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "treg_colonic",
+      "display_name": "Colonic Regulatory T Cell",
+      "aliases": [
+        "RORgt+ Treg"
+      ],
+      "positive_markers": [
+        "FOXP3",
+        "IL2RA"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "colonic_lamina_propria"
+      ],
+      "diseases": [
+        "ulcerative_colitis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Restrains microbiota-reactive effector T cells via IL-10",
+      "summary": "Mucosal regulatory T cell maintaining intestinal tolerance.",
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "th1_cell",
+      "display_name": "Type 1 Helper T Cell",
+      "aliases": [
+        "Th1"
+      ],
+      "positive_markers": [
+        "TBX21",
+        "IFNG"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "lymph_node",
+        "lung_adenocarcinoma"
+      ],
+      "diseases": [
+        "non_small_cell_lung_cancer"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Drives macrophage activation and cellular immunity through IFN-gamma",
+      "summary": "TBX21+ effector CD4+ T cell secreting IFNG.",
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "th17_cell",
+      "display_name": "Type 17 Helper T Cell",
+      "aliases": [
+        "Th17"
+      ],
+      "positive_markers": [
+        "RORC",
+        "IL17A"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "colonic_lamina_propria",
+        "synovial_membrane"
+      ],
+      "diseases": [
+        "ulcerative_colitis",
+        "rheumatoid_arthritis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Promotes neutrophil recruitment and mucosal antimicrobial peptide induction",
+      "summary": "Pro-inflammatory RORC+ CD4+ helper T subset.",
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "mast_cell",
+      "display_name": "Tissue Mast Cell",
+      "aliases": [
+        "Connective tissue mast cell"
+      ],
+      "positive_markers": [
+        "KIT"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "skin_dermis",
+        "colonic_lamina_propria"
+      ],
+      "diseases": [
+        "ulcerative_colitis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Releases histamine and tryptase upon IgE receptor crosslinking",
+      "summary": "Granule-rich tissue sentinel expressing KIT.",
+      "paper_id": "paper_atlas_08",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "paper_year": 2024
+    },
+    {
+      "id": "neutrophil_mature",
+      "display_name": "Mature Neutrophil",
+      "aliases": [
+        "PMN"
+      ],
+      "positive_markers": [
+        "S100A8"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "peripheral_blood",
+        "synovial_membrane"
+      ],
+      "diseases": [
+        "rheumatoid_arthritis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Rapidly clears extracellular pathogens via oxidative burst and NETosis",
+      "summary": "Short-lived granulocyte abundant in blood and inflamed joints.",
+      "paper_id": "paper_atlas_08",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "paper_year": 2024
+    },
+    {
+      "id": "pancreatic_beta_cell",
+      "display_name": "Pancreatic Beta Cell",
+      "aliases": [
+        "Insulin-producing beta cell"
+      ],
+      "positive_markers": [
+        "INS"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "pancreatic_islet"
+      ],
+      "diseases": [
+        "type_1_diabetes"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Senses glucose and secretes insulin in pulsatile bursts",
+      "summary": "Endocrine islet cell targeted by autoimmune destruction in T1D.",
+      "paper_id": "paper_atlas_09",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 9",
+      "paper_year": 2025
+    },
+    {
+      "id": "pancreatic_alpha_cell",
+      "display_name": "Pancreatic Alpha Cell",
+      "aliases": [
+        "Glucagon-producing alpha cell"
+      ],
+      "positive_markers": [
+        "GCG"
+      ],
+      "negative_markers": [
+        "INS"
+      ],
+      "tissues": [
+        "pancreatic_islet"
+      ],
+      "diseases": [
+        "type_1_diabetes"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Secretes glucagon to counteract hypoglycemia",
+      "summary": "Glucagon-secreting islet endocrine cell.",
+      "paper_id": "paper_atlas_09",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 9",
+      "paper_year": 2025
+    },
+    {
+      "id": "podocyte",
+      "display_name": "Glomerular Podocyte",
+      "aliases": [
+        "Visceral epithelial cell"
+      ],
+      "positive_markers": [
+        "NPHS1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "renal_cortex"
+      ],
+      "diseases": [
+        "diabetic_nephropathy"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Forms interdigitating foot processes and slit diaphragms for glomerular filtration",
+      "summary": "Specialized glomerular epithelial cell maintaining filtration barrier.",
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "proximal_tubule_cell",
+      "display_name": "Renal Proximal Tubule Cell",
+      "aliases": [
+        "PT epithelial cell"
+      ],
+      "positive_markers": [
+        "LRP2"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "renal_cortex"
+      ],
+      "diseases": [
+        "diabetic_nephropathy"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Reabsorbs filtered glucose, amino acids, and low-molecular-weight proteins",
+      "summary": "High-metabolic absorptive tubular epithelial cell.",
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "microglia_homeostatic",
+      "display_name": "Homeostatic Microglia",
+      "aliases": [
+        "CNS resident macrophage"
+      ],
+      "positive_markers": [
+        "P2RY12",
+        "CX3CR1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "cerebral_cortex"
+      ],
+      "diseases": [
+        "alzheimers_disease"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Surveys cortical synapses and clears cellular debris via P2RY12",
+      "summary": "Brain-resident yolk-sac-derived myeloid cell.",
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "astrocyte_protoplasmic",
+      "display_name": "Protoplasmic Astrocyte",
+      "aliases": [
+        "Cortical astrocyte"
+      ],
+      "positive_markers": [
+        "GFAP"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "cerebral_cortex"
+      ],
+      "diseases": [
+        "alzheimers_disease"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Regulates blood-brain barrier water homeostasis and glutamate uptake",
+      "summary": "Star-shaped cortical glial cell expressing GFAP.",
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "oligodendrocyte_mature",
+      "display_name": "Mature Oligodendrocyte",
+      "aliases": [
+        "Myelinating oligodendrocyte"
+      ],
+      "positive_markers": [
+        "MBP"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "cerebral_cortex"
+      ],
+      "diseases": [
+        "alzheimers_disease"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Synthesizes compact CNS myelin sheaths around axons",
+      "summary": "Myelin-forming glial cell marked by MBP.",
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "excitatory_neuron_l23",
+      "display_name": "Layer 2/3 Excitatory Neuron",
+      "aliases": [
+        "Cortical pyramidal neuron"
+      ],
+      "positive_markers": [
+        "SLC17A7"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "cerebral_cortex"
+      ],
+      "diseases": [
+        "alzheimers_disease"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Mediates cortico-cortical glutamatergic synaptic transmission",
+      "summary": "Upper-layer cortical glutamatergic projection neuron.",
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "hepatocyte_periportal",
+      "display_name": "Periportal Hepatocyte",
+      "aliases": [
+        "Zone 1 hepatocyte"
+      ],
+      "positive_markers": [
+        "ALB"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "liver_sinusoid"
+      ],
+      "diseases": [
+        "metabolic_liver_disease"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Executes gluconeogenesis, urea cycle detoxification, and albumin synthesis",
+      "summary": "Metabolic parenchymal cell along hepatic portal triads.",
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "hepatic_stellate_cell",
+      "display_name": "Hepatic Stellate Cell",
+      "aliases": [
+        "Hepatic mesenchymal cell"
+      ],
+      "positive_markers": [
+        "COL1A1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "liver_sinusoid"
+      ],
+      "diseases": [
+        "metabolic_liver_disease"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Stores vitamin A droplets when quiescent and deposits collagen during fibrosis",
+      "summary": "Perisinusoidal mesenchymal cell driving liver fibrogenesis.",
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "alveolar_type2",
+      "display_name": "Alveolar Type 2 Epithelial Cell",
+      "aliases": [
+        "AT2 pneumocyte"
+      ],
+      "positive_markers": [
+        "LYZ"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "lung_adenocarcinoma"
+      ],
+      "diseases": [
+        "non_small_cell_lung_cancer"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Produces pulmonary surfactant and acts as distal alveolar progenitor",
+      "summary": "Surfactant-secreting alveolar progenitor cell.",
+      "paper_id": "paper_atlas_12",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 12",
+      "paper_year": 2024
+    },
+    {
+      "id": "cytotoxic_cd8_effector",
+      "display_name": "Cytotoxic CD8 Effector T Cell",
+      "aliases": [
+        "CD8+ Teff"
+      ],
+      "positive_markers": [
+        "PRF1",
+        "IFNG"
+      ],
+      "negative_markers": [
+        "PDCD1"
+      ],
+      "tissues": [
+        "peripheral_blood",
+        "lung_adenocarcinoma"
+      ],
+      "diseases": [
+        "non_small_cell_lung_cancer"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Eliminates target cells through perforin/granzyme release and IFN-gamma",
+      "summary": "Activated cytotoxic CD8+ T lymphocyte.",
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "red_pulp_macrophage",
+      "display_name": "Splenic Red Pulp Macrophage",
+      "aliases": [
+        "RPM"
+      ],
+      "positive_markers": [
+        "VSIG4",
+        "CD14"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "splenic_red_pulp"
+      ],
+      "diseases": [
+        "metabolic_liver_disease"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Phagocytoses senescent erythrocytes and recycles heme iron",
+      "summary": "Iron-recycling splenic macrophage.",
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "dermal_fibroblast",
+      "display_name": "Dermal Fibroblast",
+      "aliases": [
+        "Papillary fibroblast"
+      ],
+      "positive_markers": [
+        "COL1A1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "skin_dermis"
+      ],
+      "diseases": [
+        "rheumatoid_arthritis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Synthesizes dermal collagen matrix and extracellular scaffolds",
+      "summary": "Mesenchymal connective-tissue cell in skin dermis.",
+      "paper_id": "paper_atlas_08",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "paper_year": 2024
+    },
+    {
+      "id": "synovial_fibroblast",
+      "display_name": "Synovial Lining Fibroblast",
+      "aliases": [
+        "FLS"
+      ],
+      "positive_markers": [
+        "COL1A1"
+      ],
+      "negative_markers": [],
+      "tissues": [
+        "synovial_membrane"
+      ],
+      "diseases": [
+        "rheumatoid_arthritis"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Secretes synovial matrix factors and mediates pannus invasion",
+      "summary": "Joint-lining fibroblast expanded in rheumatoid arthritis.",
+      "paper_id": "paper_atlas_12",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 12",
+      "paper_year": 2024
+    },
+    {
+      "id": "naive_cd4_peripheral",
+      "display_name": "Peripheral Naive CD4 T Cell",
+      "aliases": [
+        "CD4+IL2RAlow naive T"
+      ],
+      "positive_markers": [
+        "IL2RA"
+      ],
+      "negative_markers": [
+        "FOXP3"
+      ],
+      "tissues": [
+        "peripheral_blood",
+        "lymph_node"
+      ],
+      "diseases": [
+        "type_1_diabetes"
+      ],
+      "species": [
+        "Homo sapiens"
+      ],
+      "function_summary": "Recirculates through lymph nodes awaiting MHC-II priming",
+      "summary": "Recirculating naive CD4+ T cell in peripheral blood.",
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    }
+  ],
+  "marker_genes": [
+    {
+      "id": "SLC4A10",
+      "gene_name": "Solute carrier family 4 member 10",
+      "summary": "Lineage marker of human MAIT cells.",
+      "cell_types": [
+        "mait_cell"
+      ],
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "KLRB1",
+      "gene_name": "Killer cell lectin like receptor B1 (CD161)",
+      "summary": "C-type lectin receptor enriched on MAIT and NK subsets.",
+      "cell_types": [
+        "mait_cell"
+      ],
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "FOXP3",
+      "gene_name": "Forkhead box P3",
+      "summary": "Master transcription factor of regulatory T cells.",
+      "cell_types": [
+        "mait_cell",
+        "treg_colonic",
+        "naive_cd4_peripheral"
+      ],
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "RORC",
+      "gene_name": "RAR related orphan receptor C (RORgammat)",
+      "summary": "Lineage transcription factor of ILC3 and Th17 cells.",
+      "cell_types": [
+        "ilc3_cell",
+        "th17_cell"
+      ],
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "IL23R",
+      "gene_name": "Interleukin 23 receptor",
+      "summary": "Cytokine receptor driving ILC3 and Th17 activation.",
+      "cell_types": [
+        "ilc3_cell"
+      ],
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "TBX21",
+      "gene_name": "T-box transcription factor 21 (T-bet)",
+      "summary": "Master regulator of type 1 immunity.",
+      "cell_types": [
+        "ilc3_cell",
+        "th1_cell"
+      ],
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "CXCL13",
+      "gene_name": "C-X-C motif chemokine ligand 13",
+      "summary": "B-cell chemoattractant secreted across Tfh, exhausted CD8 TILs, and mucosal T helpers.",
+      "cell_types": [
+        "tfh_cell",
+        "exhausted_cd8_til",
+        "gc_b_helper_t"
+      ],
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "PDCD1",
+      "gene_name": "Programmed cell death 1 (PD-1)",
+      "summary": "Inhibitory checkpoint receptor on chronically stimulated T cells.",
+      "cell_types": [
+        "exhausted_cd8_til",
+        "cytotoxic_cd8_effector"
+      ],
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "CLEC4F",
+      "gene_name": "C-type lectin domain family 4 member F",
+      "summary": "Murine Kupffer cell-specific C-type lectin marker.",
+      "cell_types": [
+        "kupffer_cell"
+      ],
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "TIMD4",
+      "gene_name": "T cell immunoglobulin and mucin domain containing 4",
+      "summary": "Phosphatidylserine receptor on murine Kupffer cells and tissue macrophages.",
+      "cell_types": [
+        "kupffer_cell"
+      ],
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "VSIG4",
+      "gene_name": "V-set and immunoglobulin domain containing 4",
+      "summary": "Complement receptor marking human Kupffer cells.",
+      "cell_types": [
+        "kupffer_cell",
+        "red_pulp_macrophage"
+      ],
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "CD34",
+      "gene_name": "CD34 molecule",
+      "summary": "Stem and progenitor surface sialomucin in bone marrow.",
+      "cell_types": [
+        "hematopoietic_stem_cell",
+        "common_myeloid_progenitor"
+      ],
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "CD14",
+      "gene_name": "CD14 molecule",
+      "summary": "LPS co-receptor defining classical monocytes and myeloid lineages.",
+      "cell_types": [
+        "classical_monocyte",
+        "nonclassical_monocyte",
+        "red_pulp_macrophage"
+      ],
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "LYZ",
+      "gene_name": "Lysozyme",
+      "summary": "Antimicrobial myeloid enzyme highly expressed in classical monocytes.",
+      "cell_types": [
+        "classical_monocyte",
+        "alveolar_type2"
+      ],
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "FCGR3A",
+      "gene_name": "Fc gamma receptor IIIa (CD16)",
+      "summary": "Low-affinity IgG Fc receptor on patrolling monocytes and cytotoxic NK cells.",
+      "cell_types": [
+        "nonclassical_monocyte",
+        "nk_cd56dim"
+      ],
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "CX3CR1",
+      "gene_name": "C-X3-C motif chemokine receptor 1",
+      "summary": "Fractalkine receptor on patrolling monocytes and microglia.",
+      "cell_types": [
+        "nonclassical_monocyte",
+        "microglia_homeostatic"
+      ],
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "IRF7",
+      "gene_name": "Interferon regulatory factor 7",
+      "summary": "Master transcriptional regulator of pDC type I interferon responses.",
+      "cell_types": [
+        "plasmacytoid_dc"
+      ],
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "CLEC9A",
+      "gene_name": "C-type lectin domain containing 9A",
+      "summary": "Dead-cell sensing receptor specific to cross-presenting cDC1.",
+      "cell_types": [
+        "conventional_dc1"
+      ],
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "MS4A1",
+      "gene_name": "Membrane spanning 4-domains A1 (CD20)",
+      "summary": "Pan-B-cell surface phosphoprotein.",
+      "cell_types": [
+        "naive_b_cell",
+        "plasma_cell"
+      ],
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "SDC1",
+      "gene_name": "Syndecan 1 (CD138)",
+      "summary": "Transmembrane proteoglycan marking antibody-secreting plasma cells.",
+      "cell_types": [
+        "plasma_cell"
+      ],
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "PRF1",
+      "gene_name": "Perforin 1",
+      "summary": "Pore-forming cytolytic protein in cytotoxic NK and CD8+ T cells.",
+      "cell_types": [
+        "nk_cd56dim",
+        "cytotoxic_cd8_effector"
+      ],
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "IL2RA",
+      "gene_name": "Interleukin 2 receptor subunit alpha (CD25)",
+      "summary": "High-affinity IL-2 receptor alpha chain on Tregs.",
+      "cell_types": [
+        "treg_colonic",
+        "naive_cd4_peripheral"
+      ],
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "IFNG",
+      "gene_name": "Interferon gamma",
+      "summary": "Type II interferon effector cytokine.",
+      "cell_types": [
+        "th1_cell",
+        "cytotoxic_cd8_effector"
+      ],
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "IL17A",
+      "gene_name": "Interleukin 17A",
+      "summary": "Signature pro-inflammatory cytokine of Th17 cells.",
+      "cell_types": [
+        "th17_cell"
+      ],
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "KIT",
+      "gene_name": "KIT proto-oncogene receptor tyrosine kinase",
+      "summary": "Stem cell factor receptor expressed on mast cells and HSCs.",
+      "cell_types": [
+        "hematopoietic_stem_cell",
+        "mast_cell"
+      ],
+      "paper_id": "paper_atlas_08",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "paper_year": 2024
+    },
+    {
+      "id": "S100A8",
+      "gene_name": "S100 calcium binding protein A8",
+      "summary": "Alarmin heterodimer abundant in mature neutrophils and monocytes.",
+      "cell_types": [
+        "neutrophil_mature"
+      ],
+      "paper_id": "paper_atlas_08",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "paper_year": 2024
+    },
+    {
+      "id": "INS",
+      "gene_name": "Insulin",
+      "summary": "Glucose-lowering hormone exclusively synthesized by pancreatic beta cells.",
+      "cell_types": [
+        "pancreatic_beta_cell",
+        "pancreatic_alpha_cell"
+      ],
+      "paper_id": "paper_atlas_09",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 9",
+      "paper_year": 2025
+    },
+    {
+      "id": "GCG",
+      "gene_name": "Glucagon",
+      "summary": "Glucose-mobilizing peptide hormone secreted by pancreatic alpha cells.",
+      "cell_types": [
+        "pancreatic_alpha_cell"
+      ],
+      "paper_id": "paper_atlas_09",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 9",
+      "paper_year": 2025
+    },
+    {
+      "id": "NPHS1",
+      "gene_name": "Nephrin",
+      "summary": "Slit diaphragm adhesion protein essential for glomerular podocytes.",
+      "cell_types": [
+        "podocyte"
+      ],
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "LRP2",
+      "gene_name": "LDL receptor related protein 2 (Megalin)",
+      "summary": "Endocytic receptor on renal proximal tubule cells.",
+      "cell_types": [
+        "proximal_tubule_cell"
+      ],
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "P2RY12",
+      "gene_name": "Purinergic receptor P2Y12",
+      "summary": "Homeostatic microglial purinergic sensor.",
+      "cell_types": [
+        "microglia_homeostatic"
+      ],
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "GFAP",
+      "gene_name": "Glial fibrillary acidic protein",
+      "summary": "Intermediate filament protein marking reactive and cortical astrocytes.",
+      "cell_types": [
+        "astrocyte_protoplasmic"
+      ],
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "MBP",
+      "gene_name": "Myelin basic protein",
+      "summary": "Major structural myelin sheath protein in oligodendrocytes.",
+      "cell_types": [
+        "oligodendrocyte_mature"
+      ],
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "SLC17A7",
+      "gene_name": "Vesicular glutamate transporter 1 (VGLUT1)",
+      "summary": "Glutamatergic synaptic vesicle transporter in cortical excitatory neurons.",
+      "cell_types": [
+        "excitatory_neuron_l23"
+      ],
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "ALB",
+      "gene_name": "Albumin",
+      "summary": "Major plasma protein synthesized by periportal hepatocytes.",
+      "cell_types": [
+        "hepatocyte_periportal"
+      ],
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "COL1A1",
+      "gene_name": "Collagen type I alpha 1 chain",
+      "summary": "Extracellular matrix fibrillar collagen produced by mesenchymal fibroblasts and stellate cells.",
+      "cell_types": [
+        "hepatic_stellate_cell",
+        "dermal_fibroblast",
+        "synovial_fibroblast"
+      ],
+      "paper_id": "paper_atlas_08",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "paper_year": 2024
+    }
+  ],
+  "tissues": [
+    {
+      "id": "colonic_lamina_propria",
+      "display_name": "Colonic Lamina Propria",
+      "summary": "Mucosal immune compartment beneath the colonic epithelium.",
+      "cell_types": [
+        "mait_cell",
+        "ilc3_cell",
+        "gc_b_helper_t",
+        "plasma_cell",
+        "treg_colonic",
+        "th17_cell",
+        "mast_cell"
+      ],
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "liver_sinusoid",
+      "display_name": "Liver Sinusoid",
+      "summary": "Hepatic sinusoidal vascular niche enriched for Kupffer cells and MAIT cells.",
+      "cell_types": [
+        "mait_cell",
+        "kupffer_cell",
+        "hepatocyte_periportal",
+        "hepatic_stellate_cell"
+      ],
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "lung_adenocarcinoma",
+      "display_name": "Lung Adenocarcinoma",
+      "summary": "Primary non-small-cell lung tumor microenvironment.",
+      "cell_types": [
+        "exhausted_cd8_til",
+        "conventional_dc1",
+        "th1_cell",
+        "alveolar_type2",
+        "cytotoxic_cd8_effector"
+      ],
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "lymph_node",
+      "display_name": "Lymph Node",
+      "summary": "Secondary lymphoid organ organizing B-cell follicles and T-cell zones.",
+      "cell_types": [
+        "tfh_cell",
+        "plasmacytoid_dc",
+        "conventional_dc1",
+        "naive_b_cell",
+        "th1_cell",
+        "naive_cd4_peripheral"
+      ],
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "bone_marrow",
+      "display_name": "Bone Marrow",
+      "summary": "Primary hematopoietic niche supporting stem and progenitor differentiation.",
+      "cell_types": [
+        "hematopoietic_stem_cell",
+        "common_myeloid_progenitor",
+        "classical_monocyte",
+        "plasma_cell"
+      ],
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "peripheral_blood",
+      "display_name": "Peripheral Blood",
+      "summary": "Circulating human and murine blood mononuclear compartment.",
+      "cell_types": [
+        "classical_monocyte",
+        "nonclassical_monocyte",
+        "plasmacytoid_dc",
+        "naive_b_cell",
+        "nk_cd56dim",
+        "neutrophil_mature",
+        "cytotoxic_cd8_effector",
+        "naive_cd4_peripheral"
+      ],
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "pancreatic_islet",
+      "display_name": "Pancreatic Islet",
+      "summary": "Endocrine pancreas micro-organ containing alpha, beta, and delta cells.",
+      "cell_types": [
+        "pancreatic_beta_cell",
+        "pancreatic_alpha_cell"
+      ],
+      "paper_id": "paper_atlas_09",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 9",
+      "paper_year": 2025
+    },
+    {
+      "id": "renal_cortex",
+      "display_name": "Renal Cortex",
+      "summary": "Outer kidney parenchyma housing glomerular podocytes and proximal tubules.",
+      "cell_types": [
+        "podocyte",
+        "proximal_tubule_cell"
+      ],
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "cerebral_cortex",
+      "display_name": "Cerebral Cortex",
+      "summary": "Mammalian forebrain gray matter containing neurons, astrocytes, and microglia.",
+      "cell_types": [
+        "microglia_homeostatic",
+        "astrocyte_protoplasmic",
+        "oligodendrocyte_mature",
+        "excitatory_neuron_l23"
+      ],
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "splenic_red_pulp",
+      "display_name": "Splenic Red Pulp",
+      "summary": "Splenic filtration compartment rich in macrophages and erythrocytes.",
+      "cell_types": [
+        "red_pulp_macrophage"
+      ],
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "skin_dermis",
+      "display_name": "Skin Dermis",
+      "summary": "Cutaneous connective layer hosting fibroblasts, mast cells, and resident memory T cells.",
+      "cell_types": [
+        "mast_cell",
+        "dermal_fibroblast"
+      ],
+      "paper_id": "paper_atlas_08",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 8",
+      "paper_year": 2024
+    },
+    {
+      "id": "synovial_membrane",
+      "display_name": "Synovial Membrane",
+      "summary": "Joint lining tissue containing lining fibroblasts and inflammatory macrophages.",
+      "cell_types": [
+        "th17_cell",
+        "neutrophil_mature",
+        "synovial_fibroblast"
+      ],
+      "paper_id": "paper_atlas_12",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 12",
+      "paper_year": 2024
+    }
+  ],
+  "diseases": [
+    {
+      "id": "ulcerative_colitis",
+      "display_name": "Ulcerative Colitis",
+      "summary": "Chronic relapsing mucosal inflammation of the colon.",
+      "cell_types": [
+        "mait_cell",
+        "ilc3_cell",
+        "gc_b_helper_t",
+        "plasmacytoid_dc",
+        "plasma_cell",
+        "treg_colonic",
+        "th17_cell",
+        "mast_cell"
+      ],
+      "paper_id": "paper_atlas_01",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 1",
+      "paper_year": 2025
+    },
+    {
+      "id": "metabolic_liver_disease",
+      "display_name": "Metabolic Liver Disease",
+      "summary": "Steatotic and fibrotic hepatic remodeling disorder.",
+      "cell_types": [
+        "mait_cell",
+        "kupffer_cell",
+        "hepatocyte_periportal",
+        "hepatic_stellate_cell",
+        "red_pulp_macrophage"
+      ],
+      "paper_id": "paper_atlas_03",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 3",
+      "paper_year": 2025
+    },
+    {
+      "id": "non_small_cell_lung_cancer",
+      "display_name": "Non-Small Cell Lung Cancer",
+      "summary": "Malignant epithelial lung cancer with heterogeneous immune infiltration.",
+      "cell_types": [
+        "exhausted_cd8_til",
+        "conventional_dc1",
+        "nk_cd56dim",
+        "th1_cell",
+        "alveolar_type2",
+        "cytotoxic_cd8_effector"
+      ],
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    },
+    {
+      "id": "acute_myeloid_leukemia",
+      "display_name": "Acute Myeloid Leukemia",
+      "summary": "Clonal myeloid malignancy of bone marrow progenitors.",
+      "cell_types": [
+        "hematopoietic_stem_cell",
+        "common_myeloid_progenitor",
+        "classical_monocyte"
+      ],
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "type_1_diabetes",
+      "display_name": "Type 1 Diabetes",
+      "summary": "Autoimmune destruction of insulin-producing pancreatic beta cells.",
+      "cell_types": [
+        "pancreatic_beta_cell",
+        "pancreatic_alpha_cell",
+        "naive_cd4_peripheral"
+      ],
+      "paper_id": "paper_atlas_09",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 9",
+      "paper_year": 2025
+    },
+    {
+      "id": "diabetic_nephropathy",
+      "display_name": "Diabetic Nephropathy",
+      "summary": "Progressive glomerular and tubular kidney injury.",
+      "cell_types": [
+        "podocyte",
+        "proximal_tubule_cell"
+      ],
+      "paper_id": "paper_atlas_10",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 10",
+      "paper_year": 2024
+    },
+    {
+      "id": "alzheimers_disease",
+      "display_name": "Alzheimers Disease",
+      "summary": "Neurodegenerative disorder with microglial activation and synaptic loss.",
+      "cell_types": [
+        "microglia_homeostatic",
+        "astrocyte_protoplasmic",
+        "oligodendrocyte_mature",
+        "excitatory_neuron_l23"
+      ],
+      "paper_id": "paper_atlas_11",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 11",
+      "paper_year": 2025
+    },
+    {
+      "id": "rheumatoid_arthritis",
+      "display_name": "Rheumatoid Arthritis",
+      "summary": "Autoimmune synovitis driving joint cartilage erosion.",
+      "cell_types": [
+        "tfh_cell",
+        "nonclassical_monocyte",
+        "naive_b_cell",
+        "th17_cell",
+        "neutrophil_mature",
+        "dermal_fibroblast",
+        "synovial_fibroblast"
+      ],
+      "paper_id": "paper_atlas_12",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 12",
+      "paper_year": 2024
+    }
+  ],
+  "methods": [
+    {
+      "id": "scrna_velocyto_lineage",
+      "display_name": "scVelo RNA Velocity Lineage Reconstruction",
+      "category": "trajectory_inference",
+      "summary": "Dynamical RNA velocity workflow reconstructing hematopoietic differentiation trajectories such as hsc_myeloid_bifurcation.",
+      "input_desc": "spliced_unspliced_counts",
+      "input_type": "h5ad",
+      "input_detail": "Single-cell AnnData carrying spliced and unspliced mRNA count layers used to infer hsc_myeloid_bifurcation.",
+      "output_desc": "velocity_embedding_and_trajectory",
+      "output_type": "embedding",
+      "output_detail": "Latent time and transition matrix defining the hsc_myeloid_bifurcation trajectory.",
+      "workflow_step": "Fit dynamical splicing kinetics in scVelo to resolve trajectory [[hsc_myeloid_bifurcation]] from stem progenitors to myeloid effectors.",
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "cite_seq_adt_integration",
+      "display_name": "CITE-seq Multimodal ADT Integration",
+      "category": "multimodal_omics",
+      "summary": "Joint RNA and surface antibody-derived tag (ADT) integration via weighted nearest neighbors.",
+      "input_desc": "paired_rna_adt_matrix",
+      "input_type": "matrix",
+      "input_detail": "Matched UMI counts for mRNA and oligo-barcoded surface antibodies.",
+      "output_desc": "wnn_multimodal_clusters",
+      "output_type": "h5ad",
+      "output_detail": "Joint multimodal neighborhood graph and surface marker annotations.",
+      "workflow_step": "Normalize ADT counts via DSB and compute modality weights per cell.",
+      "paper_id": "paper_atlas_05",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 5",
+      "paper_year": 2025
+    },
+    {
+      "id": "scvi_batch_harmonization",
+      "display_name": "scVI Variational Batch Harmonization",
+      "category": "integration",
+      "summary": "Deep generative latent modeling across multi-donor cohorts.",
+      "input_desc": "raw_count_anndata",
+      "input_type": "h5ad",
+      "input_detail": "Multi-cohort unnormalized scRNA-seq count matrix.",
+      "output_desc": "batch_corrected_latent",
+      "output_type": "embedding",
+      "output_detail": "Low-dimensional batch-corrected representation.",
+      "workflow_step": "Train scVI variational autoencoder conditioned on donor and tissue covariates.",
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "cellphone_db_lr_scoring",
+      "display_name": "Ligand-Receptor Niche Interaction Scoring",
+      "category": "cell_communication",
+      "summary": "Permutation-based ligand-receptor interaction inference across tissue niches.",
+      "input_desc": "annotated_expression_h5ad",
+      "input_type": "h5ad",
+      "input_detail": "Log-normalized single-cell object with curated cell-type labels.",
+      "output_desc": "significant_lr_pairs",
+      "output_type": "table",
+      "output_detail": "FDR-filtered ligand-receptor interaction scores per cell pair.",
+      "workflow_step": "Test co-expression of heteromeric ligand-receptor complexes against shuffled cell labels.",
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    }
+  ],
+  "trajectories": [
+    {
+      "id": "hsc_myeloid_bifurcation",
+      "display_name": "HSC to Classical Monocyte Myeloid Trajectory",
+      "start_state": "hematopoietic_stem_cell",
+      "intermediate_states": [
+        "common_myeloid_progenitor"
+      ],
+      "end_state": "classical_monocyte",
+      "summary": "Inferred by scrna_velocyto_lineage: hematopoietic_stem_cell differentiates via common_myeloid_progenitor into classical_monocyte.",
+      "paper_id": "paper_atlas_04",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 4",
+      "paper_year": 2024
+    },
+    {
+      "id": "naive_to_th1_differentiation",
+      "display_name": "Naive CD4 to Th1 Differentiation",
+      "start_state": "naive_cd4_peripheral",
+      "intermediate_states": [],
+      "end_state": "th1_cell",
+      "summary": "Antigen-primed polarization of peripheral naive CD4+ T cells into TBX21+ Th1 effectors.",
+      "paper_id": "paper_atlas_07",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 7",
+      "paper_year": 2025
+    },
+    {
+      "id": "b_cell_to_plasma_maturation",
+      "display_name": "Naive B Cell to Plasma Cell Maturation",
+      "start_state": "naive_b_cell",
+      "intermediate_states": [],
+      "end_state": "plasma_cell",
+      "summary": "Terminal differentiation from MS4A1+ naive B cells to SDC1+ antibody-secreting plasma cells.",
+      "paper_id": "paper_atlas_06",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 6",
+      "paper_year": 2024
+    },
+    {
+      "id": "cd8_effector_to_exhaustion",
+      "display_name": "CD8 Effector to Exhausted TIL Transition",
+      "start_state": "cytotoxic_cd8_effector",
+      "intermediate_states": [],
+      "end_state": "exhausted_cd8_til",
+      "summary": "Chronic antigen stimulation in lung adenocarcinoma drives effector CD8+ T cells toward PDCD1+CXCL13+ exhaustion.",
+      "paper_id": "paper_atlas_02",
+      "paper_title": "Human and murine multi-organ single-cell reference atlas cohort 2",
+      "paper_year": 2024
+    }
+  ]
+}

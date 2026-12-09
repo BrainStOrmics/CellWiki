@@ -32,6 +32,18 @@ def test_layer_a_defaults_to_the_static_registry_baseline():
     assert "both control/baseline and treatment/target values" in LAYER_A_TEXT
     assert "multiple write_file calls in the same assistant turn" in LAYER_A_TEXT
     assert re.search(
+        r"verify exist via\s+`glob` or `read_file`",
+        LAYER_A_TEXT,
+    )
+    assert re.search(
+        r"set strictly to `Tier 1` through\s+`Tier 5`",
+        LAYER_A_TEXT,
+    )
+    assert "Tier 5 `Source` must start with `inference` or `hypothesis`" in LAYER_A_TEXT
+    assert 'last_updated: "YYYY-MM-DD"' in LAYER_A_TEXT
+    assert "never invent extra headings" in LAYER_A_TEXT
+    assert "expected page type" in LAYER_A_TEXT
+    assert re.search(
         r"batch independent reads and writes in the\s+same assistant turn",
         LAYER_A_TEXT,
     )

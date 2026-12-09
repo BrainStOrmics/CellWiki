@@ -1,0 +1,8 @@
+{
+  "source_id": "paper_treg_crc_2024",
+  "title": "Single-cell immune atlas of human colorectal cancer",
+  "year": 2024,
+  "doi": "10.1038/s41590-024-0001",
+  "source_pdf_sha256": "eval_treg_crc_2024_sha256",
+  "converter": "eval_fixture"
+}

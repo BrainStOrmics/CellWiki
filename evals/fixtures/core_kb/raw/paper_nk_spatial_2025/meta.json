@@ -1,0 +1,8 @@
+{
+  "source_id": "paper_nk_spatial_2025",
+  "title": "Spatial mapping of CD56bright NK cells and T cell exhaustion dynamics using Visium HD",
+  "year": 2025,
+  "doi": "10.1038/s41587-025-0109",
+  "source_pdf_sha256": "eval_nk_spatial_2025_sha256",
+  "converter": "eval_fixture"
+}
