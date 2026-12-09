@@ -16,6 +16,9 @@ from cellwiki.adapters.anthropic_model import (
 from cellwiki.adapters.openai_reasoning_content import (
     ChatOpenAIWithReasoningContent,
 )
+from cellwiki.adapters.openai_responses_compat import (
+    ChatOpenAIResponsesCompat,
+)
 from cellwiki.config import Settings
 from cellwiki.domain.model_provider import (
     WIRE_PROTOCOL_ANTHROPIC,
@@ -134,11 +137,12 @@ def build_model_from_spec(
     # chat_completions 用带推理字段提取的子类：langchain-openai 不提取非标准的
     # delta.reasoning_content，流式开启后思考增量会被静默丢弃
     # （adapters/openai_reasoning_content.py）。
-    model_class = (
-        ChatOpenAIWithReasoningContent
-        if protocol == WIRE_PROTOCOL_CHAT_COMPLETIONS
-        else ChatOpenAI
-    )
+    if protocol == WIRE_PROTOCOL_CHAT_COMPLETIONS:
+        model_class: type[ChatOpenAI] = ChatOpenAIWithReasoningContent
+    elif protocol == WIRE_PROTOCOL_RESPONSES:
+        model_class = ChatOpenAIResponsesCompat
+    else:
+        model_class = ChatOpenAI
     return model_class(
         model=spec.model_id,
         api_key=SecretStr(spec.api_key),

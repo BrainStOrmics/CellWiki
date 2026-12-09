@@ -13,6 +13,10 @@ from langchain_core.messages import AIMessageChunk
 
 from cellwiki.adapters.openai_model import build_model_from_spec
 from cellwiki.adapters.openai_reasoning_content import ChatOpenAIWithReasoningContent
+from cellwiki.adapters.openai_responses_compat import (
+    ChatOpenAIResponsesCompat,
+    coerce_responses_stream_chunk,
+)
 from cellwiki.domain.model_providers import ResolvedModelSpec
 from cellwiki.domain.runs import AgentEventType
 from cellwiki.services.agent_runtime import _reasoning_text, _signals_from_stream_item
@@ -138,3 +142,65 @@ def test_anthropic_thinking_delta_keeps_whitespace_delta():
         content=[{"type": "thinking", "thinking": " "}], id="call_1"
     )
     assert _reasoning_text(chunk) == " "
+
+
+def test_catalog_responses_uses_compat_subclass(_no_proxy_env):
+    model = build_model_from_spec(
+        _spec("responses"),
+        purpose="agent",
+        disable_streaming=False,
+        stream_usage=True,
+    )
+    assert isinstance(model, ChatOpenAIResponsesCompat)
+    assert not isinstance(model, ChatOpenAIWithReasoningContent)
+
+
+def test_responses_stream_coerces_dict_items_for_message_reasoning_and_function_call():
+    from types import SimpleNamespace
+
+    from langchain_openai.chat_models.base import (
+        _convert_responses_chunk_to_generation_chunk,
+    )
+
+    raw_chunks = [
+        SimpleNamespace(
+            type="response.output_item.added",
+            output_index=0,
+            item={"type": "reasoning", "id": "rs_1", "summary": []},
+        ),
+        SimpleNamespace(
+            type="response.output_item.added",
+            output_index=1,
+            item={
+                "type": "message",
+                "id": "msg_1",
+                "role": "assistant",
+                "phase": "commentary",
+            },
+        ),
+        SimpleNamespace(
+            type="response.output_item.added",
+            output_index=2,
+            item={
+                "type": "function_call",
+                "id": "fc_1",
+                "call_id": "call_1",
+                "name": "glob",
+                "arguments": "",
+            },
+        ),
+    ]
+    idx, out_idx, sub_idx = -1, -1, -1
+    gens = []
+    for raw in raw_chunks:
+        coerced = coerce_responses_stream_chunk(raw)
+        idx, out_idx, sub_idx, gen = _convert_responses_chunk_to_generation_chunk(
+            coerced, idx, out_idx, sub_idx
+        )
+        assert gen is not None
+        gens.append(gen)
+
+    assert gens[0].message.content[0]["type"] == "reasoning"
+    assert gens[1].message.content[0]["phase"] == "commentary"
+    assert gens[2].message.tool_calls[0]["name"] == "glob"
+
