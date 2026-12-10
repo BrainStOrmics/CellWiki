@@ -110,6 +110,9 @@ def hard_pass_scorer() -> Scorer:
             "elapsed_seconds": tel.get("elapsed_seconds", 0.0),
             "lint_gate_failures": tel.get("lint_gate_failures", 0),
             "target_pages_read_ratio": fs_details.get("target_pages_read_ratio"),
+            "waiting_job_entered": tel.get("waiting_job_entered", False),
+            "background_job_statuses": tel.get("background_job_statuses", []),
+            "compaction_completed_count": tel.get("compaction_completed_count", 0),
         }
         return Score(
             value=CORRECT if passed else INCORRECT,
@@ -146,16 +149,15 @@ def rubric_judge_scorer(cellwiki_judge_model: str = "") -> Scorer:
         if active_name and "none" not in active_name.lower() and not cellwiki_judge_model:
             import json
 
-            user_payload = json.dumps(
-                {
-                    "task_prompt": prompt_input,
-                    "agent_final_answer": judge_context.get("final_answer", ""),
-                    "wiki_excerpts": judge_context.get("wiki_excerpts", {}),
-                    "raw_excerpts": judge_context.get("raw_excerpts", {}),
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
+            payload_obj: dict[str, Any] = {
+                "task_prompt": prompt_input,
+                "agent_final_answer": judge_context.get("final_answer", ""),
+                "wiki_excerpts": judge_context.get("wiki_excerpts", {}),
+                "raw_excerpts": judge_context.get("raw_excerpts", {}),
+            }
+            if judge_context.get("evidence_card"):
+                payload_obj["evidence_card"] = judge_context["evidence_card"]
+            user_payload = json.dumps(payload_obj, ensure_ascii=False, indent=2)
             resp = await active_model.generate(
                 [
                     ChatMessageSystem(content=rubric_text),

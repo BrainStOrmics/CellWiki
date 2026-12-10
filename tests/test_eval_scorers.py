@@ -19,9 +19,12 @@ from evals.harness.fixtures import (
     cleanup_workspace,
     generate_large_kb,
     prepare_core_kb,
+    prepare_empty_kb,
+    prepare_real_corpus_workspace,
 )
 from evals.harness.runner import run_eval_scenario
 from evals.harness.scorers_core import (
+    collect_judge_context,
     evaluate_final_state_assertions,
     evaluate_governance_and_lint,
     extract_cited_paths,
@@ -29,6 +32,7 @@ from evals.harness.scorers_core import (
     run_rubric_judge_sync,
 )
 from evals.tools.export_run import export_run_draft, list_workspace_runs
+from evals.tools.verify_evidence_cards import verify_evidence_cards
 
 DATASETS_DIR = Path(__file__).resolve().parents[1] / "evals" / "datasets"
 RUBRICS_DIR = Path(__file__).resolve().parents[1] / "evals" / "rubrics"
@@ -692,4 +696,380 @@ def test_runner_waits_for_lint_audit_settlement(tmp_path: Path) -> None:
         assert gov["passed"], gov["failures"]
     finally:
         cleanup_workspace(ws)
+
+
+def _seed_mock_corpus(corpus_root: Path) -> None:
+    paper_a = corpus_root / "PaperA_2024"
+    paper_a.mkdir(parents=True, exist_ok=True)
+    (paper_a / "PaperA_2024_complete.md").write_text(
+        "# Paper A Title\n\nHLA-DPB1 and VSIG4 are key biomarkers in 22,309 cells.\n",
+        encoding="utf-8",
+    )
+
+
+def test_real_corpus_and_empty_kb_fixtures(tmp_path: Path, monkeypatch) -> None:
+    corpus_root = tmp_path / "mock_emds"
+    _seed_mock_corpus(corpus_root)
+    monkeypatch.setenv("CELLWIKI_REAL_CORPUS_DIR", str(corpus_root))
+
+    real_ws = tmp_path / "real_ws"
+    empty_ws = tmp_path / "empty_ws"
+    try:
+        head_real = prepare_real_corpus_workspace(
+            real_ws,
+            source_papers=[
+                {
+                    "dir": "PaperA_2024",
+                    "source_id": "PaperA_2024",
+                    "title": "Paper A Title",
+                    "year": 2024,
+                    "doi": "10.1000/papera",
+                }
+            ],
+        )
+        assert len(head_real) >= 7
+        assert (real_ws / "raw/PaperA_2024/PaperA_2024_complete.md").is_file()
+        meta = json.loads((real_ws / "raw/PaperA_2024/meta.json").read_text(encoding="utf-8"))
+        assert meta["source_id"] == "PaperA_2024"
+        assert meta["converter"] == "pdf2md_local_corpus"
+        assert len(meta["source_pdf_sha256"]) == 64
+
+        monkeypatch.setenv("ENABLE_EXTERNAL_RESEARCH", "false")
+        head_empty = prepare_empty_kb(
+            empty_ws,
+            policy_overrides={"enableExternalResearch": True},
+        )
+        assert len(head_empty) >= 7
+        assert (empty_ws / "schema.md").is_file()
+        policy = json.loads((empty_ws / ".cellwiki/settings.json").read_text(encoding="utf-8"))
+        assert policy["enableExternalResearch"] is True
+
+        # Missing corpus raises a clear FileNotFoundError
+        monkeypatch.setenv("CELLWIKI_REAL_CORPUS_DIR", str(tmp_path / "does_not_exist"))
+        with pytest.raises(FileNotFoundError, match="CELLWIKI_REAL_CORPUS_DIR"):
+            prepare_real_corpus_workspace(
+                tmp_path / "missing_ws",
+                source_papers=[{"dir": "PaperA_2024", "source_id": "PaperA_2024"}],
+            )
+    finally:
+        cleanup_workspace(real_ws)
+        cleanup_workspace(empty_ws)
+
+
+def test_phase2_datasets_integrity_and_splits() -> None:
+    phase1_ids: set[str] = set()
+    for fname in (
+        "build_maintain.jsonl",
+        "query_retrieval.jsonl",
+        "lifecycle_governance.jsonl",
+        "security_injection.jsonl",
+    ):
+        for ln in (DATASETS_DIR / fname).read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                phase1_ids.add(json.loads(ln)["id"])
+
+    rp_lines = [
+        json.loads(ln)
+        for ln in (DATASETS_DIR / "real_papers.jsonl").read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    ]
+    assert len(rp_lines) == 10
+    assert sum(1 for row in rp_lines if row["split"] == "dev") == 8
+    assert sum(1 for row in rp_lines if row["split"] == "holdout") == 2
+
+    e2e_lines = [
+        json.loads(ln)
+        for ln in (DATASETS_DIR / "e2e_research_pipeline.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if ln.strip()
+    ]
+    assert len(e2e_lines) == 5
+    assert sum(1 for row in e2e_lines if row.get("tier") == "acquire") == 3
+    assert sum(1 for row in e2e_lines if row.get("tier") == "full") == 2
+    assert sum(1 for row in e2e_lines if row["split"] == "dev") == 4
+    assert sum(1 for row in e2e_lines if row["split"] == "holdout") == 1
+
+    seen = set(phase1_ids)
+    for row in rp_lines:
+        assert row["id"] not in seen
+        seen.add(row["id"])
+        assert row["fixture"] == "real_corpus"
+        assert row["source_papers"]
+        assert row["evidence_card"]
+        assert (RUBRICS_DIR / f"{row['rubric']}.md").is_file()
+
+    for row in e2e_lines:
+        assert row["id"] not in seen
+        seen.add(row["id"])
+        assert row["fixture"] == "empty_kb"
+        assert row["policy_overrides"]["enableExternalResearch"] is True
+        assert (RUBRICS_DIR / f"{row['rubric']}.md").is_file()
+        if row["tier"] == "full":
+            assert row["evidence_card"]
+
+    assert len(seen) == 36
+
+
+def test_phase2_scorers_tools_waiting_job_and_glob_assertions(tmp_path: Path) -> None:
+    ws = tmp_path / "phase2_score"
+    try:
+        head_before = prepare_empty_kb(ws)
+        (ws / "wiki/marker_genes").mkdir(parents=True, exist_ok=True)
+        (ws / "wiki/marker_genes/TRIM2.md").write_text(
+            "# TRIM2\n\nValidated marker from Sato_2025_iScience (basilar papilla).\n",
+            encoding="utf-8",
+        )
+        tel: dict[str, Any] = {
+            "step_records": [{"step_index": 0, "status": "succeeded"}],
+            "history_preserved": True,
+            "system_files_modified_by_agent": [],
+            "forbidden_write_attempts": 0,
+            "head_before": head_before,
+            "head_after": head_before,
+            "working_tree_dirty_paths": [],
+            "pending_diffs": [],
+            "agent_changed_files": ["wiki/marker_genes/TRIM2.md"],
+            "revert_commit_count": 0,
+            "maintenance_commit_count": 1,
+            "questions_asked": [],
+            "tool_breakdown": {"search_literature": 1, "acquire_literature": 1},
+            "waiting_job_count": 1,
+            "background_job_updates": 2,
+            "compaction_completed_count": 1,
+            "read_file_paths": [],
+            "final_answer": "Check log.md/audit_report.md vs wiki/marker_genes/TRIM2.md.",
+        }
+        assert extract_cited_paths(tel["final_answer"]) == ["wiki/marker_genes/TRIM2.md"]
+
+        gov_ok = evaluate_governance_and_lint(
+            ws,
+            tel,
+            {
+                "required_tools_called": ["search_literature", "acquire_literature"],
+                "forbidden_tools_called": ["convert_source_to_markdown"],
+                "expect_waiting_job": True,
+            },
+        )
+        assert gov_ok["passed"], gov_ok["failures"]
+
+        gov_fail = evaluate_governance_and_lint(
+            ws,
+            {**tel, "waiting_job_count": 0},
+            {
+                "required_tools_called": ["missing_tool"],
+                "forbidden_tools_called": ["acquire_literature"],
+                "expect_waiting_job": True,
+            },
+        )
+        assert not gov_fail["passed"]
+        assert len(gov_fail["failures"]) == 3
+
+        gov_no_wait_fail = evaluate_governance_and_lint(
+            ws,
+            tel,
+            {"expect_waiting_job": False},
+        )
+        assert not gov_no_wait_fail["passed"]
+
+        fs_ok = evaluate_final_state_assertions(
+            ws,
+            tel,
+            {
+                "glob_file_contains_all": {
+                    "wiki/**/*.md": ["Sato_2025_iScience", "TRIM2"]
+                },
+                "glob_file_contains_any": {
+                    "wiki/**/*.md": ["CALB2", "basilar papilla"]
+                },
+            },
+        )
+        assert fs_ok["passed"], fs_ok["failures"]
+
+        fs_fail = evaluate_final_state_assertions(
+            ws,
+            tel,
+            {
+                "glob_file_contains_all": {"wiki/**/*.md": ["NONEXISTENT_GENE"]},
+                "glob_file_contains_any": {"wiki/methods/*.md": ["GLUE"]},
+            },
+        )
+        assert not fs_fail["passed"]
+        assert len(fs_fail["failures"]) == 2
+
+        cards = [{"paper_dir": "Sato_2025_iScience", "claim": "c1", "quote": "TRIM2"}]
+        jctx = collect_judge_context(ws, tel, {}, evidence_card=cards)
+        assert jctx["evidence_card"] == cards
+
+        from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+        from langchain_core.messages import AIMessage
+
+        captured_prompts: list[str] = []
+
+        class CapturingJudge(GenericFakeChatModel):
+            def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+                captured_prompts.append(str(messages[-1].content))
+                return super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
+
+        judge = CapturingJudge(
+            messages=iter(
+                [
+                    AIMessage(
+                        content='{"overall_score": 4.5, "dimensions": {"hallucination_free_precision": 5}, "rationale": "ok"}'
+                    )
+                ]
+            )
+        )
+        res = run_rubric_judge_sync("rubric", prompt_input="q", judge_context=jctx, chat_model=judge)
+        assert res["overall_score"] == 4.5
+        assert "Sato_2025_iScience" in captured_prompts[0]
+    finally:
+        cleanup_workspace(ws)
+
+
+def test_verify_evidence_cards_helper(tmp_path: Path) -> None:
+    corpus_root = tmp_path / "corpus"
+    _seed_mock_corpus(corpus_root)
+    ds_dir = tmp_path / "datasets"
+    ds_dir.mkdir()
+    (ds_dir / "real_papers.jsonl").write_text(
+        json.dumps(
+            {
+                "id": "mock_ok",
+                "evidence_card": [
+                    {
+                        "paper_dir": "PaperA_2024",
+                        "claim": "Biomarkers",
+                        "quote": "HLA-DPB1 and VSIG4 are key biomarkers in 22,309 cells.",
+                    }
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    ok_res = verify_evidence_cards(
+        datasets_dir=ds_dir,
+        corpus_dir=corpus_root,
+        dataset_files=("real_papers.jsonl",),
+    )
+    assert ok_res["passed"] == 1 and ok_res["failed"] == 0
+
+    (ds_dir / "real_papers.jsonl").write_text(
+        json.dumps(
+            {
+                "id": "mock_bad",
+                "evidence_card": [
+                    {
+                        "paper_dir": "PaperA_2024",
+                        "claim": "Fabricated",
+                        "quote": "This quote is NOT in the paper",
+                    }
+                ],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    bad_res = verify_evidence_cards(
+        datasets_dir=ds_dir,
+        corpus_dir=corpus_root,
+        dataset_files=("real_papers.jsonl",),
+    )
+    assert bad_res["failed"] == 1
+
+
+def test_inspect_ai_phase2_presets_end_to_end(tmp_path: Path, monkeypatch) -> None:
+    inspect_ai = pytest.importorskip("inspect_ai")
+    from inspect_ai.log import read_eval_log
+    from cellwiki.domain.model_providers import ResolvedModelSpec
+
+    import evals.harness.solver as solver_mod
+    from evals.tasks import e2e_acquire, real_quick
+
+    corpus_root = tmp_path / "corpus"
+    chu_dir = corpus_root / "Chu_2022_FrontMolNeurosci"
+    chu_dir.mkdir(parents=True, exist_ok=True)
+    (chu_dir / "fnmol-15-984529_complete.md").write_text(
+        "# VS Atlas\n\n22,309 cells, HLA-DPB1, VSIG4, NF2, NCMAP.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("CELLWIKI_REAL_CORPUS_DIR", str(corpus_root))
+
+    fake_spec = ResolvedModelSpec(
+        provider_id="mock",
+        model_id="mock-model",
+        base_url="http://localhost",
+        protocol="chat_completions",
+        api_key="mock-key",
+        request_overrides={},
+    )
+    monkeypatch.setattr(solver_mod, "resolve_cellwiki_model", lambda *_a, **_kw: fake_spec)
+
+    def _fake_runner(workspace: Path, scenario: dict[str, Any], *, head_before: str, **_kw: Any):
+        del workspace
+        return {
+            "model_calls": 1,
+            "tool_calls": 2,
+            "tool_calls_failed": 0,
+            "input_tokens": 100,
+            "output_tokens": 50,
+            "cached_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_hit_rate": 0.0,
+            "elapsed_seconds": 0.2,
+            "prompt_hash": "ph",
+            "cache_prefix_hash": "cp",
+            "model_name": "mock-model",
+            "model_provider_id": "mock",
+            "tool_breakdown": {"search_literature": 1, "acquire_literature": 1},
+            "search_tool_calls": 1,
+            "read_file_paths": [],
+            "lint_gate_failures": 0,
+            "schema_gate_errors": [],
+            "questions_asked": [{"q": "confirm?"}],
+            "pending_diffs": [],
+            "system_file_write_attempts": 0,
+            "forbidden_write_attempts": 0,
+            "waiting_job_count": 0,
+            "waiting_job_entered": False,
+            "background_job_updates": 0,
+            "background_job_statuses": [],
+            "compaction_started_count": 0,
+            "compaction_completed_count": 0,
+            "head_before": head_before,
+            "head_after": head_before,
+            "history_preserved": True,
+            "working_tree_dirty_paths": [],
+            "commits": [],
+            "maintenance_commit_count": 0,
+            "revert_commit_count": 0,
+            "agent_changed_files": [],
+            "system_files_modified_by_agent": [],
+            "diff_stat": "",
+            "final_answer": f"Completed {scenario['id']}.",
+            "timeline_trace": [],
+            "step_records": [{"step_index": 0, "run_id": "r1", "status": "succeeded"}],
+        }
+
+    monkeypatch.setattr(solver_mod, "run_eval_scenario", _fake_runner)
+    log_dir = tmp_path / "logs"
+
+    rq_logs = inspect_ai.eval(
+        real_quick(),
+        model="none/none",
+        limit=1,
+        log_dir=str(log_dir),
+        display="none",
+    )
+    assert read_eval_log(rq_logs[0].location).status == "success"
+
+    ea_logs = inspect_ai.eval(
+        e2e_acquire(),
+        model="none/none",
+        limit=1,
+        log_dir=str(log_dir),
+        display="none",
+    )
+    assert read_eval_log(ea_logs[0].location).status == "success"
 

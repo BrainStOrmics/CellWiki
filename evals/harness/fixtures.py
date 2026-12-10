@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -17,6 +18,7 @@ from cellwiki.templates import default_schema_template
 EVALS_ROOT = Path(__file__).resolve().parents[1]
 CORE_KB_DIR = EVALS_ROOT / "fixtures" / "core_kb"
 LARGE_KB_SPEC_PATH = EVALS_ROOT / "fixtures" / "large_kb_spec.json"
+DEFAULT_REAL_CORPUS_DIR = EVALS_ROOT.parent / "data" / "ingest" / "eMDs"
 
 DEFAULT_EVAL_POLICY: dict[str, Any] = {
     "autoAcceptPendingDiffs": False,
@@ -424,17 +426,129 @@ def generate_large_kb(
     return _git_initial_commit(dest)
 
 
+def resolve_real_corpus_dir() -> Path:
+    """Resolve the local frozen eMDs directory from env or default workspace location."""
+    configured = os.getenv("CELLWIKI_REAL_CORPUS_DIR", "").strip()
+    if configured:
+        return Path(configured).expanduser().resolve()
+    return DEFAULT_REAL_CORPUS_DIR.resolve()
+
+
+def _reset_empty_workspace(
+    dest: Path,
+    *,
+    index_text: str,
+    policy_overrides: dict[str, Any] | None = None,
+) -> None:
+    dest = Path(dest).resolve()
+    if dest.exists():
+        cleanup_workspace(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    _write_md(dest / "schema.md", default_schema_template())
+    _write_md(dest / "index.md", index_text)
+    _write_eval_workspace_policy(dest, policy_overrides=policy_overrides)
+
+
+def prepare_empty_kb(
+    dest: Path,
+    *,
+    policy_overrides: dict[str, Any] | None = None,
+) -> str:
+    """Create a clean empty CellWiki workspace (schema + minimal index + isolated policy)."""
+    dest = Path(dest).resolve()
+    _reset_empty_workspace(
+        dest,
+        index_text="# 知识库导航\n\n> 空知识库起点。\n",
+        policy_overrides=policy_overrides,
+    )
+    return _git_initial_commit(dest)
+
+
+def prepare_real_corpus_workspace(
+    dest: Path,
+    *,
+    source_papers: list[dict[str, Any]],
+    policy_overrides: dict[str, Any] | None = None,
+) -> str:
+    """Mount frozen local real papers (*_complete.md + meta.json) into a clean workspace."""
+    if not source_papers:
+        raise ValueError("real_corpus fixture requires non-empty 'source_papers' list")
+    corpus_dir = resolve_real_corpus_dir()
+    if not corpus_dir.is_dir():
+        raise FileNotFoundError(
+            f"Real paper corpus directory not found at {corpus_dir}. "
+            "Place converted papers under data/ingest/eMDs or set CELLWIKI_REAL_CORPUS_DIR."
+        )
+
+    dest = Path(dest).resolve()
+    _reset_empty_workspace(
+        dest,
+        index_text=(
+            "# 知识库导航\n\n"
+            "> 本工作区挂载真实文献原文（位于 `raw/` 目录），等待抽取并构建结构化百科条目。\n"
+        ),
+        policy_overrides=policy_overrides,
+    )
+
+    for spec in source_papers:
+        paper_dir_name = str(spec.get("dir") or "").strip()
+        source_id = str(spec.get("source_id") or paper_dir_name).strip()
+        if not paper_dir_name or not source_id:
+            raise ValueError(f"Invalid source_paper spec: {spec!r}")
+        src_dir = corpus_dir / paper_dir_name
+        if not src_dir.is_dir():
+            raise FileNotFoundError(
+                f"Real paper folder {paper_dir_name!r} missing in {corpus_dir}. "
+                "Verify CELLWIKI_REAL_CORPUS_DIR contains all required papers."
+            )
+        md_candidates = sorted(src_dir.glob("*_complete.md"))
+        if not md_candidates:
+            raise FileNotFoundError(
+                f"No '*_complete.md' file found inside {src_dir}"
+            )
+        src_md = md_candidates[0]
+        raw_bytes = src_md.read_bytes()
+        sha256 = hashlib.sha256(raw_bytes).hexdigest()
+
+        target_raw_dir = dest / "raw" / source_id
+        target_raw_dir.mkdir(parents=True, exist_ok=True)
+        (target_raw_dir / f"{source_id}_complete.md").write_bytes(raw_bytes)
+        meta = {
+            "source_id": source_id,
+            "title": str(spec.get("title") or source_id),
+            "year": spec.get("year"),
+            "doi": str(spec.get("doi") or ""),
+            "source_pdf_sha256": sha256,
+            "converter": "pdf2md_local_corpus",
+        }
+        _write_md(
+            target_raw_dir / "meta.json",
+            json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
+        )
+
+    return _git_initial_commit(dest)
+
+
 def prepare_workspace(
     fixture_name: str,
     dest: Path,
     *,
     policy_overrides: dict[str, Any] | None = None,
+    source_papers: list[dict[str, Any]] | None = None,
 ) -> str:
     """Prepare a clean isolated git workspace for an evaluation trial."""
     if fixture_name == "core_kb":
         return prepare_core_kb(dest, policy_overrides=policy_overrides)
     if fixture_name == "large_kb":
         return generate_large_kb(dest, policy_overrides=policy_overrides)
+    if fixture_name == "empty_kb":
+        return prepare_empty_kb(dest, policy_overrides=policy_overrides)
+    if fixture_name == "real_corpus":
+        return prepare_real_corpus_workspace(
+            dest,
+            source_papers=list(source_papers or []),
+            policy_overrides=policy_overrides,
+        )
     raise ValueError(f"Unknown eval fixture: {fixture_name!r}")
 
 

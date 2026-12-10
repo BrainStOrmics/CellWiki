@@ -36,6 +36,7 @@ def _poll_run_with_questions(
     run_id: str,
     *,
     on_question: str,
+    on_questions: list[str] | None = None,
     max_questions: int = 3,
     poll_interval: float = 0.15,
     timeout_seconds: float = 300.0,
@@ -49,13 +50,19 @@ def _poll_run_with_questions(
             raise RuntimeError(f"Run {run_id} disappeared from store")
         if current.status == AgentRunStatus.WAITING_CONFIRMATION:
             if questions_answered < max_questions:
-                manager.answer_question(run_id, on_question)
+                reply = (
+                    str(on_questions[questions_answered])
+                    if on_questions and questions_answered < len(on_questions)
+                    else on_question
+                )
+                manager.answer_question(run_id, reply)
                 questions_answered += 1
             else:
                 manager.answer_question(run_id, None, timed_out=True)
                 return manager.store.get_run(run_id) or current
         elif current.status in TERMINAL_OR_PARKED:
             return current
+        # Note: AgentRunStatus.WAITING_JOB intentionally stays in this loop until auto-resume completes.
         time.sleep(poll_interval)
     manager.cancel(run_id)
     return manager.store.get_run(run_id) or current
@@ -140,10 +147,18 @@ def _stage_step_attachments(
     return ids
 
 
-def _clear_auto_accept_env_overrides() -> None:
-    """Drop env auto-accept flags so <workspace>/.cellwiki/settings.json governs."""
-    os.environ.pop("AUTO_ACCEPT_PENDING_DIFFS", None)
-    os.environ.pop("CELLWIKI_AUTO_ACCEPT_PENDING_DIFFS", None)
+def _clear_eval_env_overrides() -> None:
+    """Drop env policy flags so <workspace>/.cellwiki/settings.json governs."""
+    for key in (
+        "AUTO_ACCEPT_PENDING_DIFFS",
+        "CELLWIKI_AUTO_ACCEPT_PENDING_DIFFS",
+        "ENABLE_EXTERNAL_RESEARCH",
+        "CELLWIKI_ENABLE_EXTERNAL_RESEARCH",
+    ):
+        os.environ.pop(key, None)
+
+
+_clear_auto_accept_env_overrides = _clear_eval_env_overrides
 
 
 def run_eval_scenario(
@@ -158,7 +173,7 @@ def run_eval_scenario(
     step_timeout_seconds: float = 300.0,
 ) -> dict[str, Any]:
     """Execute a scripted multi-turn scenario against AgentRuntimeManager."""
-    _clear_auto_accept_env_overrides()
+    _clear_eval_env_overrides()
     thread_id = f"eval_{scenario['id']}_{uuid.uuid4().hex[:8]}"
     default_budget = budget or RunBudget(
         max_model_calls=25,
@@ -178,12 +193,13 @@ def run_eval_scenario(
                 thread_id,
                 list(step.get("attachments") or []),
             )
+            effective_timeout = float(step.get("timeout_seconds") or step_timeout_seconds)
             step_budget = default_budget
-            if "max_model_calls" in step:
+            if "max_model_calls" in step or "timeout_seconds" in step:
                 step_budget = RunBudget(
-                    max_model_calls=int(step["max_model_calls"]),
-                    max_runtime_seconds=int(step_timeout_seconds),
-                    max_retries=1,
+                    max_model_calls=int(step.get("max_model_calls") or default_budget.max_model_calls),
+                    max_runtime_seconds=int(effective_timeout),
+                    max_retries=default_budget.max_retries,
                 )
             started, _ = manager.start_idempotent(
                 thread_id=thread_id,
@@ -203,12 +219,18 @@ def run_eval_scenario(
                 step.get("on_question")
                 or "请直接按 schema.md 契约完成，若有冲突登记到 contradictions.md。"
             )
+            on_questions = (
+                [str(item) for item in step["on_questions"]]
+                if isinstance(step.get("on_questions"), list) and step.get("on_questions")
+                else None
+            )
             finished = _poll_run_with_questions(
                 manager,
                 started.run_id,
                 on_question=on_question,
+                on_questions=on_questions,
                 poll_interval=poll_interval,
-                timeout_seconds=step_timeout_seconds,
+                timeout_seconds=effective_timeout,
             )
             _wait_for_run_settled(manager, started.run_id)
 
@@ -241,8 +263,9 @@ def run_eval_scenario(
                     manager,
                     repair_run.run_id,
                     on_question=on_question,
+                    on_questions=on_questions,
                     poll_interval=poll_interval,
-                    timeout_seconds=step_timeout_seconds,
+                    timeout_seconds=effective_timeout,
                 )
                 _wait_for_run_settled(manager, repair_run.run_id)
 

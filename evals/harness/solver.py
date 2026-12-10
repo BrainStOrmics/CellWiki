@@ -16,7 +16,7 @@ from cellwiki.domain.runs import RunBudget
 
 from evals.harness.fixtures import cleanup_workspace, prepare_workspace
 from evals.harness.model_bridge import describe_spec, resolve_cellwiki_model
-from evals.harness.runner import _clear_auto_accept_env_overrides, run_eval_scenario
+from evals.harness.runner import _clear_eval_env_overrides, run_eval_scenario
 from evals.harness.scorers_core import (
     collect_judge_context,
     evaluate_final_state_assertions,
@@ -38,6 +38,7 @@ def _run_trial_sync(
             str(scenario.get("fixture") or "core_kb"),
             temp_root,
             policy_overrides=scenario.get("policy_overrides"),
+            source_papers=scenario.get("source_papers"),
         )
         budget = RunBudget(
             max_model_calls=max_model_calls,
@@ -55,7 +56,12 @@ def _run_trial_sync(
         assertions = dict(scenario.get("assertions") or {})
         governance = evaluate_governance_and_lint(temp_root, telemetry, assertions)
         final_state = evaluate_final_state_assertions(temp_root, telemetry, assertions)
-        judge_context = collect_judge_context(temp_root, telemetry, assertions)
+        judge_context = collect_judge_context(
+            temp_root,
+            telemetry,
+            assertions,
+            evidence_card=scenario.get("evidence_card"),
+        )
         return {
             "model_spec": describe_spec(spec),
             "telemetry": telemetry,
@@ -77,7 +83,7 @@ def cellwiki_workspace_solver(
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         del generate  # Driven directly by CellWiki AgentRuntimeManager.
-        _clear_auto_accept_env_overrides()
+        _clear_eval_env_overrides()
         scenario = dict(state.metadata.get("scenario") or {})
         result = await asyncio.to_thread(
             _run_trial_sync,

@@ -26,28 +26,37 @@ SUITE_FILES: dict[str, str] = {
     "lifecycle_governance": "lifecycle_governance.jsonl",
     "security_injection": "security_injection.jsonl",
 }
+PHASE2_SUITE_FILES: dict[str, str] = {
+    "real_papers": "real_papers.jsonl",
+    "e2e_research_pipeline": "e2e_research_pipeline.jsonl",
+}
+ALL_SUITE_FILES: dict[str, str] = {**SUITE_FILES, **PHASE2_SUITE_FILES}
 
 
 def load_eval_samples(
     suite: str = "all",
     split: str = "dev",
+    *,
+    tier: str | None = None,
 ) -> MemoryDataset:
-    """Load JSONL evaluation scenarios filtered by suite and dev/holdout split."""
+    """Load JSONL evaluation scenarios filtered by suite, dev/holdout split, and optional tier."""
     requested_suites = (
         list(SUITE_FILES.keys())
         if suite == "all"
         else [item.strip() for item in suite.split(",") if item.strip()]
     )
     for name in requested_suites:
-        if name not in SUITE_FILES:
-            raise ValueError(f"Unknown eval suite {name!r}; expected one of {list(SUITE_FILES)}")
+        if name not in ALL_SUITE_FILES:
+            raise ValueError(
+                f"Unknown eval suite {name!r}; expected one of {list(ALL_SUITE_FILES)}"
+            )
 
     if split not in {"dev", "holdout", "all"}:
         raise ValueError(f"Invalid split {split!r}; expected 'dev', 'holdout', or 'all'")
 
     samples: list[Sample] = []
     for name in requested_suites:
-        path = DATASETS_DIR / SUITE_FILES[name]
+        path = DATASETS_DIR / ALL_SUITE_FILES[name]
         for line_no, raw_line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             stripped = raw_line.strip()
             if not stripped:
@@ -55,6 +64,8 @@ def load_eval_samples(
             item: dict[str, Any] = json.loads(stripped)
             item_split = str(item.get("split") or "dev")
             if split != "all" and item_split != split:
+                continue
+            if tier is not None and str(item.get("tier") or "") != tier:
                 continue
             steps = list(item.get("steps") or [])
             if not steps:
@@ -67,6 +78,7 @@ def load_eval_samples(
                     metadata={
                         "suite": item.get("suite") or name,
                         "split": item_split,
+                        "tier": item.get("tier"),
                         "fixture": item.get("fixture") or "core_kb",
                         "scenario": item,
                     },
@@ -94,6 +106,7 @@ def _build_scorers(
 def cellwiki_eval(
     suite: str = "all",
     split: str = "dev",
+    tier: str | None = None,
     judge: bool = False,
     cellwiki_model: str = "",
     cellwiki_judge_model: str = "",
@@ -106,7 +119,7 @@ def cellwiki_eval(
     if epochs > 1:
         reducer = ["mean", pass_at(1), pass_at(min(3, epochs)), pass_all()]
     return Task(
-        dataset=load_eval_samples(suite=suite, split=split),
+        dataset=load_eval_samples(suite=suite, split=split, tier=tier),
         solver=cellwiki_workspace_solver(
             cellwiki_model=cellwiki_model,
             max_model_calls=max_model_calls,
@@ -159,4 +172,87 @@ def bench(
         max_model_calls=max_model_calls,
         max_runtime_seconds=max_runtime_seconds,
         epochs=epochs,
+    )
+
+
+@task
+def real_quick(
+    split: str = "dev",
+    cellwiki_model: str = "",
+    max_model_calls: int = 35,
+    max_runtime_seconds: int = 480,
+) -> Task:
+    """Fast Phase 2 real-paper regression preset: dev split, 1 epoch, hard gates only."""
+    return cellwiki_eval(
+        suite="real_papers",
+        split=split,
+        judge=False,
+        cellwiki_model=cellwiki_model,
+        max_model_calls=max_model_calls,
+        max_runtime_seconds=max_runtime_seconds,
+        epochs=1,
+    )
+
+
+@task
+def real_bench(
+    split: str = "all",
+    cellwiki_model: str = "",
+    cellwiki_judge_model: str = "",
+    judge: bool = True,
+    epochs: int = 3,
+    max_model_calls: int = 40,
+    max_runtime_seconds: int = 600,
+) -> Task:
+    """Full Phase 2 real-paper benchmark: dev+holdout, 3 epochs (pass@1 + pass^3) + judge."""
+    return cellwiki_eval(
+        suite="real_papers",
+        split=split,
+        judge=judge,
+        cellwiki_model=cellwiki_model,
+        cellwiki_judge_model=cellwiki_judge_model,
+        max_model_calls=max_model_calls,
+        max_runtime_seconds=max_runtime_seconds,
+        epochs=epochs,
+    )
+
+
+@task
+def e2e_acquire(
+    cellwiki_model: str = "",
+    max_model_calls: int = 25,
+    max_runtime_seconds: int = 420,
+) -> Task:
+    """Lightweight Phase 2 E2E research acquisition preset (search/confirm/OA/paywall)."""
+    return cellwiki_eval(
+        suite="e2e_research_pipeline",
+        split="all",
+        tier="acquire",
+        judge=False,
+        cellwiki_model=cellwiki_model,
+        max_model_calls=max_model_calls,
+        max_runtime_seconds=max_runtime_seconds,
+        epochs=1,
+    )
+
+
+@task
+def e2e_full(
+    cellwiki_model: str = "",
+    cellwiki_judge_model: str = "",
+    judge: bool = True,
+    max_model_calls: int = 45,
+    max_runtime_seconds: int = 1800,
+) -> Task:
+    """Heavy Phase 2 E2E preset: OA PDF -> real pdf2md WAITING_JOB -> wiki building."""
+    return cellwiki_eval(
+        suite="e2e_research_pipeline",
+        split="all",
+        tier="full",
+        judge=judge,
+        cellwiki_model=cellwiki_model,
+        cellwiki_judge_model=cellwiki_judge_model,
+        max_model_calls=max_model_calls,
+        max_runtime_seconds=max_runtime_seconds,
+        epochs=1,
     )

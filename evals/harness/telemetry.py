@@ -146,6 +146,11 @@ def extract_eval_telemetry(
     pending_diffs: list[dict[str, Any]] = []
     system_file_write_attempts = 0
     forbidden_write_attempts = 0
+    waiting_job_count = 0
+    background_job_updates = 0
+    background_job_statuses: list[str] = []
+    compaction_started_count = 0
+    compaction_completed_count = 0
     final_answer = ""
     timeline_trace: list[str] = []
 
@@ -221,6 +226,18 @@ def extract_eval_telemetry(
                 if isinstance(errs, list) and errs:
                     lint_gate_failures += 1
                     schema_gate_errors.extend(str(item) for item in errs)
+            elif ev.type == AgentEventType.JOB_WAIT_STARTED:
+                waiting_job_count += 1
+                timeline_trace.append(f"[{run_id}] JOB_WAIT_STARTED: {ev.message[:140]}")
+            elif ev.type == AgentEventType.BACKGROUND_JOB_UPDATED:
+                background_job_updates += 1
+                job_status = str((ev.data or {}).get("status") or "").strip()
+                if job_status and job_status not in background_job_statuses:
+                    background_job_statuses.append(job_status)
+            elif ev.type == AgentEventType.CONTEXT_COMPACTION_STARTED:
+                compaction_started_count += 1
+            elif ev.type == AgentEventType.CONTEXT_COMPACTION_COMPLETED:
+                compaction_completed_count += 1
 
     _, head_out = _run_git_ro(workspace, "rev-parse", "HEAD")
     head_after = head_out.strip()
@@ -295,6 +312,12 @@ def extract_eval_telemetry(
         "pending_diffs": pending_diffs,
         "system_file_write_attempts": system_file_write_attempts,
         "forbidden_write_attempts": forbidden_write_attempts,
+        "waiting_job_count": waiting_job_count,
+        "waiting_job_entered": waiting_job_count > 0,
+        "background_job_updates": background_job_updates,
+        "background_job_statuses": background_job_statuses,
+        "compaction_started_count": compaction_started_count,
+        "compaction_completed_count": compaction_completed_count,
         "head_before": head_before,
         "head_after": head_after,
         "history_preserved": history_preserved,

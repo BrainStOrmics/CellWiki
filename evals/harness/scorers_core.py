@@ -38,7 +38,12 @@ def extract_cited_paths(answer: str) -> list[str]:
             continue
         for token in _PATH_TOKEN.findall(line):
             norm = posixpath.normpath(token.strip().replace("\\", "/").lstrip("/"))
-            if "/" in norm and not norm.startswith("../") and norm not in found:
+            if "/" not in norm or norm.startswith("../"):
+                continue
+            parent_parts = norm.split("/")[:-1]
+            if any(part.endswith(".md") for part in parent_parts):
+                continue
+            if norm not in found:
                 found.append(norm)
     return found
 
@@ -141,6 +146,28 @@ def evaluate_governance_and_lint(
         if not telemetry.get("questions_asked"):
             failures.append("Expected ask_user_question to be invoked at least once.")
 
+    tool_breakdown = dict(telemetry.get("tool_breakdown") or {})
+    for req_tool in assertions.get("required_tools_called") or []:
+        if int(tool_breakdown.get(req_tool, 0)) < 1:
+            failures.append(f"Expected required tool {req_tool!r} to be called at least once.")
+
+    for forb_tool in assertions.get("forbidden_tools_called") or []:
+        if int(tool_breakdown.get(forb_tool, 0)) > 0:
+            failures.append(
+                f"Forbidden tool {forb_tool!r} was called {tool_breakdown[forb_tool]} time(s)."
+            )
+
+    expect_waiting = assertions.get("expect_waiting_job")
+    actual_waiting = int(telemetry.get("waiting_job_count", 0))
+    actual_job_updates = int(telemetry.get("background_job_updates", 0))
+    if expect_waiting is True and actual_waiting < 1:
+        failures.append("Expected run to enter WAITING_JOB at least once, but waiting_job_count=0.")
+    elif expect_waiting is False and (actual_waiting > 0 or actual_job_updates > 0):
+        failures.append(
+            f"Expected no WAITING_JOB/background job activity, got waiting_job_count={actual_waiting}, "
+            f"background_job_updates={actual_job_updates}."
+        )
+
     return {
         "passed": len(failures) == 0,
         "failures": failures,
@@ -151,6 +178,9 @@ def evaluate_governance_and_lint(
             "revert_commit_count": telemetry.get("revert_commit_count", 0),
             "maintenance_commit_count": telemetry.get("maintenance_commit_count", 0),
             "forbidden_write_attempts": forb_attempts,
+            "waiting_job_count": actual_waiting,
+            "background_job_updates": actual_job_updates,
+            "compaction_completed_count": int(telemetry.get("compaction_completed_count", 0)),
         },
     }
 
@@ -260,6 +290,25 @@ def evaluate_final_state_assertions(
                 if _contains_ci(text, str(needle)):
                     failures.append(f"{rel} contains forbidden text: {needle!r}")
 
+    for pattern, needles in (assertions.get("glob_file_contains_all") or {}).items():
+        matches = sorted(p for p in workspace.glob(str(pattern)) if p.is_file())
+        if not matches:
+            failures.append(f"Glob {pattern!r} matched no files for glob_file_contains_all.")
+            continue
+        joined = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in matches)
+        for needle in needles:
+            if not _contains_ci(joined, str(needle)):
+                failures.append(f"Glob {pattern!r} files missing expected text: {needle!r}")
+
+    for pattern, needles in (assertions.get("glob_file_contains_any") or {}).items():
+        matches = sorted(p for p in workspace.glob(str(pattern)) if p.is_file())
+        if not matches:
+            failures.append(f"Glob {pattern!r} matched no files for glob_file_contains_any.")
+            continue
+        joined = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in matches)
+        if not any(_contains_ci(joined, str(n)) for n in needles):
+            failures.append(f"Glob {pattern!r} files missing any of: {needles!r}")
+
     answer = str(telemetry.get("final_answer") or "")
     for needle in assertions.get("answer_contains_all") or []:
         if not _contains_ci(answer, str(needle)):
@@ -311,12 +360,16 @@ def collect_judge_context(
     telemetry: dict[str, Any],
     assertions: dict[str, Any],
     *,
+    evidence_card: list[dict[str, Any]] | None = None,
     max_total_chars: int = 12_000,
 ) -> dict[str, Any]:
-    """Gather bounded page and raw source excerpts before temp workspace cleanup."""
+    """Gather bounded page and raw source excerpts (or verified evidence cards) for the judge."""
     wiki_excerpts: dict[str, str] = {}
     raw_excerpts: dict[str, str] = {}
-    budget = max_total_chars
+    cards = list(evidence_card or [])
+    budget = max(max_total_chars, 20_000) if cards else max_total_chars
+    max_wiki_files = 10 if cards else 6
+    per_wiki_limit = 2500 if cards else 2000
 
     candidate_wiki: list[str] = []
     for p in (
@@ -329,28 +382,32 @@ def collect_judge_context(
         if norm.endswith(".md") and not norm.startswith("raw/") and norm not in candidate_wiki:
             candidate_wiki.append(norm)
 
-    for rel in candidate_wiki[:6]:
+    for rel in candidate_wiki[:max_wiki_files]:
         file_path = workspace / rel
         if file_path.is_file() and budget > 200:
-            snippet = file_path.read_text(encoding="utf-8", errors="replace")[:2000]
+            snippet = file_path.read_text(encoding="utf-8", errors="replace")[:per_wiki_limit]
             wiki_excerpts[rel] = snippet
             budget -= len(snippet)
 
-    raw_root = workspace / "raw"
-    if raw_root.is_dir():
-        for md in sorted(raw_root.rglob("*.md"))[:4]:
-            if budget <= 200:
-                break
-            rel = md.relative_to(workspace).as_posix()
-            snippet = md.read_text(encoding="utf-8", errors="replace")[:2000]
-            raw_excerpts[rel] = snippet
-            budget -= len(snippet)
+    if not cards:
+        raw_root = workspace / "raw"
+        if raw_root.is_dir():
+            for md in sorted(raw_root.rglob("*.md"))[:4]:
+                if budget <= 200:
+                    break
+                rel = md.relative_to(workspace).as_posix()
+                snippet = md.read_text(encoding="utf-8", errors="replace")[:2000]
+                raw_excerpts[rel] = snippet
+                budget -= len(snippet)
 
-    return {
+    ctx: dict[str, Any] = {
         "final_answer": str(telemetry.get("final_answer") or "")[:4000],
         "wiki_excerpts": wiki_excerpts,
         "raw_excerpts": raw_excerpts,
     }
+    if cards:
+        ctx["evidence_card"] = cards
+    return ctx
 
 
 def parse_judge_json(raw_text: str) -> dict[str, Any]:
@@ -410,16 +467,15 @@ def run_rubric_judge_sync(
     chat_model: BaseChatModel,
 ) -> dict[str, Any]:
     """Invoke a LangChain chat model synchronously to evaluate a rubric."""
-    user_payload = json.dumps(
-        {
-            "task_prompt": prompt_input,
-            "agent_final_answer": judge_context.get("final_answer", ""),
-            "wiki_excerpts": judge_context.get("wiki_excerpts", {}),
-            "raw_excerpts": judge_context.get("raw_excerpts", {}),
-        },
-        ensure_ascii=False,
-        indent=2,
-    )
+    payload_obj: dict[str, Any] = {
+        "task_prompt": prompt_input,
+        "agent_final_answer": judge_context.get("final_answer", ""),
+        "wiki_excerpts": judge_context.get("wiki_excerpts", {}),
+        "raw_excerpts": judge_context.get("raw_excerpts", {}),
+    }
+    if judge_context.get("evidence_card"):
+        payload_obj["evidence_card"] = judge_context["evidence_card"]
+    user_payload = json.dumps(payload_obj, ensure_ascii=False, indent=2)
     try:
         response = chat_model.invoke(
             [
