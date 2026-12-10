@@ -1102,18 +1102,25 @@ class LiteratureSearchService:
                     pmcid = normalize_pmcid(pmc_match.group(0))
 
         pdf_candidates: list[str] = []
+        pmc_scan_urls: list[str] = []
         oa_obj = payload.get("open_access")
         is_oa = bool(oa_obj.get("is_oa")) if isinstance(oa_obj, dict) else False
         if isinstance(oa_obj, dict):
             oa_url = _clean_url(oa_obj.get("oa_url"))
-            if oa_url and (oa_url.lower().endswith(".pdf") or "/pdf" in oa_url.lower()):
-                pdf_candidates.append(oa_url)
+            if oa_url:
+                pmc_scan_urls.append(oa_url)
+                if oa_url.lower().endswith(".pdf") or "/pdf" in oa_url.lower():
+                    pdf_candidates.append(oa_url)
 
         for key in ("best_oa_location", "primary_location"):
             loc = payload.get(key)
             if isinstance(loc, dict) and (loc.get("is_oa") or is_oa):
                 cand = _clean_url(loc.get("pdf_url"))
+                landing_cand = _clean_url(loc.get("landing_page_url"))
+                if landing_cand:
+                    pmc_scan_urls.append(landing_cand)
                 if cand:
+                    pmc_scan_urls.append(cand)
                     pdf_candidates.append(cand)
 
         locations = payload.get("locations")
@@ -1121,8 +1128,29 @@ class LiteratureSearchService:
             for loc in locations:
                 if isinstance(loc, dict) and loc.get("is_oa"):
                     cand = _clean_url(loc.get("pdf_url"))
+                    landing_cand = _clean_url(loc.get("landing_page_url"))
+                    if landing_cand:
+                        pmc_scan_urls.append(landing_cand)
                     if cand:
+                        pmc_scan_urls.append(cand)
                         pdf_candidates.append(cand)
+
+        if pmcid is None:
+            pmc_hosts = {
+                "pmc.ncbi.nlm.nih.gov",
+                "www.ncbi.nlm.nih.gov",
+                "ncbi.nlm.nih.gov",
+                "europepmc.org",
+                PMC_OPENDATA_S3_HOST,
+            }
+            for scan_url in pmc_scan_urls:
+                host = (urlsplit(scan_url).hostname or "").lower()
+                if host in pmc_hosts:
+                    pmc_match = re.search(r"\bPMC\d+\b", scan_url, re.IGNORECASE)
+                    if pmc_match:
+                        pmcid = normalize_pmcid(pmc_match.group(0))
+                        if pmcid:
+                            break
 
         if pmcid and (is_oa or pdf_candidates):
             pdf_candidates.append(pmc_opendata_pdf_url(pmcid))

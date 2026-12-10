@@ -846,3 +846,81 @@ def test_pmc_s3_prefix_listing_discovers_v2_when_v1_missing(tmp_path: Path) -> N
     result = acquirer.acquire(tmp_path, candidate=candidate)
     assert result.status == "downloaded"
     assert result.sha256 == SAMPLE_PDF_SHA256
+
+
+def test_lookup_openalex_oa_extracts_pmcid_from_pmc_pdf_url() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "api.openalex.org/works/" in url:
+            return httpx.Response(
+                200,
+                json={
+                    "ids": {"doi": "https://doi.org/10.1038/s41698-025-01028-y"},
+                    "open_access": {
+                        "is_oa": True,
+                        "oa_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12238636/pdf/",
+                    },
+                    "best_oa_location": {
+                        "is_oa": True,
+                        "pdf_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12238636/pdf/",
+                        "landing_page_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12238636/",
+                    },
+                    "locations": [],
+                },
+            )
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    search_svc = LiteratureSearchService(client=client)
+    pmcid, ordered = search_svc.lookup_openalex_oa(client, "10.1038/s41698-025-01028-y")
+    assert pmcid == "PMC12238636"
+    assert ordered[0] == "https://pmc-oa-opendata.s3.amazonaws.com/PMC12238636.1/PMC12238636.1.pdf"
+
+
+def test_acquire_total_download_timeout_triggers_fallback(tmp_path: Path) -> None:
+    import time
+
+    class SlowPdfStream(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            yield b"%PDF-1.7\n"
+            time.sleep(0.08)
+            yield b"slow chunk that exceeds deadline\n"
+
+    requested_urls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        requested_urls.append(url)
+        if url == "https://slow-publisher.example.org/paper.pdf":
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "application/pdf"},
+                stream=SlowPdfStream(),
+            )
+        if url == "https://pmc-oa-opendata.s3.amazonaws.com/PMC99999.1/PMC99999.1.pdf":
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "application/pdf"},
+                content=SAMPLE_PDF_BYTES,
+            )
+        raise AssertionError(f"Unexpected URL: {url}")
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    acquirer = LiteratureAcquireService(
+        client=client,
+        dns_resolver=_public_dns,
+        total_download_timeout_seconds=0.04,
+        enable_openalex_fallback=False,
+    )
+    candidate = LiteratureCandidate(
+        title="Slow CDN Fallback Paper",
+        is_open_access=True,
+        pdf_url="https://slow-publisher.example.org/paper.pdf",
+        alternate_pdf_urls=[
+            "https://pmc-oa-opendata.s3.amazonaws.com/PMC99999.1/PMC99999.1.pdf"
+        ],
+    )
+    result = acquirer.acquire(tmp_path, candidate=candidate)
+    assert result.status == "downloaded"
+    assert result.sha256 == SAMPLE_PDF_SHA256
+    assert "https://pmc-oa-opendata.s3.amazonaws.com/PMC99999.1/PMC99999.1.pdf" in requested_urls

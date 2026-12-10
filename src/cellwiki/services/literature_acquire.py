@@ -19,6 +19,7 @@ import json
 import logging
 import re
 import socket
+import time
 import uuid
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
@@ -53,6 +54,7 @@ logger = logging.getLogger(__name__)
 MAX_PDF_BYTES = 100 * 1024 * 1024  # 100 MB strict upper bound
 DEFAULT_CONNECT_TIMEOUT_SECONDS = 15.0
 DEFAULT_READ_TIMEOUT_SECONDS = 60.0
+DEFAULT_TOTAL_DOWNLOAD_TIMEOUT_SECONDS = 180.0
 MAX_REDIRECTS = 5
 STREAM_CHUNK_BYTES = 64 * 1024
 PDF_MAGIC_HEADER = b"%PDF-"
@@ -277,6 +279,7 @@ class LiteratureAcquireService:
         max_pdf_bytes: int = MAX_PDF_BYTES,
         connect_timeout_seconds: float = DEFAULT_CONNECT_TIMEOUT_SECONDS,
         read_timeout_seconds: float = DEFAULT_READ_TIMEOUT_SECONDS,
+        total_download_timeout_seconds: float = DEFAULT_TOTAL_DOWNLOAD_TIMEOUT_SECONDS,
         max_redirects: int = MAX_REDIRECTS,
         max_retries: int = 1,
         user_agent: str = DEFAULT_USER_AGENT,
@@ -289,6 +292,7 @@ class LiteratureAcquireService:
         self.max_pdf_bytes = max(1024, int(max_pdf_bytes))
         self.connect_timeout_seconds = max(1.0, float(connect_timeout_seconds))
         self.read_timeout_seconds = max(1.0, float(read_timeout_seconds))
+        self.total_download_timeout_seconds = max(0.01, float(total_download_timeout_seconds))
         self.max_redirects = max(0, int(max_redirects))
         self.max_retries = max(0, int(max_retries))
         self.user_agent = user_agent
@@ -365,7 +369,13 @@ class LiteratureAcquireService:
             return True
         if outcome.kind == "error":
             lowered = outcome.message.lower()
-            if "not a valid pdf" in lowered or "content-type" in lowered or "%pdf-" in lowered:
+            if (
+                "not a valid pdf" in lowered
+                or "content-type" in lowered
+                or "%pdf-" in lowered
+                or "timed out" in lowered
+                or "timeout" in lowered
+            ):
                 return True
         return False
 
@@ -854,9 +864,19 @@ class LiteratureAcquireService:
         total_bytes = 0
         header_buf = bytearray()
         magic_checked = False
+        deadline = time.monotonic() + self.total_download_timeout_seconds
 
         with staging_path.open("wb") as handle:
             for chunk in response.iter_bytes(chunk_size=STREAM_CHUNK_BYTES):
+                if time.monotonic() > deadline:
+                    return _StreamDownloadOutcome(
+                        kind="error",
+                        final_url=final_url,
+                        message=(
+                            f"Download timed out after {self.total_download_timeout_seconds:.0f}s."
+                        ),
+                        retryable=False,
+                    )
                 if not chunk:
                     continue
                 total_bytes += len(chunk)
@@ -906,6 +926,7 @@ class LiteratureAcquireService:
 __all__ = [
     "DEFAULT_CONNECT_TIMEOUT_SECONDS",
     "DEFAULT_READ_TIMEOUT_SECONDS",
+    "DEFAULT_TOTAL_DOWNLOAD_TIMEOUT_SECONDS",
     "LiteratureAcquireService",
     "MAX_PDF_BYTES",
     "MAX_REDIRECTS",
