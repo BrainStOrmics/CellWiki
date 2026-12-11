@@ -204,3 +204,29 @@ def test_responses_stream_coerces_dict_items_for_message_reasoning_and_function_
     assert gens[1].message.content[0]["phase"] == "commentary"
     assert gens[2].message.tool_calls[0]["name"] == "glob"
 
+
+
+def test_responses_stream_fills_missing_required_response_fields():
+    from types import SimpleNamespace
+
+    from langchain_openai.chat_models.base import _coerce_chunk_response
+
+    resp = {
+        "id": "resp_1",
+        "object": "response",
+        "created_at": 1.0,
+        "model": "m",
+        "status": "completed",
+        "output": [
+            {
+                "type": "message",
+                "id": "msg_1",
+                "role": "assistant",
+                "status": "completed",
+                "content": [],
+            }
+        ],
+        "tools": [],
+    }
+    chunk = coerce_responses_stream_chunk(SimpleNamespace(type="response.completed", response=resp))
+    assert _coerce_chunk_response(chunk.response).output[0].type == "message"

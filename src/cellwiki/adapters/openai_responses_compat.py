@@ -69,6 +69,12 @@ def coerce_responses_stream_chunk(chunk: Any) -> Any:
     """Ensure Responses stream chunks expose attribute access on ``chunk.item``."""
     if isinstance(chunk, dict):
         return _DictItemProxy(chunk)
+    # Some gateways omit these required Response fields; fill them so SDK validation
+    # succeeds instead of falling back to a construct() whose ``output`` stays raw dicts.
+    response = getattr(chunk, "response", None)
+    if isinstance(response, dict):
+        response.setdefault("tool_choice", "auto")
+        response.setdefault("parallel_tool_calls", True)
     item = getattr(chunk, "item", None)
     if isinstance(item, dict):
         return _ChunkWithWrappedItem(chunk, _DictItemProxy(item))
@@ -107,6 +113,29 @@ class _ResponsesStreamProxy:
     def __getattr__(self, name: str) -> Any:
         target = self._entered if self._entered is not None else self._inner
         return getattr(target, name)
+
+
+def _patch_langchain_chunk_converter() -> None:
+    """Coerce chunks at langchain's single conversion point.
+
+    The per-client ``create`` wrapper below was observed to be bypassed under
+    concurrent runs (raw dict ``chunk.item`` reached langchain), so also coerce here.
+    """
+    from langchain_openai.chat_models import base as lc_base
+
+    original = lc_base._convert_responses_chunk_to_generation_chunk
+    if getattr(original, "_cw_coerced", False):
+        return
+
+    @wraps(original)
+    def _converter(chunk: Any, *args: Any, **kwargs: Any) -> Any:
+        return original(coerce_responses_stream_chunk(chunk), *args, **kwargs)
+
+    setattr(_converter, "_cw_coerced", True)
+    lc_base._convert_responses_chunk_to_generation_chunk = _converter
+
+
+_patch_langchain_chunk_converter()
 
 
 class ChatOpenAIResponsesCompat(ChatOpenAI):
