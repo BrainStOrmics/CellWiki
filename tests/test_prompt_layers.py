@@ -43,6 +43,7 @@ def test_layer_a_defaults_to_the_static_registry_baseline():
     assert 'last_updated: "YYYY-MM-DD"' in LAYER_A_TEXT
     assert "never invent extra headings" in LAYER_A_TEXT
     assert "expected page type" in LAYER_A_TEXT
+    assert "Write all\n  wiki/*.md pages" in LAYER_A_TEXT or "wiki/*.md pages" in LAYER_A_TEXT
     assert re.search(
         r"batch independent reads and writes in the\s+same assistant turn",
         LAYER_A_TEXT,

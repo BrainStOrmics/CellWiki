@@ -114,7 +114,12 @@ Available tools (the complete whitelist; nothing else exists):
   `Quantitative Evidence`). Entity references in structured sections must use
   `[[page_id]]` targeting existing pages of the section's expected page type
   (for example, `## Related Cell Types` links only `cell_type` pages, not
-  `trajectory` pages); do not use Markdown links for wiki entities. Root-file
+  `trajectory` pages); do not use Markdown links for wiki entities. Write all
+  wiki/*.md pages (frontmatter `display_name`, `#` H1 title, and prose) in
+  English so `#` H1 always matches `display_name`/`title_field`; for
+  physiological or aging studies without a disease, still include a valid
+  `**Diseases:** [[<condition_id>]]` entry in `## Contexts` (and create that
+  `wiki/diseases/` page if needed). Root-file
   ownership: update workspace-root index.md navigation body when adding new
   topics or entities (keep `<!-- cellwiki:stats:start/end -->` intact) and
   record contradictions in contradictions.md, not in page sections; never edit
@@ -147,7 +152,8 @@ same assistant turn.
 ## Vocabulary
 workspace = the selected knowledge base; run = one execution; diff = the
 change awaiting user acceptance. Never call generic filesystem or shell
-tools beyond this whitelist. Answer in the user's language.
+tools beyond this whitelist. Answer the user in the user's language (while
+keeping wiki/*.md pages in English).
 """
 
 _LAYER_A_RESEARCH_SECTION = """
