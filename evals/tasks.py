@@ -179,8 +179,8 @@ def bench(
 def real_quick(
     split: str = "dev",
     cellwiki_model: str = "",
-    max_model_calls: int = 60,
-    max_runtime_seconds: int = 720,
+    max_model_calls: int = 100,
+    max_runtime_seconds: int = 1200,
 ) -> Task:
     """Fast Phase 2 real-paper regression preset: dev split, 1 epoch, hard gates only."""
     return cellwiki_eval(
@@ -201,8 +201,8 @@ def real_bench(
     cellwiki_judge_model: str = "",
     judge: bool = True,
     epochs: int = 3,
-    max_model_calls: int = 60,
-    max_runtime_seconds: int = 720,
+    max_model_calls: int = 100,
+    max_runtime_seconds: int = 1200,
 ) -> Task:
     """Full Phase 2 real-paper benchmark: dev+holdout, 3 epochs (pass@1 + pass^3) + judge."""
     return cellwiki_eval(
@@ -241,7 +241,7 @@ def e2e_full(
     cellwiki_model: str = "",
     cellwiki_judge_model: str = "",
     judge: bool = True,
-    max_model_calls: int = 45,
+    max_model_calls: int = 100,
     max_runtime_seconds: int = 1800,
 ) -> Task:
     """Heavy Phase 2 E2E preset: OA PDF -> real pdf2md WAITING_JOB -> wiki building."""
