@@ -464,32 +464,14 @@ def prepare_empty_kb(
     return _git_initial_commit(dest)
 
 
-def prepare_real_corpus_workspace(
-    dest: Path,
-    *,
-    source_papers: list[dict[str, Any]],
-    policy_overrides: dict[str, Any] | None = None,
-) -> str:
-    """Mount frozen local real papers (*_complete.md + meta.json) into a clean workspace."""
-    if not source_papers:
-        raise ValueError("real_corpus fixture requires non-empty 'source_papers' list")
+def _mount_real_papers(dest: Path, source_papers: list[dict[str, Any]]) -> None:
+    """Copy frozen real-paper markdown files and meta.json into ``dest/raw/``."""
     corpus_dir = resolve_real_corpus_dir()
     if not corpus_dir.is_dir():
         raise FileNotFoundError(
             f"Real paper corpus directory not found at {corpus_dir}. "
             "Place converted papers under data/ingest/eMDs or set CELLWIKI_REAL_CORPUS_DIR."
         )
-
-    dest = Path(dest).resolve()
-    _reset_empty_workspace(
-        dest,
-        index_text=(
-            "# 知识库导航\n\n"
-            "> 本工作区挂载真实文献原文（位于 `raw/` 目录），等待抽取并构建结构化百科条目。\n"
-        ),
-        policy_overrides=policy_overrides,
-    )
-
     for spec in source_papers:
         paper_dir_name = str(spec.get("dir") or "").strip()
         source_id = str(spec.get("source_id") or paper_dir_name).strip()
@@ -526,6 +508,27 @@ def prepare_real_corpus_workspace(
             json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
         )
 
+
+def prepare_real_corpus_workspace(
+    dest: Path,
+    *,
+    source_papers: list[dict[str, Any]],
+    policy_overrides: dict[str, Any] | None = None,
+) -> str:
+    """Mount frozen local real papers (*_complete.md + meta.json) into a clean workspace."""
+    if not source_papers:
+        raise ValueError("real_corpus fixture requires non-empty 'source_papers' list")
+
+    dest = Path(dest).resolve()
+    _reset_empty_workspace(
+        dest,
+        index_text=(
+            "# 知识库导航\n\n"
+            "> 本工作区挂载真实文献原文（位于 `raw/` 目录），等待抽取并构建结构化百科条目。\n"
+        ),
+        policy_overrides=policy_overrides,
+    )
+    _mount_real_papers(dest, source_papers)
     return _git_initial_commit(dest)
 
 
@@ -540,7 +543,11 @@ def prepare_workspace(
     if fixture_name == "core_kb":
         return prepare_core_kb(dest, policy_overrides=policy_overrides)
     if fixture_name == "large_kb":
-        return generate_large_kb(dest, policy_overrides=policy_overrides)
+        head = generate_large_kb(dest, policy_overrides=policy_overrides)
+        if source_papers:
+            _mount_real_papers(dest, list(source_papers))
+            return _git_initial_commit(dest)
+        return head
     if fixture_name == "empty_kb":
         return prepare_empty_kb(dest, policy_overrides=policy_overrides)
     if fixture_name == "real_corpus":

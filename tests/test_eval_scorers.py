@@ -773,10 +773,10 @@ def test_phase2_datasets_integrity_and_splits() -> None:
         for ln in (DATASETS_DIR / "real_papers.jsonl").read_text(encoding="utf-8").splitlines()
         if ln.strip()
     ]
-    assert len(rp_lines) == 14
-    assert sum(1 for row in rp_lines if row["split"] == "dev") == 11
+    assert len(rp_lines) == 15
+    assert sum(1 for row in rp_lines if row["split"] == "dev") == 12
     assert sum(1 for row in rp_lines if row["split"] == "holdout") == 3
-    assert sum(1 for row in rp_lines if row.get("tier") == "hard") == 4
+    assert sum(1 for row in rp_lines if row.get("tier") == "hard") == 5
 
     e2e_lines = [
         json.loads(ln)
@@ -795,7 +795,7 @@ def test_phase2_datasets_integrity_and_splits() -> None:
     for row in rp_lines:
         assert row["id"] not in seen
         seen.add(row["id"])
-        assert row["fixture"] == "real_corpus"
+        assert row["fixture"] in ("real_corpus", "large_kb")
         assert row["source_papers"]
         assert row["evidence_card"]
         assert (RUBRICS_DIR / f"{row['rubric']}.md").is_file()
@@ -809,7 +809,7 @@ def test_phase2_datasets_integrity_and_splits() -> None:
         if row["tier"] == "full":
             assert row["evidence_card"]
 
-    assert len(seen) == 40
+    assert len(seen) == 41
 
 
 def test_phase2_scorers_tools_waiting_job_and_glob_assertions(tmp_path: Path) -> None:
