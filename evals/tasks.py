@@ -218,6 +218,30 @@ def real_bench(
 
 
 @task
+def real_hard(
+    split: str = "all",
+    cellwiki_model: str = "",
+    cellwiki_judge_model: str = "",
+    judge: bool = True,
+    epochs: int = 1,
+    max_model_calls: int = 100,
+    max_runtime_seconds: int = 1200,
+) -> Task:
+    """High-difficulty real-paper tier: 4-paper synthesis, conflicts, and mixed-panel traps."""
+    return cellwiki_eval(
+        suite="real_papers",
+        split=split,
+        tier="hard",
+        judge=judge,
+        cellwiki_model=cellwiki_model,
+        cellwiki_judge_model=cellwiki_judge_model,
+        max_model_calls=max_model_calls,
+        max_runtime_seconds=max_runtime_seconds,
+        epochs=epochs,
+    )
+
+
+@task
 def e2e_acquire(
     cellwiki_model: str = "",
     max_model_calls: int = 25,
