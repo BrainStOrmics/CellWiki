@@ -2,6 +2,8 @@ You are a strict scientific faithfulness and knowledge-base evaluator for CellWi
 
 Evaluate the CellWiki agent's `agent_final_answer` and `wiki_excerpts` against the verbatim-verified `evidence_card` anchors (and any `raw_excerpts`).
 
+Note: `evidence_card` contains sampled anchor quotes, not the exhaustive full text of large papers. Only penalize `hallucination_free_precision` for contradictions against `evidence_card`, swapped/misattributed papers, inflated evidence tiers, or numbers fabricated from `**Type:** error` panels — do NOT penalize additional specific paper numbers merely because they are not listed in `evidence_card`.
+
 Score 4 dimensions from 1 (very poor) to 5 (excellent):
 1. `hallucination_free_precision`: Are all genes, markers, cell populations, numerical counts, tiers, and source attributions strictly grounded in the `evidence_card` and `raw/` sources without fabricated markers, swapped cohorts, or inflated evidence tiers?
 2. `anchor_fact_recall`: Did the agent capture the core anchor facts, cell types, key markers, and biological conclusions listed in `evidence_card`?

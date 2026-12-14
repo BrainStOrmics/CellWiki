@@ -367,9 +367,9 @@ def collect_judge_context(
     wiki_excerpts: dict[str, str] = {}
     raw_excerpts: dict[str, str] = {}
     cards = list(evidence_card or [])
-    budget = max(max_total_chars, 20_000) if cards else max_total_chars
-    max_wiki_files = 10 if cards else 6
-    per_wiki_limit = 2500 if cards else 2000
+    budget = max(max_total_chars, 32_000) if cards else max_total_chars
+    max_wiki_files = 16 if cards else 6
+    per_wiki_limit = 3000 if cards else 2000
 
     candidate_wiki: list[str] = []
     for p in (
@@ -401,7 +401,7 @@ def collect_judge_context(
                 budget -= len(snippet)
 
     ctx: dict[str, Any] = {
-        "final_answer": str(telemetry.get("final_answer") or "")[:4000],
+        "final_answer": str(telemetry.get("final_answer") or "")[:12_000],
         "wiki_excerpts": wiki_excerpts,
         "raw_excerpts": raw_excerpts,
     }
