@@ -314,3 +314,64 @@ A test cell with an invalid CL identifier to verify advisory L1 warning without 
     report = inspect_projection(workspace, changed_paths=["wiki/cell_identities/bogus_cl.md"])
     assert report["levels"]["L0"]["status"] == "passed"
     assert any(issue["type"] == "unknown_cl_id" and issue["level"] == "L1" for issue in report["issues"])
+
+
+def test_parent_not_cell_identity_emits_l1_warning(tmp_path: Path):
+    workspace = _seed_workspace(tmp_path)
+    ctx_path = workspace / "wiki" / "contexts" / "pan_cancer.md"
+    ctx_path.write_text(
+        """---
+id: pan_cancer
+type: context
+title: Pan-cancer
+species: Human
+tissue: Pan-cancer
+---
+
+# Pan-cancer
+
+## Cell Roster
+- [[bad_parent_cell]]
+
+## References
+- [r1] Author (2025). Title. Cell. | year: 2025 | if: 45.5 | weight: 45.0
+""",
+        encoding="utf-8",
+    )
+    cell_path = workspace / "wiki" / "cell_identities" / "bad_parent_cell.md"
+    cell_path.write_text(
+        """---
+id: bad_parent_cell
+type: cell_identity
+granularity: cell_state
+title: Bad Parent Cell
+cl_id: CL:0000084
+parent: pan_cancer
+core_signature:
+  rna:
+    pos: [CD3E]
+---
+
+# Bad Parent Cell
+
+## Definition
+A cell identity whose parent mistakenly points to a context page rather than a cell_identity.
+
+## Contexts
+### Human · Pan-cancer (tumor)
+- **RNA**: +CD3E[r1]
+
+## References
+- [r1] Author (2025). Title. Cell. | year: 2025 | if: 45.5 | weight: 45.0
+""",
+        encoding="utf-8",
+    )
+    report = inspect_projection(
+        workspace,
+        changed_paths=["wiki/cell_identities/bad_parent_cell.md"],
+    )
+    assert report["levels"]["L0"]["status"] == "passed"
+    assert any(
+        item["type"] == "parent_not_cell_identity" and item["level"] == "L1"
+        for item in report["issues"]
+    )

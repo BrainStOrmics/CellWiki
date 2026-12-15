@@ -638,3 +638,48 @@ schema_version: 3
     assert result.recommendation.context_match.disease == "matched"
     assert set(result.recommendation.supporting_markers) == {"FOXP3", "CD25", "PD-1"}
     assert len(result.evidence) >= 3
+
+
+def test_trailing_line_ref_grounds_preceding_signed_markers(workspace):
+    (workspace / "wiki/cell_identities/tex_shorthand.md").write_text(
+        """---
+id: tex_shorthand
+type: cell_identity
+granularity: cell_state
+title: Exhausted CD8+ T Cell
+cl_id: CL:0001063
+parent: cd8_t_cell
+core_signature:
+  protein:
+    pos: [CD8A, PDCD1, TIGIT]
+---
+
+# Exhausted CD8+ T Cell
+
+## Contexts
+### Human · Pancreas (PDAC)
+- **Protein** (CITE-seq): +CD8A, +PDCD1, +TIGIT, lo:CD127[r1]
+
+## References
+- [r1] Author (2025). Title. Cancer Cell. | year: 2025 | if: 48.8 | weight: 48.3
+""",
+        encoding="utf-8",
+    )
+    git(workspace, "add", "wiki/cell_identities/tex_shorthand.md")
+    git(workspace, "commit", "-m", "add shorthand protein line")
+
+    service = AnnotationSupportService(workspace)
+    result = service.query(
+        AnnotationRequest(
+            request_id="req-shorthand",
+            cluster={"id": "c-short"},
+            species="Human",
+            tissue="Pancreas",
+            disease="PDAC",
+            top_markers=["CD8A", "PD-1", "TIGIT"],
+        )
+    )
+    assert result.status == "matched"
+    assert result.recommendation is not None
+    assert result.recommendation.candidate_id == "tex_shorthand"
+    assert set(result.recommendation.supporting_markers) == {"CD8A", "PD-1", "TIGIT"}

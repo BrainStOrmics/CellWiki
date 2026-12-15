@@ -135,6 +135,21 @@ pages:
    - **网页信息**：`- [r2] https://... | year: na | if: na | weight: 20`
    - **本地非期刊一手资料**：`- [r3] /abs/path/to/file.ext | year: na | if: na | weight: 40`
 
+---
+
+## 增量合页与冲突规则
+
+多篇文献顺序入库时必须遵循以下 6 条规则（避免重复建页、引用断链与上帝页膨胀）：
+
+1. **先查后建（Entity Deduplication）**：新建 `cell_identity` / `assay` / `feature` 前，先核对工作区现有目录与 `lineage_tree.md`；生物学等价实体一律 `UPDATE` 复用已有 `id`（把新论文的簇名记入 `aliases`），严禁为同一细胞或平台新建兄弟重复页。
+2. **`[rN]` 只增不改（Append-only References）**：更新已有页面时，严禁删除、修改或重排既有 `[r1]..[rK]` 及其正文引用；新文献追加为下一顺位 `[r(K+1)]`。
+3. **上下文槽位严格分工**：`### Species · Tissue (Condition)` 第二槽位只填**解剖组织/器官**（如 `Pancreas`、`Lung`、`PBMC`、`Pan-cancer`），**禁止**把疾病名（如 `PDAC`）填入 Tissue 槽；疾病与亚状态统一写入括号内，采用 `Primary / Substate` 格式（如 `### Human · Pancreas (PDAC / high-NI)`）。
+4. **`parent` 谱系约束**：`cell_identity` 的 `parent` 必须指向另一个 `cell_identity`（谱系或上级细胞类型 `id`）或 `null`，**禁止**指向 `context` 页面。
+5. **冲突双保留 + 台账登记**：若新文献与既有 `[r1]` 在 marker 极性、富集方向或功能程序上存在矛盾，**同时保留**双方陈述与各自 `[rN]`，并在工作区根 `contradictions.md` 登记矛盾点、对照轴差异与消解路径。
+6. **页面篇幅与拆分**：单页优先控制在 ~220 行以内；当同一页累计超过 4 个显著分化亚状态时，拆分为独立的 `cell_state` 子页并用 `parent` 挂接。
+
+---
+
 ## 页面模板范例
 
 ```markdown cellwiki-template cell_identity

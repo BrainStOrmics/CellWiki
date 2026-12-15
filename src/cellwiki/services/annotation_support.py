@@ -47,6 +47,13 @@ _FEATURE_TOKEN_RE = re.compile(
     r"(?P<symbol>(?:\[\[[^\]]+\]\]|[A-Za-z0-9][A-Za-z0-9_./\-]*))"
     r"\[(?P<refs>r\d+(?:\s*,\s*r\d+)*)\]"
 )
+_UNTAGGED_SIGNED_TOKEN_RE = re.compile(
+    r"(?<![A-Za-z0-9_\-])(?P<pol>\+|-|hi:|lo:)"
+    r"(?:(?P<prefix>motif|open|prog|niche|near|tcr|bcr):)?"
+    r"(?P<symbol>(?:\[\[[^\]]+\]\]|[A-Za-z0-9][A-Za-z0-9_./\-]*))"
+    r"(?!\s*\[r\d)"
+)
+_LINE_REFS_RE = re.compile(r"\[(r\d+(?:\s*,\s*r\d+)*)\]")
 
 
 class AnnotationUnavailable(RuntimeError):
@@ -234,11 +241,18 @@ def _parse_page(path: str, text: str) -> CellPage:
             pending_inherits.append((current_ctx, modality, inh_match.group(1).strip()))
 
         species, tissue, condition = current_ctx
-        for tok in _FEATURE_TOKEN_RE.finditer(body):
-            pol_raw = tok.group("pol") or "+"
+        seen_on_line: set[tuple[str, str]] = set()
+        line_ref_matches = list(_LINE_REFS_RE.finditer(body))
+        trailing_refs = (
+            [r.strip() for r in line_ref_matches[-1].group(1).split(",") if r.strip()]
+            if len(line_ref_matches) == 1
+            else []
+        )
+
+        def _emit(symbol_raw: str, pol_raw: str, ref_ids: list[str]) -> None:
             polarity = "negative" if pol_raw in {"-", "lo:"} else "positive"
-            symbol = tok.group("symbol").removeprefix("[[").removesuffix("]]")
-            ref_ids = [r.strip() for r in tok.group("refs").split(",") if r.strip()]
+            symbol = symbol_raw.removeprefix("[[").removesuffix("]]")
+            seen_on_line.add((symbol.casefold(), polarity))
             for ref_id in ref_ids:
                 if ref_id not in references:
                     continue
@@ -255,6 +269,20 @@ def _parse_page(path: str, text: str) -> CellPage:
                 )
                 markers.append(ev)
                 ctx_markers[current_ctx].setdefault(modality, []).append(ev)
+
+        for tok in _FEATURE_TOKEN_RE.finditer(body):
+            _emit(
+                tok.group("symbol"),
+                tok.group("pol") or "+",
+                [r.strip() for r in tok.group("refs").split(",") if r.strip()],
+            )
+        if trailing_refs:
+            for tok in _UNTAGGED_SIGNED_TOKEN_RE.finditer(body):
+                pol_raw = tok.group("pol") or "+"
+                polarity = "negative" if pol_raw in {"-", "lo:"} else "positive"
+                sym = tok.group("symbol").removeprefix("[[").removesuffix("]]")
+                if (sym.casefold(), polarity) not in seen_on_line:
+                    _emit(sym, pol_raw, trailing_refs)
 
     # Resolve single-hop inheritance
     for target_ctx, modality, baseline_label in pending_inherits:

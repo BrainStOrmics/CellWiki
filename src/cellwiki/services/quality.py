@@ -492,6 +492,26 @@ def _inspect_page(
         )
 
     if page_type == "cell_identity":
+        raw_parent = frontmatter.get("parent")
+        if isinstance(raw_parent, str) and raw_parent.strip():
+            parent_entries = index.get(raw_parent.strip(), [])
+            if parent_entries and not any(
+                str(entry.get("path", "")).startswith("wiki/cell_identities/")
+                for entry in parent_entries
+            ):
+                issues.append(
+                    _issue(
+                        path,
+                        "parent_not_cell_identity",
+                        f"Frontmatter parent '{raw_parent}' points to a non-cell_identity page; use a cell_identity lineage id or null.",
+                        root=root,
+                        level="L1",
+                        category="hierarchy",
+                        severity="warning",
+                        line=1,
+                        target_id=page_id,
+                    )
+                )
         raw_cl = frontmatter.get("cl_id")
         if isinstance(raw_cl, str) and raw_cl.strip() and not is_valid_cl_id(raw_cl):
             issues.append(

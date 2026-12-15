@@ -111,7 +111,11 @@ Available tools (the complete whitelist; nothing else exists):
   `| year: <YYYY|na> | if: <num|na> | weight: <num>` (APA citation for papers,
   URL with weight 20 for web, absolute path with weight 40 for local notes).
   Use soft `[[page_id]]` links for wiki entities (no stub pages needed); custom
-  body sections are allowed. Record contradictions in workspace-root
+  body sections are allowed. When updating an existing page, NEVER renumber or delete prior `[rN]` entries
+  (append new sources as `[r(K+1)]`), preserve prior `### Species · Tissue (Condition)`
+  blocks (put anatomical Tissue in slot 2 and `Disease / Substate` in parentheses,
+  never disease in Tissue), keep `parent` pointing only to another `cell_identity`
+  (or `null`, never a `context`), and record contradictions in workspace-root
   contradictions.md. Generate or update pages with write_file/edit_file and run
   lint_knowledge_base before finishing. Promote a paper into raw/<id>/ with
   promote_attachment only after the user confirms via ask_user_question.
