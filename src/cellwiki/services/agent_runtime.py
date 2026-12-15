@@ -115,6 +115,7 @@ from cellwiki.services.logging_context import log_context
 from cellwiki.services.quality import inspect_projection
 from cellwiki.services.schema_contract import (
     SchemaContractError,
+    load_workspace_schema,
     workspace_schema_hash,
 )
 from cellwiki.services.runtime_store import (
@@ -2185,14 +2186,17 @@ class AgentRuntimeManager:
 
     def _workspace_schema_metadata(self) -> tuple[int, str]:
         try:
-            return 2, workspace_schema_hash(self.project_root)
+            schema = load_workspace_schema(self.project_root)
+            return schema.schema_version, workspace_schema_hash(self.project_root)
         except (SchemaContractError, OSError):
-            return 2, "unavailable"
+            return 3, "unavailable"
 
-    def _cache_prefix_hash(self, schema_contract_hash: str) -> str:
+    def _cache_prefix_hash(
+        self, schema_contract_hash: str, schema_version: int = 3
+    ) -> str:
         digest = hashlib.sha256()
         digest.update(
-            stable_system_prompt_text(2, schema_contract_hash).encode("utf-8")
+            stable_system_prompt_text(schema_version, schema_contract_hash).encode("utf-8")
         )
         digest.update(
             coordinator_tool_schema_hash(self.project_root).encode("utf-8")
@@ -2399,7 +2403,7 @@ class AgentRuntimeManager:
             message_key="run_context",
         )
         schema_version, schema_hash = self._workspace_schema_metadata()
-        cache_prefix_hash = self._cache_prefix_hash(schema_hash)
+        cache_prefix_hash = self._cache_prefix_hash(schema_hash, schema_version)
         epoch = self.store.current_transcript_epoch(run.thread_id)
         self.store.update_run_cache_metadata(
             run.run_id,

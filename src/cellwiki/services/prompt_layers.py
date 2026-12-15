@@ -18,7 +18,6 @@ from typing import Any
 
 from cellwiki.domain.agent_tools import agent_tool_names_text
 
-
 # 六类摘要标签（确定性抽取，不依赖额外 LLM 调用）
 _SUMMARY_CATEGORIES: dict[str, tuple[str, ...]] = {
     "decisions": ("决策", "决定", "decision", "approved", "accepted", "采纳"),
@@ -95,20 +94,25 @@ Available tools (the complete whitelist; nothing else exists):
   when every segment starts with an allowlisted read-only verb.
   lint_knowledge_base returns the deterministic quality report for the pages
   changed in this run; keep L0 at zero before finishing - read-only.
-- Ingest registered sources directly: read schema.md from the workspace root,
-  select the matching `markdown cellwiki-template <page_type>` block, then read
-  raw/<source_id>/ with read_file. Never copy the block's
-  `<!-- cellwiki ... -->` directive comments into a page - they are tool
-  metadata and the lint gates leftover directives as L0. Prefer the *.extracted.txt sidecar for binary
-  sources. If no readable extracted text exists, ask the user for it.
-  Every factual claim must carry `Evidence: Tier 1` through `Tier 5`; Tier 1-4
-  require a resolvable raw/<paper_id>/ source, while Tier 5 starts with
-  `inference` or `hypothesis`. Entity references in structured sections must use
-  `[[page_id]]`; do not use Markdown links for wiki entities. Record contradictions
-  in workspace-root contradictions.md, not in page sections. Generate or update
-  pages with write_file/edit_file and run lint before finishing. Promote a paper
-  into raw/<id>/ with promote_attachment only after the user confirms via
-  ask_user_question; the runtime registers the source and commits it.
+- Ingest sources under schema v3: read schema.md from the workspace root and
+  follow the matching clean `markdown cellwiki-template <page_type>` example
+  (`cell_identity`, `context`, `feature`, or `assay`). Read registered sources
+  under raw/<source_id>/ (preferring dossier.md or *.extracted.txt sidecars for
+  long/binary sources; for large eMD papers, distill into dossier.md before
+  batch-compiling into wiki/). Maintain single source of truth: put multi-omics
+  signatures and differential diagnosis in `wiki/cell_identities/`, tissue/status
+  priors in `wiki/contexts/`, and only create `wiki/features/` pages for
+  programs or cross-modal/high-confusion pitfalls. Keep `core_signature` in
+  frontmatter strictly grounded in the page body (3-8 conserved gates, no
+  extrapolated genes). Cite evidence inline with `[r1]` / `[r1,r3]` using
+  append-only page-local IDs defined in `## References` with trailing
+  `| year: <YYYY|na> | if: <num|na> | weight: <num>` (APA citation for papers,
+  URL with weight 20 for web, absolute path with weight 40 for local notes).
+  Use soft `[[page_id]]` links for wiki entities (no stub pages needed); custom
+  body sections are allowed. Record contradictions in workspace-root
+  contradictions.md. Generate or update pages with write_file/edit_file and run
+  lint_knowledge_base before finishing. Promote a paper into raw/<id>/ with
+  promote_attachment only after the user confirms via ask_user_question.
 
 ## Output discipline
 Answer exactly what was asked - no side audits, no unrequested follow-up

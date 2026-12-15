@@ -118,9 +118,8 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
   频繁改写热缓存前缀。
 - **promote**：用户经 ask_user_question 同意后，把附件提升为 raw/<source_id>/ 正式源
   （原件 + 提取文本 + meta.json），登记 data/runtime/sources/<source_id>.json，并提交 git。
-- **schema.md**：用户拥有的工作区页面提取契约；Agent 只读。lint 解析一个
-  `yaml cellwiki-schema` 元数据块和每种页面的 `markdown cellwiki-template` 模板块。
-缺失或无效时不发布新的 `wiki/` 变更，不回退内置 schema。
+- **schema.md**：用户拥有的工作区页面契约（v3）；Agent 只读。lint 解析
+  `yaml cellwiki-schema` 元数据块（四类页面 `cell_identity`/`context`/`feature`/`assay` 的 Frontmatter 规则与推荐章节），模板块为无隐藏指令注释的所见即所得范例。缺失或无效时不发布新的 `wiki/` 变更，不回退内置 schema。
 - **工作区编辑（workspace edit）**：APP 对 md/txt 的受控修改，走合成 run 提交与
   pending diff 审批，不绕过“Run -> 待确认 diff -> 用户接受”。
 - **系统维护 commit**：accept diff 后，系统把 overview/statistics 重建、index 统计注入与 log/audit 追加合并为一个确定性 commit（`chore(system): maintenance after run <id> (<verdict>)`），不在拒绝 revert 范围。
@@ -150,9 +149,8 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
    `overview.md` 与 `statistics.md` 系统重建。
 4. run 严格串行：同一时刻最多一个进行中的 run 与一个未判定审批单元。
 5. 查询 run 只读、不产生 diff。
-6. lint 门禁：run 结束对本次变更页面按工作区 schema v2 执行模板、Evidence、
-   来源和 wikilink 的确定性 lint；L0 失败不发布待确认 diff、不撤销已有 commit，
-   run 落 unfinished 供继续修复。未修改的历史页面完全不参与模板检查。
+6. lint 门禁：run 结束对本次变更页面按工作区 schema v3 执行极简确定性 lint：
+   L0 仅守 Frontmatter 合法性、路径与 id 一致性及 `[rN]` / `## References` 引用元数据完整性；允许正文自由扩展小节与软 `[[wikilink]]`（缺失推荐章节、软链接、未落正文 `core_signature` 归 L1 警告不阻断）。L0 失败不发布待确认 diff、不撤销已有 commit，run 落 unfinished 供继续修复。未修改的历史页面不参与检查。
 7. 中断态 = `unfinished`：预算或时长耗尽、崩溃/重启恢复、以及**用户主动停止**都落
    这里，commit 保留、可续；"继续" = 同一 run 回到 RUNNING、从该 run 的 checkpoint
    续跑并继承剩余预算。

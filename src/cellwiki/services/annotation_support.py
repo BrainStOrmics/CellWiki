@@ -1,19 +1,47 @@
-"""Committed Wiki projection for read-only annotation evidence queries."""
+"""Committed Wiki v3 projection for read-only multi-omics annotation evidence queries."""
+
+from __future__ import annotations
 
 import json
 import re
 import sqlite3
 import subprocess
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterator, Literal
+from typing import Any, Literal
 
 import yaml
 
 from cellwiki.domain.annotation import (
-    AnnotationCandidate, AnnotationContext, AnnotationEvidence,
-    AnnotationRequest, AnnotationResponse,
+    AnnotationCandidate,
+    AnnotationContext,
+    AnnotationEvidence,
+    AnnotationRequest,
+    AnnotationResponse,
+)
+
+_ALLOWED_GRANULARITIES = {"lineage", "cell_type", "cell_state"}
+_REF_DEF_RE = re.compile(r"^\s*-\s*\[(r\d+)\]\s+(.+?)\s*$")
+_REF_META_RE = re.compile(
+    r"^(?P<citation>.+?)\s*\|\s*year:\s*(?P<year>\d{4}|na)\s*"
+    r"\|\s*if:\s*(?P<if>\d+(?:\.\d+)?|na)\s*"
+    r"\|\s*weight:\s*(?P<weight>\d+(?:\.\d+)?)\s*$",
+    re.IGNORECASE,
+)
+_URL_RE = re.compile(r"https?://[^\s|]+")
+_DOI_RE = re.compile(r"\b(10\.\d{4,9}/[^\s,;)<>\]]+)")
+_APA_TITLE_RE = re.compile(r"\(\d{4}\)\.\s+([^.]+?)\.")
+_MODALITY_LINE_RE = re.compile(
+    r"^\s*-\s*\*\*(?P<modality>[A-Za-z0-9_ /-]+)\*\*(?:\s*\([^)]*\))?\s*:\s*(?P<body>.+)$"
+)
+_INHERITS_RE = re.compile(r"\*inherits\s+([^*]+?)\*", re.IGNORECASE)
+_FEATURE_TOKEN_RE = re.compile(
+    r"(?:(?P<pol>\+|-|hi:|lo:))?"
+    r"(?:(?P<prefix>motif|open|prog|niche|near|tcr|bcr):)?"
+    r"(?P<symbol>(?:\[\[[^\]]+\]\]|[A-Za-z0-9][A-Za-z0-9_./\-]*))"
+    r"\[(?P<refs>r\d+(?:\s*,\s*r\d+)*)\]"
 )
 
 
@@ -28,103 +56,243 @@ def _key(value: str) -> str:
 
 
 @dataclass(frozen=True)
+class ReferenceRecord:
+    ref_id: str
+    citation: str
+    year: int | None
+    impact_factor: float | None
+    weight: float
+    title: str | None
+    doi: str | None
+    url: str | None
+
+
+@dataclass(frozen=True)
 class MarkerEvidence:
     gene: str
+    modality: str
     polarity: str
-    tier: int
-    paper_id: str
+    weight: float
+    ref_id: str
     line: int
+    species: str
+    tissue: str
+    condition: str
 
 
 @dataclass(frozen=True)
 class CellPage:
     path: str
-    metadata: dict
+    metadata: dict[str, Any]
     markers: list[MarkerEvidence]
-    contexts: list[tuple[str, list[str], list[str]]]
-    references: dict[str, dict]
+    contexts: list[tuple[str, str, str]]
+    references: dict[str, ReferenceRecord]
+    core_positive: dict[str, set[str]]
+    core_negative: dict[str, set[str]]
 
 
-def _parse_page(path: str, text: str, source_ids: set[str]) -> CellPage:
+def _parse_context_heading(heading: str) -> tuple[str, str, str]:
+    condition = "normal"
+    base = heading.strip()
+    cond_match = re.search(r"\(([^)]+)\)\s*$", base)
+    if cond_match:
+        condition = cond_match.group(1).strip()
+        base = base[: cond_match.start()].strip()
+    parts = [part.strip() for part in re.split(r"\s*[·|]\s*|\s+-\s+", base) if part.strip()]
+    if len(parts) >= 2:
+        return parts[0], parts[1], condition
+    if len(parts) == 1:
+        return parts[0], "", condition
+    return "", "", condition
+
+
+def _extract_core_signature(
+    raw: Any,
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    core_pos: dict[str, set[str]] = {}
+    core_neg: dict[str, set[str]] = {}
+    if not isinstance(raw, dict):
+        return core_pos, core_neg
+    for modality, group in raw.items():
+        if not isinstance(modality, str) or not isinstance(group, dict):
+            continue
+        mod = modality.strip().casefold()
+        pos_set = core_pos.setdefault(mod, set())
+        neg_set = core_neg.setdefault(mod, set())
+        for bucket, values in group.items():
+            if not isinstance(values, list):
+                continue
+            target = neg_set if bucket in {"neg", "negative", "lo", "low"} else pos_set
+            for item in values:
+                if isinstance(item, str) and item.strip():
+                    target.add(item.strip().casefold())
+    return core_pos, core_neg
+
+
+def _parse_reference(ref_id: str, rest: str) -> ReferenceRecord:
+    meta_match = _REF_META_RE.match(rest)
+    if meta_match is None:
+        raise AnnotationUnavailable()
+    citation = meta_match.group("citation").strip()
+    raw_year = meta_match.group("year").casefold()
+    raw_if = meta_match.group("if").casefold()
+    weight = float(meta_match.group("weight"))
+    year = None if raw_year == "na" else int(raw_year)
+    impact_factor = None if raw_if == "na" else float(raw_if)
+
+    url_match = _URL_RE.search(citation)
+    url = url_match.group(0).rstrip(".,;)") if url_match else None
+    doi_match = _DOI_RE.search(citation)
+    doi = doi_match.group(1).rstrip(".,;)") if doi_match else None
+    title_match = _APA_TITLE_RE.search(citation)
+    title = title_match.group(1).strip() if title_match else (citation if not url else None)
+
+    return ReferenceRecord(
+        ref_id=ref_id,
+        citation=citation,
+        year=year,
+        impact_factor=impact_factor,
+        weight=weight,
+        title=title,
+        doi=doi,
+        url=url,
+    )
+
+
+def _parse_page(path: str, text: str) -> CellPage:
     if not text.startswith("---\n"):
         raise AnnotationUnavailable()
-    frontmatter, separator, body = text[4:].partition("\n---\n")
+    frontmatter, separator, _ = text[4:].partition("\n---\n")
     metadata = yaml.safe_load(frontmatter)
     if not separator or not isinstance(metadata, dict):
         raise AnnotationUnavailable()
-    for field in ("standard_name", "display_name"):
+
+    for field in ("id", "type", "granularity", "title"):
         if not isinstance(metadata.get(field), str) or not metadata[field].strip():
             raise AnnotationUnavailable()
-    if not re.fullmatch(r"[a-z0-9_]+", metadata["standard_name"]):
+    if metadata["type"] != "cell_identity":
         raise AnnotationUnavailable()
-    for field in ("aliases", "positive_markers", "negative_markers", "species", "tissues", "conflicts"):
-        if not isinstance(metadata.get(field), list):
-            raise AnnotationUnavailable()
-        if field != "conflicts" and any(not isinstance(value, str) for value in metadata[field]):
-            raise AnnotationUnavailable()
-    references = {}
-    for reference in metadata.get("references", []):
-        if not isinstance(reference, dict) or not isinstance(reference.get("paper_id"), str):
-            raise AnnotationUnavailable()
-        if reference["paper_id"] in references:
-            raise AnnotationUnavailable()
-        references[reference["paper_id"]] = reference
-    markers = []
-    contexts = []
-    reference_lines: list[tuple[int, str]] = []
+    if metadata["granularity"] not in _ALLOWED_GRANULARITIES:
+        raise AnnotationUnavailable()
+    if not re.fullmatch(r"[a-z0-9_]+", metadata["id"]):
+        raise AnnotationUnavailable()
+    for list_field in ("aliases", "confused_with"):
+        if list_field in metadata:
+            val = metadata[list_field]
+            if not isinstance(val, list) or any(not isinstance(v, str) for v in val):
+                raise AnnotationUnavailable()
+
+    references: dict[str, ReferenceRecord] = {}
     section = ""
-    species = ""
-    tissues: list[str] = []
-    diseases: list[str] = []
-    for line_number, line in enumerate(text.splitlines(), 1):
+    lines = text.splitlines()
+    for line in lines:
         if line.startswith("## "):
-            if species:
-                contexts.append((species, tissues, diseases))
-                species, tissues, diseases = "", [], []
             section = line[3:].strip()
-        if section == "Contexts":
-            if line.startswith("### "):
-                if species:
-                    contexts.append((species, tissues, diseases))
-                species, tissues, diseases = line[4:].strip(), [], []
-            if line.startswith("**Tissues:**"):
-                tissues = re.findall(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]", line)
-            if line.startswith("**Diseases:**"):
-                diseases = re.findall(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]", line)
-        if section == "Markers" and line.startswith("|"):
-            columns = [value.strip() for value in line.strip("|").split("|")]
-            if len(columns) != 4 or columns[1] not in {"positive", "negative"}:
-                continue
-            tier_match = re.fullmatch(r"(?:Evidence:\s*)?Tier ([1-5])", columns[2])
-            source_match = re.fullmatch(r"\[([^\]]+)\]\(#references\)", columns[3])
-            if tier_match is None or source_match is None:
-                continue
-            paper_id = source_match[1]
-            if paper_id not in references or paper_id not in source_ids:
-                continue
-            gene = columns[0].removeprefix("[[").removesuffix("]]")
-            markers.append(MarkerEvidence(gene, columns[1], int(tier_match[1]), paper_id, line_number))
+            continue
         if section == "References":
-            if line.startswith("- "):
-                reference_lines.append((line_number, line[2:].strip()))
-            explicit = re.match(r"^- \[([^\]]+)\]\([^)]*\)\s*(.*)$", line)
-            if explicit and explicit[1] in references:
-                reference = references[explicit[1]]
-                doi = re.search(r"\[(10\.[^\]]+)\]\((https?://[^)]+)\)", explicit[2])
-                if doi:
-                    reference.setdefault("doi", doi[1])
-                    reference.setdefault("url", doi[2])
-                    reference.setdefault("title", explicit[2][:doi.start()].strip())
-    if len(references) == 1 and len(reference_lines) == 1:
-        reference = next(iter(references.values()))
-        doi = re.search(r"\[(10\.[^\]]+)\]\((https?://[^)]+)\)", reference_lines[0][1])
-        if doi:
-            reference.setdefault("doi", doi[1])
-            reference.setdefault("url", doi[2])
-            reference.setdefault("title", reference_lines[0][1][:doi.start()].strip())
-    if species:
-        contexts.append((species, tissues, diseases))
-    return CellPage(path, metadata, markers, contexts, references)
+            ref_match = _REF_DEF_RE.match(line)
+            if ref_match:
+                ref_id = ref_match.group(1)
+                if ref_id in references:
+                    raise AnnotationUnavailable()
+                references[ref_id] = _parse_reference(ref_id, ref_match.group(2))
+
+    # Parse ## Contexts with optional single-hop *inherits <baseline>*
+    contexts: list[tuple[str, str, str]] = []
+    markers: list[MarkerEvidence] = []
+    ctx_markers: dict[tuple[str, str, str], dict[str, list[MarkerEvidence]]] = {}
+    pending_inherits: list[tuple[tuple[str, str, str], str, str]] = []
+
+    section = ""
+    current_ctx: tuple[str, str, str] | None = None
+    for line_number, line in enumerate(lines, 1):
+        if line.startswith("## "):
+            section = line[3:].strip()
+            current_ctx = None
+            continue
+        if section != "Contexts":
+            continue
+        if line.startswith("### "):
+            current_ctx = _parse_context_heading(line[4:])
+            contexts.append(current_ctx)
+            ctx_markers.setdefault(current_ctx, {})
+            continue
+        if current_ctx is None:
+            continue
+        mod_match = _MODALITY_LINE_RE.match(line)
+        if not mod_match:
+            continue
+        modality = mod_match.group("modality").strip().casefold()
+        body = mod_match.group("body")
+
+        inh_match = _INHERITS_RE.search(body)
+        if inh_match:
+            pending_inherits.append((current_ctx, modality, inh_match.group(1).strip()))
+
+        species, tissue, condition = current_ctx
+        for tok in _FEATURE_TOKEN_RE.finditer(body):
+            pol_raw = tok.group("pol") or "+"
+            polarity = "negative" if pol_raw in {"-", "lo:"} else "positive"
+            symbol = tok.group("symbol").removeprefix("[[").removesuffix("]]")
+            ref_ids = [r.strip() for r in tok.group("refs").split(",") if r.strip()]
+            for ref_id in ref_ids:
+                if ref_id not in references:
+                    continue
+                ev = MarkerEvidence(
+                    gene=symbol,
+                    modality=modality,
+                    polarity=polarity,
+                    weight=references[ref_id].weight,
+                    ref_id=ref_id,
+                    line=line_number,
+                    species=species,
+                    tissue=tissue,
+                    condition=condition,
+                )
+                markers.append(ev)
+                ctx_markers[current_ctx].setdefault(modality, []).append(ev)
+
+    # Resolve single-hop inheritance
+    for target_ctx, modality, baseline_label in pending_inherits:
+        base_key = _key(baseline_label)
+        t_species, t_tissue, t_cond = target_ctx
+        for cand_ctx, mod_map in ctx_markers.items():
+            if cand_ctx == target_ctx:
+                continue
+            c_species, c_tissue, c_cond = cand_ctx
+            cand_labels = {
+                _key(f"{c_tissue} ({c_cond})"),
+                _key(f"{c_species} · {c_tissue} ({c_cond})"),
+                _key(f"{c_species} {c_tissue} ({c_cond})"),
+                _key(c_tissue),
+            }
+            if base_key in cand_labels and modality in mod_map:
+                for base_ev in mod_map[modality]:
+                    markers.append(
+                        MarkerEvidence(
+                            gene=base_ev.gene,
+                            modality=base_ev.modality,
+                            polarity=base_ev.polarity,
+                            weight=base_ev.weight,
+                            ref_id=base_ev.ref_id,
+                            line=base_ev.line,
+                            species=t_species,
+                            tissue=t_tissue,
+                            condition=t_cond,
+                        )
+                    )
+                break
+
+    core_pos, core_neg = _extract_core_signature(metadata.get("core_signature"))
+    return CellPage(
+        path=path,
+        metadata=metadata,
+        markers=markers,
+        contexts=contexts,
+        references=references,
+        core_positive=core_pos,
+        core_negative=core_neg,
+    )
 
 
 class AnnotationSupportService:
@@ -134,8 +302,11 @@ class AnnotationSupportService:
 
     def _git(self, *arguments: str, input_data: bytes | None = None) -> bytes:
         result = subprocess.run(
-            ["git", "-C", str(self.root), *arguments], input=input_data,
-            capture_output=True, timeout=20, check=False,
+            ["git", "-C", str(self.root), *arguments],
+            input=input_data,
+            capture_output=True,
+            timeout=20,
+            check=False,
         )
         if result.returncode:
             raise AnnotationUnavailable()
@@ -147,7 +318,9 @@ class AnnotationSupportService:
         connection = None
         try:
             if database.exists():
-                connection = sqlite3.connect(database.as_uri() + "?mode=rw", uri=True, timeout=0)
+                connection = sqlite3.connect(
+                    database.as_uri() + "?mode=rw", uri=True, timeout=0
+                )
                 connection.execute("BEGIN IMMEDIATE")
                 tables = {
                     row[0]
@@ -155,9 +328,6 @@ class AnnotationSupportService:
                         "SELECT name FROM sqlite_master WHERE type='table'"
                     )
                 }
-                # 第一个 Agent run 之前，运行库只有 Alembic 基线表：缺表等价于
-                # 还没有 run 与审批单元，而不是查询故障（建表需要写锁，此刻被
-                # 本事务持有，所以这里看不到表就说明此刻确实没有这些行）。
                 if "agent_runs" in tables:
                     active = connection.execute(
                         "SELECT 1 FROM agent_runs WHERE status NOT IN ('succeeded','rejected','failed','cancelled') LIMIT 1"
@@ -165,13 +335,21 @@ class AnnotationSupportService:
                     if active:
                         raise AnnotationUnavailable("KNOWLEDGE_BUSY")
                 if "pending_diffs" in tables:
-                    pending = connection.execute("SELECT 1 FROM pending_diffs WHERE status='pending' LIMIT 1").fetchone()
+                    pending = connection.execute(
+                        "SELECT 1 FROM pending_diffs WHERE status='pending' LIMIT 1"
+                    ).fetchone()
                     if pending:
                         raise AnnotationUnavailable("KNOWLEDGE_BUSY")
-                    resolved = connection.execute("SELECT status, payload FROM pending_diffs").fetchall()
+                    resolved = connection.execute(
+                        "SELECT status, payload FROM pending_diffs"
+                    ).fetchall()
                     if any(
                         status in {"accepted", "rejected"}
-                        and json.loads(payload).get("data", {}).get("maintenance", {}).get("status") != "ok"
+                        and json.loads(payload)
+                        .get("data", {})
+                        .get("maintenance", {})
+                        .get("status")
+                        != "ok"
                         for status, payload in resolved
                     ):
                         raise AnnotationUnavailable("KNOWLEDGE_BUSY")
@@ -194,15 +372,6 @@ class AnnotationSupportService:
     def _assert_no_unapproved_run_leftovers(
         self, connection: sqlite3.Connection, tables: set[str]
     ) -> None:
-        """Block when a failed/cancelled run left committed knowledge unapproved.
-
-        Each such run's approved tip is where its last resolved unit landed; its
-        segment ends where the next run started, because runs are strictly
-        serialized and a pending unit blocks the next run. Checking only the
-        latest run would let a later succeeded run absorb and hide an older
-        run's leftover commits: those commits sit before the next run's snapshot
-        and therefore never enter any unit's patch.
-        """
         runs = connection.execute(
             "SELECT run_id, payload FROM agent_runs ORDER BY rowid"
         ).fetchall()
@@ -222,10 +391,17 @@ class AnnotationSupportService:
                 unit = json.loads(last_unit[1])
                 maintenance = unit.get("data", {}).get("maintenance", {})
                 reverts = unit.get("data", {}).get("revert_commits", [])
-                baseline = maintenance.get("commit") or (
-                    unit.get("head_commit") if last_unit[0] == "accepted" else
-                    reverts[-1] if reverts else unit.get("snapshot_commit")
-                ) or baseline
+                baseline = (
+                    maintenance.get("commit")
+                    or (
+                        unit.get("head_commit")
+                        if last_unit[0] == "accepted"
+                        else reverts[-1]
+                        if reverts
+                        else unit.get("snapshot_commit")
+                    )
+                    or baseline
+                )
             bound = "HEAD"
             if index + 1 < len(runs):
                 bound = json.loads(runs[index + 1][1]).get("snapshot_commit") or "HEAD"
@@ -236,126 +412,290 @@ class AnnotationSupportService:
             ):
                 raise AnnotationUnavailable("KNOWLEDGE_BUSY")
 
-    def _snapshot(self) -> tuple[str, dict[str, str], set[str]]:
+    def _snapshot(self) -> tuple[str, dict[str, str]]:
         if self.maintenance_guard is not None:
-            with self.maintenance_guard():
-                with self._capture() as sha:
-                    version = sha
+            with self.maintenance_guard(), self._capture() as sha:
+                version = sha
         else:
             with self._capture() as sha:
                 version = sha
-        listing = self._git("ls-tree", "-rz", version, "--", "wiki", "raw", "schema.md")
-        blobs = []
-        sources = set()
+        listing = self._git("ls-tree", "-rz", version, "--", "wiki", "schema.md")
+        blobs: list[tuple[str, bytes]] = []
         for entry in listing.split(b"\0"):
             if not entry:
                 continue
             attributes, filename = entry.split(b"\t", 1)
             mode, kind, object_id = attributes.split()
             path = filename.decode("utf-8")
-            if path.startswith("raw/") and len(path.split("/")) > 2:
-                sources.add(path.split("/")[1])
             if path == "schema.md" or (path.startswith("wiki/") and path.endswith(".md")):
                 if mode not in {b"100644", b"100755"} or kind != b"blob":
                     raise AnnotationUnavailable()
                 blobs.append((path, object_id))
-        data = self._git("cat-file", "--batch", input_data=b"\n".join(object_id for _, object_id in blobs) + b"\n")
+        if not blobs:
+            return version, {}
+        data = self._git(
+            "cat-file",
+            "--batch",
+            input_data=b"\n".join(object_id for _, object_id in blobs) + b"\n",
+        )
         if len(data) > 32_000_000:
             raise AnnotationUnavailable()
-        files = {}
+        files: dict[str, str] = {}
         offset = 0
         for path, _ in blobs:
             end = data.index(b"\n", offset)
             size = int(data[offset:end].split()[-1])
             offset = end + 1
-            files[path] = data[offset:offset + size].decode("utf-8").replace("\r\n", "\n")
+            files[path] = data[offset : offset + size].decode("utf-8").replace("\r\n", "\n")
             offset += size + 1
-        return version, files, sources
+        return version, files
 
     def query(self, request: AnnotationRequest) -> AnnotationResponse:
         try:
             return self._query(request)
         except AnnotationUnavailable:
             raise
-        except (ValueError, KeyError, TypeError, OSError, yaml.YAMLError, subprocess.TimeoutExpired):
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            yaml.YAMLError,
+            subprocess.TimeoutExpired,
+        ):
             raise AnnotationUnavailable() from None
 
     def _query(self, request: AnnotationRequest) -> AnnotationResponse:
-        version, files, sources = self._snapshot()
-        schema = files.get("schema.md", "")
+        version, files = self._snapshot()
+        schema_text = files.get("schema.md", "")
         fence = chr(96) * 3
-        block = re.search(fence + r"(?:yaml|yml) cellwiki-schema\s*\n(.*?)\n" + fence, schema, re.DOTALL)
+        block = re.search(
+            fence + r"(?:yaml|yml) cellwiki-schema\s*\n(.*?)\n" + fence,
+            schema_text,
+            re.DOTALL,
+        )
         contract = yaml.safe_load(block[1]) if block else None
-        if not isinstance(contract, dict) or contract.get("schema_version") != 2:
+        if not isinstance(contract, dict) or contract.get("schema_version") != 3:
             raise AnnotationUnavailable()
-        page_contract = contract.get("pages", {}).get("cell_type", {})
-        if page_contract.get("path") != "wiki/cell_types/{id}.md" or page_contract.get("identity") != "standard_name":
+        page_contract = contract.get("pages", {}).get("cell_identity", {})
+        if (
+            page_contract.get("path") != "wiki/cell_identities/{id}.md"
+            or page_contract.get("identity", "id") != "id"
+        ):
             raise AnnotationUnavailable()
-        pages = [_parse_page(path, text, sources) for path, text in sorted(files.items())
-                 if path.startswith("wiki/cell_types/") and path.count("/") == 2]
-        if not pages or len({page.metadata["standard_name"] for page in pages}) != len(pages):
+
+        pages = [
+            _parse_page(path, text)
+            for path, text in sorted(files.items())
+            if path.startswith("wiki/cell_identities/") and path.count("/") == 2
+        ]
+        if not pages or len({page.metadata["id"] for page in pages}) != len(pages):
             raise AnnotationUnavailable()
-        aliases: dict[str, set[str]] = {}
+
+        # Build tissue/context alias map from wiki/contexts/*.md
+        tissue_aliases: dict[str, set[str]] = {}
         for path, text in files.items():
-            if path.startswith(("wiki/tissues/", "wiki/diseases/")):
-                metadata = yaml.safe_load(text[4:].partition("\n---\n")[0]) if text.startswith("---\n") else {}
-                if isinstance(metadata, dict):
-                    identity = Path(path).stem
-                    for value in [identity, metadata.get("name"), metadata.get("display_name")]:
-                        if isinstance(value, str):
-                            aliases.setdefault(_key(value), set()).add(_key(identity))
-        def context(value: str | None, values: list[str], species: bool = False) -> str:
+            if path.startswith("wiki/contexts/") and text.startswith("---\n"):
+                meta = yaml.safe_load(text[4:].partition("\n---\n")[0])
+                if isinstance(meta, dict):
+                    canonical = meta.get("tissue")
+                    if isinstance(canonical, str) and canonical.strip():
+                        canon_key = _key(canonical)
+                        alias_candidates = [canonical, meta.get("id"), meta.get("title")]
+                        if isinstance(meta.get("aliases"), list):
+                            alias_candidates.extend(meta["aliases"])
+                        for val in alias_candidates:
+                            if isinstance(val, str) and val.strip():
+                                tissue_aliases.setdefault(_key(val), set()).add(canon_key)
+
+        def match_context_dim(
+            value: str | None,
+            values: list[str],
+            *,
+            is_species: bool = False,
+            alias_map: dict[str, set[str]] | None = None,
+        ) -> Literal["matched", "cross_context", "mismatched", "unknown"]:
             if not value or not values:
                 return "unknown"
-            names = {_key(item) for item in values}
-            if _key(value) in names or len(aliases.get(_key(value), set()) & names) == 1:
+            names = {_key(item) for item in values if item}
+            if not names:
+                return "unknown"
+            target = _key(value)
+            if target in names:
                 return "matched"
-            return "mismatched" if species else "cross_context"
+            if alias_map and len(alias_map.get(target, set()) & names) == 1:
+                return "matched"
+            return "mismatched" if is_species else "cross_context"
 
-        ranked = []
-        warnings = []
+        req_modality = request.modality.strip().casefold() if request.modality else None
         positive_input = {value.casefold(): value for value in request.top_markers}
-        absent_input = {value.casefold(): value for value in request.low_or_absent_markers}
+        absent_input = {
+            value.casefold(): value for value in request.low_or_absent_markers
+        }
+
+        ranked: list[tuple[tuple[Any, ...], AnnotationCandidate, CellPage, list[MarkerEvidence]]] = []
+        warnings: list[str] = []
+
         for page in pages:
             metadata = page.metadata
-            positives = {value.casefold() for value in metadata["positive_markers"]}
-            negatives = {value.casefold() for value in metadata["negative_markers"]}
-            grounded_positive = {marker.gene.casefold() for marker in page.markers if marker.polarity == "positive" and marker.tier <= 4} & positives
-            grounded_negative = {marker.gene.casefold() for marker in page.markers if marker.polarity == "negative" and marker.tier <= 4} & negatives
+            page_id = metadata["id"]
+            page_markers = [
+                m
+                for m in page.markers
+                if req_modality is None or m.modality == req_modality
+            ]
+            body_pos = {m.gene.casefold() for m in page_markers if m.polarity == "positive"}
+            body_neg = {m.gene.casefold() for m in page_markers if m.polarity == "negative"}
+
+            # Combine core_signature (if declared) with body grounded markers
+            if req_modality is not None:
+                core_pos = set(page.core_positive.get(req_modality, set()))
+                core_neg = set(page.core_negative.get(req_modality, set()))
+            else:
+                core_pos = set().union(*page.core_positive.values()) if page.core_positive else set()
+                core_neg = set().union(*page.core_negative.values()) if page.core_negative else set()
+
+            if core_pos or core_neg:
+                grounded_positive = body_pos & core_pos if core_pos else body_pos
+                grounded_negative = body_neg & core_neg if core_neg else body_neg
+                # Also allow grounded body markers beyond core_signature to match when requested
+                grounded_positive = grounded_positive | body_pos
+                grounded_negative = grounded_negative | body_neg
+            else:
+                grounded_positive = body_pos
+                grounded_negative = body_neg
+
             support = sorted(positive_input.keys() & grounded_positive)
-            contradictions = sorted((positive_input.keys() & grounded_negative) | (absent_input.keys() & grounded_positive))
+            contradictions = sorted(
+                (positive_input.keys() & grounded_negative)
+                | (absent_input.keys() & grounded_positive)
+            )
             if not support:
-                if positive_input.keys() & positives:
-                    warnings.append(f"{metadata['standard_name']}: no resolvable Marker evidence; candidate excluded.")
+                if positive_input.keys() & core_pos:
+                    warnings.append(
+                        f"{page_id}: no grounded context evidence for core_signature; candidate excluded."
+                    )
                 continue
-            species_match = context(request.species, metadata["species"], True)
-            matching_contexts = [item for item in page.contexts if _key(item[0]) == _key(request.species)]
-            tissue_values = [value for _, values, _ in matching_contexts for value in values] or metadata["tissues"]
-            disease_values = [value for _, _, values in matching_contexts for value in values]
-            matches = AnnotationContext.model_validate({"species": species_match, "tissue": context(request.tissue, tissue_values), "disease": context(request.disease, disease_values)})
-            relevant = [marker for marker in page.markers if marker.tier <= 4 and (
-                marker.polarity == "positive" and marker.gene.casefold() in grounded_positive & set(support + contradictions)
-                or marker.polarity == "negative" and marker.gene.casefold() in grounded_negative
-            )]
-            tiers = [marker.tier for marker in relevant if marker.polarity == "positive"]
-            parent_match = bool(request.cluster.parent_cell_type and _key(request.cluster.parent_cell_type) == _key(metadata.get("parent_type") or ""))
-            rank = (-len(support), len(contradictions), -sum(value == "matched" for value in matches.model_dump().values()), -int(parent_match), max(tiers))
-            weak = bool(contradictions or metadata["conflicts"] or any(value in {"cross_context", "mismatched"} for value in matches.model_dump().values()) or max(tiers) > 3)
-            level: Literal["strong", "moderate", "weak"] = "weak" if weak else "strong" if len(support) >= 2 and species_match == "matched" and matches.tissue == "matched" else "moderate"
+
+            species_values = [sp for sp, _, _ in page.contexts if sp]
+            species_match = match_context_dim(
+                request.species, species_values, is_species=True
+            )
+            matching_species_ctx = [
+                ctx for ctx in page.contexts if _key(ctx[0]) == _key(request.species)
+            ]
+            tissue_values = [
+                ts for _, ts, _ in (matching_species_ctx or page.contexts) if ts
+            ]
+            disease_values = [
+                cond
+                for _, _, cond in (matching_species_ctx or page.contexts)
+                if cond and _key(cond) != "normal"
+            ]
+            matches = AnnotationContext.model_validate(
+                {
+                    "species": species_match,
+                    "tissue": match_context_dim(
+                        request.tissue, tissue_values, alias_map=tissue_aliases
+                    ),
+                    "disease": match_context_dim(request.disease, disease_values),
+                }
+            )
+
+            relevant_all = [
+                m
+                for m in page_markers
+                if (
+                    m.polarity == "positive"
+                    and m.gene.casefold() in set(support + contradictions)
+                )
+                or (
+                    m.polarity == "negative"
+                    and m.gene.casefold() in (absent_input.keys() | set(contradictions))
+                )
+            ]
+            # Deduplicate evidence by (gene, modality, polarity, ref_id) keeping highest weight/first line
+            dedup_map: dict[tuple[str, str, str, str], MarkerEvidence] = {}
+            for ev in relevant_all:
+                k = (ev.gene.casefold(), ev.modality, ev.polarity, ev.ref_id)
+                if k not in dedup_map:
+                    dedup_map[k] = ev
+            relevant = list(dedup_map.values())
+
+            pos_weights = [ev.weight for ev in relevant if ev.polarity == "positive"]
+            max_weight = max(pos_weights) if pos_weights else 0.0
+            parent_match = bool(
+                request.cluster.parent_cell_type
+                and _key(request.cluster.parent_cell_type)
+                == _key(metadata.get("parent") or "")
+            )
+            matched_dims = sum(
+                value == "matched" for value in matches.model_dump().values()
+            )
+            rank = (
+                -len(support),
+                len(contradictions),
+                -matched_dims,
+                -int(parent_match),
+                -max_weight,
+            )
+            weak = bool(
+                contradictions
+                or any(
+                    value in {"cross_context", "mismatched"}
+                    for value in matches.model_dump().values()
+                )
+                or max_weight <= 1.0
+            )
+            level: Literal["strong", "moderate", "weak"] = (
+                "weak"
+                if weak
+                else "strong"
+                if len(support) >= 2
+                and species_match == "matched"
+                and matches.tissue == "matched"
+                else "moderate"
+            )
             candidate = AnnotationCandidate(
-                candidate_id=metadata["standard_name"], standard_name=metadata["standard_name"],
-                display_name=metadata["display_name"], aliases=metadata["aliases"],
-                parent_type=metadata.get("parent_type"), ontology_id=metadata.get("cl_id"),
-                support_level=level, supporting_markers=[positive_input[value] for value in support],
-                expected_absent_markers=[value for value in metadata["negative_markers"] if value.casefold() in grounded_negative],
-                contradictory_markers=[positive_input[value] if value in positive_input else absent_input[value] for value in contradictions],
-                context_match=matches, rationale=f"Wiki supports {len(support)} supplied positive markers; {len(contradictions)} marker contradictions. Support level is an uncalibrated heuristic.",
+                candidate_id=page_id,
+                standard_name=page_id,
+                display_name=metadata["title"],
+                aliases=list(metadata.get("aliases") or []),
+                parent_type=metadata.get("parent"),
+                ontology_id=metadata.get("cl_id"),
+                support_level=level,
+                supporting_markers=[positive_input[value] for value in support],
+                expected_absent_markers=sorted(
+                    {
+                        ev.gene
+                        for ev in page_markers
+                        if ev.polarity == "negative"
+                        and ev.gene.casefold() in grounded_negative
+                    }
+                ),
+                contradictory_markers=[
+                    positive_input[value] if value in positive_input else absent_input[value]
+                    for value in contradictions
+                ],
+                context_match=matches,
+                rationale=(
+                    f"Wiki v3 supports {len(support)} supplied positive markers "
+                    f"(max ref weight {max_weight:g}); {len(contradictions)} marker contradictions. "
+                    "Support level is an uncalibrated heuristic."
+                ),
                 evidence_ids=[],
             )
             ranked.append((rank, candidate, page, relevant))
+
         ranked.sort(key=lambda item: (item[0], item[1].standard_name))
-        ambiguous = bool(ranked and (ranked[0][1].support_level == "weak" or (len(ranked) > 1 and ranked[0][0] == ranked[1][0])))
-        selected = ranked[:request.max_candidates]
+        ambiguous = bool(
+            ranked
+            and (
+                ranked[0][1].support_level == "weak"
+                or (len(ranked) > 1 and ranked[0][0] == ranked[1][0])
+            )
+        )
+        selected = ranked[: request.max_candidates]
         evidence: list[AnnotationEvidence] = []
         for _, candidate, page, relevant in selected:
             if ambiguous:
@@ -363,27 +703,36 @@ class AnnotationSupportService:
             for dimension, value in candidate.context_match.model_dump().items():
                 if value in {"cross_context", "mismatched"}:
                     warnings.append(f"{candidate.candidate_id}: {dimension} {value}.")
-            if page.metadata["conflicts"]:
-                warnings.append(f"{candidate.candidate_id}: Wiki records unresolved conflicts.")
             for marker in relevant:
-                reference = page.references[marker.paper_id]
+                ref = page.references[marker.ref_id]
                 evidence_id = f"E{len(evidence) + 1}"
                 candidate.evidence_ids.append(evidence_id)
-                def optional(field: str) -> str | None:
-                    value = reference.get(field)
-                    return value.strip() if isinstance(value, str) and value.strip() else None
-                if optional("title") is None:
-                    warnings.append(f"{marker.paper_id}: bibliographic metadata is not explicitly bound; title may be unavailable.")
-                evidence.append(AnnotationEvidence(
-                    evidence_id=evidence_id, evidence_tier=marker.tier,
-                    claim=f"{page.metadata['display_name']}: Wiki reports {marker.gene} as a {marker.polarity} marker.",
-                    paper_id=marker.paper_id, title=optional("title"), doi=optional("doi"), url=optional("url"),
-                    page_path=page.path, locator=f"{page.path}:L{marker.line}",
-                ))
+                evidence.append(
+                    AnnotationEvidence(
+                        evidence_id=evidence_id,
+                        evidence_tier=None,
+                        weight=ref.weight,
+                        modality=marker.modality,
+                        claim=(
+                            f"{page.metadata['title']}: Wiki reports {marker.gene} "
+                            f"({marker.modality}) as a {marker.polarity} marker."
+                        ),
+                        paper_id=marker.ref_id,
+                        title=ref.title,
+                        doi=ref.doi,
+                        url=ref.url,
+                        page_path=page.path,
+                        locator=f"{page.path}:L{marker.line}",
+                    )
+                )
+
         candidates = [item[1] for item in selected]
         return AnnotationResponse(
-            request_id=request.request_id, status="no_match" if not ranked else "ambiguous" if ambiguous else "matched",
+            request_id=request.request_id,
+            status="no_match" if not ranked else "ambiguous" if ambiguous else "matched",
             recommendation=candidates[0] if candidates and not ambiguous else None,
-            alternative_candidates=candidates if ambiguous else candidates[1:], evidence=evidence,
-            warnings=sorted(set(warnings)), knowledge_version=version,
+            alternative_candidates=candidates if ambiguous else candidates[1:],
+            evidence=evidence,
+            warnings=sorted(set(warnings)),
+            knowledge_version=version,
         )

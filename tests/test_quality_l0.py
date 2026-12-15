@@ -1,4 +1,4 @@
-"""Template-driven schema lint and L0 gate tests."""
+"""Slim v3 schema-driven L0 gating and L1 advisory lint tests."""
 
 from __future__ import annotations
 
@@ -10,431 +10,230 @@ from cellwiki.services.quality import inspect_projection
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _write_schema(root: Path) -> None:
-    copyfile(ROOT / "schema.md", root / "schema.md")
+def _seed_workspace(tmp_path: Path) -> Path:
+    copyfile(ROOT / "schema.md", tmp_path / "schema.md")
+    (tmp_path / "wiki" / "cell_identities").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "wiki" / "contexts").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "wiki" / "features").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "wiki" / "assays").mkdir(parents=True, exist_ok=True)
+    return tmp_path
 
 
-def _write_support_pages(root: Path, source_id: str = "source_cd8") -> None:
-    for rel in ("raw", "wiki/marker_genes", "wiki/tissues", "wiki/diseases"):
-        (root / rel).mkdir(parents=True, exist_ok=True)
-    (root / "raw" / source_id).mkdir(parents=True, exist_ok=True)
-    (root / "wiki/marker_genes/CD8A.md").write_text(
-        "---\n"
-        "entity_type: marker_gene\n"
-        "gene_symbol: CD8A\n"
-        "evidence_tier: 2\n"
-        f"sources: [{source_id}]\n"
-        "---\n"
-        "# CD8A\n\n"
-        "## Expression\n\n"
-        "| Cell Type | Detection | Level | Evidence | Source |\n"
-        "| --- | --- | --- | --- | --- |\n"
-        f"| [[cd8_t_cell]] | positive | high | Tier 2 | [{source_id}](#references) |\n\n"
-        "## References\n\n"
-        f"- {source_id}\n",
+def _valid_treg_page() -> str:
+    return """---
+id: cd4_treg
+type: cell_identity
+granularity: cell_type
+title: CD4+ Regulatory T Cell
+aliases: [Treg, Regulatory T cell]
+cl_id: CL:0000815
+parent: cd4_t_cell
+confused_with: [cd4_tconv_activated]
+core_signature:
+  rna: { pos: [FOXP3, IL2RA], lo: [IL7R], neg: [CD8A] }
+  protein: { pos: [CD25], lo: [CD127] }
+---
+
+# CD4+ Regulatory T Cell
+
+> Immunosuppressive CD4+ T cell subset defined by FOXP3 and IL2RA.
+
+## Contexts
+
+### Homo sapiens · PBMC (normal)
+- **RNA** (`scRNA`): +FOXP3[r1], +IL2RA[r1], lo:IL7R[r1], -CD8A[r2]
+- **Protein** (`CITE-seq`): hi:CD25[r2], lo:CD127[r2]
+
+## Distinguishing
+
+- **vs [[cd4_tconv_activated]]**: stable FOXP3 and lo:IL7R[r1].
+
+## References
+
+- [r1] Zheng, L., et al. (2021). Pan-cancer T cell atlas. Science, 374(6574), abe6474. | year: 2021 | if: 44.7 | weight: 40.7
+- [r2] https://www.proteinatlas.org/ENSG00000049768-FOXP3 | year: na | if: na | weight: 20
+
+## Notes
+
+- CD4 mRNA often drops out in 10x 3' scRNA-seq.
+"""
+
+
+def test_valid_changed_v3_page_passes_l0_with_soft_link_l1(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    rel = "wiki/cell_identities/cd4_treg.md"
+    (ws / rel).write_text(_valid_treg_page(), encoding="utf-8")
+
+    report = inspect_projection(ws, changed_paths=[rel])
+    assert report["schema"]["version"] == 3
+    assert report["error_count"] == 0
+    assert report["status"] == "passed_with_warnings"
+    issue_types = {item["type"] for item in report["issues"]}
+    assert issue_types == {"broken_wikilink"}
+
+
+def test_custom_sections_and_no_raw_binding_pass_cleanly(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    (ws / "wiki/cell_identities/cd4_tconv_activated.md").write_text(
+        "---\nid: cd4_tconv_activated\ntype: cell_identity\ngranularity: cell_state\ntitle: Activated CD4 T\n---\n\n# Activated CD4 T\n\nBody text over 80 chars for a clean stub check in v3 schema.\n",
         encoding="utf-8",
     )
-    (root / "wiki/tissues/blood.md").write_text(
-        "---\n"
-        "entity_type: tissue\n"
-        "name: blood\n"
-        "display_name: Blood\n"
-        "evidence_tier: 2\n"
-        f"sources: [{source_id}]\n"
-        "---\n"
-        "# Blood\n\n"
-        "## Cell Types\n\n"
-        "| Cell Type | Status | Evidence | Source |\n"
-        "| --- | --- | --- | --- |\n"
-        f"| [[cd8_t_cell]] | confirmed | Tier 2 | [{source_id}](#references) |\n\n"
-        "## References\n\n"
-        f"- {source_id}\n",
-        encoding="utf-8",
-    )
-    (root / "wiki/diseases/cancer.md").write_text(
-        "---\n"
-        "entity_type: disease\n"
-        "name: cancer\n"
-        "display_name: Cancer\n"
-        "evidence_tier: 2\n"
-        f"sources: [{source_id}]\n"
-        "---\n"
-        "# Cancer\n\n"
-        "## Associated Cell Types\n\n"
-        "| Cell Type | Evidence | Source |\n"
-        "| --- | --- | --- |\n"
-        f"| [[cd8_t_cell]] | Tier 2 | [{source_id}](#references) |\n\n"
-        "## References\n\n"
-        f"- {source_id}\n",
-        encoding="utf-8",
-    )
+    rel = "wiki/cell_identities/cd4_treg.md"
+    page = _valid_treg_page() + "\n## Annotation Pitfalls\n\n- Watch ambient RNA[r2].\n"
+    (ws / rel).write_text(page, encoding="utf-8")
 
-
-def _valid_cell_page(
-    *,
-    evidence: str = "Tier 2",
-    source: str = "[source_cd8](#references)",
-    marker: str = "[[CD8A]]",
-    marker_type: str = "positive",
-    frontmatter_tier: int = 2,
-    include_markers: bool = True,
-    extra_paragraph: str = "",
-) -> str:
-    markers = ""
-    if include_markers:
-        markers = (
-            "## Markers\n\n"
-            "| Marker | Type | Evidence | Source |\n"
-            "| --- | --- | --- | --- |\n"
-            f"| {marker} | {marker_type} | {evidence} | {source} |\n\n"
-        )
-    return (
-        "---\n"
-        "standard_name: cd8_t_cell\n"
-        "display_name: CD8 T Cell\n"
-        "aliases: []\n"
-        "cl_id: null\n"
-        "parent_type: null\n"
-        "references:\n"
-        "  - paper_id: source_cd8\n"
-        "    title: Source paper\n"
-        f"evidence_tier: {frontmatter_tier}\n"
-        "source_count: 1\n"
-        "positive_markers: [CD8A]\n"
-        "negative_markers: []\n"
-        "tissues: [blood]\n"
-        "species: [Homo sapiens]\n"
-        "conflicts: []\n"
-        "---\n"
-        "# CD8 T Cell\n\n"
-        "> Cytotoxic T cells.\n\n"
-        f"{extra_paragraph}"
-        f"{markers}"
-        "## Contexts\n\n"
-        "### Homo sapiens\n\n"
-        "**Tissues:** [[blood]]\n\n"
-        "**Diseases:** [[cancer]]\n\n"
-        f"**Evidence:** {evidence}\n\n"
-        f"**Source:** {source}\n\n"
-        "## References\n\n"
-        "- Source paper (2024) [10.1/test](https://doi.org/10.1/test)\n"
-    )
-
-
-def _write_cell_page(root: Path, **kwargs) -> Path:
-    path = root / "wiki/cell_types/cd8_t_cell.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(_valid_cell_page(**kwargs), encoding="utf-8")
-    return path
-
-
-def test_valid_changed_page_passes(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(tmp_path)
-    report = inspect_projection(
-        tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"]
-    )
-    assert report["status"] == "passed", report["issues"]
+    report = inspect_projection(ws, changed_paths=[rel])
+    assert report["status"] == "passed"
+    assert report["error_count"] == 0
+    assert report["warning_count"] == 0
 
 
 def test_legacy_pages_are_ignored_until_changed(tmp_path: Path):
-    _write_schema(tmp_path)
-    path = tmp_path / "wiki/cell_types/legacy.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        "---\nstandard_name: legacy\ndisplay_name: Legacy\n---\n# Legacy\n",
+    ws = _seed_workspace(tmp_path)
+    (ws / "wiki/cell_identities/legacy.md").write_text("broken frontmatter", encoding="utf-8")
+
+    report = inspect_projection(ws)
+    assert report["status"] == "passed"
+    assert report["scope"]["legacy_pages_ignored"] is True
+
+
+def test_missing_required_frontmatter_and_id_mismatch_are_l0(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    rel = "wiki/cell_identities/cd4_treg.md"
+    (ws / rel).write_text(
+        "---\nid: wrong_id\ntype: cell_identity\n---\n\n# Treg\n\nBody.\n",
         encoding="utf-8",
     )
-    assert inspect_projection(tmp_path)["status"] == "passed"
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/legacy.md"])
+    report = inspect_projection(ws, changed_paths=[rel])
     assert report["status"] == "failed"
-    assert any(issue["type"] == "missing_required_field" for issue in report["issues"])
-
-
-def test_missing_markers_is_l0(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(tmp_path, include_markers=False)
-    report = inspect_projection(
-        tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"]
-    )
-    types = {issue["type"] for issue in report["issues"]}
-    assert "missing_required_section" in types
-
-
-def test_controlled_vocabulary_and_columns_are_enforced(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(tmp_path, marker_type="bogus")
-    report = inspect_projection(
-        tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"]
-    )
-    assert any(issue["type"] == "invalid_controlled_value" for issue in report["issues"])
-
-
-def test_source_binding_and_raw_directory_are_enforced(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(tmp_path, source="[missing](#references)")
-    report = inspect_projection(
-        tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"]
-    )
-    types = {issue["type"] for issue in report["issues"]}
-    assert "undeclared_source" in types
-    assert "missing_reference_source" in types
-
-
-def test_tier5_allows_inference_without_raw(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(
-        tmp_path,
-        evidence="Tier 5",
-        source="inference",
-        frontmatter_tier=5,
-    )
-    report = inspect_projection(
-        tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"]
-    )
-    assert report["status"] == "passed", report["issues"]
-
-
-def test_page_evidence_tier_is_the_weakest_claim(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(tmp_path, evidence="Tier 3", frontmatter_tier=2)
-    report = inspect_projection(
-        tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"]
-    )
-    assert any(
-        issue["type"] == "page_evidence_tier_mismatch" for issue in report["issues"]
-    )
-
-
-def test_structured_wikilinks_are_l0_and_prose_mentions_are_l1(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(
-        tmp_path,
-        marker="CD8A",
-        extra_paragraph="CD8A is discussed here without a wikilink.\n\n",
-    )
-    report = inspect_projection(
-        tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"]
-    )
-    types = {issue["type"] for issue in report["issues"]}
-    assert "missing_wikilink" in types
-    assert any(
-        issue["type"] == "missing_wikilink" and issue["severity"] == "warning"
-        for issue in report["issues"]
-    )
-
-
-def test_duplicate_page_id_is_error(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_cell_page(tmp_path)
-    duplicate = tmp_path / "wiki/other/cd8_t_cell.md"
-    duplicate.parent.mkdir(parents=True, exist_ok=True)
-    duplicate.write_text("# Duplicate\n", encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/other/cd8_t_cell.md"])
-    assert any(issue["type"] == "duplicate_page_id" for issue in report["issues"])
-
-
-def test_invalid_schema_change_is_l0(tmp_path: Path):
-    _write_schema(tmp_path)
-    (tmp_path / "schema.md").write_text("# missing contract\n", encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["schema.md"])
-    assert report["status"] == "failed"
-    assert any(issue["type"] == "invalid_schema" for issue in report["issues"])
-
-
-def _write_related_cell(root: Path) -> None:
-    path = root / "wiki/cell_types/alpha_cell.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        "---\n"
-        "standard_name: alpha_cell\n"
-        "display_name: Alpha Cell\n"
-        "---\n\n"
-        "# Alpha Cell\n",
-        encoding="utf-8",
-    )
-
-
-def _template_shaped_cell_page(
-    *,
-    function_evidence: str | None = "  - Evidence: Tier 2",
-    function_source: str | None = "  - Source: [source_cd8](#references)",
-    related_item: str = "- [[alpha_cell]]",
-    table_gaps: bool = False,
-) -> str:
-    function_lines = [
-        line for line in (function_evidence, function_source) if line is not None
-    ]
-    if table_gaps:
-        markers = (
-            "| Marker | Type | Evidence | Source |\n"
-            "\n"
-            "| --- | --- | --- | --- |\n"
-            "\n"
-            "| [[CD8A]] | positive | Tier 2 | [source_cd8](#references) |\n"
-        )
-    else:
-        markers = (
-            "| Marker | Type | Evidence | Source |\n"
-            "| --- | --- | --- | --- |\n"
-            "| [[CD8A]] | positive | Tier 2 | [source_cd8](#references) |\n"
-        )
-    return (
-        "---\n"
-        "standard_name: cd8_t_cell\n"
-        "display_name: CD8 T Cell\n"
-        "aliases: []\n"
-        "cl_id: null\n"
-        "parent_type: null\n"
-        "references:\n"
-        "  - paper_id: source_cd8\n"
-        "evidence_tier: 2\n"
-        "source_count: 1\n"
-        "positive_markers: [CD8A]\n"
-        "negative_markers: []\n"
-        "tissues: [blood]\n"
-        "species: [Homo sapiens]\n"
-        "conflicts: []\n"
-        "---\n\n"
-        "# CD8 T Cell\n\n"
-        "> Cytotoxic T cells.\n\n"
-        "## Markers\n\n"
-        f"{markers}\n"
-        "## Functional Characteristics\n\n"
-        "- **Kills infected cells**\n"
-        + "".join(f"{line}\n" for line in function_lines)
-        + "\n"
-        "## Subpopulations\n\n"
-        "- [[alpha_cell]]\n\n"
-        "## Related Cell Types\n\n"
-        f"{related_item}\n\n"
-        "## References\n\n"
-        "- Source paper (2024) [10.1/test](https://doi.org/10.1/test)\n"
-    )
-
-
-def test_template_shaped_page_passes(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    page.write_text(_template_shaped_cell_page(), encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    assert report["status"] == "passed", report["issues"]
-
-
-def test_function_item_without_evidence_is_l0(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    page.write_text(_template_shaped_cell_page(function_evidence=None), encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    assert any(issue["type"] == "missing_item_evidence" for issue in report["issues"])
-
-
-def test_related_cell_item_without_wikilink_is_l0(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    page.write_text(
-        _template_shaped_cell_page(related_item="- alpha cell"), encoding="utf-8"
-    )
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    assert any(issue["type"] == "missing_wikilink" for issue in report["issues"])
-
-
-def test_markers_table_tolerates_blank_lines(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    page.write_text(_template_shaped_cell_page(table_gaps=True), encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    assert report["status"] == "passed", report["issues"]
+    types = {item["type"] for item in report["issues"] if item["level"] == "L0"}
+    assert {"missing_required_field", "id_mismatch"} <= types
 
 
 def test_duplicate_frontmatter_key_is_l0(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    text = _template_shaped_cell_page().replace(
-        "source_count: 1\n", "source_count: 1\nsource_count: 1\n"
+    ws = _seed_workspace(tmp_path)
+    rel = "wiki/cell_identities/cd4_treg.md"
+    (ws / rel).write_text(
+        "---\nid: cd4_treg\nid: cd4_treg\ntype: cell_identity\ngranularity: cell_type\ntitle: Treg\n---\n\n# Treg\n",
+        encoding="utf-8",
     )
-    page.write_text(text, encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    assert any(
-        issue["type"] == "invalid_frontmatter"
-        and "duplicate mapping keys" in issue["detail"]
-        for issue in report["issues"]
-    )
+    report = inspect_projection(ws, changed_paths=[rel])
+    assert report["status"] == "failed"
+    assert any(item["type"] == "invalid_frontmatter" for item in report["issues"])
 
 
-def test_references_item_must_be_paper_id_mapping(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    text = _template_shaped_cell_page().replace(
-        "references:\n  - paper_id: source_cd8\n", "references:\n  - source_cd8\n"
-    )
-    page.write_text(text, encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    assert any(
-        issue["type"] == "invalid_field_value" and "list of mappings" in issue["detail"]
-        for issue in report["issues"]
-    )
+def test_undefined_duplicate_and_malformed_references_are_l0(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    rel = "wiki/cell_identities/cd4_treg.md"
+    page = """---
+id: cd4_treg
+type: cell_identity
+granularity: cell_type
+title: CD4 Treg
+---
+
+# CD4 Treg
+
+## Contexts
+### Homo sapiens · PBMC (normal)
+- **RNA** (`scRNA`): +FOXP3[r1,r99]
+
+## References
+- [r1] Paper A (2025). Title. Nature. | year: 2025 | if: 50 | weight: 50
+- [r1] Duplicate line without metadata
+"""
+    (ws / rel).write_text(page, encoding="utf-8")
+    report = inspect_projection(ws, changed_paths=[rel])
+    assert report["status"] == "failed"
+    l0_types = {item["type"] for item in report["issues"] if item["level"] == "L0"}
+    assert {
+        "undefined_reference",
+        "duplicate_reference_id",
+        "invalid_reference_metadata",
+    } <= l0_types
 
 
-def test_l1_skips_summary_but_flags_prose_mentions(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    text = _valid_cell_page(extra_paragraph="Alpha cell migration is tissue dependent.\n\n")
-    text = text.replace("> Cytotoxic T cells.", "> Alpha cell, a cytotoxic lineage.")
-    page.write_text(text, encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    warnings = [
-        issue
-        for issue in report["issues"]
-        if issue["type"] == "missing_wikilink" and issue["severity"] == "warning"
+def test_ungrounded_core_signature_is_l1_warning(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    rel = "wiki/cell_identities/cd4_treg.md"
+    page = _valid_treg_page().replace(
+        "  rna: { pos: [FOXP3, IL2RA], lo: [IL7R], neg: [CD8A] }",
+        "  rna: { pos: [FOXP3, IL2RA, HALLUCINATED_GENE], lo: [IL7R], neg: [CD8A] }",
+    )
+    (ws / rel).write_text(page, encoding="utf-8")
+
+    report = inspect_projection(ws, changed_paths=[rel])
+    assert report["error_count"] == 0
+    l1_hits = [
+        item for item in report["issues"] if item["type"] == "ungrounded_core_signature"
     ]
-    assert any(issue["locator"].endswith(":5") for issue in warnings)
-    assert not any(issue["locator"].endswith(":3") for issue in warnings)
+    assert len(l1_hits) == 1
+    assert l1_hits[0]["level"] == "L1"
+    assert "HALLUCINATED_GENE" in l1_hits[0]["detail"]
 
 
-def test_term_matching_is_word_bounded():
-    from cellwiki.services import quality as quality_module
+def test_soft_wikilink_suggests_fuzzy_alias_match(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    (ws / "wiki/cell_identities/cd4_treg.md").write_text(_valid_treg_page(), encoding="utf-8")
+    rel = "wiki/contexts/human_pbmc.md"
+    (ws / rel).write_text(
+        """---
+id: human_pbmc
+type: context
+title: Human PBMC
+species: Homo sapiens
+tissue: PBMC
+---
 
-    assert quality_module._term_pattern("tex").search("this context") is None
-    assert quality_module._term_pattern("tan").search("resistance") is None
-    assert quality_module._term_pattern("tex").search("tex cells") is not None
+# Human PBMC
 
+> Human peripheral blood mononuclear cells context prior roster for annotation.
 
-def test_tool_directive_comment_is_l0(tmp_path: Path):
-    _write_schema(tmp_path)
-    _write_support_pages(tmp_path)
-    _write_related_cell(tmp_path)
-    page = tmp_path / "wiki/cell_types/cd8_t_cell.md"
-    text = _template_shaped_cell_page().replace(
-        "## Markers\n",
-        "<!-- cellwiki\nrequired: true\nblock: table\n-->\n\n## Markers\n",
-        1,
+## Spatial Compartments
+- Suspension (blood)[r1]
+
+## Cell Roster
+### normal
+- **Immune**: [[Treg]] [r1]
+
+## Annotation Pitfalls
+- None[r1].
+
+## References
+- [r1] /home/xinqi/notes/pbmc.md | year: na | if: na | weight: 40
+
+## Notes
+- Note.
+""",
+        encoding="utf-8",
     )
-    page.write_text(text, encoding="utf-8")
-    report = inspect_projection(tmp_path, changed_paths=["wiki/cell_types/cd8_t_cell.md"])
-    assert any(
-        issue["type"] == "tool_directive_residue" and issue["level"] == "L0"
-        for issue in report["issues"]
+    report = inspect_projection(ws, changed_paths=[rel])
+    assert report["error_count"] == 0
+    broken = [item for item in report["issues"] if item["type"] == "broken_wikilink"]
+    assert len(broken) == 1
+    assert "Did you mean [[cd4_treg]]?" in broken[0]["detail"]
+
+
+def test_duplicate_page_id_across_directories_is_l0(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    rel1 = "wiki/cell_identities/shared_id.md"
+    rel2 = "wiki/features/shared_id.md"
+    (ws / rel1).write_text(
+        "---\nid: shared_id\ntype: cell_identity\ngranularity: cell_type\ntitle: Shared\n---\n\n# Shared\n\nLong enough body text for v3 page check.\n",
+        encoding="utf-8",
     )
+    (ws / rel2).write_text(
+        "---\nid: shared_id\ntype: feature\nfeature_kind: program\ntitle: Shared\nmodalities: [rna]\n---\n\n# Shared\n\nLong enough body text for v3 page check.\n",
+        encoding="utf-8",
+    )
+    report = inspect_projection(ws, changed_paths=[rel1, rel2])
+    assert report["status"] == "failed"
+    assert any(item["type"] == "duplicate_page_id" for item in report["issues"])
+
+
+def test_invalid_schema_is_l0(tmp_path: Path):
+    (tmp_path / "schema.md").write_text("# Broken\n", encoding="utf-8")
+    report = inspect_projection(tmp_path, changed_paths=["schema.md"])
+    assert report["status"] == "failed"
+    assert report["schema"]["status"] == "invalid"
+    assert any(item["type"] == "invalid_schema" for item in report["issues"])
