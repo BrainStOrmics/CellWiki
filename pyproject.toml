@@ -49,7 +49,7 @@ version = { file = ["VERSION"] }
 
 [tool.setuptools.package-data]
 "cellwiki.migrations" = ["script.py.mako", "versions/*.py"]
-"cellwiki.data" = ["references/*.tsv"]
+"cellwiki.data" = ["references/*.tsv", "seed_wiki/**/*.md"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

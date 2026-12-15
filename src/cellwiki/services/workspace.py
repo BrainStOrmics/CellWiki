@@ -183,3 +183,32 @@ def workspace_toplevel(root: Path) -> Path:
             f"repository toplevel {toplevel} differs from workspace root {root_resolved}"
         )
     return toplevel
+
+
+_SEED_WIKI_DIR = Path(__file__).resolve().parent.parent / "data" / "seed_wiki"
+_REPO_SCHEMA_MD = Path(__file__).resolve().parents[3] / "schema.md"
+
+
+def seed_workspace_knowledge(root: Path, *, overwrite: bool = False) -> list[str]:
+    """Copy bundled v3 assays/, features/, and CL-anchored lineage seed pages into `root/wiki/`."""
+    import shutil
+
+    from cellwiki.services.workspace_maintenance import rebuild_derived_indices
+
+    layout = ensure_workspace(root)
+    written: list[str] = []
+    if _REPO_SCHEMA_MD.is_file() and (overwrite or not (layout.root / "schema.md").exists()):
+        shutil.copyfile(_REPO_SCHEMA_MD, layout.root / "schema.md")
+        written.append("schema.md")
+    if _SEED_WIKI_DIR.is_dir():
+        for src in sorted(_SEED_WIKI_DIR.rglob("*.md")):
+            if not src.is_file():
+                continue
+            rel = src.relative_to(_SEED_WIKI_DIR)
+            dst = layout.wiki_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if overwrite or not dst.exists():
+                shutil.copyfile(src, dst)
+                written.append(f"wiki/{rel.as_posix()}")
+    rebuild_derived_indices(layout.root)
+    return written
