@@ -126,12 +126,12 @@ pages:
 3. **行内特征微语法**：
    - 极性前缀：`+`（阳性）、`-`（阴性排除）、`hi:`（高表达）、`lo:`（低表达）；
    - 非基因前缀（普通基因/蛋白不加前缀）：`motif:`、`open:`、`prog:`、`niche:`、`near:`（如 `near:[[cell_id]]`）、`tcr:` / `bcr:`；
-   - 物种大小写：在各自 `### Species · Tissue (Condition)` 小节内按该物种标准大小写书写（如人 `FOXP3`、鼠 `Foxp3`）；
+   - 物种大小写：在各自 `### Species · Tissue (Condition)  <!-- 细分亚状态用 Primary / Substate，如 PDAC / high-NI -->` 小节内按该物种标准大小写书写（如人 `FOXP3`、鼠 `Foxp3`）；
    - 单跳继承：次级上下文可用 `*inherits <baseline>*` 写增量，**严格限最多 1 跳**。
 4. **`## References` 与三源权重规范**（页内短 ID `r1, r2...` **Append-only 只增不重排**，正文中以 `[r1]` 或 `[r1,r3]` 引用）：
    - **期刊论文（标准 APA 完整引文）**：
      `- [r1] Author, A., & Author, B. (YYYY). Full title. Journal, Vol(Issue), Pages. | year: YYYY | if: XX | weight: YY`
-     权重公式：`weight = max(α·if - β·(2025 - year), 0)`（默认 `α=1, β=1`）；预印本（bioRxiv 等）或无 IF 期刊记 `if: na | weight: 1`。
+     权重公式：`weight = max(α·if - β·(current_year - year), 0)`（默认 `α=1, β=1`）；预印本（bioRxiv 等）或无 IF 期刊记 `if: na | weight: 1`。
    - **网页信息**：`- [r2] https://... | year: na | if: na | weight: 20`
    - **本地非期刊一手资料**：`- [r3] /abs/path/to/file.ext | year: na | if: na | weight: 40`
 

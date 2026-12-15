@@ -393,7 +393,7 @@ def test_failed_run_preserves_previously_accepted_unit(workspace):
             "UPDATE pending_diffs SET payload=?",
             (json.dumps({"head_commit": approved, "data": {"maintenance": {"status": "ok"}}}),),
         )
-    assert query(workspace).recommendation.supporting_markers == ["CD4"]
+    assert query(workspace, modality="rna").recommendation.supporting_markers == ["CD4"]
     (workspace / "wiki/cell_identities/cd4_cell.md").write_text(page(), encoding="utf-8")
     git(workspace, "add", "wiki")
     git(workspace, "commit", "-m", "unapproved tail")
@@ -588,3 +588,53 @@ def test_specificity_tie_breaker_prefers_unique_subtype_marker(workspace):
     res = query(workspace, modality="rna", top_markers=["CD8A", "CXCL13", "GZMB"])
     assert res.status == "matched"
     assert res.recommendation.candidate_id == "cd8_tex"
+
+
+def test_hierarchical_condition_and_feature_synonyms(workspace):
+    (workspace / "wiki/cell_identities/treg_pdac.md").write_text(
+        """---
+id: treg_pdac
+title: Regulatory T cell
+type: cell_identity
+granularity: cell_type
+cl_id: CL:0000815
+parent: cd4_t_cell
+aliases: [Treg]
+core_signature:
+  rna:
+    pos: [FOXP3, IL2RA, PDCD1]
+schema_version: 3
+---
+
+# Regulatory T cell
+
+## Contexts
+
+### Human · Pancreas (PDAC / high-NI)
+- **RNA**: +FOXP3[r1], +IL2RA[r1], +PDCD1[r1]
+
+## References
+- [r1] Chen, A. (2025). PDAC PNI. Cancer Cell. 10.1016/test | year: 2025 | if: 48.8 | weight: 48.3
+""",
+        encoding="utf-8",
+    )
+    git(workspace, "add", "wiki/cell_identities/treg_pdac.md")
+    git(workspace, "commit", "-m", "add treg pdac")
+
+    service = AnnotationSupportService(workspace)
+    result = service.query(
+        AnnotationRequest(
+            request_id="req-syn-hier",
+            cluster={"id": "c1"},
+            species="Human",
+            tissue="Pancreas",
+            disease="PDAC",
+            top_markers=["FOXP3", "CD25", "PD-1"],
+        )
+    )
+    assert result.status == "matched"
+    assert result.recommendation is not None
+    assert result.recommendation.candidate_id == "treg_pdac"
+    assert result.recommendation.context_match.disease == "matched"
+    assert set(result.recommendation.supporting_markers) == {"FOXP3", "CD25", "PD-1"}
+    assert len(result.evidence) >= 3

@@ -279,3 +279,38 @@ tissue: Pancreas
         item["type"] == "roster_missing_wikilinks" and item["level"] == "L1"
         for item in report["issues"]
     )
+
+
+def test_unknown_cl_id_emits_l1_warning_only(tmp_path: Path):
+    workspace = _seed_workspace(tmp_path)
+    cell_path = workspace / "wiki" / "cell_identities" / "bogus_cl.md"
+    cell_path.write_text(
+        """---
+id: bogus_cl
+title: Bogus CL Cell
+type: cell_identity
+granularity: cell_type
+cl_id: CL:9999999
+parent: null
+core_signature:
+  rna:
+    pos: [CD3E]
+---
+
+# Bogus CL Cell
+
+## Definition
+A test cell with an invalid CL identifier to verify advisory L1 warning without blocking L0.
+
+## Contexts
+### Human · Blood (normal)
+- **RNA**: +CD3E[r1]
+
+## References
+- [r1] Author (2025). Title. Cell. | year: 2025 | if: 45.5 | weight: 45.0
+""",
+        encoding="utf-8",
+    )
+    report = inspect_projection(workspace, changed_paths=["wiki/cell_identities/bogus_cl.md"])
+    assert report["levels"]["L0"]["status"] == "passed"
+    assert any(issue["type"] == "unknown_cl_id" and issue["level"] == "L1" for issue in report["issues"])

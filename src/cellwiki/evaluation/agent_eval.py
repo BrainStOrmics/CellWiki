@@ -19,7 +19,7 @@ from typing import Any
 
 # 系统拥有的四个根级文件：内容写入在工具层被拦截，评测负责发现
 # Agent 是否还在徒劳尝试（每次尝试都白烧预算，也说明提示词没有被遵守）。
-_SYSTEM_OWNED_FILES = {"overview.md", "statistics.md", "log.md", "audit_report.md"}
+_SYSTEM_OWNED_FILES = {"overview.md", "statistics.md", "log.md", "audit_report.md", "lineage_tree.md", "feature_index.json"}
 # 与运行时门禁保持一致：L1 警告不阻塞待确认 diff，只有 L0 错误算不通过。
 _LINT_PASS_STATUSES = {"passed", "passed_with_warnings"}
 # 反斜杠也要吃进来：Windows 模型常引用 wiki\cell_types\x.md，_norm 会统一成

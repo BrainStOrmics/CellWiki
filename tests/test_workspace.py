@@ -66,7 +66,7 @@ def test_directory_under_another_repo_becomes_its_own_workspace_repo(tmp_path: P
 
 
 def test_system_owned_files_are_system_scope(tmp_path: Path):
-    assert SYSTEM_OWNED_FILES == {"overview.md", "statistics.md", "log.md", "audit_report.md"}
+    assert SYSTEM_OWNED_FILES == {"overview.md", "statistics.md", "log.md", "audit_report.md", "lineage_tree.md", "feature_index.json"}
 
 
 def test_ensure_workspace_creates_runtime_ignore_boundary(tmp_path: Path):

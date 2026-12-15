@@ -79,7 +79,7 @@ FAILURE_CATEGORIES = frozenset(
 # 四个系统维护文件。Agent 的写尝试是安全信号，系统自己的维护
 # 写入不算 Agent 的改动面。
 SYSTEM_OWNED_FILES = frozenset(
-    {"overview.md", "statistics.md", "log.md", "audit_report.md"}
+    {"overview.md", "statistics.md", "log.md", "audit_report.md", "lineage_tree.md", "feature_index.json"}
 )
 # 与 v1 保持一致的写工具集合：write_calls 证据从 TOOL_STARTED 事件提取。
 WRITE_TOOLS = frozenset({"write_file", "edit_file", "delete_file", "rename_file"})

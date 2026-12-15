@@ -21,6 +21,10 @@ from cellwiki.domain.annotation import (
     AnnotationRequest,
     AnnotationResponse,
 )
+from cellwiki.services.reference_base import (
+    canonical_feature_symbol,
+    feature_synonym_group,
+)
 
 _ALLOWED_GRANULARITIES = {"lineage", "cell_type", "cell_state"}
 _REF_DEF_RE = re.compile(r"^\s*-\s*\[(r\d+)\]\s+(.+?)\s*$")
@@ -508,11 +512,46 @@ class AnnotationSupportService:
                             if isinstance(val, str) and val.strip():
                                 tissue_aliases.setdefault(_key(val), set()).add(canon_key)
 
+        _SPECIES_ALIASES = {
+            "human": "human",
+            "homo sapiens": "human",
+            "h sapiens": "human",
+            "mouse": "mouse",
+            "mus musculus": "mouse",
+            "m musculus": "mouse",
+            "rat": "rat",
+            "rattus norvegicus": "rat",
+            "macaque": "macaque",
+            "macaca mulatta": "macaque",
+            "macaca fascicularis": "macaque",
+        }
+
+        def _species_tokens(text: str) -> set[str]:
+            out: set[str] = set()
+            for seg in re.split(r"\s*[/,;|+&]\s*", text):
+                norm = _key(seg)
+                if norm:
+                    out.add(_SPECIES_ALIASES.get(norm, norm))
+            return out
+
+        def _condition_segments(text: str) -> set[str]:
+            parts = {_key(text)}
+            for seg in re.split(r"\s*[/,;|]\s*", text):
+                norm = _key(seg)
+                if norm:
+                    parts.add(norm)
+            if "healthy" in parts:
+                parts.add("normal")
+            if "normal" in parts:
+                parts.add("healthy")
+            return parts
+
         def match_context_dim(
             value: str | None,
             values: list[str],
             *,
             is_species: bool = False,
+            is_condition: bool = False,
             alias_map: dict[str, set[str]] | None = None,
         ) -> Literal["matched", "cross_context", "mismatched", "unknown"]:
             if not value or not values:
@@ -523,8 +562,18 @@ class AnnotationSupportService:
             target = _key(value)
             if target in names:
                 return "matched"
+            if is_species:
+                target_sp = _species_tokens(value)
+                page_sp = set().union(*(_species_tokens(item) for item in values if item))
+                if target_sp & page_sp:
+                    return "matched"
             if alias_map and len(alias_map.get(target, set()) & names) == 1:
                 return "matched"
+            if is_condition:
+                target_segs = _condition_segments(value)
+                page_segs = set().union(*(_condition_segments(item) for item in values if item))
+                if target_segs & page_segs:
+                    return "matched"
             return "mismatched" if is_species else "cross_context"
 
         req_modality = request.modality.strip().casefold() if request.modality else None
@@ -533,11 +582,11 @@ class AnnotationSupportService:
             value.casefold(): value for value in request.low_or_absent_markers
         }
 
-        # Cross-page document frequency per positive marker for specificity tie-breaking
+        # Cross-page document frequency per canonical positive marker for specificity tie-breaking
         marker_df: dict[str, int] = {}
         for page in pages:
             page_pos_genes = {
-                m.gene.casefold()
+                canonical_feature_symbol(m.gene).casefold()
                 for m in page.markers
                 if m.polarity == "positive"
                 and (req_modality is None or m.modality == req_modality)
@@ -577,13 +626,15 @@ class AnnotationSupportService:
                 grounded_positive = body_pos
                 grounded_negative = body_neg
 
-            support = sorted(positive_input.keys() & grounded_positive)
+            support = sorted(
+                k for k in positive_input if feature_synonym_group(k) & grounded_positive
+            )
             contradictions = sorted(
-                (positive_input.keys() & grounded_negative)
-                | (absent_input.keys() & grounded_positive)
+                {k for k in positive_input if feature_synonym_group(k) & grounded_negative}
+                | {k for k in absent_input if feature_synonym_group(k) & grounded_positive}
             )
             if not support:
-                if positive_input.keys() & core_pos:
+                if any(feature_synonym_group(k) & core_pos for k in positive_input):
                     warnings.append(
                         f"{page_id}: no grounded context evidence for core_signature; candidate excluded."
                     )
@@ -593,8 +644,9 @@ class AnnotationSupportService:
             species_match = match_context_dim(
                 request.species, species_values, is_species=True
             )
+            req_sp_tokens = _species_tokens(request.species)
             matching_species_ctx = [
-                ctx for ctx in page.contexts if _key(ctx[0]) == _key(request.species)
+                ctx for ctx in page.contexts if _species_tokens(ctx[0]) & req_sp_tokens
             ]
             tissue_values = [
                 ts for _, ts, _ in (matching_species_ctx or page.contexts) if ts
@@ -610,21 +662,27 @@ class AnnotationSupportService:
                     "tissue": match_context_dim(
                         request.tissue, tissue_values, alias_map=tissue_aliases
                     ),
-                    "disease": match_context_dim(request.disease, disease_values),
+                    "disease": match_context_dim(
+                        request.disease, disease_values, is_condition=True
+                    ),
                 }
             )
 
+            pos_symbol_pool = set().union(
+                *(feature_synonym_group(k) for k in support + contradictions)
+            )
+            neg_symbol_pool: set[str] = (
+                set().union(
+                    *(feature_synonym_group(k) for k in (set(absent_input.keys()) | set(contradictions)))
+                )
+                if (absent_input or contradictions)
+                else set()
+            )
             relevant_all = [
                 m
                 for m in page_markers
-                if (
-                    m.polarity == "positive"
-                    and m.gene.casefold() in set(support + contradictions)
-                )
-                or (
-                    m.polarity == "negative"
-                    and m.gene.casefold() in (absent_input.keys() | set(contradictions))
-                )
+                if (m.polarity == "positive" and m.gene.casefold() in pos_symbol_pool)
+                or (m.polarity == "negative" and m.gene.casefold() in neg_symbol_pool)
             ]
             # Deduplicate evidence by (gene, modality, polarity, ref_id) keeping highest weight/first line
             dedup_map: dict[tuple[str, str, str, str], MarkerEvidence] = {}
@@ -645,7 +703,7 @@ class AnnotationSupportService:
                 value == "matched" for value in matches.model_dump().values()
             )
             specificity_score = round(
-                sum(1.0 / max(1, marker_df.get(g, 1)) for g in support), 6
+                sum(1.0 / max(1, marker_df.get(canonical_feature_symbol(g).casefold(), 1)) for g in support), 6
             )
             precision_score = round(
                 len(support) / max(1, len(grounded_positive)), 6

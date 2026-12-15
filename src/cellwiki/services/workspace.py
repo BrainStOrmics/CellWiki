@@ -32,7 +32,9 @@ AGENT_GIT_IDENTITY_EMAIL = "cellwiki-agent@cellwiki.local"
 
 # 系统拥有的文件：Agent 不可手写（overview/statistics 系统重建，
 # log/audit_report 系统 append-only）。
-SYSTEM_OWNED_FILES = frozenset({"overview.md", "statistics.md", "log.md", "audit_report.md"})
+SYSTEM_OWNED_FILES = frozenset(
+    {"overview.md", "statistics.md", "log.md", "audit_report.md", "lineage_tree.md", "feature_index.json"}
+)
 
 # 运行时产物与工作区版本库的边界。历史永不改写，所以一次
 # `git add data/runtime/cellwiki.db` 就会把消息正文、工具输出与检查点永久留在

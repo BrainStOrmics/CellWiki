@@ -162,7 +162,7 @@ def test_maintenance_commits_own_files_despite_foreign_staged(tmp_path: Path):
     ).stdout.splitlines()
     assert committed
     assert "stray.md" not in committed
-    assert set(committed) <= {"overview.md", "statistics.md", "index.md", "log.md"}
+    assert set(committed) <= {"overview.md", "statistics.md", "index.md", "log.md", "lineage_tree.md", "feature_index.json"}
     # stray 仍留在暂存区（系统不代替用户清 index）。
     status = git.run("status", "--short")
     assert any(
@@ -187,3 +187,86 @@ def test_maintenance_reports_foreign_staged_warning(tmp_path: Path):
     clean = _init_repo(tmp_path / "clean")
     maintain_after_unfinished(clean, run_id="run_y2")
     assert take_maintenance_warning() == []
+
+
+def test_maintain_after_accept_rebuilds_lineage_tree_and_feature_index(tmp_path: Path):
+    import json
+
+    root = _init_repo(tmp_path / "repo_v3")
+    git = GitExecutor(root)
+    snapshot = git.current_head()
+    ci_dir = root / "wiki" / "cell_identities"
+    ci_dir.mkdir(parents=True, exist_ok=True)
+    (ci_dir / "t_cell.md").write_text(
+        """---
+id: t_cell
+title: T cell
+type: cell_identity
+granularity: lineage
+cl_id: CL:0000084
+parent: null
+core_signature:
+  rna:
+    pos: [CD3E]
+schema_version: 3
+---
+
+# T cell
+
+## Contexts
+### Human · PBMC (normal)
+- **RNA**: +CD3E[r1]
+
+## References
+- [r1] Author (2025). Title. Cell. | year: 2025 | if: 45.5 | weight: 45.0
+""",
+        encoding="utf-8",
+    )
+    (ci_dir / "cd8_t_cell.md").write_text(
+        """---
+id: cd8_t_cell
+title: CD8+ T cell
+type: cell_identity
+granularity: cell_type
+cl_id: CL:0000625
+parent: t_cell
+core_signature:
+  rna:
+    pos: [CD8A, CD3E]
+schema_version: 3
+---
+
+# CD8+ T cell
+
+## Contexts
+### Human · PBMC (normal)
+- **RNA**: +CD8A[r1], +CD3E[r1]
+
+## References
+- [r1] Author (2025). Title. Cell. | year: 2025 | if: 45.5 | weight: 45.0
+""",
+        encoding="utf-8",
+    )
+    git.run("add", "wiki/cell_identities")
+    git.run("commit", "-m", "add v3 cells")
+    head = git.current_head()
+    diff = PendingDiff(
+        diff_id="diff_v3",
+        run_id="run_v3",
+        thread_id="thread_v3",
+        snapshot_commit=snapshot,
+        head_commit=head,
+        commits=[head],
+        files=["wiki/cell_identities/t_cell.md", "wiki/cell_identities/cd8_t_cell.md"],
+        insertions=20,
+        deletions=0,
+    )
+    outcome = maintain_after_accept(root, run_id="run_v3", diff=diff)
+    assert outcome.commit_sha is not None
+    tree = (root / "lineage_tree.md").read_text(encoding="utf-8")
+    assert "- `t_cell` — T cell [lineage] (CL:0000084)" in tree
+    assert "  - `cd8_t_cell` — CD8+ T cell [cell_type] (CL:0000625)" in tree
+    fidx = json.loads((root / "feature_index.json").read_text(encoding="utf-8"))
+    assert fidx["page_count"] == 2
+    assert fidx["features"]["CD8A"][0]["cell_id"] == "cd8_t_cell"
+    assert fidx["features"]["CD8A"][0]["max_weight"] == 45.0

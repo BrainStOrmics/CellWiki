@@ -12,6 +12,7 @@ import yaml
 
 from cellwiki.domain.linting import LintFinding, LintLevel, LintSeverity
 from cellwiki.domain.page_schema import PageContract, WorkspacePageSchema
+from cellwiki.services.reference_base import is_valid_cl_id
 from cellwiki.services.schema_contract import (
     SCHEMA_FILE_NAME,
     SchemaContractError,
@@ -489,6 +490,23 @@ def _inspect_page(
                 locator=f"{relative}#section=Cell Roster",
             )
         )
+
+    if page_type == "cell_identity":
+        raw_cl = frontmatter.get("cl_id")
+        if isinstance(raw_cl, str) and raw_cl.strip() and not is_valid_cl_id(raw_cl):
+            issues.append(
+                _issue(
+                    path,
+                    "unknown_cl_id",
+                    f"cl_id '{raw_cl}' is not in the bundled Cell Ontology table (verify or set null).",
+                    root=root,
+                    level="L1",
+                    category="ontology",
+                    severity="warning",
+                    line=1,
+                    target_id=page_id,
+                )
+            )
 
     if len(body_stripped) < 80:
         issues.append(
