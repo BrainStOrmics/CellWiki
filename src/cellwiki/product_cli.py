@@ -75,6 +75,52 @@ def build_parser() -> argparse.ArgumentParser:
         )
         command.set_defaults(handler=_run_daemon_command)
 
+    kb = subcommands.add_parser(
+        "kb",
+        help="Seed or ingest v3 knowledge-base pages into a workspace",
+    )
+    kb_commands = kb.add_subparsers(dest="kb_command", required=True)
+
+    kb_seed = kb_commands.add_parser(
+        "seed",
+        help="Populate a workspace with schema.md, assays/, features/, and CL-anchored lineage seeds",
+    )
+    kb_seed.add_argument(
+        "--workspace",
+        type=Path,
+        default=None,
+        help="Knowledge-base workspace (default: current directory)",
+    )
+    kb_seed.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Overwrite existing seed pages if already present",
+    )
+    kb_seed.add_argument(
+        "--commit",
+        action="store_true",
+        help="Create a git commit for seeded files",
+    )
+    kb_seed.set_defaults(handler=_run_kb_seed)
+
+    kb_ingest = kb_commands.add_parser(
+        "ingest-emd",
+        help="Run the 3-stage Manifest eMD ingestion pipeline into a v3 workspace",
+    )
+    kb_ingest.add_argument("emd_path", type=Path, help="Path to enhanced Markdown (.md) paper")
+    kb_ingest.add_argument("--workspace", type=Path, default=None, help="Target workspace path")
+    kb_ingest.add_argument("--source-id", required=True, help="Stable paper source slug")
+    kb_ingest.add_argument("--authors", required=True, help="APA authors (e.g. 'Chen, X., et al.')")
+    kb_ingest.add_argument("--year", type=int, required=True, help="Publication year")
+    kb_ingest.add_argument("--title", required=True, help="Paper title")
+    kb_ingest.add_argument("--journal", required=True, help="Journal name (looked up in journal_if.tsv)")
+    kb_ingest.add_argument("--doi", default=None, help="Optional DOI")
+    kb_ingest.add_argument("--model", default="deepseek-v4.1-flash-1214", help="Anthropic-compatible model id")
+    kb_ingest.add_argument("--base-url", default=None, help="Optional Anthropic-compatible base URL")
+    kb_ingest.add_argument("--stage0-only", action="store_true", help="Only run Stage 0 cleaner and print stats")
+    kb_ingest.add_argument("--commit", action="store_true", help="Commit ingested changes to workspace git")
+    kb_ingest.set_defaults(handler=_run_kb_ingest_emd)
+
     parser.set_defaults(handler=_run_tui)
     return parser
 
@@ -166,6 +212,86 @@ def _run_tui(arguments: argparse.Namespace) -> None:
     except OSError as error:
         raise SystemExit(f"cellwiki TUI failed to start: {error}") from None
     raise SystemExit(return_code)
+
+
+def _run_kb_seed(arguments: argparse.Namespace) -> None:
+    """Seed a workspace with bundled v3 assays, features, and CL-anchored lineage pages."""
+
+    import subprocess
+
+    from cellwiki.services.workspace import seed_workspace_knowledge
+
+    workspace = _workspace_from(arguments)
+    written = seed_workspace_knowledge(workspace, overwrite=bool(arguments.overwrite))
+    if arguments.commit and written:
+        subprocess.run(["git", "-C", str(workspace), "add", "--all"], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", str(workspace), "commit", "-m", "chore(seed): populate v3 seed knowledge base"],
+            check=True,
+            capture_output=True,
+        )
+    print(
+        json.dumps(
+            {"workspace": str(workspace), "written_count": len(written), "committed": bool(arguments.commit and written)},
+            ensure_ascii=False,
+        )
+    )
+
+
+def _run_kb_ingest_emd(arguments: argparse.Namespace) -> None:
+    """Run Stage 0 (or full 3-stage Manifest) eMD ingestion into one workspace."""
+
+    import subprocess
+
+    from cellwiki.services.emd_ingest import (
+        HttpAnthropicTransport,
+        PaperSource,
+        clean_emd_file,
+        ingest_emd_paper,
+        resolve_anthropic_config,
+    )
+
+    emd_path = Path(arguments.emd_path).expanduser().resolve()
+    if arguments.stage0_only:
+        _, stats = clean_emd_file(emd_path)
+        print(json.dumps(stats, ensure_ascii=False, indent=2))
+        return
+
+    workspace = _workspace_from(arguments)
+    base_url, api_key = resolve_anthropic_config(base_url=arguments.base_url)
+    transport = HttpAnthropicTransport(base_url=base_url, api_key=api_key, model=arguments.model)
+    paper = PaperSource(
+        source_id=arguments.source_id,
+        emd_path=emd_path,
+        authors=arguments.authors,
+        year=arguments.year,
+        title=arguments.title,
+        journal=arguments.journal,
+        doi=arguments.doi,
+    )
+    report = ingest_emd_paper(workspace, paper, transport)
+    if arguments.commit:
+        subprocess.run(["git", "-C", str(workspace), "add", "--all"], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", str(workspace), "commit", "-m", f"feat(ingest): {paper.source_id}"],
+            check=True,
+            capture_output=True,
+        )
+    print(
+        json.dumps(
+            {
+                "source_id": report.source_id,
+                "elapsed_s": report.elapsed_s,
+                "manifest_count": len(report.manifest),
+                "touched_paths": report.touched_paths,
+                "l0_errors": report.lint_report["error_count"],
+                "l1_warnings": report.lint_report["warning_count"],
+                "ref_audits_ok": all(a.ok for a in report.ref_audits),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> None:
