@@ -312,6 +312,7 @@ def _inspect_page(
     defined_refs: dict[str, int] = {}
     cited_refs: dict[str, int] = {}
     non_ref_lines: list[str] = []
+    roster_lines: list[str] = []
     wikilink_hits: list[tuple[int, str]] = []
 
     for line_no, line in visible_lines:
@@ -358,6 +359,8 @@ def _inspect_page(
                     )
         else:
             non_ref_lines.append(line)
+            if current_section == "Cell Roster":
+                roster_lines.append(line)
             for group_match in _INLINE_REF_GROUP_RE.finditer(line):
                 for token in group_match.group(1).split(","):
                     ref_id = token.strip()
@@ -467,6 +470,25 @@ def _inspect_page(
                     target_id=page_id,
                 )
             )
+
+    if (
+        page_type == "context"
+        and "Cell Roster" in h2_names
+        and not any(_WIKILINK_RE.search(ln) for ln in roster_lines)
+    ):
+        issues.append(
+            _issue(
+                path,
+                "roster_missing_wikilinks",
+                "Context page ## Cell Roster contains no [[cell_identity_id]] wikilinks.",
+                root=root,
+                level="L1",
+                category="wikilink",
+                severity="warning",
+                target_id=page_id,
+                locator=f"{relative}#section=Cell Roster",
+            )
+        )
 
     if len(body_stripped) < 80:
         issues.append(

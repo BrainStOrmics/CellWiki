@@ -564,3 +564,27 @@ def test_real_http_smoke(workspace):
         worker.join(10)
         listener.close()
     assert not worker.is_alive()
+
+
+def test_specificity_tie_breaker_prefers_unique_subtype_marker(workspace):
+    # cd8_temra and cd8_nk share GZMB (df=2); cd8_tex has unique CXCL13 (df=1)
+    (workspace / "wiki/cell_identities/cd8_temra.md").write_text(
+        page("cd8_temra", rna_core="[GZMB, CD8A]", rna_line="+GZMB[r1], +CD8A[r1]"),
+        encoding="utf-8",
+    )
+    (workspace / "wiki/cell_identities/nk_like.md").write_text(
+        page("nk_like", rna_core="[GZMB, NKG7]", rna_line="+GZMB[r1], +NKG7[r1]"),
+        encoding="utf-8",
+    )
+    (workspace / "wiki/cell_identities/cd8_tex.md").write_text(
+        page("cd8_tex", rna_core="[CXCL13, CD8A]", rna_line="+CXCL13[r1], +CD8A[r1]"),
+        encoding="utf-8",
+    )
+    git(workspace, "add", "wiki")
+    git(workspace, "commit", "-m", "add subtypes with shared vs unique markers")
+
+    # Querying [CD8A, CXCL13, GZMB]: both cd8_tex (CD8A+CXCL13) and cd8_temra (CD8A+GZMB)
+    # match 2 markers at identical weight=40.7, but CXCL13 (df=1) beats GZMB (df=2)!
+    res = query(workspace, modality="rna", top_markers=["CD8A", "CXCL13", "GZMB"])
+    assert res.status == "matched"
+    assert res.recommendation.candidate_id == "cd8_tex"

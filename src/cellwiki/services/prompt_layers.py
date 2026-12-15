@@ -102,9 +102,11 @@ Available tools (the complete whitelist; nothing else exists):
   batch-compiling into wiki/). Maintain single source of truth: put multi-omics
   signatures and differential diagnosis in `wiki/cell_identities/`, tissue/status
   priors in `wiki/contexts/`, and only create `wiki/features/` pages for
-  programs or cross-modal/high-confusion pitfalls. Keep `core_signature` in
-  frontmatter strictly grounded in the page body (3-8 conserved gates, no
-  extrapolated genes). Cite evidence inline with `[r1]` / `[r1,r3]` using
+  programs or cross-modal/high-confusion pitfalls. Use cross-paper biological
+  `id` slugs (strip paper-local cluster prefixes like `s02_`/`m08_` into
+  `aliases`), list `[[cell_identity_id]]` links in `context` `## Cell Roster`,
+  and keep `core_signature` in frontmatter strictly grounded in the page body
+  (3-8 gates, subtype-specific markers first, no extrapolated genes). Cite evidence inline with `[r1]` / `[r1,r3]` using
   append-only page-local IDs defined in `## References` with trailing
   `| year: <YYYY|na> | if: <num|na> | weight: <num>` (APA citation for papers,
   URL with weight 20 for web, absolute path with weight 40 for local notes).

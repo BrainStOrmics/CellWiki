@@ -533,6 +533,18 @@ class AnnotationSupportService:
             value.casefold(): value for value in request.low_or_absent_markers
         }
 
+        # Cross-page document frequency per positive marker for specificity tie-breaking
+        marker_df: dict[str, int] = {}
+        for page in pages:
+            page_pos_genes = {
+                m.gene.casefold()
+                for m in page.markers
+                if m.polarity == "positive"
+                and (req_modality is None or m.modality == req_modality)
+            }
+            for gene_key in page_pos_genes:
+                marker_df[gene_key] = marker_df.get(gene_key, 0) + 1
+
         ranked: list[tuple[tuple[Any, ...], AnnotationCandidate, CellPage, list[MarkerEvidence]]] = []
         warnings: list[str] = []
 
@@ -632,12 +644,20 @@ class AnnotationSupportService:
             matched_dims = sum(
                 value == "matched" for value in matches.model_dump().values()
             )
+            specificity_score = round(
+                sum(1.0 / max(1, marker_df.get(g, 1)) for g in support), 6
+            )
+            precision_score = round(
+                len(support) / max(1, len(grounded_positive)), 6
+            )
             rank = (
                 -len(support),
                 len(contradictions),
                 -matched_dims,
                 -int(parent_match),
                 -max_weight,
+                -specificity_score,
+                -precision_score,
             )
             weak = bool(
                 contradictions

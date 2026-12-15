@@ -237,3 +237,45 @@ def test_invalid_schema_is_l0(tmp_path: Path):
     assert report["status"] == "failed"
     assert report["schema"]["status"] == "invalid"
     assert any(item["type"] == "invalid_schema" for item in report["issues"])
+
+
+def test_context_roster_missing_wikilinks_is_l1(tmp_path: Path):
+    ws = _seed_workspace(tmp_path)
+    rel = "wiki/contexts/human_pancreas.md"
+    (ws / rel).write_text(
+        """---
+id: human_pancreas
+type: context
+title: Human Pancreas
+species: Homo sapiens
+tissue: Pancreas
+---
+
+# Human Pancreas
+
+> Context prior roster for human pancreas annotation.
+
+## Spatial Compartments
+- Ductal niche[r1]
+
+## Cell Roster
+### normal
+- **Immune**: plain text cell names without wikilinks[r1]
+
+## Annotation Pitfalls
+- None[r1].
+
+## References
+- [r1] https://example.org/pancreas | year: na | if: na | weight: 20
+
+## Notes
+- Note.
+""",
+        encoding="utf-8",
+    )
+    report = inspect_projection(ws, changed_paths=[rel])
+    assert report["error_count"] == 0
+    assert any(
+        item["type"] == "roster_missing_wikilinks" and item["level"] == "L1"
+        for item in report["issues"]
+    )
