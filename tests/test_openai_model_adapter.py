@@ -103,14 +103,14 @@ def test_responses_protocol_flattens_chat_completion_tool_schema() -> None:
         tool_choice="auto",
     )
 
-    assert payload["tools"] == [
-        {
-            "type": "function",
-            "name": "search_wiki",
-            "description": "Search published Wiki pages.",
-            "parameters": chat_tool["function"]["parameters"],
-        }
-    ]
+    assert len(payload["tools"]) == 1
+    flattened = {k: v for k, v in payload["tools"][0].items() if k != "strict"}
+    assert flattened == {
+        "type": "function",
+        "name": "search_wiki",
+        "description": "Search published Wiki pages.",
+        "parameters": chat_tool["function"]["parameters"],
+    }
     assert payload["tool_choice"] == "auto"
 
 

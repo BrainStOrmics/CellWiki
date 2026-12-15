@@ -504,7 +504,7 @@ def test_v2_anthropic_format_keeps_one_system_message(tmp_path: Path):
     finally:
         manager.close()
 
-    system, formatted = _format_messages(model.seen[-1])
+    system, formatted = _format_messages(model.seen[-1], model="claude-sonnet-4-5")
     assert system is not None
     assert all(item.get("role") != "system" for item in formatted)
 
