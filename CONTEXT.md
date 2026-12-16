@@ -13,7 +13,7 @@
 - **根级文件**：
   - `index.md`：Agent 维护导航正文；统计由系统重建注入。
   - `contradictions.md`：Agent 维护矛盾台账。
-  - `overview.md`、`statistics.md`：系统重建，Agent 不可手写。
+  - `overview.md`、`statistics.md`、`lineage_tree.md`、`feature_index.json`：系统确定性重建，Agent 不可手写。
   - `log.md`、`audit_report.md`：系统 append-only，Agent 不可写。
   - `.gitignore`：系统初始化创建的运行时产物边界（忽略 `data/runtime/`）；已存在
     则原样保留、不改写。它不是四个系统维护文件之一，Agent 可读写。之所以由系统
@@ -146,7 +146,7 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
 2. git 历史永不改写；撤销只用 revert；禁止 `reset --hard` / `clean` / `rm` /
    `rebase` / `amend` / `push` / `fetch` / `checkout --`。
 3. Agent 可读写整个工作目录；`schema.md`、`log.md` 与 `audit_report.md` 只读，
-   `overview.md` 与 `statistics.md` 系统重建。
+   `overview.md`、`statistics.md`、`lineage_tree.md` 与 `feature_index.json` 系统重建。
 4. run 严格串行：同一时刻最多一个进行中的 run 与一个未判定审批单元。
 5. 查询 run 只读、不产生 diff。
 6. lint 门禁：run 结束对本次变更页面按工作区 schema v3 执行极简确定性 lint：
@@ -159,7 +159,7 @@ runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修�
 8. 内容归 Agent、派生与门禁归系统、人工负责接受/拒绝 diff（代判须由用户
    显式授权，判定来源可辨）。
 9. 品牌与兼容术语不随重构改名。
-10. 系统维护文件（`overview.md`/`statistics.md` 系统重建，`log.md`/`audit_report.md` append-only）只在 run 判定事件由系统维护；accept 后合并为系统维护 commit 提交；Agent 工具对系统维护文件的写操作一律拒绝。
+10. 系统维护文件（`overview.md`/`statistics.md`/`lineage_tree.md`/`feature_index.json` 系统重建，`log.md`/`audit_report.md` append-only）只在 run 判定事件由系统维护；accept 后合并为系统维护 commit 提交；Agent 工具对系统维护文件的写操作一律拒绝。
 11. 工作区记忆不进入正式知识的 git 与审批路径：它写在 `data/runtime/memory/`，
     不受 pending diff 管辖，也不能作为页面 claim 的证据。用户手动编辑过的记忆条目
     优先于自动合并，`consolidation` 只能追加或跳过，除非用户显式放行该条。

@@ -41,12 +41,13 @@ Agentic CellWiki 是一个本地优先的科学 Wiki：**你选定的工作目�
    cd ..
    ```
 
-2. **建立知识库并复制页面契约。** `schema.md` 由用户自己放入工作目录：
+2. **初始化知识库并注入 v3 种子库。** 一条命令自动放入 `schema.md`、39 页内置种子（11 篇主流测序/空间平台 `assays/`、5 篇高频技术伪影 `features/`、23 篇 Cell Ontology `v2026-11-13` 锚定顶层谱系 `cell_identities/`）并生成派生索引：
 
    ```bash
-   mkdir -p "$HOME/kb/my-kb"
-   cp schema.md "$HOME/kb/my-kb/schema.md"
+   cellwiki kb seed --workspace "$HOME/kb/my-kb" --commit
    ```
+
+   如只需空白知识库，也可手动 `mkdir -p "$HOME/kb/my-kb" && cp schema.md "$HOME/kb/my-kb/schema.md"`。
 
 3. **配置模型。** TUI 从知识库根目录的 `.env` 读取供应商配置：
 
@@ -70,9 +71,10 @@ Agentic CellWiki 是一个本地优先的科学 Wiki：**你选定的工作目�
    cellwiki
    ```
 
-   首次启动会自动初始化 git、`wiki/`、`raw/` 和根级维护文件。TUI 没有附件上传，
-   需要手工把来源放进 `raw/<source_id>/`；完整投料、审批和注释接口步骤见
-   [Linux TUI 部署](DEPLOYMENT.md#linux-tui)。
+   首次启动会自动初始化 git、`wiki/`、`raw/` 和根级维护文件；也可通过
+   `cellwiki serve --workspace "$HOME/kb/my-kb" --detach` 仅以后端守护进程形态运行，或通过
+   `cellwiki kb ingest-emd <paper.md> --workspace "$HOME/kb/my-kb" ...` 运行三段式 Manifest 批量入库（详见 [工程文档](docs/ENGINEERING.md#4-三段式-manifest-emd-入库管线emd_ingestpy)）。
+   完整部署、审批和注释接口步骤见 [Linux TUI 部署](DEPLOYMENT.md#linux-tui)。
 
 完整 TUI 命令与按键见 [TUI 命令与按键](#tui-命令与按键)。
 
@@ -82,11 +84,17 @@ Agentic CellWiki 是一个本地优先的科学 Wiki：**你选定的工作目�
 
 ```text
 my-kb/
-├── wiki/                 # Agent 维护的知识页面，按 schema.md 的页面类型分目录
-├── raw/                  # 原始论文，一个来源一个目录，纳入 git
-├── schema.md             # 页面提取契约：你自己放入，Agent 只读
-├── index.md              # 导航正文（Agent 维护）
-├── contradictions.md     # 矛盾台账（Agent 维护）
+├── wiki/
+│   ├── cell_identities/  # 谱系 / 细胞类型 / 细胞状态（核心签名、多组学上下文、鉴别诊断）
+│   ├── contexts/         # 组织 / 疾病 / 图谱先验与 Cell Roster 名录
+│   ├── features/         # 共享功能程序、跨模态盲区与高频技术伪影
+│   └── assays/           # 测序与空间成像平台手册（偏置、QC、跨模态对齐）
+├── raw/                  # 原始论文与 Stage 1 提炼的 dossier.md / manifest.json
+├── schema.md             # Schema v3 页面契约（无 HTML 注释 DSL），Agent 只读
+├── index.md              # 导航正文（Agent 维护，统计块系统注入）
+├── contradictions.md     # 跨文献矛盾台账（Agent 维护）
+├── lineage_tree.md       # 细胞谱系树（系统自动派生，Agent 只读）
+├── feature_index.json    # Marker 倒排索引（系统自动派生，Agent 只读）
 ├── overview.md           # 概览（系统重建）
 ├── statistics.md         # 统计（系统重建）
 ├── log.md                # 判定记录（系统追加）
@@ -98,7 +106,7 @@ my-kb/
 文件归属是硬约束：
 
 - Agent 可读写整个工作区，但 `schema.md`、`log.md`、`audit_report.md` 只读，
-  `overview.md` 与 `statistics.md` 由系统重建。
+  `overview.md`、`statistics.md`、`lineage_tree.md` 与 `feature_index.json` 由系统确定性重建。
 - git 历史永不改写，撤销只允许 `revert`。
 - 正式知识只能经 `Run → 待确认 diff → 用户接受` 写入。
 - run 严格串行：同一时刻最多一个活动 run 和一个未判定的待确认 diff；存在未判定 diff 时，
@@ -116,10 +124,12 @@ my-kb/
 
 ## 能力与边界
 
-- **来源与导入**：附件（pdf/md/txt）上传后由服务端提取文本，run 内按范围读取并受 run 级读取
-  预算约束；经用户确认后 `promote_attachment` 晋升为 `raw/<source_id>/` 正式源。Agent 读取工作区
-  `schema.md` 的页面模板后直接用文件工具读取 `raw/<source_id>/` 并生成页面；每条 claim 必须带
-  `Evidence: Tier 1` 到 `Tier 5` 和可解析来源，实体引用使用 `[[page_id]]`。
+- **来源与导入（Schema v3）**：支持对话式附件晋升（`promote_attachment` → `raw/<source_id>/`）与
+  批处理三段式 Manifest 入库（`cellwiki kb ingest-emd`：Stage 0 清洗 → Stage 1 提炼 dossier + 去重
+  Manifest → Stage 2 并行编译与 `[rN]` 保留审计）。页面采用零 DSL 纯 Markdown + 多组学内联微语法
+  （`+`/`-`/`hi:`/`lo:`、`motif:`/`niche:`/`tcr:`）与 APA 三源动态加权引用 `[rN]`，实体引用使用软链接 `[[page_id]]`。
+- **静态轻量底座与种子库**：内置 Cell Ontology `v2026-11-13`（3,689 词条）、184 期刊 IF 表、99 组
+  RNA↔Protein/CD/TF 同义词表及 39 页零错误种子库（`cellwiki kb seed` 一键初始化）。
 - **工作区浏览与受控编辑**：Obsidian 式文件树、md/txt/PDF 只读预览、页面全文搜索（当前实现是
   对 `wiki/` 的扫描）；界面编辑合成 `workspace_edit` run，同样经待确认 diff 生效。
 - **Agent 协作**：持久 AgentRun 与 SSE 事件流、run 作用域跨进程 checkpoint、工具时间线与思考行、
@@ -127,7 +137,7 @@ my-kb/
   零 run 会话即时可见、可回访。
 - **治理门禁**：Agent 只能用白名单工具与白名单 git 动作（改写历史的命令一律拒绝）、受路径沙箱
   约束、`lint_knowledge_base` 仅报告不修复；`log.md`、`audit_report.md`、`overview.md`、
-  `statistics.md` 由系统维护提交，Agent 不得改写。
+  `statistics.md`、`lineage_tree.md`、`feature_index.json` 由系统维护提交，Agent 不得改写。
 - **桌面与配置**：React/Tauri 三栏工作台；发布态由 Tauri 启动本地 sidecar（仅绑定 `127.0.0.1`，
   启动期随机端口与 bearer token，写请求需带令牌）；设置页管理模型供应商目录（多个供应商，
   各含 Base URL、协议、API Key 与模型清单，配置免重启生效，对话框可随时切换当前模型）、
@@ -220,6 +230,9 @@ npm run build
 
 ## 公开文档
 
+- [Schema v3 契约与页面模板](schema.md)
+- [设计文档（Schema v3、静态底座、增量合页与多组学投影）](docs/DESIGN.md)
+- [工程文档（模块布局、守护进程、门禁与三段式 eMD 入库管线）](docs/ENGINEERING.md)
 - [领域词汇与约束](CONTEXT.md)
 - [贡献与开发指南](CONTRIBUTING.md)
 - [安全假设、数据隐私与漏洞报告](SECURITY.md)

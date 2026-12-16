@@ -78,8 +78,10 @@ output/playwright/
 
 
 
-# Agent design and doc files
-docs/
+# Agent design and doc files (keep public v3 design/engineering docs tracked)
+docs/*
+!docs/DESIGN.md
+!docs/ENGINEERING.md
 design/
 HANDOFF.md
 

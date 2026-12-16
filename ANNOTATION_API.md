@@ -74,6 +74,7 @@ Content-Type: application/json
 | `cluster` | object | 是 | `id` 必填；可选 `n_cells`、`fraction_in_dataset`、`parent_cell_type`、`current_cell_type`、`current_confidence` |
 | `top_markers` | array\<string\> | 是 | 1–50 个阳性 Marker，大小写不敏感去重 |
 | `low_or_absent_markers` | array\<string\> | 否 | 最多 30 个**经表达量确认**低表达或未表达的鉴别 Marker；与 `top_markers` 不可重叠 |
+| `modality` | string \| null | 否 | 可选模态过滤（如 `rna`、`protein`、`chromatin`、`spatial`、`repertoire`）；不传则跨模态聚合匹配 |
 | `max_candidates` | integer | 否 | 1–5，默认 3 |
 
 未知字段、类型或范围错误一律返回 `400 INVALID_REQUEST`；第一版不接受表达矩阵、
@@ -86,7 +87,8 @@ Content-Type: application/json
 | `status` | `matched` / `ambiguous` / `no_match` |
 | `recommendation` | 首选候选；`ambiguous` 与 `no_match` 时为 `null` |
 | `alternative_candidates` | 其余候选（含并列候选） |
-| `evidence` | 文献证据数组：`paper_id`、`title`、`doi`、`url`、`page_path`、`locator`（形如 `wiki/...md:L25`）、`evidence_tier` |
+| `evidence` | 文献证据数组：`paper_id`、`title`、`doi`、`url`、`page_path`、`locator`（形如 `wiki/...md:L25`）、`weight`（v3 三源动态权重）、`modality`、`evidence_tier`（v3 为 `null`） |
+| 匹配增强 | v3 内置跨模态同义词匹配（`CD25↔IL2RA`、`PD-1↔PDCD1` 等）、物种别名归一化（`Human↔Homo sapiens`）、`Primary / Substate` 层级疾病匹配（`PDAC` 命中 `PDAC / high-NI`）与跨页 IDF 特异性破平 |
 | `warnings` | 跨背景、证据不足等显式提示 |
 | `knowledge_version` | 查询钉住的 Git 提交 SHA |
 | `algorithm_version` | 合同版本，当前 `annotation-v1` |
