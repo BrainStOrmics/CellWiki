@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { render } from "ink";
 
 import { App, type RenderMode } from "./components/App";
@@ -9,6 +12,7 @@ import {
   hasClassicFlag,
   hasHelpFlag,
   hasVersionFlag,
+  parseKbArg,
   parseWorkspaceArg,
 } from "./cli-args";
 
@@ -23,7 +27,23 @@ export async function main(
     process.stdout.write(`${VERSION}\n`);
     return 0;
   }
-  const workspace = parseWorkspaceArg(argv) ?? process.cwd();
+  const kbName = parseKbArg(argv) ?? (process.env.CELLWIKI_KB?.trim() || null);
+  let kbWorkspace: string | null = null;
+  if (kbName) {
+    const regPath = process.env.CELLWIKI_KB_REGISTRY || join(homedir(), ".cellwiki", "databases.json");
+    try {
+      const reg = JSON.parse(readFileSync(regPath, "utf8")) as {
+        databases?: Record<string, { path?: string }>;
+      };
+      const entry = reg.databases?.[kbName];
+      if (entry?.path) {
+        kbWorkspace = entry.path;
+      }
+    } catch {
+      // fall through
+    }
+  }
+  const workspace = kbWorkspace ?? parseWorkspaceArg(argv) ?? process.cwd();
   const mode: RenderMode =
     hasClassicFlag(argv) || classicFromEnv() || !process.stdout.isTTY
       ? "classic"

@@ -33,6 +33,8 @@ import type {
   ThreadRecord,
   WorkspaceEditResult,
   WorkspaceSearchHit,
+  KnowledgeBaseListResponse,
+  KnowledgeBaseSwitchResponse,
   WorkspaceTreeEntry,
 } from "./api/types";
 import { parseCommand } from "./commands";
@@ -152,6 +154,8 @@ export interface ClientLike {
   readMemoryView(fileName: string): Promise<MemoryViewContent>;
   readMemoryEntry(memoryId: string): Promise<MemoryEntryDetail>;
   deleteMemory(memoryId: string): Promise<{ deleted: string }>;
+  listKnowledgeBases?(): Promise<KnowledgeBaseListResponse>;
+  switchKnowledgeBase?(target: { name?: string; path?: string }): Promise<KnowledgeBaseSwitchResponse>;
   workspaceTree(): Promise<WorkspaceTreeEntry[]>;
   workspaceFile(path: string): Promise<string>;
   workspaceEdit(path: string, content: string): Promise<WorkspaceEditResult>;
@@ -211,6 +215,7 @@ export type ModelPickerItem =
 
 export interface TuiState {
   workspace: string;
+  activeKb?: string | null;
   connected: boolean;
   connecting: boolean;
   modelLabel: string;
@@ -286,7 +291,7 @@ const DIFF_PUBLISH_ATTEMPTS = 6;
 const DIFF_PUBLISH_POLL_MS = 600;
 
 export class TuiController {
-  readonly workspace: string;
+  workspace: string;
   state: TuiState;
 
   private client: ClientLike | null = null;
@@ -1655,6 +1660,9 @@ export class TuiController {
           }
         }
         return;
+      case "/kb":
+        await this.handleKbCommand(parsed.argument);
+        return;
       case "/model":
         if (parsed.argument) {
           await this.applyModelById(parsed.argument);
@@ -2920,10 +2928,71 @@ export class TuiController {
       this.reportError(error);
     }
   }
+
+  private async handleKbCommand(argument: string): Promise<void> {
+    if (!this.client?.listKnowledgeBases || !this.client?.switchKnowledgeBase) {
+      this.commit("KB switching is not supported by this daemon client", "warning");
+      return;
+    }
+    const arg = argument.trim();
+    if (!arg || arg === "list") {
+      try {
+        const listing = await this.client.listKnowledgeBases();
+        if (listing.databases.length === 0) {
+          this.commit("No registered knowledge bases (use `cellwiki kb register <name> <path>`)", "dim");
+          return;
+        }
+        this.commit(`Knowledge bases (${listing.databases.length}) — current: ${listing.current_workspace ?? this.workspace}`, "dim");
+        for (const db of listing.databases) {
+          const mark = db.is_current ? "*" : db.is_active ? "+" : " ";
+          this.commit(
+            ` ${mark} ${db.name} (${db.total_pages} pages${db.git_head ? `, @${db.git_head}` : ""}) — ${db.path}`,
+            db.is_current ? "success" : "dim",
+          );
+        }
+        this.commit("Use `/kb <name>` to switch immediately without restart.", "dim");
+      } catch (error) {
+        this.reportError(error);
+      }
+      return;
+    }
+
+    if (this.runActive() || this.state.pendingDiffId) {
+      this.commit("Cannot switch knowledge base while a run is active or a diff awaits review.", "warning");
+      return;
+    }
+
+    const targetName = arg.startsWith("use ") ? arg.slice(4).trim() : arg;
+    try {
+      const target = targetName.startsWith("/") || /^[A-Za-z]:[\\/]/.test(targetName)
+        ? { path: targetName }
+        : { name: targetName };
+      const switched = await this.client.switchKnowledgeBase(target);
+      this.workspace = switched.path;
+      const threads = await this.client.listThreads().catch(() => []);
+      this.update({
+        workspace: switched.path,
+        activeKb: switched.active ?? targetName,
+        threads,
+        threadId: null,
+        threadTitle: "",
+        stagedAttachments: [],
+        pendingDiffId: null,
+        pendingDiffRunId: null,
+      });
+      this.commit(
+        `Switched knowledge base -> ${switched.active ?? switched.path} (${switched.wiki_page_count} pages, no restart)`,
+        "success",
+      );
+    } catch (error) {
+      this.reportError(error);
+    }
+  }
 }
 
 const HELP_LINES = [
   "/help            show this help",
+  "/kb [name]       list or seamlessly switch active knowledge base",
   "/new             start a new conversation",
   "/attach <path>   stage a file for the next message",
   "/attachments     list, remove, or clear staged files",

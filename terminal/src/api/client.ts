@@ -20,6 +20,8 @@ import type {
   ThreadRecord,
   WorkspaceEditResult,
   WorkspaceSearchHit,
+  KnowledgeBaseListResponse,
+  KnowledgeBaseSwitchResponse,
   WorkspaceTreeEntry,
 } from "./types";
 
@@ -293,6 +295,17 @@ export class DaemonClient {
       "DELETE",
       `/api/memory/${encodeURIComponent(memoryId)}`,
     );
+  }
+
+  async listKnowledgeBases(): Promise<KnowledgeBaseListResponse> {
+    return this.request<KnowledgeBaseListResponse>("GET", "/api/kbs");
+  }
+
+  async switchKnowledgeBase(target: {
+    name?: string;
+    path?: string;
+  }): Promise<KnowledgeBaseSwitchResponse> {
+    return this.request<KnowledgeBaseSwitchResponse>("POST", "/api/kbs/switch", target);
   }
 
   async workspaceTree(): Promise<WorkspaceTreeEntry[]> {

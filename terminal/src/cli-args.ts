@@ -7,6 +7,7 @@ Usage:
 
 Options:
   -w, --workspace PATH  Knowledge-base workspace (default: current directory)
+      --kb NAME         Registered knowledge-base name (from ~/.cellwiki/databases.json)
       --classic         Use the classic scrollback renderer (no alternate screen)
   -h, --help            Show this help
   -v, --version         Show the version
@@ -44,4 +45,17 @@ export function hasClassicFlag(args: string[]): boolean {
 export function classicFromEnv(env: NodeJS.ProcessEnv = process.env): boolean {
   const value = (env.CELLWIKI_TUI_CLASSIC ?? "").trim().toLowerCase();
   return value === "1" || value === "true" || value === "yes";
+}
+
+export function parseKbArg(args: string[]): string | null {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "--kb") {
+      return args[index + 1] ?? null;
+    }
+    if (arg?.startsWith("--kb=")) {
+      return arg.slice("--kb=".length);
+    }
+  }
+  return null;
 }

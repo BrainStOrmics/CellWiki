@@ -34,6 +34,7 @@ describe("commands", () => {
     expect(isKnownCommand("/search")).toBe(true);
     expect(isKnownCommand("/open")).toBe(true);
     expect(isKnownCommand("/edit")).toBe(true);
+    expect(isKnownCommand("/kb")).toBe(true);
     expect(isKnownCommand("/nope")).toBe(false);
   });
 });

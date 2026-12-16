@@ -17,6 +17,7 @@ export const COMMANDS = [
   "/cancel",
   "/diff",
   "/model",
+  "/kb",
   "/context",
   "/memory",
   "/settings",
