@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "muto2021_adult_human_kidney_snrna_snatac",
+    "path": "wiki/contexts/muto2021_adult_human_kidney_snrna_snatac.md",
+    "action": "create",
+    "title": "Adult Human Kidney Cortex Paired snRNA-seq + snATAC-seq Atlas (Muto 2021; 5 donors, 19,985 nuclei / 27,034 nuclei, 214,890 peaks)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cortex-only, healthy adults 50-62y (3M/2F); 10x snRNA 5' v2 + 10x snATAC v1; Harmony integration, Seurat label transfer (97%), Gene Activity Matrix; Signac/chromVAR/Cicero/Monocle3; paired nucleosome resolution resolves PT S1/S2 vs S3 and TAL subtypes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_proximal_tubule_vcam1_kim1_injured",
+    "path": "wiki/cell_identities/kidney_proximal_tubule_vcam1_kim1_injured.md",
+    "action": "create",
+    "title": "PT_VCAM1 — VCAM1+ HAVCR1(KIM-1)+ Injured/Failed-Repair Proximal Tubule State (HNF4A-low, NF-κB/RELA-active)",
+    "cl_id": "CL:0000236",
+    "cl_hint": null,
+    "parent": "kidney_proximal_tubule_s1_s2_s3",
+    "notes": "~2% of all nuclei, ~6% of PT epithelium; VCAM1+ HAVCR1+ TPM1+ VIM+ CD24+ CD133(PROM1)+; SLC5A12/SLC4A4-low; HNF4A activity low; RELA/REL motif active with RELA ChIP-qPCR peak ~60 kb from VCAM1 body CCAN-linked to its promoter; expands post-IRI (mouse), with age, and in advanced human diabetic nephropathy; maps by label transfer to mouse failed-repair PT cell (FR-PTC). State on continuum with PT, not a fixed progenitor."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_proximal_tubule_pct_pst_chromatin_segments",
+    "path": "wiki/cell_identities/kidney_proximal_tubule_pct_pst_chromatin_segments.md",
+    "action": "create",
+    "title": "Proximal Tubule Segment-Restricted States — PCT (SLC5A2/SGLT2-hi, S1/S2) vs PST (SLC5A1/SGLT1-hi, S3) resolved by snATAC",
+    "cl_id": "CL:0002306",
+    "cl_hint": null,
+    "parent": "kidney_proximal_tubule_s1_s2_s3",
+    "notes": "snATAC-seq chromatin subdivides adult human PT into cortical (PCT) and straight (PST) segments that snRNA-seq alone could not separate; LRP2+ broad PT marker retained; demonstrates accessiblity-based segmentation of nephron."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_tal1_cortical_hnf1b",
+    "path": "wiki/cell_identities/kidney_tal1_cortical_hnf1b.md",
+    "action": "create",
+    "title": "TAL1 — Cortical-Type Thick Ascending Limb Cell (UMOD+ SLC12A1+ CLDN16+ KCNJ10+ PTH1R+; HNF1B motif-enriched)",
+    "cl_id": "CL:0002306",
+    "cl_hint": null,
+    "parent": "kidney_loop_of_henle_slc12a1",
+    "notes": "Cortical/macula-densa-associated TAL; mosaic KCNJ10/PTH1R within UMOD+ confirmed by IHC; open chromatin enriched for HNF1B motif. Distinct from medullary-type TAL2."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_tal2_medullary_cldn10_esrrb",
+    "path": "wiki/cell_identities/kidney_tal2_medullary_cldn10_esrrb.md",
+    "action": "create",
+    "title": "TAL2 — Medullary-Type Thick Ascending Limb Cell (CLDN10+; ESRRB motif-enriched)",
+    "cl_id": "CL:0002306",
+    "cl_hint": null,
+    "parent": "kidney_loop_of_henle_slc12a1",
+    "notes": "CLDN10-high medullary TAL subtype; chromatin open at ESRRB (orphan nuclear receptor) motifs, contrasting HNF1B-enriched TAL1. Note cortex-only sampling caveat — TAL2 signal inferred from cortical-adjacent sampling."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_ascending_thin_limb_atl",
+    "path": "wiki/cell_identities/kidney_ascending_thin_limb_atl.md",
+    "action": "create",
+    "title": "Ascending Thin Limb Cell (ATL) — Thin-Limb Ascending Segment of Loop of Henle",
+    "cl_id": "CL:1001106",
+    "cl_hint": null,
+    "parent": "kidney_tubule_epithelial_cell",
+    "notes": "Resolved alongside TAL1/TAL2 in adult human kidney snRNA-seq + snATAC-seq; complements existing kidney_loop_of_henle_slc12a1 entity."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_dct2_connecting_tubule_cell",
+    "path": "wiki/cell_identities/kidney_dct2_connecting_tubule_cell.md",
+    "action": "create",
+    "title": "Distal Convoluted Tubule Type 2 (DCT2) and Connecting Tubule (CNT) Cells — Post-DCT1 Continuum to Principal Cell",
+    "cl_id": "CL:0002305",
+    "cl_hint": null,
+    "parent": "kidney_dct_slc12a3_wnk",
+    "notes": "Monocle3 pseudotime places DCT1 -> DCT2 -> CNT -> PC as continuous distal-nephron differentiation; 24 enriched motifs along the axis (TFAP2B, ZBTB33, CREB3, E2F1, TFAP2A/C, EGR1, ZSCAN4, STAT1/3, KLF9, NR2F2, IRF1); TFAP2B motif/gene activity shared with TAL."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_parietal_epithelial_cell_bowman_vcam1",
+    "path": "wiki/cell_identities/kidney_parietal_epithelial_cell_bowman_vcam1.md",
+    "action": "create",
+    "title": "Parietal Epithelial Cell (PEC) of Bowman's Capsule — VCAM1+ by IHC (residual parietal epithelium)",
+    "cl_id": "CL:0000653",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Identified in adult human cortex snRNA-seq (PEC) with VCAM1 protein confirmation by IHC; capsular epithelial population, distinct from podocyte and PT; shares VCAM1 expression with PT_VCAM1 and residual AQP1+ distal-tubule VCAM1+ cells."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hnf4a_pt_lineage_master_regulator_chip_validated",
+    "path": "wiki/features/hnf4a_pt_lineage_master_regulator_chip_validated.md",
+    "action": "create",
+    "title": "HNF4A Proximal-Tubule Lineage Master Regulator (chromVAR motif + gene activity + expression; ChIP-qPCR at SLC34A1, SLC5A2, HNF4A)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "HNF4A activity is concordant across RNA, gene activity, and chromVAR motif accessibility in adult human PT; directly binds validated regions in RPTEC (cultured, caveat: dedifferentiation). HNF4A activity is markedly reduced in PT_VCAM1, marking the injured state."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "rela_nfkb_vcam1_enhancer_ccan_pt_vcam1",
+    "path": "wiki/features/rela_nfkb_vcam1_enhancer_ccan_pt_vcam1.md",
+    "action": "create",
+    "title": "RELA/NF-κB-Driven VCAM1 Enhancer (ChIP-qPCR peak ~60 kb from VCAM1 body, CCAN-linked to VCAM1 promoter)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "PT_VCAM1 shows high RELA/REL motif activity (chromVAR) with a Cicero CCAN (co-accessibility) linking an upstream RELA-bound open region to the VCAM1 promoter; GSEA supports NF-κB/MAPK/Wnt/branching-morphogenesis programs in this injured PT state."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pt_vcam1_disease_correspondence_failed_repair",
+    "path": "wiki/features/pt_vcam1_disease_correspondence_failed_repair.md",
+    "action": "create",
+    "title": "PT_VCAM1 ↔ Mouse Failed-Repair PT Cell (FR-PTC) — IRI, Aging, and Advanced Diabetic Nephropathy Axis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Expands 24h-7d post mouse IRI (BisqueRNA deconvolution); increases with age in controls; label transfer maps it to mouse FR-PTC (GSE139107); 2.6% in TCGA non-tumor kidney; significantly elevated in advanced human diabetic nephropathy (GSE142025)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "steroid_receptor_motif_activity_discordance_nr3c1_nr3c2",
+    "path": "wiki/features/steroid_receptor_motif_activity_discordance_nr3c1_nr3c2.md",
+    "action": "create",
+    "title": "NR3C1 (Glucocorticoid R) vs NR3C2 (Mineralocorticoid R) Motif-Activity–Expression Discordance (positive vs negative coupling on near-identical motifs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "chromVAR motif activity positively correlates with expression for NR3C1 and negatively for NR3C2, demonstrating motif-level resolution of paralog-specific steroid receptor programs in adult human kidney."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kir_ase_allele_specific_expression_kidney_snrna",
+    "path": "wiki/features/kir_ase_allele_specific_expression_kidney_snrna.md",
+    "action": "create",
+    "title": "Kidney Allele-Specific Expression (pseudo-bulk mRNA 84/401 genes; pre-mRNA 432/1430 genes) — 20.9–30.2% estimated allelic bias",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Higher ASE detection than prior bulk (4.6%) attributed to depth; PT-specific ASE genes include UGT1A8/10/A9 (mRNA-unique) and CLCNKB, SLC12A3 (known kidney ASE). Pre-mRNA (intronic reads) detects substantially more ASE than mature mRNA."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "paired_snrna_snatac_label_transfer_harmony_kidney",
+    "path": "wiki/assays/paired_snrna_snatac_label_transfer_harmony_kidney.md",
+    "action": "create",
+    "title": "Paired snRNA-seq + snATAC-seq Workflow with Harmony Integration, Seurat Label Transfer (97%), and Gene Activity Matrix (gene body + 2 kb upstream TSS)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "10x snRNA 5' v2 (custom pre-mRNA GTF, GRCh38) + 10x snATAC v1; Signac, chromVAR (JASPAR2018), Cicero, Monocle3, SCTransform, DoubletFinder; ~85% DAR-DHS overlap when filtered to ≥10% nuclei."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cicero_ccan_gex_decoupling_genehancer_overlap",
+    "path": "wiki/features/cicero_ccan_gex_decoupling_genehancer_overlap.md",
+    "action": "create",
+    "title": "Cicero CCAN Co-Accessibility — Poor Correlation with Gene Expression (r²=0.12) but High Overlap with GeneHancer 'Double Elite' Interactions",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Co-accessibility networks from snATAC-seq correlate weakly with DEG expression but are strongly enriched for curated regulatory interactions (score-dependent, p<2.2e-16), supporting CCAN as structural rather than quantitative regulatory annotation."
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "human_lung_spatial_atlas_madissoon2023",
+    "path": "wiki/contexts/human_lung_spatial_atlas_madissoon2023.md",
+    "action": "create",
+    "title": "Spatially Resolved Human Lung Atlas (Madissoon 2023; 193,108 cells/nuclei, 80 types, 20 Visium sections)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Healthy human lung/airway atlas across 5 proximodistal locations (trachea, bronchi, upper/lower parenchyma); scRNA + snRNA + VDJ + Visium; lungcellatlas.org; 11 newly annotated cell types; defines the GAIN niche."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "smg_duct_cell_aldh1a3_mia",
+    "path": "wiki/cell_identities/smg_duct_cell_aldh1a3_mia.md",
+    "action": "create",
+    "title": "Submucosal Gland Duct Cell (ALDH1A3+ MIA+ RARRES1+; trachea-enriched, newly defined in human)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Newly transcriptionally defined human SMG duct cell; smFISH-validated; Velocyto trajectory toward surface epithelium. CCL28, IL-6, PIGR source for GAIN."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "smg_serous_cell_apr_lpo",
+    "path": "wiki/cell_identities/smg_serous_cell_apr_lpo.md",
+    "action": "create",
+    "title": "Submucosal Gland Serous Cell (LPO+; APRIL/TNFSF13-high -> TACI/BCMA B-cell survival niche)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Highest APRIL/TNFSF13, CCL28 and IL-6 in serous SMG; defines GAIN serous-coupled spatial module (cell2location NMF factor 3)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "myoepithelial_cell_human_airway",
+    "path": "wiki/cell_identities/myoepithelial_cell_human_airway.md",
+    "action": "create",
+    "title": "Airway Myoepithelial Cell (TP63+ KRT14+ ACTA2+ TAGLN+ CNN1+ DES−; FHOD3+ LAMA1+ NTRK2+; SNRNA-enriched)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Newly annotated in human lung; hybrid basal+muscle program; wraps SMG acini; snRNA-seq-enriched."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_ir_fibro_ccr19_ccr21",
+    "path": "wiki/cell_identities/fibroblast_ir_fibro_ccr19_ccr21.md",
+    "action": "create",
+    "title": "Immune-Recruiting Fibroblast (IR-fibro; CCL19+ CCL21+; FRC/fDC-like; Peyer's patch germinal-center fibroblast signature)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "New rare fibroblast; localizes to bronchus immune infiltrates; detectable in HLCA; overlaps fibroblastic reticular cell / fDC program."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_pb_fibro_col15a1_entpd1",
+    "path": "wiki/cell_identities/fibroblast_pb_fibro_col15a1_entpd1.md",
+    "action": "create",
+    "title": "Peribronchial Fibroblast (PB-fibro; COL15A1+ ENTPD1+; FEV1/FVC fGWAS, IPF-enriched, COPD-upregulated)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "New peribronchial fibroblast; fGWAS-linked (logOR 0.53, FDR 0.014); enriched in IPF (Adams 2020 + HLCA); COPD-upregulated genes; surrounds airway epithelium."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_pc_fibro_col12a1_perichondrial",
+    "path": "wiki/cell_identities/fibroblast_pc_fibro_col12a1_perichondrial.md",
+    "action": "create",
+    "title": "Perichondrial Fibroblast (PC-fibro; COL12A1+ LRG4/6+ FLNB+ FGFR2+; adventitial→chondrocyte trajectory)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "New perichondrial fibroblast around airway cartilage; snRNA-seq-enriched; predicted to give rise to chondrocytes; skeletal-abnormality genes FKBP/FLNB/FGFR2."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "chondrocyte_human_airway",
+    "path": "wiki/cell_identities/chondrocyte_human_airway.md",
+    "action": "create",
+    "title": "Airway Chondrocyte (ACAN+ CHAD+ COL9A3+ HAPLN1+ CYTL1+; trachea snRNA-seq, absent from HLCA)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Newly annotated in human lung; captured from trachea snRNA-seq; absent from integrated HLCA; cartilage support of proximal airways."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "peripheral_nerve_bundle_lung",
+    "path": "wiki/cell_identities/peripheral_nerve_bundle_lung.md",
+    "action": "create",
+    "title": "Peripheral Nerve Bundle Cluster (mSchwann NFASC/NCMAP, nmSchwann NGFR/SCN7A, Endoneurial NAF SOX9+, Perineurial NAF SLC2A1+/ITGA6+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "4 new clusters in human lung; spatial: endoneurial NAF + Schwann cells inside bundle, perineurial NAF outside; smFISH/Visium/bulk/HPA-validated."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "perineurial_fibroblast_slc2a1_itga6_lung",
+    "path": "wiki/cell_identities/perineurial_fibroblast_slc2a1_itga6_lung.md",
+    "action": "create",
+    "title": "Perineurial Nerve-Associated Fibroblast (SLC2A1+ ITGA6+; wraps lung nerve bundles, spatial-validation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Distinct from endoneurial NAF (SOX9+ OSR2+); external sheath around peripheral nerve bundle."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ir_ven_peri_immune_recruiting",
+    "path": "wiki/cell_identities/ir_ven_peri_immune_recruiting.md",
+    "action": "create",
+    "title": "Immune-Recruiting Venous Perivascular Cell (IR-Ven-Peri; ABCC9+ ICAM1+ CCL19+ CCL21+ CSPG4−)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "pericyte",
+    "notes": "New venous perivascular population; colocalizes with ACKR1+ venous endothelium; analogous to lymph-node PCV perivascular cells; proposed to mediate extravasation into SMG (GAIN)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_intermediate_cd14",
+    "path": "wiki/cell_identities/macro_intermediate_cd14.md",
+    "action": "create",
+    "title": "Intermediate Lung Macrophage (CD14+ macrophage markers; putative monocyte→macrophage bridge)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "New lung macrophage cluster; mixed monocyte/macrophage program; key node in the lung myeloid continuum."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_alv_mt_stress",
+    "path": "wiki/cell_identities/macro_alv_mt_stress.md",
+    "action": "create",
+    "title": "Alveolar Macrophage Metallothionein-High Stress State (MT1G+ MT1X+ MT1F+; macro-alv-MT)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "alveolar_macrophage_cd69_resident",
+    "notes": "New alveolar macrophage stress state marked by metallothionein genes; putative oxidative/metal-handling state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_ccl45_rare_lung",
+    "path": "wiki/cell_identities/macro_ccl45_rare_lung.md",
+    "action": "create",
+    "title": "Rare CCL45+ Lung Macrophage (CXCL8+ CCL4+ CCL20+; distinguishes from interstitial macrophage)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "New rare cluster; CXCL8/CCL20 expression distinguishes it from interstitial macrophages; inflammatory chemokine arm."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gland_associated_immune_niche_gain",
+    "path": "wiki/features/gland_associated_immune_niche_gain.md",
+    "action": "create",
+    "title": "Gland-Associated Immune Niche (GAIN) — SMG Serous/Duct → PIGR/CCL28/CCL20/APRIL/IL-6/MHC-II → IgA Plasma Cell Niche",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Central finding of Madissoon 2023: IgA plasma cells specifically colocalize with airway submucosal glands (preferentially serous), driven by PIGR, CCL28→CCR10, CCL20, APRIL/TNFSF13→TACI/BCMA, IL-6, and HLA-II/CD40 antigen presentation; IgA2+ IgG− in SMG by IHC; AICDA+ memory B suggest local class-switch; may be human-specific (absent in C57BL/6 mouse SMG); IgA plasma cells expanded in COVID-19 airways."
+  }
+]

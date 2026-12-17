@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "tabula_muris_2018_20_organ_mouse_atlas",
+    "path": "wiki/contexts/tabula_muris_2018_20_organ_mouse_atlas.md",
+    "action": "update",
+    "title": "Tabula Muris Senis — Lifespan Single-Cell Transcriptomic Atlas of Ageing Mouse Tissues (Tabula Muris Consortium 2020; 23 organs, >350,000 cells, 1m–30m, 6 age groups)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Extend existing Tabula Muris context to the Tabula Muris Senis lifespan dataset (10.1038/s41586-020-2496-1): 23 tissues, >350,000 cells, C57BL/6JN, ages 1m/3m/18m/21m/24m/30m; 110,824 FACS Smart-seq2 + 245,389 10x droplet QC-passed; bbknn batch correction; Cell Ontology curation. Includes dissociation-efficiency caveat (only relative composition interpretable)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "tabula_muris_dual_facs_droplet_paired_platform",
+    "path": "wiki/assays/tabula_muris_dual_facs_droplet_paired_platform.md",
+    "action": "update",
+    "title": "Tabula Muris Dual-Platform Design — FACS Smart-seq2 Full-Length (3m/18m/24m) + 10x Droplet 3' Counting (all 6 ages) on the Same Tissues",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Update to reflect Senis-specific schedule: droplet at 1m/3m/18m/21m/24m/30m, FACS+Smart-seq2 at 3m/18m/24m only; not every tissue at every timepoint; bbknn cross-method correction."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_macrophage_young_m2_cluster10",
+    "path": "wiki/cell_identities/kidney_macrophage_young_m2_cluster10.md",
+    "action": "create",
+    "title": "Young Kidney Macrophage — M2-Like Cluster 10 (1m, 3m; Il10+ H2-Aa/H2-Ab1/H2-Eb1+ Cd74+ C1qa/b+ Cxcl16+ Hexb+ Cd81+ Cd72+)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Tabula Muris Senis kidney macrophage age-shift; young-predominant (1m, 3m); M2-like MHC-II-high homeostatic program; contrasts with kidney_macrophage_old_m1_cluster13."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_macrophage_old_m1_cluster13",
+    "path": "wiki/cell_identities/kidney_macrophage_old_m1_cluster13.md",
+    "action": "create",
+    "title": "Old Kidney Macrophage — M1/Pro-Inflammatory-Like Cluster 13 (18m–30m; Hp+ Itgal+ Spex1+ Gngt2+)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Tabula Muris Senis kidney macrophage age-shift; old-predominant (18m, 21m, 24m, 30m); pro-inflammatory program; pairs with kidney_macrophage_young_m2_cluster10."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "aged_microglia_h2k1_ifit_isg_state",
+    "path": "wiki/cell_identities/aged_microglia_h2k1_ifit_isg_state.md",
+    "action": "create",
+    "title": "Aged Brain Microglia — MHC-I/IFN-Response State (H2-K1+ H2-D1+ B2m+ Fth1+ Oasl2+ Oas1a+ Ifit3+ Rtp4+ Bst2+ Stat1+ Irf7+ Ifitm3+ Usp18+ Ifi204+ Ifit2+; clusters 10/12/14, 18m intermediate)",
+    "cl_id": "CL:0000129",
+    "cl_hint": null,
+    "parent": "microglia",
+    "notes": "Tabula Muris Senis aged microglial clusters (old = clusters 10, 12, 14 at 18m/24m; young = clusters 1, 6 at 3m; 18m intermediate by trajectory). 55/200 top old-vs-young DEGs overlap an AD-specific microglial signature. Distinct from existing human AD microglia states (Mic1, SPI1-risk)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aged_t_cell_b_cell_clonality_expansion_lifespan",
+    "path": "wiki/features/aged_t_cell_b_cell_clonality_expansion_lifespan.md",
+    "action": "create",
+    "title": "Age-Related TCR/BCR Clonality Expansion (B clonal fraction 9%→20%→~38% at 3m/18m/24m; T clonal fraction ~3%→~23%→~20%; TraCeR + singlecell-ige on 6,000/6,050 cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis immune-repertoire hallmark; interpreted as reduced capacity to respond to new pathogens and lower vaccine benefit. Distinct from cancer-focused clonal_revival_peripheral_replenishment."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cdkn2a_p16_senescence_fraction_increase_aging",
+    "path": "wiki/features/cdkn2a_p16_senescence_fraction_increase_aging.md",
+    "action": "create",
+    "title": "Systemic Cdkn2a/p16 Senescence Hallmark — >2-fold Rise in Expressing-Cell Fraction + ~2-fold Higher Level per Expressing Cell; 30m Fraction Below 24m (Sirt3/4/5 Negatively Correlated)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis senescence hallmark across both FACS and droplet platforms. Positively age-correlated markers: Cdkn2a (highest), E2f2, Lmnb1, Tnf, Itgax; negatively: Sirt3, Sirt4, Sirt5."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "age_related_transcriptome_inferred_mutation_burden",
+    "path": "wiki/features/age_related_transcriptome_inferred_mutation_burden.md",
+    "action": "create",
+    "title": "Age-Related SNP/Mutation Number Increase Across All Organs (GATK on FACS full-length; tongue and bladder most affected; ERCC-controlled)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis genomic-instability hallmark; authors note transcriptome-derived mutation rates are indirect and inflated; controlled for coverage, expression level, and technical error with ERCC spike-ins."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "composition_vs_cell_intrinsic_aging_change_interpretation",
+    "path": "wiki/features/composition_vs_cell_intrinsic_aging_change_interpretation.md",
+    "action": "create",
+    "title": "Compositional vs Cell-Intrinsic Decomposition of Ageing Changes (e.g., Atp1a1 rises per-cell in kidney EC/mesangial while Umod rises in TAL whose abundance declines; LSEC Mrc1-fraction rises without cell-intrinsic increase)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cross-cutting Tabula Muris Senis interpretation rule: bulk tissue gene-expression change with age can be composition-driven and/or cell-intrinsic; only relative composition changes are meaningful because of dissociation-efficiency bias."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "bladder_aging_mesenchymal_loss_urothelial_expansion",
+    "path": "wiki/features/bladder_aging_mesenchymal_loss_urothelial_expansion.md",
+    "action": "create",
+    "title": "Bladder Ageing Program — Mesenchymal Stromal Loss (~3-fold) with Urothelial Expansion, Endothelial Decline, Leukocyte Increase; Krt15/Krt18/Sfn up, Col1a1/Dcn down, Tnfrsf12a/Cdkn1a shared",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis bladder tissue-level DGE; old-bladder leukocytes shift to Cd14/Lgals3/Tnfrsf12a with loss of Cd9/Cd81; lnferred reduced vascularization + inflammatory microenvironment."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kidney_aging_nephron_abundance_loss_atp1a1_umod",
+    "path": "wiki/features/kidney_aging_nephron_abundance_loss_atp1a1_umod.md",
+    "action": "create",
+    "title": "Kidney Ageing Program — Mesangial + Capillary EC + Ascending-Limb/TAL Decline; Tissue-wide Egf/Atp1a1/Umod Loss with Cell-Intrinsic Compensation in Surviving Cells",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis kidney hallmark; inferred impaired glomerular filtration. Illustrative of composition-driven bulk loss (Umod per-cell ↑ in the declining TAL population)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_aging_kupffer_il1b_double_positive_lsec_mrc1",
+    "path": "wiki/features/liver_aging_kupffer_il1b_double_positive_lsec_mrc1.md",
+    "action": "create",
+    "title": "Liver Ageing Program — Hepatocyte Loss (Alb↓), Immune Signature Rise (H2-Aa/H2-Ab1/Cd74/Lyz2), Clec4f+Il1b+ Kupffer Double-Positive Increase, LSEC Mrc1-Fraction Increase",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis liver; Clec4f+ Kupffer cell numbers unchanged but Mrc1 rises with age; LSEC Mrc1 cell-intrinsic expression does not increase — inferred reduced endocytic capacity in aged liver."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spleen_aging_t_cell_loss_plasma_cell_expansion",
+    "path": "wiki/features/spleen_aging_t_cell_loss_plasma_cell_expansion.md",
+    "action": "create",
+    "title": "Spleen Ageing Program — T-Cell Decline with Plasma-Cell Expansion (Cd79a and Igj up; Cd3d down)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis spleen; complements mammary-gland T-cell decline with AP-1 TF upregulation (Junb, Jund, Fos; involution-associated)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "immune_cell_diversity_score_brain_kidney_age",
+    "path": "wiki/features/immune_cell_diversity_score_brain_kidney_age.md",
+    "action": "create",
+    "title": "Age-Regressed Shannon Diversity of Cluster Assignment — Significant Change in Immune Cells Originating from Brain and Kidney",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris Senis diversity score (Shannon entropy of cluster assignment vs age); significant effects confined to immune cells originating from brain and kidney; robust to genes-per-cell covariates."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "aged_kupffer_cell_clec4f_il1b_double_positive",
+    "path": "wiki/cell_identities/aged_kupffer_cell_clec4f_il1b_double_positive.md",
+    "action": "create",
+    "title": "Aged Clec4f+ Il1b+ Double-Positive Kupffer Cell (Murine; number of Clec4f+ unchanged but double-positive fraction rises with age; Mrc1 rises)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "kupffer_cell_cd163_vsig4",
+    "notes": "Tabula Muris Senis liver ageing state, distinct from human NASH/steatotic moKC and KC fibrosis-loss substates; baseline Il1b is low, so double-positive fraction is a sensitive ageing readout."
+  }
+]

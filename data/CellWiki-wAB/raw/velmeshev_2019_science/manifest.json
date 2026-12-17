@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "asd_cortex_postmortem_snrna_velmeshev2019",
+    "path": "wiki/contexts/asd_cortex_postmortem_snrna_velmeshev2019.md",
+    "action": "create",
+    "title": "Autism Spectrum Disorder Postmortem Prefrontal + Anterior Cingulate Cortex snRNA-seq Cohort (Velmeshev 2019; 104,559 nuclei, 15 ASD / 16 control, sporadic-epilepsy comparator)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "10x snRNA-seq of PFC and ACC from 41 postmortem samples (15 ASD without intellectual disability, 16 controls; ages 4-22 yr; matched age/sex/RIN/PMI). Sporadic-epilepsy comparator: 8 PFC + 7 age-matched controls, 21,984 nuclei. Resource: autism.cells.ucsc.edu. Anchor context for all Velmeshev 2019 cell-type and DEG entities."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_l23_velmeshev_asd",
+    "path": "wiki/cell_identities/cortical_excitatory_l23_velmeshev_asd.md",
+    "action": "create",
+    "title": "Cortical Layer 2/3 Excitatory Neuron (ASD snRNA-seq; largest DEG burden, synaptic/TF down-regulation, ADI-R severity predictive)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Largest ASD DEG burden (downsampled, balanced analysis). Down-regulated synaptic genes STX1A, SYN2, NRXN1 and TFs TCF25, SOX5, RBFOX3. SFARI-enriched; recurrently affected across patients (with L5/6-CC); one of two cell types most predictive of ADI-R severity (P<0.05). Regional PFC vs ACC DEG differences in neuron differentiation/migration."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_l4_velmeshev_asd",
+    "path": "wiki/cell_identities/cortical_excitatory_l4_velmeshev_asd.md",
+    "action": "create",
+    "title": "Cortical Layer 4 Excitatory Neuron (ASD; second-largest neuronal DEG burden, subtype-specific, SFARI-enriched)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Subtype-specific ASD DEGs for STX1A/SYN2/NRXN1 and TCF25/SOX5/RBFOX3. SFARI overrepresentation after L2/3. Layer 4 excitatory neuron frequency differs between cortical regions, so region of origin must be tracked. Region-specific DEGs map to neuron differentiation and cell migration."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_l56_cc_velmeshev_asd",
+    "path": "wiki/cell_identities/cortical_excitatory_l56_cc_velmeshev_asd.md",
+    "action": "create",
+    "title": "Cortical Layer 5/6 Corticocortical Projection Neuron (L5/6-CC; recurrently ASD-affected, converges with L2/3)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Recurrently altered across ASD patients along with L2/3 — supports convergence of ASD pathology on cortico-cortical projection neurons. Distinct from L5/6 corticofugal neurons, which are instead enriched for epilepsy-comorbidity genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_l56_cf_velmeshev_epilepsy",
+    "path": "wiki/cell_identities/cortical_excitatory_l56_cf_velmeshev_epilepsy.md",
+    "action": "create",
+    "title": "Cortical Layer 5/6 Corticofugal Projection Neuron (L5/6-CF; NOT enriched for ASD DEGs, enriched for epilepsy-comorbidity DEGs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Not recurrently enriched in ASD. Instead, seizure-comorbidity-associated DEGs within the ASD cohort are enriched in this population and in PV interneurons — the basis of the ASD-vs-epilepsy dissociation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_interneuron_vip_velmeshev_asd",
+    "path": "wiki/cell_identities/cortical_interneuron_vip_velmeshev_asd.md",
+    "action": "create",
+    "title": "VIP+ Cortical Interneuron (ASD; TCF25 down, AHI1 and RAB3A down, SFARI-enriched)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "Among top neuronal DEG populations (mostly down-regulated). TCF25 down; transcription factor AHI1 and synaptic RAB3A down. SFARI-enriched after L2/3 and L4. Region-specific (PFC vs ACC) DEGs in neuron differentiation/migration."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_interneuron_sst_velmeshev_asd",
+    "path": "wiki/cell_identities/cortical_interneuron_sst_velmeshev_asd.md",
+    "action": "create",
+    "title": "SST+ Cortical Interneuron (ASD; SFARI-enriched subtype)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "SFARI risk-gene overrepresentation after L2/3 and L4. Degeneracy: only 20% of L2/3 neuronal ASD DEGs shared with sporadic epilepsy."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_interneuron_pvalb_velmeshev_epilepsy",
+    "path": "wiki/cell_identities/cortical_interneuron_pvalb_velmeshev_epilepsy.md",
+    "action": "create",
+    "title": "PVALB+ Cortical Interneuron (ASD; enriched for seizure-comorbidity-dependent DEGs)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "Along with L5/6 corticofugal neurons, PV interneurons carry the seizure-comorbidity signature within the ASD cohort — key evidence that most ASD DEGs are primary pathogenesis, not seizure fallout."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nrgn_cortical_neuron_velmeshev",
+    "path": "wiki/cell_identities/nrgn_cortical_neuron_velmeshev.md",
+    "action": "create",
+    "title": "NRGN (Neurogranin)+ Cortical Neuron (ISH-validated subtype in Velmeshev ASD atlas)",
+    "cl_id": "CL:0000540",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Distinct neurogranin-expressing neuronal population resolved in the 17-type ASD cortical taxonomy and validated by in situ hybridization. Neurogranin is a calmodulin-binding synaptic plasticity marker; included as a standalone identity node."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "protoplasmic_astrocyte_asd_activated",
+    "path": "wiki/cell_identities/protoplasmic_astrocyte_asd_activated.md",
+    "action": "create",
+    "title": "Protoplasmic Astrocyte, ASD-Activated State (TFs dysregulated, motility up, amino acid transport dysregulated, ISH-confirmed density increase)",
+    "cl_id": "CL:0000127",
+    "cl_hint": null,
+    "parent": "astrocyte",
+    "notes": "Top non-neuronal DEG population with up-regulation. Dysregulated developmental TFs; up-regulated cell motility; deconvolution indicates an activated astrocyte state with dysregulated amino acid transport genes. Increased protoplasmic astrocyte density in ASD validated by in situ hybridization (Fig S1H-I, S2A-C). Glial DEGs yield no significant GO terms."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "microglia_asd_activated_velmeshev",
+    "path": "wiki/cell_identities/microglia_asd_activated_velmeshev.md",
+    "action": "create",
+    "title": "Microglia, ASD-Activated State (activation genes + developmental transcriptional regulators; third-largest DEG burden; ADI-R severity predictive)",
+    "cl_id": "CL:0000129",
+    "cl_hint": null,
+    "parent": "microglia",
+    "notes": "Top non-neuronal DEG population with up-regulation. Enriched for microglial activation genes plus developmental transcriptional regulators. Together with L2/3 excitatory neurons, the most predictive of ranked ADI-R clinical severity (P<0.05); patients cluster by severity using L2/3 + microglia DEGs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "asd_cell_type_specific_degs_513",
+    "path": "wiki/features/asd_cell_type_specific_degs_513.md",
+    "action": "create",
+    "title": "ASD Cell-Type-Specific DEG Set (692 events / 513 unique DEGs; 79% single-cell-type-specific; 13% SFARI, P = 1.9e-17)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "q<0.05 with >=10% expression change. 407/513 DEGs are restricted to one cell type. Only 17% are canonical cell-type markers, implying dysregulation of ubiquitously expressed genes. DEG count does not correlate with genes expressed per cell type (r=0.27, P=0.3), so dropout does not explain the burden pattern."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "asd_adi_r_severity_deg_correlation",
+    "path": "wiki/features/asd_adi_r_severity_deg_correlation.md",
+    "action": "create",
+    "title": "ADI-R Severity vs Patient-Level DEG Correlation (L2/3 neuron and microglia programs most predictive; P<0.05)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ranked combined ADI-R scores correlate with per-patient DEG changes. Crucially, severity-correlated genes are NOT the top-magnitude ASD DEGs — magnitude of dysregulation is decoupled from clinical severity."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "asd_vs_sporadic_epilepsy_deg_dissociation",
+    "path": "wiki/features/asd_vs_sporadic_epilepsy_deg_dissociation.md",
+    "action": "create",
+    "title": "ASD vs Sporadic Epilepsy DEG Dissociation (10% overall, 20% of L2/3 DEGs shared; epilepsy-comorbidity maps to L5/6-CF + PV)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "ASD-only DEGs are enriched for synaptic transmission, axon guidance, and brain development. Epilepsy-comorbidity-associated changes concentrate in L5/6 corticofugal neurons and PVALB+ interneurons, establishing that the majority of ASD molecular change is primary pathogenesis rather than seizure activity."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "asd_developmental_lineage_cascade_model",
+    "path": "wiki/features/asd_developmental_lineage_cascade_model.md",
+    "action": "create",
+    "title": "Developmental Lineage Cascade Model (ASD fold-change clustering groups cell types by fetal lineage; corticocortical convergence)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Hierarchical clustering of ASD-vs-control fold changes recovers developmental lineage structure: fetal gene-regulatory disturbance cascades into mature cell-type-specific pathology. Recurrently affected across patients: L2/3 and L5/6-CC cortico-cortical projection neurons (L5/6-CF excluded)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "nuclear_cytoplasmic_asd_deg_concordance",
+    "path": "wiki/features/nuclear_cytoplasmic_asd_deg_concordance.md",
+    "action": "create",
+    "title": "Nuclear-vs-Cytoplasmic ASD DEG Concordance (positive for 93% of genes, significant for 37%; r>=0.31; snRNA-seq dropout caveat)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "DEGs with high nuclear-RNA/mRNA correlation reproduce the same synaptic pathways. Smaller DEG magnitudes than bulk RNA-seq are attributed to snRNA-seq dropout. Textured caveat: nuclear readouts underreport cytoplasmic transcript levels."
+  }
+]

@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "hepatic_myeloid_spatial_proteogenomics_guilliams2022",
+    "path": "wiki/contexts/hepatic_myeloid_spatial_proteogenomics_guilliams2022.md",
+    "action": "create",
+    "title": "Hepatic Macrophage Niche Spatial Proteogenomics Atlas (Guilliams 2022; 185,894 mouse + 167,598 human cells, sc/snRNA-seq + CITE-seq + Visium + MICS, 7 species)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cross-species (mouse, human, macaque, pig, hamster, chicken, zebrafish) spatial proteogenomic study of hepatic macrophage niches; 19 human biopsies sc/snRNA-seq, 4 Visium, 15 microscopy; Differential NicheNet; TotalVI/scVI."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kupffer_cell_vsig4_folr2_cd5l_clec4f",
+    "path": "wiki/cell_identities/kupffer_cell_vsig4_folr2_cd5l_clec4f.md",
+    "action": "create",
+    "title": "Kupffer Cell (VSIG4+ FOLR2+ CD5L+ CXCL13+; single bona fide hepatic macrophage population; periportal-mid zonal in mouse, mid-zonal in human)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "kupffer_cell_cd163_vsig4",
+    "notes": "KB already holds this cell as kupffer_cell_cd163_vsig4; update with Guilliams 2022: ALK1/ACVRL1-dependent, BMP9/10 from stellate cells, periportal-mid zone in mouse and mid-zonal in human; 'KC2' cluster previously reported is an LSEC doublet; FOLR2 is NOT tumor-specific."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kupffer_cell_monocyte_derived_timd4_neg",
+    "path": "wiki/cell_identities/kupffer_cell_monocyte_derived_timd4_neg.md",
+    "action": "create",
+    "title": "Monocyte-Derived Kupffer Cell (moKC; TIMD4−; recruited during NASH/steatosis; human cluster 9)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "kupffer_cell_cd163_vsig4",
+    "notes": "TIMD4− Kupffer cells arising from monocyte→KC continuum during Western diet NASH (24–36 wk) in mouse; human cluster 9 TIMD4− cells are recent moKC recruits; the KC pool mixes embryonic- and monocyte-derived cells; ALK1 required for early KC development."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "lam_bile_duct_gpnmb_trem2_spp1",
+    "path": "wiki/cell_identities/lam_bile_duct_gpnmb_trem2_spp1.md",
+    "action": "create",
+    "title": "Bile-Duct Lipid-Associated Macrophage (LAM; GPNMB+ TREM2+ SPP1+ CD207−; Il1b-high at steady state but LPS-hyporesponsive)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Murine cluster 8; localized around bile ducts (portal vein); GO immune response; expresses more Il1b at steady state than KCs yet is hypo-responsive to LPS/TLR4 in vivo (probable tolerance); present in all human patients (not fibrosis-specific); human LAMs shift from portal to peri-central in steatotic regions; ac-LDL induces LAM genes in vitro ⇒ lipid-driven, no conserved LAM-specific LR pairs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "capsule_central_vein_macrophage_cd207",
+    "path": "wiki/cell_identities/capsule_central_vein_macrophage_cd207.md",
+    "action": "create",
+    "title": "CD207+ Cx3cr1+ Macrophage (capsule AND central-vein; rare at portal vein)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Murine cluster 7 combines capsule-restricted and central-vein macrophages; rare at capsule in healthy liver without dissection; capsule macrophages not detected in human biopsies (no capsule)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_transitioning_monocyte_ccr2_chil3",
+    "path": "wiki/cell_identities/hepatic_transitioning_monocyte_ccr2_chil3.md",
+    "action": "create",
+    "title": "Hepatic Transitioning Monocyte (Ccr2+ Chil3+; portal- and central-vein; intermediate monocyte→macrophage/KC)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Murine cluster 11; intermediate between classical monocyte and patrolling monocyte/macrophage; site of the moKC developmental path."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "capsule_mac1_igsf21_mokc_precursor",
+    "path": "wiki/cell_identities/capsule_mac1_igsf21_mokc_precursor.md",
+    "action": "create",
+    "title": "Mac1 — IGSF21+ Low-Number Human Population (transcriptome resembles moKCs; candidate monocyte-derived KC precursor, unconfirmed)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Human; extremely low abundance; transcriptome resembles reported moKCs; candidate moKC precursor but functional confirmation lacking (Guilliams 2022 human limitation)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_cv_fibroblast_mfap4_svep1",
+    "path": "wiki/cell_identities/hepatic_cv_fibroblast_mfap4_svep1.md",
+    "action": "create",
+    "title": "Central-Vein Hepatic Fibroblast (Mfap4+ Svep1+ Clic5− Reln−)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "CD45− murine central-vein-associated fibroblast identified by Guilliams 2022 spatial proteogenomics; sits in the CV niche with CD207+ macrophages; complementary to Clic5+ Reln+ bile-duct fibroblasts."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_bileduct_fibroblast_clic5_reln",
+    "path": "wiki/cell_identities/hepatic_bileduct_fibroblast_clic5_reln.md",
+    "action": "create",
+    "title": "Bile-Duct Hepatic Fibroblast (Clic5+ Reln+); plus Ccl2+ Cd44+ Vcam1+ peri-portal steatotic fibroblast in NASH",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Murine bile-duct-associated fibroblast; a Ccl2+ Cd44+ Vcam1+ subset is enriched periportally in steatotic NASH regions and is the candidate LAM-recruiting niche; HSC-fibroblast overlap in NASH suggests a possible trajectory; human DESMIN+ portal fibroblasts are visible by MICS but missed by snRNA-seq."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_portal_fibroblast_desmin_human",
+    "path": "wiki/cell_identities/hepatic_portal_fibroblast_desmin_human.md",
+    "action": "create",
+    "title": "Human Portal DESMIN+ Fibroblast (detected by MICS multiplex imaging; missed by snRNA-seq)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Human portal-zone DESMIN+ fibroblast subset revealed only by MACSima cyclic protein imaging (100-plex) in Guilliams 2022; shows snRNA-seq dropout of human stromal subsets; no surface markers obtained for human stellate cells (key limitation)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "alk1_bmp9_bmp10_kc_maintenance_axis",
+    "path": "wiki/features/alk1_bmp9_bmp10_kc_maintenance_axis.md",
+    "action": "create",
+    "title": "ALK1 (ACVRL1)–BMP9/BMP10 KC-Stromal Axis (stellate-cell GDF2/BMP10 → KC ALK1 → SMAD4; conserved in 7 species; essential for KC development and maintenance)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fcgr1-Cre×Acvrl1fl/fl and Clec4f-Cre×Acvrl1fl/fl give near-complete loss of VSIG4+ KCs; BM chimera + Clec4f-Dtr depletion shows ALK1-KO BM outcompeted in the KC pool by day 7 (not monocytes); ALK1-Fc trap blocks KC development, TGFβRII-Fc has only minor effect ⇒ driver is BMP9/10-ALK1-SMAD4, not TGF-β; conserved across mouse, human, macaque, pig, hamster, chicken, zebrafish."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kc2_lsec_doublet_artifact_b_cell2",
+    "path": "wiki/features/kc2_lsec_doublet_artifact_b_cell2.md",
+    "action": "create",
+    "title": "KC2 / B cell2 LSEC Doublet Artifact (no unique DEGs; CD206/ESAM/CD26/CD31/CD38 = LSEC markers) — only ONE bona fide Kupffer cell population",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Re-analysis of published KC2/B cell2 clusters: co-expression of CD206/ESAM/CD26/CD31/CD38 (all LSEC markers) with no unique DEGs; conclusion is that these are LSEC doublets rather than a second Kupffer cell state. Related to heterotypic doublet artifacts but a specific literature-invalidating instance."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "lam_lipid_driven_induction_acetylated_ldl",
+    "path": "wiki/features/lam_lipid_driven_induction_acetylated_ldl.md",
+    "action": "create",
+    "title": "LAM Lipid-Driven Induction (acetylated LDL + CSF1 → LAM genes in BM monocytes; no conserved LAM-specific ligand-receptor pairs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Differential NicheNet found no conserved LAM-specific LR pairs; ac-LDL + CSF1 induces LAM genes in mouse BM monocytes in vitro ⇒ induction is lipid-driven, not niche-cell-contact-driven; LAMs present in all human patients (not fibrosis-specific), shift peri-centrally in steatosis."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "human_kc_localization_ccr1_ccl23_ccl14_ccl16",
+    "path": "wiki/features/human_kc_localization_ccr1_ccl23_ccl14_ccl16.md",
+    "action": "create",
+    "title": "Human KC Localization Chemokine Axis (LSEC CCL23/CCL14 + hepatocyte CCL16 → KC CCR1; human-specific receptor, mouse uses other chemokines)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Predicted by Differential NicheNet; human KCs are mid-zonal while murine KCs are periportal-mid; CCR1 is human-specific in this context; ligands peri-centrally located."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hepatic_lsec_kc_notch_crosstalk_homeostatic",
+    "path": "wiki/features/hepatic_lsec_kc_notch_crosstalk_homeostatic.md",
+    "action": "create",
+    "title": "Conserved Homeostatic LSEC–KC DLL–NOTCH Crosstalk (not tumor- or fibrosis-specific; FOLR2 is not tumor-specific)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "LSEC–KC DLL–NOTCH communication is conserved and homeostatic; explicitly not enriched in HCC or fibrosis; contrasts with FOLR2 which was previously proposed as tumor-specific but is shown not to be."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "mics_macsima_cyclic_protein_imaging",
+    "path": "wiki/assays/mics_macsima_cyclic_protein_imaging.md",
+    "action": "create",
+    "title": "MICS — MACSima Imaging Cyclic Staining (60-plex murine / 100-plex human bulk-cyclic protein imaging)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Used by Guilliams 2022 to visualize hepatic macrophage and stromal niches; revealed the human DESMIN+ portal fibroblast missed by snRNA-seq; complements MICS with Molecular Cartography (100-plex spatial mRNA) and RNAScope + surface-protein co-staining."
+  }
+]

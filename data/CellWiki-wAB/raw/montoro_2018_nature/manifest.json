@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "montoro2018_mouse_tracheal_airway_epithelium_atlas",
+    "path": "wiki/contexts/montoro2018_mouse_tracheal_airway_epithelium_atlas.md",
+    "action": "create",
+    "title": "Mouse Tracheal Airway Epithelium scRNA-seq + Pulse-Seq Lineage-Tracing Atlas (Montoro 2018; 7,193 droplet + 301 plate cells, 66,265 Pulse-Seq profiles)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Adult murine tracheal epithelium proximal/distal; 3' droplet (7,193 EpCAM+ cells, n=6 mice) + full-length plate (301 cells) integrated; Pulse-Seq Krt5-CreER/LSL-mT/mG at days 0/30/60 (66,265 mG+/mT+ profiles, n=3 mice/time point). Also murine SMG, nasal respiratory/olfactory epithelium, human bronchi (78,217 human bronchial profiles, n=1) and ferret ALI validation. 1,873 contaminating non-epithelial cells removed; doublets excluded (>3,700 genes/cell)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ionocyte_pulmonary",
+    "path": "wiki/cell_identities/ionocyte_pulmonary.md",
+    "action": "update",
+    "title": "Pulmonary Ionocyte (Foxi1+ Ascl3+ Cftr+ Atp6v0d2+ Cochlin+; 0.39–0.42% of airway epithelium; 54.4% of all Cftr transcripts)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "EXACT existing ID reused. Montoro 2018 substantially expands this page: Foxi1 master TF, Ascl3 (FDR<0.0001 LRT), Atp6v1c2/Atp6v0d2 V-ATPase subunits (anti-ATP6v0d2 immunoreactive), Cochlin, Sox2/Ttf1(Nkx2-1) positive; negative for Trp63/Scgb1a1/Foxj1/Gnat3/Chga/Tff2. ~1,038±501 per trachea; lateral cytoplasmic appendages; also in SMG, nasal respiratory and olfactory neuroepithelium. Direct basal-cell parent (Pulse-Seq); Foxi1-KO Ascl3 -96.3%, Cftr -87.6%; Foxi1-KO mouse physiology: increased mucus viscosity, reflectance intensity, CBF, compensatory ΔIeq. Human counterpart FOXI1+ASCL3+CFTR+ (0.5-1.5%, FDR<1e-10); ferret dCas9-VP64/p65 Foxi1-TA induces CFTR-inhibitor-sensitive ΔIsc."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "basal_cell_proximal_airway",
+    "path": "wiki/cell_identities/basal_cell_proximal_airway.md",
+    "action": "update",
+    "title": "Airway Basal Cell — Multipotent Direct Parent of Club, Tuft, Neuroendocrine and Ionocyte Lineages (Trp63+ Krt5+; 53.5% of tracheal epithelium)",
+    "cl_id": "CL:0002327",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "EXACT existing ID reused; Montoro 2018 lineage evidence: self-renewal (labelled fraction flat over 60 days Pulse-Seq); direct parent of club, tuft (both subtypes), NE and ionocyte at comparable rates; basal-lineage tuft cells 0% day 0 -> 22.9% (95% CI 0.17-0.30) day 30. Hillock substate = Trp63+Krt13+ basal cells seeding Krt4+Krt13+ hillocks. Krt8/2 does not distinguish DC1/2 vs DC2/3 paths. Proposed long-lived cellular target for CF gene therapy."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_hillock_krt13_squamous",
+    "path": "wiki/cell_identities/airway_hillock_krt13_squamous.md",
+    "action": "create",
+    "title": "Airway Hillock Cell (Krt4+ Krt13+ Ecm1+ S100a11+ Cldn3+ Lgals3+ Anxa1+; Trp63+Krt13+ basal -> Scgb1a1+Krt13+ luminal stratum)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "New squamous/transitional structure in pseudostratified ciliated tracheal epithelium: contiguous stratified cell groups lacking luminal ciliated cells. Markers: Krt4, Krt13 (FDR<1e-5 LRT), Ecm1, S100a11, Cldn3, Lgals3, Anxa1 (asthma/immunomodulation, FDR<1e-10). High turnover: EdU+ 7.7% (95% CI 4.8-10.5%) vs 2.4% non-hillock; club lineage label declines 10.2% day 5 -> 5.2% day 80. Faster basal->club turnover inside hillocks; trajectory distinct from canonical basal->club (DC1/2, k=555) branch (DC2/3, k=1,908)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_tuft_cell",
+    "path": "wiki/cell_identities/airway_tuft_cell.md",
+    "action": "create",
+    "title": "Airway Tuft Cell (Trpm5+ Il25+ Tslp+ Rgs13+ Gnat3+; chemosensory, Type-2 alarmin source)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "892 tuft cells (n=15 mice); apical tuft and lateral cytoplasmic extensions. Pan-tuft Trpm5, Il25+ Tslp+ (FDR<1e-10 LRT), Rgs13 (asthma GWAS gene, IgE-mediated mast-cell degranulation), Gnat3; high GPCR/taste-receptor expression (FDR<0.001 LRT) including Type I and Type II taste receptors (FDR<0.05 full-length). Direct basal-cell parent (basal-lineage tuft 0% -> 22.9% day 30); Scgb1a1-CreER club trace contributes minimally (0.6% -> 6.3%). Subtypes tuft-1 and tuft-2 plus immature tuft."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_tuft1_pou2f3_gng13",
+    "path": "wiki/cell_identities/airway_tuft1_pou2f3_gng13.md",
+    "action": "create",
+    "title": "Tuft-1 Cell — Taste-Transduction Subtype (Pou2f3+ Gng13+ Trpm5+; type I/II taste receptors)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "airway_tuft_cell",
+    "notes": "Sub-cluster of 892 tuft cells; taste-transduction gene set hypergeometric p=2.07e-14; TF Pou2f3; marker Gng13 (IF-validated in vivo, n=3 mice, 4 replicates). Generated directly from basal cells at rates similar to tuft-2 (Extended Data Fig 8g)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_tuft2_alox5ap_gfi1b_spib",
+    "path": "wiki/cell_identities/airway_tuft2_alox5ap_gfi1b_spib.md",
+    "action": "create",
+    "title": "Tuft-2 Cell — Leukotriene-Biosynthesis Subtype (Alox5ap/FLAP+; TFs Gfi1b, Spib, Sox9; partial CD45/Ptprc)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "airway_tuft_cell",
+    "notes": "Leukotriene biosynthesis gene set enrichment p=3.13e-4 (Alox5ap/FLAP); Ptprc/CD45 FDR=0.064; TFs Gfi1b, Spib, Sox9 (FDR<0.01 LRT). Marker Alox5ap (IF-validated, n=3 mice, 4 replicates). Basal-derived (both tuft subtypes from basal parents)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_goblet1_tff2_muc5b",
+    "path": "wiki/cell_identities/airway_goblet1_tff2_muc5b.md",
+    "action": "create",
+    "title": "Goblet-1 Cell (Tff2+ Tff1+ Muc5b+ Muc5ac+; secretory regulator Lmanl1, P2rx4)",
+    "cl_id": "CL:0000160",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Goblet subtype (log2FC>0.1, FDR<0.001 LRT, combined 3' datasets) within goblet cells defined by Foxq1 (mucin-regulating TF), Gp2 (most enriched), Muc5ac, Tff2. Tff2+ cells co-express Muc5ac (IF, n=3 mice, 4 replicates). Secretory regulators Lmanl1, P2rx4 (FDR<0.1). Goblet lineage proceeds via club-cell intermediary (slower Pulse-Seq labelling than club); 468-cell cluster 13 sub-clustering gave 7 groups including immature goblet."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_goblet2_lipf_dccp",
+    "path": "wiki/cell_identities/airway_goblet2_lipf_dccp.md",
+    "action": "create",
+    "title": "Goblet-2 Cell (Lipf+ secreted gastric lipase; Dccp1-3/ZG16B ortholog bacteria-aggregating lectins)",
+    "cl_id": "CL:0000160",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Goblet subtype marker Lipf (IF-validated, n=3 mice, 4 replicates); Dccp1-3 are ZG16B orthologs (bacteria-aggregating lectin, intestinal M-cell-like mucosal immunity axis). Gp2-high; Muc5ac+. Derived via club-cell intermediary from basal cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_club_cell",
+    "path": "wiki/cell_identities/airway_club_cell.md",
+    "action": "create",
+    "title": "Airway Club (Secretory) Cell (Scgb1a1+ Nfia+; Krt13+ hillock subset) — Proximodistal Heterogeneity",
+    "cl_id": "CL:0000152",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Fastest Pulse-Seq labelling rate (quantile-regression β); parent of ciliated (Foxj1+) and goblet cells at homeostasis; less frequent direct source of tuft/ionocyte/NE (Scgb1a1-CreER: tuft 6.3%, ionocyte 2.9% at day 30). Nfia = first club-enriched TF (FDR<0.01 LRT, Notch regulation). 105 DEGs distal vs proximal (FDR<0.05): distal-enriched Muc5b, Notch2, Il13ra1 drive greater IL-13 mucous metaplasia distally. 17,700 Pulse-Seq club cells: PC-1 = basal->club differentiation; PC-2 = proximodistal heterogeneity + hillock gene module. Hillock-associated Scgb1a1+Krt13+ club cells turn over faster (rank test on quantile-regression slopes)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_ciliated_cell_cdhr3_foxj1",
+    "path": "wiki/cell_identities/airway_ciliated_cell_cdhr3_foxj1.md",
+    "action": "create",
+    "title": "Airway Ciliated Cell (Foxj1+ Cdhr3+; rhinovirus receptor / asthma GWAS; only 1.5% of Cftr transcripts)",
+    "cl_id": "CL:0002145",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Produced from club cells at homeostasis (no basal->ciliated trajectory detected in Pulse-Seq). Cdhr3 = rhinovirus receptor and asthma GWAS risk gene (severe childhood exacerbations), cell-type-enriched FDR<0.01 LRT. Express only 1.5% of detected Cftr transcripts (vs 54.4% ionocytes); Cftr qRT-PCR baseline for ionocyte comparison (191.6-fold ionocyte enrichment)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "airway_neuroendocrine_cell",
+    "path": "wiki/cell_identities/airway_neuroendocrine_cell.md",
+    "action": "create",
+    "title": "Solitary Pulmonary Neuroendocrine Cell (Ascl1+ Chromogranin A+ Chga+; CD81-sortable; proximal-restricted in dataset)",
+    "cl_id": "CL:0000165",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Ascl1 TF FDR<0.0001 LRT; Chromogranin A by immunostaining; CD81 used for sorting. Directly replenished by basal cells (Pulse-Seq), not from club cells (Scgb1a1-CreER Chga+ 2.5% day 0 vs 2.6% day 30). Recovered only in proximal tracheal samples -> regional sampling bias caveat."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pulmonary_ionocyte_cftr_dominance_axis",
+    "path": "wiki/features/pulmonary_ionocyte_cftr_dominance_axis.md",
+    "action": "create",
+    "title": "Pulmonary Ionocyte CFTR Dominance Axis (54.4% of airway Cftr transcripts; 191.6-fold vs ciliated; Foxi1 -> Ascl3 -> Cftr cascade)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Quantitative transcriptional evidence that ionocytes are the dominant airway CFTR source: 54.4% of all detected Cftr transcripts vs ciliated 1.5%; qRT-PCR 191.6-fold enrichment vs ciliated cells (Foxj1-GFP, n=3), 158.1-fold vs bulk EpCAM+ (n=6). Foxi1 master TF; Foxi1-KO Ascl3 -96.3% and Cftr -87.6%; Ascl3-KO moderate reductions. Ferret Foxi1-TA (dCas9-VP64/p65) recapitulates gene activation and produces CFTR-inhibitor-sensitive ΔIsc. Human bronchi: FOXI1+ASCL3+CFTR+ cells 0.5-1.5% of epithelium (FDR<1e-10), confirmed by RNA FISH and 78,217-cell bronchial scRNA-seq. Caveat: CFTRinh-172-sensitive ΔIeq may underestimate true current (non-steady plateau); scRNA CFTR pattern in actual CF patients undetermined."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "airway_proximodistal_mucous_metaplasia_gradient",
+    "path": "wiki/features/airway_proximodistal_mucous_metaplasia_gradient.md",
+    "action": "create",
+    "title": "Airway Proximodistal Mucous Metaplasia Gradient (distal club: Muc5b, Notch2, Il13ra1; 105 DEGs; IL-13 -> Muc5ac+ goblet cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Full-length plate scRNA-seq, FDR<0.05 LRT: 105 club-cell DEGs distal vs proximal; distal-enriched Muc5b, Notch2, Il13ra1. IL-13 stimulation of distal vs proximal ALI cultures yields greater Muc5ac+ goblet differentiation among Foxj1-GFP+ cells (quantified, n=6 mice, 4 conditions, Tukey HSD). 17,700 Pulse-Seq club-cell PC-2 captures proximodistal heterogeneity co-loaded with the hillock gene module."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "airway_hillock_squamous_turnover_program",
+    "path": "wiki/features/airway_hillock_squamous_turnover_program.md",
+    "action": "create",
+    "title": "Hillock Squamous Turnover Program (Krt4/Krt13 squamous module; EdU 7.7% vs 2.4%; faster basal->club flux inside hillocks)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "DECOMP of Krt13+ cells vs all cells (FDR<0.05 LRT; |log2FC|>1 highlighted) with MSigDB pathway enrichment (hypergeometric, -log10 FDR): adhesion/squamous differentiation (Cldn3, Ecm1, S100a11) and immunomodulation (Lgals3, Anxa1; FDR<1e-10). EdU+ Krt13+ co-stain: 7.7% hillock (95% CI 4.8-10.5%) vs 2.4% non-hillock (95% CI 1.8-3.1%), n=4 mice, LRT. Club lineage label 10.2% day 5 -> 5.2% day 80 (n=3). Lineage-labelled club cells carry higher basal signature (Mann-Whitney U) and sit at the basal->club PC-1 pole; hillock club cells produced at greater rate (quantile-regression slope rank test, Extended Data Fig 7d)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "basal_direct_multipotency_rare_airway_lineages",
+    "path": "wiki/features/basal_direct_multipotency_rare_airway_lineages.md",
+    "action": "create",
+    "title": "Basal Direct Multipotency — Comparable-Rate Production of Club, Tuft (1 & 2), Neuroendocrine and Ionocyte Lineages (vs club-cell minor contribution)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Revised airway hierarchy: basal cells directly produce club, tuft-1, tuft-2, NE and ionocyte at comparable rates (Krt5-CreER Pulse-Seq, β quantile regression, Wald test, n=3 mice/time point). Basal-lineage tuft cells 0% day 0 -> 22.9% (95% CI 0.17-0.30) day 30 (LRT). Basal self-renewal: labelled fraction unchanged over time course. Contrast: Scgb1a1-CreER club trace contributes minimally to rare lineages (tuft 0.6% -> 6.3%; ionocyte 2.9%; NE 2.5% -> 2.6%). Club cells remain the main proximal source of ciliated and goblet cells (slower labelling)."
+  }
+]

@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "human_heart_sci_atac_snrna_hocker2021",
+    "path": "wiki/contexts/human_heart_sci_atac_snrna_hocker2021.md",
+    "action": "create",
+    "title": "Adult Human Heart Chamber-Stratified sci-ATAC-seq + snRNA-seq Atlas (Hocker 2021; 79,515 nuclei snATAC + 35,936 snRNA, 4 hearts, LV/RV/LA/RA)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "4 non-failing adult human hearts; snATAC n=4 LV/4 RV/3 LA/2 RA, snRNA n=2 LV/2 RV/2 LA/1 RA; 287,415 consensus cCREs covering 4.7% of genome; portal catlas.org/humanheart. Parentless context — distinct from litvinukova2020 (whole-heart taxonomy, no chromatin) and kanemaru2023 (spatial niches)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "sci_atac_seq_polyploid_nucleus_workflow",
+    "path": "wiki/assays/sci_atac_seq_polyploid_nucleus_workflow.md",
+    "action": "create",
+    "title": "sci-ATAC-seq Combinatorial Barcoding for Human Heart Nuclei (2000 nuclei/well → 20/well into 768 wells; 2–8n polyploid nuclei retained; TSS≥7, ≥1000 fragments)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tn5 tagmentation 60 min @37C, 2x80 bp PE NextSeq 500; polyploid inclusion is required for human cardiomyocyte nuclear recovery. Clustering: SnapATAC/Nystrom, 5-kbp bins, MNN batch correction, Leiden -> constant Potts model. Distinct from generic scatac_seq assay."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "cell_type_stratified_ldsc_gwas_enrichment",
+    "path": "wiki/assays/cell_type_stratified_ldsc_gwas_enrichment.md",
+    "action": "create",
+    "title": "Cell-Type-Stratified LD Score Regression + Bayesian Fine Mapping (cCRE-level heritability enrichment; 6014 credible variants → 38 AF variants in CM cCREs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Reveals AF (atrial Z=5.61, ventricular Z=6.80), varicose vein (endothelial Z=4.36) and CAD (fibroblast Z=3.29) enrichment invisible in pseudo-bulk heart; no HF enrichment (locus-count limited). Related to ad_pd_gwas_non_coding_variant_tier_framework but distinct method (LDSC vs Corces tiering)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "hpsc_cardiomyocyte_enhancer_reporter_crispr_validation",
+    "path": "wiki/assays/hpsc_cardiomyocyte_enhancer_reporter_crispr_validation.md",
+    "action": "create",
+    "title": "hPSC-CM Enhancer Validation Pipeline (H9-hTnnTZ-pGZ-D2, Wnt-modulated differentiation CHIR99021/IWP2; pGL4.23 luciferase; paired CRISPR-RNP deletion; patch-clamp APD90)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "D15 CMs for reporter, D25 for CRISPR deletion; RT-qPCR normalized to TBP; current-clamp 1 Hz 35C pacing. Used to validate the KCNH2 intronic AF enhancer."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_endocardial_cell_nrg3_npr3",
+    "path": "wiki/cell_identities/cardiac_endocardial_cell_nrg3_npr3.md",
+    "action": "create",
+    "title": "Cardiac Endocardial Cell (NRG3+ NPR3+; GATA2+GATA4+GATA6 combinatorial; unresolved within snATAC endothelial cluster)",
+    "cl_id": "CL:0008040",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "snRNA-seq-only resolution in Hocker 2021; marker pair NRG3/NPR3 distinguishes endocardium from VWF+/EGFL7+ vascular endothelium; unique GATA2+GATA4+GATA6 co-usage vs EC (GATA2 only)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_myofibroblast_myh10_mesenchymal",
+    "path": "wiki/cell_identities/cardiac_myofibroblast_myh10_mesenchymal.md",
+    "action": "create",
+    "title": "Cardiac Myofibroblast (MYH10+ embryonic-actin mesenchymal subtype; unresolved within snATAC smooth muscle cluster)",
+    "cl_id": "CL:0000186",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Distinct from cardiac_activated_fibroblast_fb4_postn (POSTN/TNC activated axis from Kanemaru) by MYH10 marker and snATAC non-resolution in Hocker 2021; composition of HF increased-activity enhancers (45% fibroblast-accessible)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_pericyte_acta2_tagln_low",
+    "path": "wiki/cell_identities/cardiac_pericyte_acta2_tagln_low.md",
+    "action": "create",
+    "title": "Cardiac Pericyte (ACTA2/TAGLN-low mesenchymal cluster, separated from ACTA2-high arterial smooth muscle; GJA4 context)",
+    "cl_id": "CL:0000669",
+    "cl_hint": null,
+    "parent": "pericyte",
+    "notes": "Discriminated from arterial SMC by preferential ACTA2/TAGLN expression pattern (Table S4 of Hocker 2021); provides the reference comparator against which 'pericyte-like' cardiac states should be judged."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "chamber_da_ccre_asymmetry_atrial_ventricular",
+    "path": "wiki/features/chamber_da_ccre_asymmetry_atrial_ventricular.md",
+    "action": "create",
+    "title": "Chamber Differential-Accessibility cCRE Landscape (16,451 atrial-vs-ventricular; 12,962 LA/LV; 11,159 RA/RV; 2,687 LA/RA fibroblast-biased; only 101 RV-vs-LV)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "~88% distal; median Cicero-linked distance 88.7 kbp. Atrial-CM-higher cCREs link PITX2, SCN5A, HAMP; ventricular-CM-higher link MYL2; LA fibroblast DA cCREs link FN1, MMP2, FBLN2. Shows ventricle regulatory symmetry vs left-right atrial fibroblast divergence."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gata_combinatorial_code_cardiac_chambers",
+    "path": "wiki/features/gata_combinatorial_code_cardiac_chambers.md",
+    "action": "create",
+    "title": "GATA Combinatorial Motif Code (EC=GATA2; fibroblast=GATA6; cardiomyocyte=GATA4+GATA6; endocardial=GATA2+GATA4+GATA6)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Similar motif enrichment across types despite distinct per-type gene expression; a regulatory-paralog combinatorial code rather than a simple binary on/off."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_cell_type_tf_motif_dictionary_231",
+    "path": "wiki/features/cardiac_cell_type_tf_motif_dictionary_231.md",
+    "action": "create",
+    "title": "Cardiac Cell-Type TF Motif Dictionary (231 chromVAR signatures; CM=MEF2A/B, NKX2.5, THR-beta; fibroblast=TCF21; macrophage=SPI1 exclusive; atrial TBX5, ventricular NFAT/ERRG/HAND1-2/TBX20)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "chromVAR 870 motifs, Bonferroni P<1e-11, HOMER. Chamber motifs: LV=NFAT5 top, RV=TBX20 strongly enriched, RA fibroblast=FOX, LA fibroblast=CUX1. Note paper caveat: figure motif P-values uncorrected."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kcnh2_intronic_af_enhancer_rs7789146",
+    "path": "wiki/features/kcnh2_intronic_af_enhancer_rs7789146.md",
+    "action": "create",
+    "title": "KCNH2 Second-Intron AF Enhancer (rs7789146/rs7789585, combined PPA 28%; hs2192/VISTA LacZ mouse heart; risk G/G weaker luciferase; CRISPR deletion -> decreased KCNH2 + prolonged APD90)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Mechanistic AF variant-to-function axis: coaccessible KCNH2 promoter cCRE, H3K27ac rises during hPSC-CM differentiation, conserved hs2192 element, loss-of-function repolarization phenotype in edited hPSC-CMs. The study's flagship variant validation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "dcm_hf_enhancer_remodeling_compositional_caveat",
+    "path": "wiki/features/dcm_hf_enhancer_remodeling_compositional_caveat.md",
+    "action": "create",
+    "title": "DCM/Failing-LV Enhancer Remodeling (4,406 increased / 3,101 decreased H3K27ac enhancers; 45% increased = fibroblast-accessible, 67% decreased = CM-accessible) + Compositional-Shift Caveat",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Increased-activity motifs AP4/TEAD3/MYF6; decreased GcRE/CEBPA. Bounding caveat: cell-type bias may reflect altered cell composition in failing hearts, not pure enhancer remodeling — a transferable analytic pitfall for bulk-against-single-cell intersection designs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "classic_potts_model_rare_population_preservation",
+    "path": "wiki/features/classic_potts_model_rare_population_preservation.md",
+    "action": "create",
+    "title": "Constant-Potts-Model Leiden for Resolution-Limit-Free Rare Population Recovery (round-2 clustering; preserves rare cardiac clusters over modularity Leiden)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Two-round clustering strategy: modularity Leiden then constant Potts model. Directly addresses the resolution limit that suppresses rare populations in standard Leiden/louvain clustering of scATAC data."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "atrial_cardiomyocyte",
+    "path": "wiki/cell_identities/atrial_cardiomyocyte.md",
+    "action": "update",
+    "title": "Atrial Cardiomyocyte (NPPA+ MYH6+ KCNJ3+ MYL7+; atrial-CM-higher distal cCREs at PITX2/SCN5A/HAMP; TBX5 motif)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "cardiomyocyte",
+    "notes": "Add Hocker 2021 chamber-regulatory layer: atrial-cardiomyocyte-higher DA cCREs (pooled atria vs ventricles 16,451), PITX2/SCN5A/HAMP coaccessibility, TBX5+GATA4+TGIF1 motifs, AF heritability enrichment (Z=5.61, FDR 1.9e-6), and KCNH2 expression/repolarization relevance."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte.md",
+    "action": "update",
+    "title": "Ventricular Cardiomyocyte (MYH7+ HEY2+ MYL2+ IRX4+; ventricle-specific MYL2/IRX4 DA cCREs; NFAT/ERRG/HAND1-2 motifs; NFAT5 LV-top, TBX20 RV)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "cardiomyocyte",
+    "notes": "Add Hocker 2021 regulatory layer: ventricular-CM-higher DA cCREs linked to MYL2 promoter and trabecula/differentiation GO; IRX4 ventricle-specific/LV-biased TF; only 101 RV-vs-LV DA cCREs (near-symmetric ventricles); AF heritability enrichment Z=6.80."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "snrna_seq",
+    "path": "wiki/assays/snrna_seq.md",
+    "action": "update",
+    "title": "Single-nucleus RNA-seq (snRNA-seq) — 10x Chromium 3' for human heart nuclei (35,936 nuclei; 2,184 UMIs / 1,286 genes median; mito>5% removed; Harmony donor regression)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Adds Hocker 2021 cardiac snRNA workflow specifics: 75,000 nuclei sorted -> 12,000 loaded, R1 28 cycles / R2 91, Cell Ranger v3.0.2 GRCh38, Seurat v3.1.4, 500-4000 genes/barcode, DoubletFinder, 93% annotation concordance with paired snATAC-seq."
+  }
+]

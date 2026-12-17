@@ -1,0 +1,90 @@
+# Dossier — Emont et al. 2022, *Nature*: A single-cell atlas of human and mouse white adipose tissue
+
+## 1. Study architecture and scope
+Emont et al. assemble the first cross-species single-cell/nucleus atlas of white adipose tissue (WAT), profiling **166,149 human** and **197,721 mouse** cells/nuclei across subcutaneous (SAT) and visceral (VAT/PG) depots.
+
+- **Human scRNA-seq (Drop-seq)**: collagenase-digested SVF from SAT of 9 women → 28,465 single cells. Mature adipocytes are **absent** (too large/fragile) — only single-nucleus profiling recovers them.
+- **Human sNuc-seq (10x 3′ v3.1)**: flash-frozen tissue nuclei, 137,684 nuclei; paired SAT+VAT from 10 donors, SAT-only from 3 more (10 women, 3 men). This modality is **enriched for vascular cells, macrophages, and mesothelial cells** (collagenase under-dissociates these).
+- **Mouse sNuc-seq**: 106,469 perigonadal (PG ≈ human VAT) + 91,252 inguinal (ING ≈ human SAT); chow vs 13-week 60% HFD, male/female cohorts.
+- **Bulk/ex vivo validation**: METSIM SAT deconvolution (331 men), floated adipocytes from 43 women, 57 ASPC ex vivo differentiation + LipocyteProfiler.
+- **Integration**: Seurat/SCTransform → reciprocal PCA → Louvain; cross-species mapping via multimodal reference mapping on orthologs. **CELLECT** (scATLAS × GWAS) for disease-trait heritability.
+- **Methodological caveats**: human samples fasted vs mice fed ad libitum (state divergence e.g. insulin signaling); inguinal lymph-node excision may de-enrich beige adipocytes; subclusters <50 cells discarded; ambient RNA/mito% and Scrublet used for artifact/doublet removal.
+
+## 2. Adipocyte taxonomy — the central result
+
+### Human adipocytes (7 subpopulations, hAd1–hAd7)
+| Subpop | Depot | Markers / program | Notes |
+|---|---|---|---|
+| **hAd1** (~40% SAT nuclei) | SAT | "basal" SAT; few specific markers | selective genes positively correlate with LDL; near-significant for LDL via CELLECT |
+| **hAd2** (~60% VAT nuclei) | VAT (near-exclusive) | "basal" VAT | bland pathway profile |
+| **hAd3** | SAT-predominant | **DGAT2, SREBF1, PNPLA3, CFD** | triglyceride biosynthesis; highest adiponectin + adipsin; lipogenic-high/lipolytic-low; hAd3-high ex vivo cultures → more/larger lipid droplets |
+| **hAd4** | SAT | **ELOVL5, FADS3, GRIA4, PGAP1** | FA desaturation; IHC/IF-validated; trends negative with BMI; LDL-associated; enriched in subcutaneous ex vivo cultures |
+| **hAd5** | equal SAT/VAT | **INSR, IRS1, IRS2** + sphingolipid signaling | highest lipolytic:lipogenic ratio; proportion **positively correlated with BMI**; hAd5-high cultures → less/smaller lipid droplets |
+| **hAd6** | VAT (near-exclusive) | **EBF2, ESRRG, PPARGC1A**, axon-guidance | thermogenic/brown-adjacent program; EBF2 IHC prevalence possibly ↑BMI; EBF2 promoter SNP ~15 kb upstream associated with VATadj-BMI (MAF 0.23, β=0.062 SD/allele, p=1.0×10⁻¹²); ex vivo hAd6-high → higher mitochondrial intensity + thermogenic genes; ambient **TUBB3/UCHL1** correlate with hAd6 (innervation proxy) |
+| **hAd7** (~1%) | SAT-predominant | **AGMO (TMEM195)** | **strongest association with BMI-adjusted T2D**; abundance inversely correlates with HOMA-IR; trends negative with BMI; IF-validated |
+
+**All adipocyte subpopulations are significantly associated with BMI-adjusted WHR, and share *PPARG* (inversely related to WHR/HOMA-IR)**; WHR-associated PPARG SNPs also associate with PPARG mRNA and HOMA-IR. Ex vivo 14-day ASPC differentiation: hAd2/hAd6 enriched in visceral cultures, hAd4 overrepresented in subcutaneous cultures.
+
+### Mouse adipocytes (mAd1–mAd6)
+- **Little depot enrichment; strong diet dependence.** mAd1/mAd3 reduced after HFD; mAd4/mAd5 increased. mAd5 is highest in lipogenic genes.
+- Chow-associated (mAd1–3): lipid-handling/metabolic pathways. HFD-associated (mAd4–6): **HIF-1 signaling, actin cytoskeleton, NF-κB**.
+- Diet-regulated genes: **Cyp2e1, Fam13a** high in chow across nearly all subpops; **Cfd** driven largely by mAd3 (decreases under HFD); **Sept9, Cdkn1a, Fgf13** increase after HFD broadly; **Slc5a7, Dclk1** increase only in chow-associated mAd1–4.
+- Chow-only subclustering: mAd1 splits, with **mAd1C** = thermogenic **beige adipocyte** (Prdm16, Ppargc1a, Ucp1, Cidea), enriched in ING.
+- **Mouse adipocytes map poorly onto human adipocyte subpopulations** — unlike immune/vascular/ASPC compartments.
+- Sex-specific epithelial contaminants: male **Dcdc2a+** (PG/epididymal-reproductive) vs female **Erbb4+** (ING/mammary-like).
+
+## 3. Aspc — stromal progenitor compartment
+Six human (hASPC1–6) and six mouse (mASPC1–6) subpopulations, all **PDGFRA/Pdgfra+**.
+- **hASPC2 / mASPC2**: high **ALDH1A3/Aldh1a3**, resembling multipotent reticular-interstitium progenitors; mASPC2 is lost in PG with HFD → consistent with differentiation toward mASPC6.
+- **hASPC4 / mASPC4**: **EPHA3/Epha3+**, likely anti-adipogenic Areg population.
+- Integrated with published datasets: Icam1+ committed progenitors, Dpp4+ early progenitors, Cd142+ Areg cells cluster together across studies.
+- **Depot bias**: hASPC1/4/5 SAT-biased (hASPC4/5 ↑ with BMI in SAT); hASPC3/6 VAT-biased. Mouse: mASPC2 ING-enriched; mASPC5/6 EPI-enriched; **HFD dramatically increases mASPC6 (pre-adipocytes) in PG only** → HFD increases adipogenesis specifically in the visceral depot.
+
+## 4. Vascular, mesothelial and immune compartments
+- **Endothelium**: arteriolar, stalk, venular, plus lymphatic EC (LEC), pericytes and SMCs; high cross-species concordance with similar subcluster proportions.
+- **Mesothelial cells** (sNuc-seq/VAT only): three subsets hMes1–3; mouse mesothelial cells map only to hMes1/2 (none to hMes3). With higher BMI, **hMes1 decreases and hMes2 increases**; HFD leaves them unchanged.
+- **Immune (human markers)**: CD14+ macrophages; DC subpop1 ≈ **CLEC9A+**, subpop2 ≈ **CD1C+**; B cells, T cells, NK (**CD96+**), mast (**CPA3+**), neutrophil (**CSF3R+**); Tregs **CTLA4+**. Human immune composition ~30% T/NK vs ~60% macrophage/monocyte; mouse ~90% macrophage vs 3% T/NK. **Macrophage subpopulations map poorly across species.**
+- **Obesity**: mouse HFD → massive, PG-predominant macrophage expansion with proportional (dilutional) reductions of NK/T/B/DC/neutrophils and an increase in mast cells. Human: macrophage accumulation with BMI is present but less pronounced; the **largest change is hMac3 induction in VAT with higher BMI**.
+- **No major BMI effect** on human cell-type proportions overall in this cohort; METSIM deconvolution: adipocyte abundance negatively correlated with BMI, ASPCs and myeloid cells positively.
+- **Endometriosis-derived endometrial cells (PRLR+)** appear in some VAT samples.
+
+## 5. Cell–cell interactions (CellPhoneDB)
+- In **high-BMI vs low-BMI human WAT**: adipocyte–macrophage pairs were 40/84 (48%) high-BMI-specific vs 3/84 (4%) low-BMI-specific; adipocyte–endothelial 65/145 (45%) vs 6 (4%).
+- Upregulated pairs include adipocyte **JAG1/VEGFC** ↔ endothelial **NOTCH3/KDR** (angiogenic).
+- Mouse HFD: increased ligand–receptor intensity, most prominent for ASPC–adipocyte, pericyte and SMC interactions.
+- Cross-species conservation of interactions is modest. Examples: **LEP → LEPR** (endothelium), **TGFB1 → TGFBR1**.
+
+## 6. Disease and trait heritability (CELLECT)
+- **T1D**: significantly associated with B cells, T cells and NK cells.
+- **No WAT cell type associated with BMI** (consistent with neuronal control of BMI).
+- **Adipocytes**: strongest signal for **BMI-adjusted WHR**; near-significant for HDL and BMI-adjusted T2D; **hAd7** most strongly associated with T2D; hAd1 (lesser hAd4) near-significant for LDL.
+- **Mouse**: WHR associated with adipocytes and pre-adipocytes; HDL and TG with white adipocytes — implicating adipocyte differentiation as a major determinant of WHR.
+
+## 7. Key cross-cutting claims
+1. Mature adipocyte subpopulations are only recoverable by snRNA-seq — scRNA-seq SVF entirely loses the parenchymal compartment.
+2. Human adipocyte subpopulations are depot-structured (hAd1/3/4/7 SAT; hAd2/6 VAT), reproducible across subjects, and IHC/IF-validated — a genuine cellular basis for depot-specific disease risk (hAd7–T2D; hAd1/4–LDL).
+3. Adipocyte subpopulation *distribution* is depot-structured while total adipocyte/ASPC proportions are not — depot differences live within populations.
+4. A shared **PPARG** axis links every adipocyte subpopulation to BMI-adjusted WHR/HOMA-IR.
+5. Inflammatory/inflammatory-stroma remodeling with obesity is dominated by macrophage expansion (mouse, PG-biased) and by hMac3 induction in human VAT.
+6. Cross-species correspondence is strong for vascular, ASPC and non-macrophage immune cells, but poor for adipocytes and macrophages — a critical limitation for translating mouse WAT biology.
+
+```json entity-manifest
+[
+  {"type": "context", "id": "emont2022_human_mouse_wat_single_cell_atlas", "action": "create", "title": "Human and Mouse White Adipose Tissue Single-Cell/Nucleus Atlas (Emont 2022; 166,149 human + 197,721 mouse cells/nuclei; SAT vs VAT; chow vs HFD)", "cl_id": null, "parent": null, "notes": "Drop-seq SVF scRNA-seq (SAT, 9 women) + 10x 3' v3.1 sNuc-seq (paired SAT/VAT, 10 women + 3 men) + mouse sNuc-seq (ING 91,252; PG 106,469; chow vs 13-wk 60% HFD). METSIM deconvolution, floated adipocyte bulk, 57 ASPC ex vivo cultures, CellPhoneDB, CELLECT. Key caveats: adipocytes sNuc-only; mesothelial cells VAT/sNuc-only; human fasted vs mice fed; <50-cell clusters discarded."},
+  {"type": "cell_identity", "id": "adipocyte_white_subcutaneous_basal_had1", "action": "create", "title": "Human White Adipocyte hAd1 — Subcutaneous Basal Adipocyte (~40% of SAT adipocyte nuclei; few specific markers; LDL-associated)", "cl_id": "CL:0000448", "parent": null, "notes": "SAT-predominant; ex vivo hAd4 outpopulation partner; selective genes positively correlate with LDL (near-significant CELLECT); WHR-associated via shared PPARG. Recovered only by sNuc-seq."},
+  {"type": "cell_identity", "id": "adipocyte_white_visceral_basal_had2", "action": "create", "title": "Human White Adipocyte hAd2 — Visceral Basal Adipocyte (~60% of VAT adipocyte nuclei; bland pathway profile)", "cl_id": "CL:0000448", "parent": null, "notes": "Almost exclusively VAT; enriched in visceral ex vivo ASPC differentiation cultures; few specific markers (lowest subpopulation specificity)."},
+  {"type": "cell_identity", "id": "adipocyte_lipogenic_dgat2_had3", "action": "create", "title": "Human White Adipocyte hAd3 — Lipogenic/Triacylglycerol-Biosynthesis State (DGAT2+ SREBF1+ PNPLA3+; highest CFD adipsin + adiponectin)", "cl_id": "CL:0000448", "parent": null, "notes": "SAT-predominant; higher lipogenic/lower lipolytic expression; hAd3-high ex vivo cultures accumulate more lipid and larger lipid droplets."},
+  {"type": "cell_identity", "id": "adipocyte_desaturating_elovl5_had4", "action": "create", "title": "Human White Adipocyte hAd4 — Fatty-Acid-Desaturation State (ELOVL5+ FADS3+; GRIA4+ PGAP1+ IHC-validated)", "cl_id": "CL:0000448", "parent": null, "notes": "SAT-predominant, increased with BMI in SAT; negative trend with BMI; LDL-associated; overrepresented in subcutaneous ex vivo cultures. IHC for GRIA4 and PGAP1."},
+  {"type": "cell_identity", "id": "adipocyte_insulin_signaling_insr_had5", "action": "create", "title": "Human White Adipocyte hAd5 — Insulin-Signaling / Sphingolipid State (INSR+ IRS1+ IRS2+; highest lipolytic:lipogenic ratio)", "cl_id": "CL:0000448", "parent": null, "notes": "Small population, equal SAT/VAT; proportion positively correlated with BMI; OR-high with BMI-adjusted WHR; hAd5-high ex vivo cultures have less lipid and smaller droplets."},
+  {"type": "cell_identity", "id": "adipocyte_thermogenic_ebf2_had6", "action": "create", "title": "Human White Adipocyte hAd6 — Thermogenic/Beige-Like VAT State (EBF2+ ESRRG+ PPARGC1A+; axon-guidance genes; ambient TUBB3/UCHL1)", "cl_id": "CL:0000448", "parent": null, "notes": "Almost exclusively VAT; EBF2 IHC-validated; possible positive BMI association; EBF2 promoter SNP (15 kb upstream) associates with VATadj-BMI (MAF 0.23, beta 0.062 SD/allele, p=1.0e-12); hAd6-high ex vivo cultures show higher mitochondrial intensity and thermogenic gene expression; ambient neuronal markers proxy innervation."},
+  {"type": "cell_identity", "id": "adipocyte_t2d_associated_agmo_had7", "action": "create", "title": "Human White Adipocyte hAd7 — Rare T2D-Associated Adipocyte (~1%; AGMO/TMEM195+; strongest T2D association; abundance inversely correlated with HOMA-IR)", "cl_id": "CL:0000448", "parent": null, "notes": "SAT-predominant; IF-validated; CELLECT strongest BMI-adjusted T2D association of any human WAT cell type; negative trend with BMI; candidate for diabetes target discovery."},
+  {"type": "cell_identity", "id": "adipocyte_mouse_diet_subpopulations", "action": "create", "title": "Mouse White Adipocyte Subpopulations mAd1–mAd6 (chow-associated mAd1–3 vs HFD-associated mAd4–6; poor ortholog mapping to human adipocytes)", "cl_id": "CL:0000448", "parent": null, "notes": "Little depot enrichment, strong diet dependence; HFD-associated mAd4–6 enriched for HIF-1 signaling, actin cytoskeleton, NF-kB; mAd5 highest lipogenic genes; Cyp2e1/Fam13a chow-high; Sept9/Cdkn1a/Fgf13 HFD-high; Cfd driven by mAd3 (falls with HFD); Slc5a7/Dclk1 increase only in chow-associated mAd1–4. Sex-specific epithelial contaminants: male Dcdc2a+ (PG), female Erbb4+ (ING)."},
+  {"type": "cell_identity", "id": "beige_adipocyte_mad1c_prdm16_ucp1", "action": "create", "title": "Mouse Beige Adipocyte mAd1C (chow-only mAd1 substate; Prdm16+ Ppargc1a+ Ucp1+ Cidea+; ING-enriched)", "cl_id": "CL:0000447", "parent": "adipocyte_mouse_diet_subpopulations", "notes": "Detected only within chow-fed mouse adipocytes; splitting of mAd1 yields mAd1B (Prdm16/Ppargc1a high) and mAd1C (thermogenic, Ucp1+/Cidea+); enriched in inguinal vs perigonadal depot. Note inguinal lymph-node excision may de-enrich beige adipocytes."},
+  {"type": "cell_identity", "id": "adipose_progenitor_pdgfra_alhg1a3_as1", "action": "create", "title": "Adipose Stem and Progenitor Cell (ASPC) — Human hASPC1–6 and Mouse mASPC1–6 (PDGFRA+; ALDH1A3+ reticular-interstitium-like state AS2; EPHA3+ anti-adipogenic AS4)", "cl_id": "CL:0002332", "parent": null, "notes": "All PDGFRA/Pdgfra+. hASPC2/mASPC2 high ALDH1A3 (early multipotent reticular interstitium); hASPC4/mASPC4 EPHA3+ (Areg/anti-adipogenic); hASPC1/4/5 SAT-biased (ASPC4/5 rise with BMI in SAT), hASPC3/6 VAT-biased; HFD increases mASPC6 (pre-adipocyte) in PG only while mASPC2 is lost -> visceral-gated adipogenesis. Integrates with published Icam1+ committed, Dpp4+ early, Cd142+ Areg populations."},
+  {"type": "feature", "id": "white_adipocyte_subpopulation_pparg_whr_axis", "action": "create", "title": "Shared PPARG Axis Across All Human Adipocyte Subpopulations — BMI-Adjusted WHR Association and HOMA-IR (inverse) — plus LDL (hAd1/hAd4) and T2D (hAd7)", "cl_id": null, "parent": null, "notes": "PPARG is a shared selective gene across adipocyte subpopulations and is inversely related to WHR/HOMA-IR; WHR-associated PPARG SNPs also associate with PPARG mRNA and HOMA-IR. CELLECT: no WAT cell type associated with BMI; adipocytes strongest for BMI-adjusted WHR; mouse WHR also maps to adipocytes/pre-adipocytes."},
+  {"type": "feature", "id": "adipocyte_angiogenic_jag1_vegfc_notch3_kdr_axis", "action": "create", "title": "Obesity-Induced Adipocyte–Endothelial Angiogenic Ligand-Receptor Axis (adipocyte JAG1/VEGFC -> endothelial NOTCH3/KDR; LEP->LEPR, TGFB1->TGFBR1)", "cl_id": null, "parent": null, "notes": "CellPhoneDB: high-BMI samples have 48% high-BMI-specific adipocyte–macrophage pairs (vs 4% low-BMI-specific) and 45% high-BMI-specific adipocyte–endothelial pairs (vs 4%); bidirectional interactions with EC, lymphatic EC, SMC, pericytes, ASPCs; mouse HFD-driven interactions strongest for ASPC–adipocyte/pericyte/SMC; cross-species interaction conservation modest."},
+  {"type": "feature", "id": "obesity_macrophage_expansion_depot_specific", "action": "create", "title": "Obesity-Linked Adipose Macrophage Expansion — Mouse PG-Predominant Massive Increase vs Human VAT hMac3 Induction (dilutional drops in NK/T/B/DC/neutrophil)", "cl_id": null, "parent": null, "notes": "Mouse HFD massively expands macrophages (primarily perigonadal); other immune proportions fall proportionally; mast cells rise proportionally. Human: macrophage accumulation with BMI less pronounced; largest change is hMac3 induction in VAT with higher BMI. Human immune composition ~30% T/NK vs ~60% macrophage/monocyte; mouse ~90% macrophage vs 3% T/NK."},
+  {"type": "feature", "id": "cross_species_wat_mapping_concordance_divergence", "action": "create", "title": "Cross-Species WAT Mapping Concordance and Divergence — Vascular/ASPC/Non-Macrophage Immune Conserved vs Adipocyte and Macrophage Subpopulations Discordant", "cl_id": null, "parent": null, "notes": "Vascular clusters analogous with similar subcluster proportions; non-macrophage immune mapping good (some T/NK mixing); mouse mesothelial cells map only to hMes1/hMes2 (none to hMes3); mouse adipocytes map poorly onto hAd1–7; macrophage subpopulations map poorly. A key limitation for mouse-to-human translation of WAT biology."},
+  {"type": "assay", "id": "snvana_human_mouse_wat_10x_3p_dropseq_dual_modality", "action": "create", "title": "Dual-Modality WAT Profiling Workflow — 10x 3' v3.1 Single-Nucleus (flash-frozen, all depots) + Drop-seq SVF Single-Cell (collagenase digestion), with Seurat SCTransform/rPCA/Louvain and multimodal cross-species reference mapping", "cl_id": null, "parent": null, "notes": "sNuc-seq enrichment for adipocytes, vascular cells, macrophages, mesothelial cells; Drop-seq SVF under-recovers large fragile adipocytes; subclusters <50 cells dropped; ambient RNA/mito% and Scrublet used for artifact/doublet filtering; CELLECT for GWAS trait heritability (CAD, T2D, WHR, HDL, LDL, TG, T1D); CellPhoneDB for ligand-receptor analysis."}
+]
+```

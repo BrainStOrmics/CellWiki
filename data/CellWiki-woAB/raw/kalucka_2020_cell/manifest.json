@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "kalucka2020_murine_endothelial_atlas",
+    "path": "wiki/contexts/kalucka2020_murine_endothelial_atlas.md",
+    "action": "create",
+    "title": "Murine Endothelial Cell Single-Cell Transcriptome Atlas (Kalucka 2020; 11 tissues, >32,000 ECs, 78 subclusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "10x single-tube scRNA-seq; 39,182 sequenced / 32,567 QC-passed ECs (83%); Pecam1+Cdh5 gating, exclusion of Acta2/Col1a1/Hba/Hbb/Pdgfrb/Ptprc; LEC pooled separately; 86,766 reads/cell, 1,308 genes/cell; Seurat res=1 k=10, limma DE, rank-product markers, GSVA (615 MSigDB vascular sets), SCENIC (RcisTarget mm9), pseudotime; scmap annotation tool across Tabula Muris + Vanlandewijck/He/Zhao; CD105/CD31+Aqp7/Esm1/Isg15/Mki67 immunostaining validation; tissue group dominates over vessel type in hierarchical clustering."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tissue_dominant_over_vascular_bed_ec_identity",
+    "path": "wiki/features/tissue_dominant_over_vascular_bed_ec_identity.md",
+    "action": "create",
+    "title": "Tissue Context Dominance Over Vascular-Bed Type in Adult Mouse Endothelial Identity (78 subclusters group by organ, not by artery/capillary/vein)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Jaccard similarity within vascular bed > across beds is true across tissues, yet hierarchical clustering of all 78 subclusters groups by tissue: brain<->testis, liver<->spleen, SI<->colon, soleus/EDL<->heart; conserved markers abundant for artery/vein/lymphatic (>80% tissues, median rank <35) but depleted for capillary (>65% tissue-specific) -> capillary ECs most plastic; 1,180 metabolic genes reproduce tissue grouping; SCENIC tissue regulons Foxq1/Foxf1/Hoxd9/Pparg/Gata4/Gata6-Nr5a1-Nfic; complements organ_specific_ec_program_retention."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_arteriovenous_pseudotime_axis_adult_mouse",
+    "path": "wiki/cell_identities/endothelial_arteriovenous_pseudotime_axis_adult_mouse.md",
+    "action": "create",
+    "title": "Adult Mouse Endothelial Artery -> Capillary -> Vein Pseudotime Axis (Vwf/Vcam1 trajectory poles; brain end-to-end marker ladder)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Pseudotime trajectory; brain markers: arterial Gkn3/Hey1, large artery Fbln5/Cytl1 (cf. endothelial_cytl1_arterial_remodeling), capillary-arterial (arteriolar) Tgfb2/Glul, capillary Mfsd2a/Rgcc, capillary-venous (venular) Tfrc/Car4, vein Slc38a5, large vein Lcn2; terminology arteriolar='capillary-arterial', venular='capillary-venous'."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "brain_endothelial_adult_mouse_pglyrp1_foxq1",
+    "path": "wiki/cell_identities/brain_endothelial_adult_mouse_pglyrp1_foxq1.md",
+    "action": "create",
+    "title": "Adult Mouse Brain Endothelial Cell (Pglyrp1-unique, Foxq1 regulon, Mfsd2a capillary / Gkn3-Hey1 arterial / Slc38a5 vein)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Tissue-unique lead marker Pglyrp1; SCENIC regulon Foxq1; transmembrane-transport barrier gene set; BBB capillary Mfsd2a/Rgcc; blood-tissue-barrier metabolic program (Slc2a1 glucose, Slc3a2/Slc7a5 AA, Bsg FA); intra-tissue bed differences Alpl (arterial), Glul (capillary), Car4 (vein/capillary/IFN-EC), choroid plexus exception; update cross-ref to tabula_muris_brain_endothelial_heterogeneous."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "brain_choroid_plexus_fenestrated_capillary",
+    "path": "wiki/cell_identities/brain_choroid_plexus_fenestrated_capillary.md",
+    "action": "create",
+    "title": "Choroid Plexus Fenestrated Capillary EC (brain subcluster B9; 1.4%; Plvap+ Esm1+ Plpp1/3+ Cd24a+ Nrp1+; BBB-exempt)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Novel specialized brain EC phenotype; fenestrated/vascular-leak program; IHC-validated ESM1 protein (CD105/CD31+Esm1); distinct from BBB capillary (Mfsd2a+); cross-ref endothelial_esm1_tumor_angiogenic (shared ESM1 tip-like motif) and tabula_muris_brain_endothelial_heterogeneous."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_capillary_aqp7_cd36_fabp5",
+    "path": "wiki/cell_identities/intestinal_capillary_aqp7_cd36_fabp5.md",
+    "action": "create",
+    "title": "Aqp7+ Intestinal Capillary EC (subclusters C5/SI4; 5.6-23.2%; Aqp7+ Tcf15+ Cd36+ Fabp5+; Prox1-/Pdpn- — NOT lacteal)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Novel glycerol/FA-uptake capillary specialization of SI/colon; IHC-validated AQP7 protein; shares Aqp7 with ≥2-tissue conserved EC markers (Fabp4, Aqp7, Nkx2-3); gut vascular barrier gene set (basement membrane/collagen, VEGF signaling, EC migration); explicitly Prox1-/Pdpn- excludes lacteal identity."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_vein_madcam1_ackr1_hev_like",
+    "path": "wiki/cell_identities/intestinal_vein_madcam1_ackr1_hev_like.md",
+    "action": "create",
+    "title": "Madcam1+ Intestinal Vein EC / HEV-like (subclusters C6/SI5; 4.7-5.0%; Madcam1+ Lrg1+ Ackr1+ Bgn+)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Mucosal HEV-like venous specialization; Madcam1/Lrg1/Ackr1 adhesion-chemokine axis; update cross-ref endothelial_ackr1_hev_like (ACKR1/SELP/SELE/IL33/MADCAM1+ HEV-like PCV) — Kalucka is the gut-specific adult mouse instance."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_interferon_activated_isg15_cross_tissue",
+    "path": "wiki/cell_identities/endothelial_interferon_activated_isg15_cross_tissue.md",
+    "action": "create",
+    "title": "Interferon-Activated EC — Cross-Tissue IFN Hub (B8/EDL5/H6/So6/Sp6; 1.7-11.6%; 8 shared ISGs, ISG15+ IHC-validated)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Present in brain, heart, skeletal muscle, spleen; 8 common interferon-induced genes; ISG15 protein validated by double immunostaining; update/merge cross-ref endothelial_interferon_antiviral_isg_state (brain IC 10 Ifit1/2/3 state)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_angiogenic_tip_apln_col4a2_cross_tissue",
+    "path": "wiki/cell_identities/endothelial_angiogenic_tip_apln_col4a2_cross_tissue.md",
+    "action": "create",
+    "title": "Angiogenic/Tip-Like EC — Cross-Tissue Apln+ Col4a2+ Trp53i11+ (K7/H7/EDL6/So7/T6; 2.1-11.1%; heart, muscle, kidney, testis)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Shared tip-cell gene module Apln/Col4a2/Trp53i11; absent from liver/spleen/colon angiogenic dominance; update cross-ref endothelial_tip_cxcr4_angiogenic (fetal E02-tip-CXCR4) and crc_endothelial_ps10_tip_angiogenic_proliferating."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_proliferating_mki67_li6_sp7",
+    "path": "wiki/cell_identities/endothelial_proliferating_mki67_li6_sp7.md",
+    "action": "create",
+    "title": "Proliferating EC (liver Li6 1.4%; spleen Sp7 0.6%; CDK/HMG program; 22 shared genes; MKI67+ IHC-validated)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Homeostatic cycling ECs; low-frequency Li6/Sp7; cyclin-dependent kinases + HMG genes; MKI67 protein validated by immunostaining."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "adult_mouse_liver_endothelial_gata4",
+    "path": "wiki/cell_identities/adult_mouse_liver_endothelial_gata4.md",
+    "action": "create",
+    "title": "Adult Mouse Liver Endothelial Cell (Gata4 regulon; scavenging + immunoregulation; bed-specific Nt5c3 artery / Aass capillary / Ptgs1 vein)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Tissue cluster pairs with spleen; GSVA scavenging/immunoregulation; SCENIC Gata4; intra-bed metabolic markers Nt5c3 (arterial), Aass (capillary), Ptgs1 (venous); distinct from LSEC identity (MacParland CLEC4G/LYVE1 framework) — update cross-ref lssec_clec4g_lyve1 and endothelial_cxcl12_perivascular as related but not identical."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "adult_mouse_lung_endothelial_tmem100_foxf1",
+    "path": "wiki/cell_identities/adult_mouse_lung_endothelial_tmem100_foxf1.md",
+    "action": "create",
+    "title": "Adult Mouse Lung Endothelial Cell (Tmem100-unique; Foxf1 regulon; MHC-II+ immunoregulatory; cAMP metabolism)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Tissue-unique marker Tmem100; SCENIC Foxf1; immunoregulatory/MHC-class-II immune-surveillance signature and cAMP biosynthesis; lung veins distinct metabolism; update cross-ref endothelial_capillary_tmem100_scavenging (fetal E11-capillaries-TMEM100)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "adult_mouse_testis_endothelial_hoxd9_lcn2",
+    "path": "wiki/cell_identities/adult_mouse_testis_endothelial_hoxd9_lcn2.md",
+    "action": "create",
+    "title": "Adult Mouse Testis Endothelial Cell (Lcn2-unique; Hoxd9 regulon; blood-testis barrier transmembrane-transport signature)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Tissue-unique marker Lcn2 (also brain large-vein marker); SCENIC Hoxd9; pairs hierarchically with brain (blood-tissue barrier transport program); part of angiogenic pool (T6)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "adult_mouse_skeletal_muscle_endothelial_pparg",
+    "path": "wiki/cell_identities/adult_mouse_skeletal_muscle_endothelial_pparg.md",
+    "action": "create",
+    "title": "Adult Mouse Skeletal Muscle Endothelial Cell (Pparg regulon; redox homeostasis + membrane transport; lipid uptake)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Tissue unique marker set absent from brain/liver; SCENIC Pparg; hierarchical pairing soleus<->EDL<->heart (oxidative-microenvironment redox/lipid program); same tissue cluster contains IFN (EDL5), angiogenic (EDL6) and muscle bed subclusters."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "adult_mouse_spleen_endothelial_gata6_nfic",
+    "path": "wiki/cell_identities/adult_mouse_spleen_endothelial_gata6_nfic.md",
+    "action": "create",
+    "title": "Adult Mouse Spleen Endothelial Cell (Gata6 + Nr5a1 + Nfic regulons; scavenging/cholesterol metabolism; Sp7/Sp6)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Tissue cluster pairs with liver (scavenging/immunoregulation); cholesterol-metabolism signature; SCENIC Gata6/Nr5a1/Nfic; contains Sp6 IFN-EC and Sp7 proliferating EC."
+  }
+]

@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "tabula_muris_2018_20_organ_mouse_atlas",
+    "path": "wiki/contexts/tabula_muris_2018_20_organ_mouse_atlas.md",
+    "action": "create",
+    "title": "Tabula Muris 20-Organ Adult Mouse Single-Cell Atlas (Schaum 2018; FACS + droplet, 100,605 cells, 3F/4M C57BL/6JN, perfused organs, GSE109774)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Umbrella context page for the Nature 2018 Tabula Muris. Records: 20 organs from the same 7 mice; perfused organs enabling tissue-resident immune capture; dual assay (FACS plate-based full-length + 10x droplet 3'); 100,605 retained cells (44,949 FACS / 55,656 droplet); resources tabula-muris.ds.czbiohub.org, Figshare, GEO GSE109774; both sexes per organ; fat depots = brown, gonadal, mesenteric, subcutaneous."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "tabula_muris_dual_facs_droplet_paired_platform",
+    "path": "wiki/assays/tabula_muris_dual_facs_droplet_paired_platform.md",
+    "action": "create",
+    "title": "Tabula Muris Dual-Platform Design — FACS Plate-Based Full-Length + 10x Droplet 3' Counting on the Same Tissue",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cross-method comparison: 33 shared populations, bulk profile Pearson r = 0.74-0.90; spleen and kidney cell-type proportion r = 0.99 without marker-based sorting; FACS ~814,488 reads/cell vs droplet ~7,709 UMIs/cell; FACS yields ~2x more genes/cell in bladder, liver, lung, mammary gland, trachea, tongue, spleen but comparable in heart and marrow (libraries near saturation); droplet uniquely recovers kidney mesangial cells and splenic DC/NK; QC >=500 genes, >=50,000 reads (FACS) or >=1,000 UMI (droplet); Seurat v2.2.1, log-dispersion 0.5 variable genes, Louvain + tSNE."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "tabula_muris_lec_chodl_limb_muscle",
+    "path": "wiki/cell_identities/tabula_muris_lec_chodl_limb_muscle.md",
+    "action": "create",
+    "title": "Lymphatic Endothelial Cell, Chodl+ (Novel Limb-Muscle Endothelial Population; Tabula Muris)",
+    "cl_id": "CL:0002138",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Newly reported in Tabula Muris 2018: a Chodl-expressing cell population found in limb muscle. Annotated here as lymphatic endothelial (Chodl is a canonical LEC gene); note the paper's own framing as a novel marker-defined limb-muscle population and that the parent endothelial_cell already hosts LYVE1+ and PROX1+ LEC children. Orthogonal to the human/mouse liver LEC2/eLTo and cardiac L-EC pages."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "tabula_muris_brain_endothelial_heterogeneous",
+    "path": "wiki/cell_identities/tabula_muris_brain_endothelial_heterogeneous.md",
+    "action": "create",
+    "title": "Brain Endothelial Cell — Transcriptionally Heterogeneous In Vivo (Tabula Muris 20-Organ Survey)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "One of the paper's four explicit notable discoveries: transcriptional heterogeneity among brain endothelial cells in the 20-organ mouse survey. Container page for cross-organ EC comparison (Tabula Muris clusters 3 and 48, endothelial cells pooled from >=5 organs; cluster 3 n=2,379 with 10 mis-annotated thymus 'leukocyte' cells that are Pecam1+ endothelium). Distinct from the mouse embryonic brain EC subclusters (Cytl1+, Clu+, Fabp4+) already in the KB, which are developmental rather than adult whole-body."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "tabula_muris_endothelial_cell_crossorgan_cluster",
+    "path": "wiki/cell_identities/tabula_muris_endothelial_cell_crossorgan_cluster.md",
+    "action": "create",
+    "title": "Cross-Organ Endothelial Cell Cluster (Tabula Muris FACS Clusters 3 & 48; >=5 Organs)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Evidence that cell-type identity dominates tissue-of-origin in the 20-organ pooled FACS tSNE: endothelial cells from >=5 organs co-cluster (clusters 3 and 48). Useful as the empirical anchor for cross-organ EC aggregation pages. Contrast the mesenchymal/stromal analogue (clusters 1 and 24, >=4 organs) and the B-cell cross-organ cluster (cluster 2)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "thymic_double_positive_rag_dntt_t_cell",
+    "path": "wiki/cell_identities/thymic_double_positive_rag_dntt_t_cell.md",
+    "action": "create",
+    "title": "Thymic Double-Positive Uncommitted T Cell (Rag1+ Rag2+ Dntt/TdT+; Cd4+ Cd8a+; Tabula Muris T-cell cluster 0)",
+    "cl_id": "CL:0000809",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Cluster 0 of the collective 5-cluster FACS T-cell analysis: V(D)J recombination ongoing, Rag1/Rag2/Dntt (TdT) high, Cd4 and Cd8a co-expressed. Earliest stage on the Tabula Muris thymic T axis (cluster 0 -> cluster 4 proliferating pre-T -> cluster 3 Cd5-high positive selection -> clusters 1/2 mature)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "thymic_pre_t_cell_proliferating_post_vdj",
+    "path": "wiki/cell_identities/thymic_pre_t_cell_proliferating_post_vdj.md",
+    "action": "create",
+    "title": "Proliferating Thymic Pre-T Cell (Post-V(D)J Expansion; Tabula Muris T-cell cluster 4)",
+    "cl_id": "CL:0000893",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Cluster 4 of the Tabula Muris collective T-cell analysis: proliferating thymic pre-T cells representing the post-V(D)J-rearrangement expansion burst. Positioned between the Rag1/Rag2/Dntt+ double-positive cluster 0 and the Cd5-high (positive-selection-like) cluster 3. Links to the cell_cycle_program feature."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "thymic_cd5_high_positive_selection_t_cell",
+    "path": "wiki/cell_identities/thymic_cd5_high_positive_selection_t_cell.md",
+    "action": "create",
+    "title": "Cd5-high Thymic T Cell — Positive-Selection-Like State (Tabula Muris T-cell cluster 3)",
+    "cl_id": "CL:0000809",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Cluster 3 of the Tabula Muris collective T-cell analysis, defined by high Cd5 and interpreted by the authors as consistent with positive selection. Predominantly single-positive (Cd4+ or Cd8a+) mature-differentiating thymocytes. Immune checkpoint relevance: Cd5 dosage tracks TCR signal strength."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "activated_t_cell_mhc_class_ii_expression",
+    "path": "wiki/cell_identities/activated_t_cell_mhc_class_ii_expression.md",
+    "action": "create",
+    "title": "Activated Non-Thymic T Cell Expressing MHC Class II (H2-Aa+ H2-Ab1+ IL2RA/b-high; Tabula Muris T-cell cluster 2)",
+    "cl_id": "CL:0000899",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Tabula Muris T-cell cluster 2: mostly non-thymic activated T cells with high-affinity IL-2 receptor (Il2ra, Il2rb) and MHC class II (H2-Aa, H2-Ab1) expression. Headline finding: MHC-II was thought restricted to professional APCs in mouse (already documented in human T cells). Tissue-resident rather than blood-derived because the survey used perfused organs. Cross-references feature mhc_class_ii_expression_activated_mouse_t_cell."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mature_splenic_t_cell_resting",
+    "path": "wiki/cell_identities/mature_splenic_t_cell_resting.md",
+    "action": "create",
+    "title": "Mature Splenic T Cell (Resting/Non-Activated; Tabula Muris T-cell cluster 1)",
+    "cl_id": "CL:0000898",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Cluster 1 of the Tabula Muris collective T-cell analysis: mature T cells, predominantly splenic, mostly single-positive Cd4+ or Cd8a+, non-activated (contrast cluster 2 with Il2ra/Il2rb + MHC-II). Serves as the naive/mature homeostatic anchor on the 5-cluster T axis."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "mhc_class_ii_expression_activated_mouse_t_cell",
+    "path": "wiki/features/mhc_class_ii_expression_activated_mouse_t_cell.md",
+    "action": "create",
+    "title": "MHC Class II Expression by Adult Mouse T Cells (H2-Aa/H2-Ab1; previously thought APC-restricted in mouse)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "One of the four explicit notable discoveries of Tabula Muris 2018. Adult mouse T cells (T-cell cluster 2, non-thymic, activated, Il2ra+/Il2rb+) express MHC class II H2-Aa and H2-Ab1. Previously held to be restricted to professional APCs in mouse (known in human T cells). Conceptually links to human CD8+ MHC-II predictive signature (HLA-DRA/DQA1/DQB1/CD74) in the KB; plausible caveat: could partly reflect ambient/APC-droplet admixture, but the authors report it as a finding in perfused, plate-based data."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "transcription_factor_grammar_136_tf_atlas_entanglement",
+    "path": "wiki/features/transcription_factor_grammar_136_tf_atlas_entanglement.md",
+    "action": "create",
+    "title": "Transcription-Factor Grammar of Cell Types — 1,016 TFs Expressed, 136 TFs Suffice, Entanglement 0.11 vs 0.22 Surface Markers / 0.25 Splicing Factors",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris TF framework: 1,016 TFs expressed across the atlas; TF-only hierarchical clustering of averaged cell-type profiles reproduces the cell-ontology dendrogram with entanglement 0.11, vs 0.22 for cell-surface markers, 0.25 for RNA-splicing factors, 0.34 for both combined. Random-forest variable selection yields 136 TFs sufficient to define all cell types across all organs. Per-type distinguishing TF sets range 2-813 TFs and are not unique to each type. Published reprogramming cocktails are recapitulated, and for hepatocytes, satellite cells and oligodendrocytes the published reprogramming TFs are the top variables segregating those cell types."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tf_set_reprogramming_factor_nomination",
+    "path": "wiki/features/tf_set_reprogramming_factor_nomination.md",
+    "action": "create",
+    "title": "TF-Set Nomination of New Cellular Reprogramming Schemes (published cocktails recovered; hepatocyte, satellite cell, oligodendrocyte top variables)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Actionable corollary of the TF framework (feature tf_grammar child): the atlas recovers published reprogramming factor sets and identifies top-variable TFs for hepatocytes, satellite cells and oligodendrocytes, thereby nominating untested reprogramming cocktails. Reuse pattern: treat as a design heuristic for direct-conversion experiments; independent of tabula_muris_bone_marrow_satellite_cell-style identity pages."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tabula_muris_limb_muscle_chodl_novel_population",
+    "path": "wiki/features/tabula_muris_limb_muscle_chodl_novel_population.md",
+    "action": "create",
+    "title": "Chodl-Expressing Novel Cell Population in Limb Muscle",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Explicitly flagged as a novel / previously unreported expression phenomenon in Tabula Muris 2018. Paired cell-identity page: tabula_muris_lec_chodl_limb_muscle. Chodl is a canonical lymphatic endothelial marker in other contexts, so the finding also raises the question of unannotated limb-muscle lymphatics."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "adult_pancreas_neurog3_hex3_prss53_novel_roles",
+    "path": "wiki/features/adult_pancreas_neurog3_hex3_prss53_novel_roles.md",
+    "action": "create",
+    "title": "Potential New Roles for Neurog3, Hex3 and Prss53 in Adult Pancreas",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tabula Muris notable discovery. Adult pancreatic expression of Neurog3 (neurogenin-3) is unexpected given its canonical embryonic endocrine-progenitor role, implying a retained endocrine-progenitor-like or delta-cell-adjacent compartment; Hex3 and Prss53 likewise nominated. Cross-reference the KB's pancreatic islet alpha/beta/epsilon and pancreatic_ductal_cell_cftr pages when refining."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tabula_muris_celltype_identity_dominates_batch",
+    "path": "wiki/features/tabula_muris_celltype_identity_dominates_batch.md",
+    "action": "create",
+    "title": "Cell-Type Identity Dominates Batch, Tissue-of-Origin and Dissociation Effects (54 FACS clusters; 25 spanning >=5 organs; <4% mis-annotation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Central methodological claim. Pooled FACS tSNE: 54 clusters, 25 with cells from >=5 organs; endothelial in clusters 3 and 48 (>=5 organs), mesenchymal/stromal in clusters 1 and 24 (>=4 organs), B cells across fat, limb muscle, lung, spleen, marrow and liver in cluster 2. Heterogeneity scoring: coherent mixed-organ clusters score low; cluster 53 (astrocytes + epithelial) is the highest-heterogeneity warning case. Cluster-level annotation means mis-annotation limited to populations <30 cells (<4% of dataset); worked example: 10 thymus 'leukocyte'-annotated cells in cluster 3 (n=2,379) are Pecam1+ endothelium. Consequence: tissue-of-origin and dissociation are secondary axes, justifying cross-organ cell-type aggregation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tabula_muris_gene_detection_platform_organ_confound",
+    "path": "wiki/features/tabula_muris_gene_detection_platform_organ_confound.md",
+    "action": "create",
+    "title": "Platform-by-Organ Gene-Detection Confound (FACS ~2x droplet genes/cell in 7 organs, comparable in heart and marrow)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Quantified detection gap that must be controlled in cross-organ comparisons: genes/cell differs by organ and platform — bladder ~4,900 FACS / ~2,900 droplet / ~900 microwell-seq; kidney ~1,400 FACS / ~1,900 droplet / ~500 microwell-seq. FACS yields ~2x droplet genes/cell in bladder, liver, lung, mammary gland, trachea, tongue and spleen, but is comparable in heart and marrow; authors argue sequencing depth is not the cause (libraries near saturation). Also records the dissection/artifact ledger: IEG and dissociation markers are organ-specific in magnitude and do not prevent cell-type identification; and the study had no sample-size justification, no randomization and no blinding."
+  }
+]

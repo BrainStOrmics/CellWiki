@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "braun2023_first_trimester_human_brain_atlas",
+    "path": "wiki/contexts/braun2023_first_trimester_human_brain_atlas.md",
+    "action": "create",
+    "title": "First-Trimester Developing Human Brain Atlas (Braun 2023; 5–14 p.c.w., 26 embryos, 1.67M cells, 616 clusters; scRNA-seq + EEL FISH + Visium)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Context for all Braun 2023 pages. 111 samples, 10x 3' v2/v3, Harmony/Scanorama/scVI, EEL FISH 440-gene spatial validation, prosomeric atlas, dissection-provenance classifier, 15 female donors (XIST)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "eel_fish_spatial",
+    "path": "wiki/assays/eel_fish_spatial.md",
+    "action": "create",
+    "title": "EEL FISH (Enhanced Electric-Field FISH) — 440-Gene Spatial Transcriptomics with BoneFight/FISHscale Cluster-to-Domain Mapping",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "3 sagittal sections; spatially validates scRNA-seq clusters against anatomical domains; complements 8-section Visium in Braun 2023."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neuroblast_nhlh1_human_developing",
+    "path": "wiki/cell_identities/neuroblast_nhlh1_human_developing.md",
+    "action": "create",
+    "title": "Human Developing-Brain Neuroblast (NHLH1+ PPP1R17+ NEUROD4+; subventricular zone; absent from ventral forebrain GABAergic trajectory)",
+    "cl_id": "CL:0000233",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "SVZ between VZ and mantle; NHLH1-negative in the DLX2+ GABAergic lineage is a lineage discrimination feature; NRXN3 marks late GABAergic neuroblasts at 5 p.c.w."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neuronal_ipc_human_developing",
+    "path": "wiki/cell_identities/neuronal_ipc_human_developing.md",
+    "action": "create",
+    "title": "EOMES/NHLH1/NEUROD4+ Neuronal Intermediate Progenitor (radial-glia-like SOX2+ vs neuron-like BCL11B+/NEUROD6+/INA+; mostly S phase)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "neuroblast_nhlh1_human_developing",
+    "notes": "Late-G1/early-S fate decision; neuron-like IPCs have higher total UMI across cycle and 72 differentiation genes (INA, STMN2, SNAP25, BCL11B); longer S phase than RG."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "immature_neuron_migrating_human_fetal",
+    "path": "wiki/cell_identities/immature_neuron_migrating_human_fetal.md",
+    "action": "create",
+    "title": "Immature / Migrating Human Fetal Neuron (INA+ DAB1+ VLDLR+ DSCAM+; STMN2+ mantle zone)",
+    "cl_id": "CL:0000678",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Post-migratory Reelin-pathway genes; appears as mantle-zone NRXN3/STMN2 population at 5 p.c.w."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pre_astrocyte_human_fetal",
+    "path": "wiki/cell_identities/pre_astrocyte_human_fetal.md",
+    "action": "create",
+    "title": "Fetal Pre-Astrocyte (TNC+ BCAN+ AQP4+ GJA1+; ~half of glioblasts; diencephalon/midbrain/hindbrain)",
+    "cl_id": "CL:0000127",
+    "cl_hint": null,
+    "parent": "astrocyte",
+    "notes": "Retains region-specific identity; telencephalic pre-astrocytes likely arise after 14 p.c.w. (low AQP4 in late telencephalic glioblasts)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cop_committed_oligodendrocyte_precursor_human",
+    "path": "wiki/cell_identities/cop_committed_oligodendrocyte_precursor_human.md",
+    "action": "create",
+    "title": "Committed Oligodendrocyte Precursor (COP; ENPP6+ MAG+; hindbrain-predominant, from 6 p.c.w.; lineage-arrested 5.5–14 p.c.w.)",
+    "cl_id": "CL:0002453",
+    "cl_hint": null,
+    "parent": "oligodendrocyte",
+    "notes": "Human-specific BMPER (BMP antagonist, may modulate differentiation rate) vs mouse Cbln2; no mature oligodendrocytes observed in this window — possible non-myelinating roles."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "opc_regional_patterning_human_fetal",
+    "path": "wiki/cell_identities/opc_regional_patterning_human_fetal.md",
+    "action": "create",
+    "title": "Fetal OPC Regional Identity Axis (PRRX1/FOXG1 forebrain; EN1/AGMO midbrain; HOXD3/ZNF703 hindbrain; retained in cycling OPCs)",
+    "cl_id": "CL:0002086",
+    "cl_hint": null,
+    "parent": "oligodendrocyte",
+    "notes": "8 OPC clusters/6190 cells; regional identity established before post-mitotic state; PRRX1 linked to quiescence/reduced proliferation-migration; human RIT2 vs mouse Cdo1; 67/211 (32%) human–mouse DEG sharing (PDGFRA, ENPP6, MAG, BMP4 conserved)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_pallial_lineage_emx1_human_fetal",
+    "path": "wiki/cell_identities/cortical_excitatory_pallial_lineage_emx1_human_fetal.md",
+    "action": "create",
+    "title": "Human Fetal Pallial Excitatory Lineage (EMX1+; radial glia → IPC → neuroblast → neuron; cell-cycle loops with inside-out maturation gradient; minor RELN+ Cajal–Retzius branch)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Scanorama per-p.c.w. + scVI across ages; late FABP7/POU3F2/HTRA1, early GADD45B/TTR/DDIT4/LEF1; POU3F2/POU3F3 promote SATB2+ upper-layer neurons; 72 differentiation-associated genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "forebrain_gabaergic_radial_glia_dlx2_human_fetal",
+    "path": "wiki/cell_identities/forebrain_gabaergic_radial_glia_dlx2_human_fetal.md",
+    "action": "create",
+    "title": "Human Fetal DLX2+ Ganglionic-Eminence GABAergic Progenitor/Lineage (FOXG1+/EMX1−; MGE→cortex/hippocampus from 6 p.c.w., CGE from 9 p.c.w.; NHLH1-negative)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "Branched trajectories from RG/glioblasts plus two IPC types; non-telencephalic FOXD1+ (6 p.c.w., thalamus) and CALB2+ (8 p.c.w.) cells cluster but are FOXG1−; 14 p.c.w. MGE-marker+/FOXG1+ thalamic CRABP1+ trajectory."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "radial_glia_to_glioblast_switch_timing_cascade",
+    "path": "wiki/features/radial_glia_to_glioblast_switch_timing_cascade.md",
+    "action": "create",
+    "title": "Radial-Glia→Glioblast Switch Timing Cascade (hindbrain ~7.5 → midbrain ~9.5 → forebrain ~10.5 p.c.w.) with Causal Glioblast-First Emergence of Pre-Astrocytes/Pre-OPCs/OPCs",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Caudal-to-rostral maturation wave; OPCs hindbrain from 6 p.c.w., midbrain/forebrain ~8 p.c.w.; neuronal IPCs, immune, oligodendrocyte and vascular fractions rise with age while RG fraction declines."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "radial_glia_late_early_human_fetal_program",
+    "path": "wiki/features/radial_glia_late_early_human_fetal_program.md",
+    "action": "create",
+    "title": "Late-vs-Early Radial Glia/Glioblast Program (728 DEGs; late TNC/HOPX/FAM107A/ECM/focal-adhesion/axon-guidance; conserved mouse–human; reinterprets 'basal radial glia' markers)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Late markers HOPX/FAM107A/TNC argued to be a broader late RG/glioblast program rather than a distinct basal RG type; region-specific temporal markers HOPX (late RG/IPC) and NHLH2 (early neuroblast)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "g1_to_s_ipc_fate_decision_umi_and_72_gene_program",
+    "path": "wiki/features/g1_to_s_ipc_fate_decision_umi_and_72_gene_program.md",
+    "action": "create",
+    "title": "Late-G1/Early-S IPC Fate Decision — UMI-Content + 72 Differentiation-Associated Genes (INA, STMN2, SNAP25, BCL11B; SOX2 Loss) Separating Neuron-Like vs Radial-Glia-Like IPCs",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Neuron-like IPCs show higher total UMI across the cell cycle; differentiation transition occurs shortly after M phase; non-cycling IPCs may represent direct RG→neuron differentiation; DeepCycle-resolved mitosis shows sharp UMI drop."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "regional_glial_identity_retention_human_fetal",
+    "path": "wiki/features/regional_glial_identity_retention_human_fetal.md",
+    "action": "create",
+    "title": "Regional Identity Retention Across Macroglial/Neuronal Lineages (region-specific RG → intermediate states → region-matched neurons, astrocytes, oligodendrocytes; immune/vascular/mesenchymal lack regional specificity)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Glioblast heterogeneity dominated by region not time; links to site-specific pediatric high-grade glioma mutations (H3.1 K27M thalamus/pons; H3.3 G34V/R cortex/striatum)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cortical_interneuron_ganglionic_eminence_arrival_timing",
+    "path": "wiki/features/cortical_interneuron_ganglionic_eminence_arrival_timing.md",
+    "action": "create",
+    "title": "Ganglionic-Eminence Interneuron Arrival Timing (MGE-derived to cortex/hippocampus from 6 p.c.w.; CGE-derived from 9 p.c.w.; LGE-cortical assignments = misdissection)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Supports sequential MGE-then-CGE cortical recruitment; non-telencephalic DLX2+/DLX2− interneuron-like cells in diencephalon/thalamus/hypothalamus are excluded on FOXG1− status."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cop_lineage_arrest_myelination_absence_human_fetal",
+    "path": "wiki/features/cop_lineage_arrest_myelination_absence_human_fetal.md",
+    "action": "create",
+    "title": "COP Lineage Arrest / Absence of Mature Oligodendrocytes in 5.5–14 p.c.w. Human Brain (possible non-myelinating COP function; human BMPER vs mouse Cbln2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "ENPP6+ MAG+ COPs accumulate but do not progress to myelinating oligodendrocytes in this window; hindbrain-predominant, from 6 p.c.w."
+  }
+]

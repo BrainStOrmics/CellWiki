@@ -1,0 +1,145 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "nsclc_anti_pd1_temporal_tracing_liu2021",
+    "path": "wiki/contexts/nsclc_anti_pd1_temporal_tracing_liu2021.md",
+    "action": "create",
+    "title": "NSCLC Anti-PD-1 + Chemotherapy Temporal scRNA/scTCR Cohort (Liu 2021; 47 biopsies, 36 patients)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Paired pre/post tumor biopsies (33 treatment-naive, 9 post-treatment responsive, 5 post-treatment nonresponsive), matched blood bulk TCR-seq and P019 post-treatment blood scRNA+scTCR; external BCC/SCC/melanoma/liver cancer and mouse LCMV reanalysis; IHC CD8A/CXCL13/TIM3 confirmation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_precursor_exhausted_texp",
+    "path": "wiki/cell_identities/cd8_t_precursor_exhausted_texp.md",
+    "action": "update",
+    "title": "Precursor Exhausted CD8+ T Cell (Texp, GZMK+/NR4A2+)",
+    "cl_id": "CL:0002056",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Liu 2021 splits Texp into Texp1 (GZMK+ NR4A2-, most circulating-like) and Texp2 (GZMK+ NR4A2+); both have low coinhibitory molecules; post-treatment CXCL13 induction in Texp requires TME context (TCR + TGFb signaling); residency gradient Texp1 < Texp2 < terminal Tex."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_exhausted_layn",
+    "path": "wiki/cell_identities/cd8_t_exhausted_layn.md",
+    "action": "update",
+    "title": "Terminally Exhausted CD8+ T Cell (LAYN+/CXCL13+)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Liu 2021: PDCD1/CTLA4/HAVCR2-high, ENTPD1/ITGAE+ tumor-reactive signature; highest tissue-residency and exhaustion score; irreversible endpoint in Texp1->Texp2->terminal Tex trajectory; IHC phenotype CD8A+CXCL13+TIM3+; CXCL13 constitutively expressed in treatment-naive disease."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_treg_tnfrsf9",
+    "path": "wiki/cell_identities/cd4_treg_tnfrsf9.md",
+    "action": "update",
+    "title": "Activated 4-1BB+ Regulatory T Cell (TNFRSF9+ Treg)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Liu 2021: enriched in pretreatment and post-treatment nonresponsive NSCLC; upregulates IL1R2, REL, LAYN; associated with poor prognosis in TCGA LUAD; total Treg fraction increases in nonresponse post-treatment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_texp1_gzmk_nr4a2_neg",
+    "path": "wiki/cell_identities/cd8_t_texp1_gzmk_nr4a2_neg.md",
+    "action": "create",
+    "title": "Texp1: GZMK+ NR4A2- Precursor Exhausted CD8+ T Cell (Circulating-Like)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cd8_t_precursor_exhausted_texp",
+    "notes": "Liu 2021 Tex state; low coinhibitory molecules, GZMK-high, NR4A2-negative; strongest similarity to mouse Tex_prog2 / intermediate Tex (Beltra) and transitory Tex (Hudson); most 'circulating-like', least tissue-resident; pretreatment CXCL13-low; origin state of Texp1->Texp2->terminal Tex trajectory."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_texp2_gzmk_nr4a2_pos",
+    "path": "wiki/cell_identities/cd8_t_texp2_gzmk_nr4a2_pos.md",
+    "action": "create",
+    "title": "Texp2: GZMK+ NR4A2+ Intermediate Precursor Exhausted CD8+ T Cell",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cd8_t_precursor_exhausted_texp",
+    "notes": "Liu 2021 Tex state; GZMK high with NR4A2 positive; intermediate/transitory Tex signature; intermediate tissue residency between Texp1 and terminal Tex; CXCL13 induced post-treatment in the TME."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_tex_proliferative",
+    "path": "wiki/cell_identities/cd8_t_tex_proliferative.md",
+    "action": "create",
+    "title": "Proliferative Exhausted CD8+ T Cell (Proliferative Tex)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cd8_t_exhausted_layn",
+    "notes": "Liu 2021: Tex state defined by proliferation gene program; includes proliferative Texp (progenitor-like) within pretreatment tumors; captured in the proliferative CD8+ broad group alongside Texp."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_th1_cxcl13",
+    "path": "wiki/cell_identities/cd4_t_th1_cxcl13.md",
+    "action": "create",
+    "title": "CXCL13+ Th1-Like CD4+ T Cell",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Liu 2021: expands post-treatment in responsive NSCLC tumors; markedly more expanded clonotypes (clone size >2) in responsive vs nonresponsive; enriched in external post-treatment responsive BCC data; IFN-g/Th1 program, FOXP3-negative; proposed to support antitumor immunity and tumor rejection."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "tcr_clonotype_tracing_shared_clonotypes",
+    "path": "wiki/assays/tcr_clonotype_tracing_shared_clonotypes.md",
+    "action": "create",
+    "title": "Paired scTCR-seq Clonotype Tracing (Shared-Clonotype Discovery Across Sites & Timepoints)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Liu 2021 method: paired TCRa/b clonotypes across pre/post tumor biopsies and matched blood (bulk TCR-seq + scRNA+scTCR) to define re-emerged, pretreatment-specific, post-specific and blood-overlapping clonotypes; STARTRAC clonal expansion metrics; 56.6% of 135,391 T cells carried productive paired TCR; 43,713 clonotypes."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "clonal_revival_peripheral_replenishment",
+    "path": "wiki/features/clonal_revival_peripheral_replenishment.md",
+    "action": "create",
+    "title": "Clonal Revival (Peripheral Replenishment of New and Pre-Existing Tex Clonotypes)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Liu 2021: 87% of new tumor Tex clonotypes and 63% of re-emerged clonotypes detected only in post-treatment blood; clone size correlates blood-tumor; 62.2% of post-treatment Tex share clonotypes with pretreatment tumor of same patient; re-emerged clones (n=152) larger than pretreatment-specific (n=98) or post-specific (n=159); frequency of re-emerged clones increases monotonically with pretreatment Tex clone number (BCC replacement-dominant vs NSCLC hot tumors); extends 'clonal replacement' concept."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "texp_to_terminal_tex_blocked_transition_checkpoint",
+    "path": "wiki/features/texp_to_terminal_tex_blocked_transition_checkpoint.md",
+    "action": "create",
+    "title": "Texp1 -> Texp2 -> Terminal Tex Unidirectional Trajectory & Anti-PD-1 Blocked Transition Model",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Liu 2021: RNA velocity + GSEA support one-directional Texp1->Texp2->terminal Tex; no evidence of terminal Tex reprogramming to Texp (epigenetic stability); anti-PD-1 proposed to block Texp->terminal Tex transition while permitting CXCL13 expression; terminal Tex proportion changes bidirectionally by baseline Tex level; post-treatment responsive Tex lower exhaustion signatures than nonresponsive."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cxcl13_tme_context_dependent_induction",
+    "path": "wiki/features/cxcl13_tme_context_dependent_induction.md",
+    "action": "create",
+    "title": "CXCL13 Induction Restricted to the Tumor Microenvironment (TME-Context-Dependent Texp Modulation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Liu 2021: CXCL13 highly and exclusively expressed in Tex vs Tex-irrelevant CD8; Texp CXCL13 high only post-treatment, low pretreatment; absent in treatment-naive external datasets and in peripheral Tex-TCR-sharing Texp (P019 blood, permutation P vs intratumoral Texp); exhaustion score correlates with CXCL13 across metacells (P<2.2e-16); requires concurrent TCR + TGFb signaling in TME; CXCL13 proposed to recruit immune cells and drive tertiary lymphoid structures."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cxcl13_tim3_ihc_texp_terminal_tex_readout",
+    "path": "wiki/features/cxcl13_tim3_ihc_texp_terminal_tex_readout.md",
+    "action": "create",
+    "title": "CXCL13/TIM3 IHC Readout: CD8A+CXCL13+TIM3- (Texp) vs CD8A+CXCL13+TIM3+ (Terminal Tex)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Liu 2021 multicolor IHC on 4 treatment-naive and 3 on-treatment responsive NSCLC biopsies; CXCL13+ Texp (TIM3-) more abundant after anti-PD-1 treatment; scRNA-seq CD8 proportion correlates with IHC."
+  }
+]

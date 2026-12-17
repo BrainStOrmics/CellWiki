@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "andrews2022_human_liver_paired_sc_sn_rna_atlas",
+    "path": "wiki/contexts/andrews2022_human_liver_paired_sc_sn_rna_atlas.md",
+    "action": "create",
+    "title": "Human Liver Paired scRNA-seq + snRNA-seq + Visium Atlas (Andrews 2022; 73,295 cells/nuclei, 4 neurologically normal donors, caudate lobe)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Paired fresh 10x Chromium 3' scRNA-seq (29,432 cells) and snap-frozen snRNA-seq (43,863 nuclei) from transplantable donor liver; Harmony integration after per-dataset scaling; Visium (16 µm, 167.4M reads) + Human Protein Atlas IHC validation; three nuclear detergents (NP40/Tween-20/CHAPS) tested."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cholangiocyte_epcam_krt19_high",
+    "path": "wiki/cell_identities/cholangiocyte_epcam_krt19_high.md",
+    "action": "update",
+    "title": "Mature Cholangiocyte (KRT7+ KRT8/18+ SOX9+ AQP1+ ANXA4+ PIGR+ DEFB1+ CD24+ SPP1+) — Chol-4",
+    "cl_id": "CL:0000068",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Andrews 2022 Chol-4 mature large cholangiocyte; enriched cell polarity, ion transport, ABC transporters; equally captured by scRNA-seq and snRNA-seq; AQP1/KRT8/KRT18/KRT7/DEFB1/CD24/PIGR/ANXA4/SPP1 positive."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "small_cholangiocyte_hlnf1b_bcl2",
+    "path": "wiki/cell_identities/small_cholangiocyte_hlnf1b_bcl2.md",
+    "action": "create",
+    "title": "Small Cholangiocyte (HNF1B+ ONECUT1+ SOX9+ BCL2+; snRNA-seq-specific, Chol-5)",
+    "cl_id": "CL:0000068",
+    "cl_hint": null,
+    "parent": "cholangiocyte_epcam_krt19_high",
+    "notes": "SnRNA-seq-specific population (177 nuclei vs 33 cells); BCL2 separates small from large cholangiocytes, IHC-confirmed duct-restricted; stemness markers; snRNA-only markers CYP3A5, PPARGC1A, FHIT, FMO5, TDO2, SOX6; WNT/ABC/ion-transporter enrichment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cholangiocyte_bipotent_progenitor_anpep_notch2",
+    "path": "wiki/cell_identities/cholangiocyte_bipotent_progenitor_anpep_notch2.md",
+    "action": "create",
+    "title": "Bipotent Liver Progenitor (ANPEP/CD133+ FGFR3+ SOX9+ POU5F1+ FOXO3+ GATA6+ RUNX2+ SOX6+, NOTCH2-module) — Chol-1",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Predominantly nuclei-captured (621 vs 134); lacks mature cholangiocyte markers; NOTCH2/RBPJ/MAML2-4 enriched; Visium and IHC localize marker expression to bile ducts — proposed in-situ progenitor niche; branches to cholangiocyte and hepatocyte fates (Slingshot/diffusion); recovered only by combined sc+sn map. Distinct from EPCAM/TROP2 gradient populations (different dataset, no TROP2 framing here)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_progenitor_chol2_chol6_proliferative",
+    "path": "wiki/cell_identities/hepatic_progenitor_chol2_chol6_proliferative.md",
+    "action": "create",
+    "title": "Hepatic Progenitor Chol-2 (non-proliferative) and Chol-6 (proliferative): KRT7+ SOX9+ CD24+ HNF4A+ FOXA2+ PROX1+ ONECUT1/2+ FGFR3+ HES1+ JAG1+",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "cholangiocyte_bipotent_progenitor_anpep_notch2",
+    "notes": "Chol-2 and Chol-6 form a proliferative/non-proliferative progenitor pair; Chol-6 additionally expresses cell-cycle genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cholangiocyte_cv_hepatocyte_like_cyp3a4",
+    "path": "wiki/cell_identities/cholangiocyte_cv_hepatocyte_like_cyp3a4.md",
+    "action": "create",
+    "title": "Central-Vein-Hepatocyte-Like Cholangiocyte (CYP3A4+ GPC6+ AOX1+ HNF4A+; ABCA8/ABCA6/HAO1/ABCA1/SLC27A2) — Chol-3",
+    "cl_id": "CL:0000068",
+    "cl_hint": null,
+    "parent": "cholangiocyte_epcam_krt19_high",
+    "notes": "Ductal cell expressing hepatocyte-like bile-metabolism transporter machinery; HNF4A-positive."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_stellate_cell",
+    "path": "wiki/cell_identities/hepatic_stellate_cell.md",
+    "action": "update",
+    "title": "Quiescent Hepatic Stellate Cell — RBP1+ LRAT+ PDE3B+ HGF+ (Mes1/Mes5; ~70% of mesenchymal nuclei)",
+    "cl_id": "CL:0000632",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Andrews 2022 Mes1 is the only human cluster correlating with healthy and fibrotic mouse HSC signatures; neuronal pathway enrichment. Mes5 carries antigen-presentation plus fat/water-soluble vitamin and lipid transport and may represent a subtly activated HSC. Mes7 (RBP1/HGF/LRAT/DCN + lymphocyte transcripts) is a probable doublet and excluded."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_fibroblast_mes2_aox1_tgfb1",
+    "path": "wiki/cell_identities/hepatic_fibroblast_mes2_aox1_tgfb1.md",
+    "action": "create",
+    "title": "Liver Fibroblast (AOX1+ PDE3D+ PDE4D+ TGFB1+ TGFBR2+, complement cascade; periportal) — Mes2",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "24% of mesenchymal nuclei; lacks HSC and myofibroblast markers; correlates with mouse liver fibroblast signature; periportal localization; distinct from HSC (Mes1/5) and VSMC (Mes3/6)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "myofibroblast_hepatic_mes4_acta2_timp1",
+    "path": "wiki/cell_identities/myofibroblast_hepatic_mes4_acta2_timp1.md",
+    "action": "create",
+    "title": "Activated Hepatic Fibroblast / Myofibroblast (ACTA2+ SPARC+ TAGLN+ COL1A1+ TIMP1+; IL-32/CSF1/TNFSF10/CCL2/IL6ST) — Mes4",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Equally captured by scRNA-seq and snRNA-seq; collagen formation/ECM/integrin plus senescence and inflammatory modules; periportal; correlates with mouse fibroblast (not activated HSC) signature."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "smooth_muscle_cell",
+    "path": "wiki/cell_identities/smooth_muscle_cell.md",
+    "action": "update",
+    "title": "Hepatic Vascular Smooth Muscle Cell (ACTA2+ MYL9+ TAGLN+ CNN2+; periportal; Mes3 non-activated vs Mes6 fibrogenic contractile)",
+    "cl_id": "CL:0000192",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Andrews 2022 Mes3 (less activated, angiogenesis/proliferation pathways, no collagens/HSC genes) and Mes6 (fibrogenic growth factors, contractile phenotype); both periportal; FACS mouse correlation maps Mes3/Mes6 to VSMC rather than activated HSC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte",
+    "path": "wiki/cell_identities/hepatocyte.md",
+    "action": "update",
+    "title": "Hepatocyte (ALB+ PCK1+; pericentral CYP3A4/ADH4/GLUL/BCHE vs periportal HAL/CPS1/HMGCS1; interzonal HINT1/APOC1/FABP1/MT2A/MT1G/NDUFB1)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Six clusters; CV1 ~2× more frequent in snRNA-seq (17% vs 9%, P<1e-30); IZ1/IZ2 more frequent in scRNA-seq (15%/9% vs 8%/3%, P<1e-15) with snRNA-up/down discordance indicating dissociation damage; zonation signatures Visium-validated. Putative human-specific interzonal ALB+ SERPINA1+ TTR+ APOA1+ APOC3+ HP+ FTL+ SAA1+ STAB1+ B2M+ LIFR+ cluster lacks HAL/CPS1/HMGCS1 and has no mouse zonation correlate — identity unconfirmed."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_macrophage_inflammatory_vs_noninflammatory_zonal",
+    "path": "wiki/cell_identities/hepatic_macrophage_inflammatory_vs_noninflammatory_zonal.md",
+    "action": "create",
+    "title": "Intrahepatic Macrophage States — Inflammatory (LYZ+ S100A8+ S100A9+, central-vein-adjacent) vs Non-Inflammatory (IFNγ/phagocytosis/bacterial-response, periportal)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Shared markers CD68, PTPRC, MARCO; snRNA-seq 7.4% nuclei vs scRNA-seq 4.1% cells; inflammatory proportion 46% (sn) vs 59% (sc); inflammatory markers better in scRNA-seq, non-inflammatory program better in snRNA-seq (dissociation-sensitive); spatial signatures validated by Visium (periportal non-inflammatory, central-vein inflammatory)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cholinergic_immune_dissociation_cd45_sort_workflow",
+    "path": "wiki/cell_identities/cholinergic_immune_dissociation_cd45_sort_workflow.md",
+    "action": "create",
+    "title": "Resident Memory T Cell Marker Pair IL7R+ S100A4+ (best lymphoid resolution achieved by scRNA-seq; γδ T vs NK markers highly overlapping)",
+    "cl_id": "CL:0000905",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Lymphocytes scRNA-seq-enriched 3-fold (5.2% cells vs 1.8% nuclei); B cells 0.5% vs 0.2%; all lymphoid subsets higher in scRNA-seq; TCR/BCR transcripts absent from snRNA-seq. Resident memory T cells best marked by IL7R and S100A4 in this atlas."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "harmony_batch_integration_paired_sc_sn",
+    "path": "wiki/assays/harmony_batch_integration_paired_sc_sn.md",
+    "action": "create",
+    "title": "Harmony Integration of Individually Scaled scRNA-seq and snRNA-seq Datasets (paired transcriptomic modality integration)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Per-dataset scaling followed by Harmony required because single-cell and single-nucleus transcriptomes do not co-cluster natively; donor batch effects (especially hepatocytes) handled at integration."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hepatocyte_zonation_technology_discordance_interzonal",
+    "path": "wiki/features/hepatocyte_zonation_technology_discordance_interzonal.md",
+    "action": "create",
+    "title": "Hepatocyte Zonation Technology Discordance — Pericentral Nuclei-Favored vs Interzonal ScRNA-Favored/Dissociation-Damaged; Gene-Length Detection Bias (>37 kb nuclei, <15 kb cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CV1 enriched in snRNA-seq (17% vs 9%, P<1e-30), IZ1/IZ2 enriched in scRNA-seq (15%/9% vs 8%/3%, P<1e-15); snRNA-up genes are down in scRNA indicating dissociation damage; snRNA-seq captures more ambient RNA (SoupX), fewer host-vs-mito/ribosomal UMIs, and genes >37 kb, while scRNA-seq favors genes <15 kb; hepatocyte pathway activity broadly higher in snRNA-seq."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cholangiocyte_bipotent_progenitor_branching_pseudotime",
+    "path": "wiki/features/cholangiocyte_bipotent_progenitor_branching_pseudotime.md",
+    "action": "create",
+    "title": "Chol-1 Bipotent Progenitor Branching Trajectory to Cholangiocyte and Hepatocyte Fates (Slingshot / diffusion maps; bile-duct-localized by Visium + IHC)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NOTCH2 signaling module (NOTCH2, RBPJ, MAML2/3/4) enriched in Chol-1; ANPEP/CD133, FGFR3, POU5F1, FOXO3, GATA6, RUNX2, SOX6 positive; subclusters present across all four donors; the progenitor state was previously observed only in vitro."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "snrna_vs_scrna_cell_recovery_modality_stratification",
+    "path": "wiki/features/snrna_vs_scrna_cell_recovery_modality_stratification.md",
+    "action": "create",
+    "title": "Modality-Stratified Cell Recovery — snRNA-seq Favors Cholangiocytes/Mesenchymal/Immune-Non-Inflammatory; scRNA-seq Favors Lymphocytes/NK/B and TCR/BCR",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "snRNA-seq ≥50% more cholangiocytes and mesenchymal cells and reveals new subtypes (small cholangiocyte, bipotent progenitor, fibroblast, VSMC, fibrogenic VSMC); scRNA-seq enriches lymphocytes 3-fold and is mandatory for TCR/BCR and clonal resolution; combined map gives best overall coverage."
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "fawknercorbett2021_human_fetal_intestine_atlas",
+    "path": "wiki/contexts/fawknercorbett2021_human_fetal_intestine_atlas.md",
+    "action": "create",
+    "title": "Human Fetal Intestinal Spatiotemporal Atlas — scRNA-seq + Spatial Transcriptomics (Fawkner-Corbett 2021; 8–22 PCW, 76,592 cells, 17 embryos, 77 samples, 101 clusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Full-thickness fetal gut wall across 9 compartments (epithelial, fibroblast, endothelial, pericyte, neural, muscularis, mesothelium, myofibroblast, immune); ST on 8 sections/5 samples; deconvolution against adult Parikh/Wang/Kinchen/Smillie references; STAR-FINDer portal; 464 TF modules (306 time-varying, 44 location-varying)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_intestinal_stem_progenitor_vtn_onecut2_gata4",
+    "path": "wiki/cell_identities/fetal_intestinal_stem_progenitor_vtn_onecut2_gata4.md",
+    "action": "create",
+    "title": "Fetal Small-Intestinal Stem-Like Progenitor (<12 PCW; VTN-hi, LGR5-low, ONECUT2+ GATA4+ SI-restricted TF-hi; progresses to early enterocyte)",
+    "cl_id": "CL:0002250",
+    "cl_hint": null,
+    "parent": "intestinal_stem_cell_lgr5",
+    "notes": "Diffuse/low LGR5 pre-12 PCW with later crypt-base localisation (ISH-confirmed); GATA4 lost post-12 PCW; ASCL2 module increases with time; ISCs remain 18–22% of epithelium post-19 PCW vs 3–4% adult."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "colon_best4_enterocyte_otop2_otop3_ca7",
+    "path": "wiki/cell_identities/colon_best4_enterocyte_otop2_otop3_ca7.md",
+    "action": "update",
+    "title": "BEST4+ OTOP2+ OTOP3+ CA7+ Enterocyte (pH-sensing / bicarbonate-balance absorptive subset) — present from earliest fetal timepoints, crypt-villus-independent",
+    "cl_id": "CL:0000584",
+    "cl_hint": null,
+    "parent": "intestinal_enterocyte",
+    "notes": "Existing page reused; Fawkner-Corbett 2021 adds fetal ontology: transcriptionally distinct pre-crypt, constant frequency over time, predicted VIP→VIPR1 interaction with inhibitory motor neurons."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_col15a1_progenitor",
+    "path": "wiki/cell_identities/fibroblast_col15a1_progenitor.md",
+    "action": "update",
+    "title": "COL15A1+ Peri-Epithelial Fibroblast Progenitor (c03-COL15A1) — corresponds to fetal S2 peri-cryptal telocyte (F3+ NPY+ FOXL1+; BMP2/4/5 + WNT5A/5B + DLL1-NOTCH2)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Existing page reused; Fawkner-Corbett 2021 places the peri-cryptal telocyte (S2) in fetal gut, shows 885 TI-vs-colon DEGs (POSTN/DGAT1 vs PDGFRA) and F3+ hillocks rising with villi (IHC 11/15/20 PCW)."
+  },
+  {
+    "page_type": "context",
+    "page_id": "fawknercorbett2021_fetal_gut_spatial_transcriptomics",
+    "path": "wiki/contexts/fawknercorbett2021_fetal_gut_spatial_transcriptomics.md",
+    "action": "create",
+    "title": "Fetal Gut Spatial Transcriptomics Sub-Atlas (8 sections / 5 samples; 12 PCW n=5, 19 PCW n=1, adult n=2) — deconvolved against Parikh/Wang/Kinchen/Smillie adult references",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Spatial anchoring of 13 morphogen co-localisation modules, myenteric plexuses with RET, adult submucosal lymphoid follicles (S4 + B/T/myeloid; CCR7/CCL19), and F3 hillocks."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_fibroblast_s3_hand1_wnt4_dlk1_vasculature_niche",
+    "path": "wiki/cell_identities/fetal_fibroblast_s3_hand1_wnt4_dlk1_vasculature_niche.md",
+    "action": "create",
+    "title": "Fetal S3 Stromal Progenitor (HAND1+ WNT4+ DLK1+ + C7/CCDC80; proliferative-enriched; vasculature-niche cells clustering around large vessels; S3→S3 vs S1/2/4 branch point, NR2F1-driven)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Major/heterogeneous in-utero stromal population; ST-adjacent to vasculature; complement components; proposed progenitor of pericyte/myofibroblast/fibroblast streams."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_s4_ccxcl13_lymphoid_organizer_fetal_gut",
+    "path": "wiki/cell_identities/fibroblast_s4_ccxcl13_lymphoid_organizer_fetal_gut.md",
+    "action": "create",
+    "title": "Fetal Intestinal S4 Lymphoid-Associated Fibroblast (CCL19+ CCL21+ CXCL13+; POSTN+ F3+ PDGFRA+ BMP5+ signature retained; SOLE intestinal RANKL/TNFSF11 source)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "mlto_cxcl13_mesenchymal_lymphoid_organizer",
+    "notes": "SI-restricted, absent pre-12 PCW; increasing with development; interacts with IL7RA+ ID2+ LTi-like ILC3 via VCAM1–ITGB7, IL7–IL7R and CCL19/CCL21–CCR7; co-localises with B/T/myeloid in adult submucosal lymphoid follicles."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_gut_proximodistal_identity_precrypt_formation",
+    "path": "wiki/features/fetal_gut_proximodistal_identity_precrypt_formation.md",
+    "action": "create",
+    "title": "Proximodistal (SI vs Colon) Identity Established Before Crypt Formation (CCL25/APOE markers; 885 DEGs in S2; distal LEFTY1 vs proximal FOXD1/F3 programs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Regional identity precedes villus/crypt morphogenesis; distal LEFTY1→ACVR2B putative neural interaction; colon POSTN vs TI PDGFRA; BMP3 early colonic POSTN."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ens_glia_colonic_gfra3_lymphoid_associated",
+    "path": "wiki/cell_identities/ens_glia_colonic_gfra3_lymphoid_associated.md",
+    "action": "create",
+    "title": "Colonic-Specific GFRA3+ Lymphoid-Associated Enteric Glial Cell (sole developmental source of GFRA3; expands at 15 PCW near lymphoid follicles)",
+    "cl_id": "CL:0000255",
+    "cl_hint": null,
+    "parent": "ens_glia",
+    "notes": "Colonic-restricted enteric gliogenesis linked to lymphoid organogenesis; SOX10/RET-locus context (Hirschsprung's AUC 0.814); expanding at 15 PCW."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "muscularis_smooth_muscle_progenitor_plpp2",
+    "path": "wiki/cell_identities/muscularis_smooth_muscle_progenitor_plpp2.md",
+    "action": "create",
+    "title": "Fetal Intestinal Smooth-Muscle Progenitor (PLPP2+ → ACTA2+ differentiated; 11 iSMC clusters; IM and OM both by 10 PCW; TFs KLF7/TWIST2/FOXF2)",
+    "cl_id": "CL:0000192",
+    "cl_hint": null,
+    "parent": "smooth_muscle_cell",
+    "notes": "Colonic muscularis lags proximal; differentiated MM/OM/IM largely after 12 PCW; FOXF2 IM-specific (mouse thin-walled colon/hypoganglionosis); includes PDGFRA+ interstitial cells and interstitial cells of Cajal."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pericyte_angpt2_tie1_ec_crosstalk_fetal_gut",
+    "path": "wiki/cell_identities/pericyte_angpt2_tie1_ec_crosstalk_fetal_gut.md",
+    "action": "create",
+    "title": "Fetal Intestinal Pericyte (PRRX1+/THBS4+/ANGPT2+ angiogenesis drivers; developmental lag behind ECs; fibroblast→pericyte transition then WNT6+ proliferation-differentiation wave; ANGPT2–TIE1 EC cross-talk)",
+    "cl_id": "CL:0000669",
+    "cl_hint": null,
+    "parent": "pericyte",
+    "notes": "8 pericyte clusters; EC–pericyte ANGPT2–TIE1 IHC-confirmed at vessels; early cycling progenitors share features with fibroblasts and primitive ACTA2+ cells."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_gut_moving_morphogen_gradient_rspo3_wnt2b",
+    "path": "wiki/features/fetal_gut_moving_morphogen_gradient_rspo3_wnt2b.md",
+    "action": "create",
+    "title": "Moving Morphogen Gradient Model — RSPO3/WNT2B Delivered Sequentially by Mesothelium → Myofibroblast → Muscularis (11 cell-type-specific + 13 spatially co-localising modules)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "RSPO3 high before 12 PCW and declining with depth (signals LGR5 ISCs); WNT2B/RSPO2 myofibroblast module diffuse at 12 PCW then localises; epithelial Hedgehog module (IHH/LRP5) near lumen; spatial module 3 (EC/pericyte/fibroblast) deep."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_gut_immune_influx_12pcw_lti_ilc3_niche",
+    "path": "wiki/features/fetal_gut_immune_influx_12pcw_lti_ilc3_niche.md",
+    "action": "create",
+    "title": "Fetal Gut Immune Influx at 12 PCW — Naive CD4+/CD8+ T, NK, ILC1, ILC3 (IL7RA+ ID2+ LTi-like, up to 30% of late immune cells); Myeloid enrichment <10 PCW",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "2,199 immune cells, 6 lineages; SI 3–8% vs colon 1–2.5%; rare before end of first trimester; ILC3–S4 fibroblast LTi niche (VCAM1-ITGB7, IL7-IL7R, CCL19/CCL21-CCR7)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_gut_hpo_disease_gene_mapping",
+    "path": "wiki/features/fetal_gut_hpo_disease_gene_mapping.md",
+    "action": "create",
+    "title": "Fetal Gut HPO Disease-Gene Mapping — 749 Curated Genes (SPINT2, DGAT1 congenital diarrhoea; SOX10/RET Hirschsprung's AUC 0.814; HMGA2 malrotation; NXN omphalocele/Robinow)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Pan-epithelial SPINT2; distal-enterocyte DGAT1; SOX10/RET in ENS and lymphoid-associated glia; HMGA2 in pre-12 PCW glial and IM progenitors (12q14 microdeletion); NXN in early inhibitory motor neurons."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_10x_3p_antibody_hashtag_multiplex_fetal_gut",
+    "path": "wiki/assays/scrna_10x_3p_antibody_hashtag_multiplex_fetal_gut.md",
+    "action": "create",
+    "title": "10x 3' scRNA-seq with Oligonucleotide-Tagged Antibody Multiplexing (TotalSeq + in-house hashtags; early-gestation samples required in-house tags) + Monocle/RNA-velocity trajectory",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Full-thickness fetal gut dissociation; 77 samples/17 embryos; cycling (G2M/S) vs G1 mRNA-detection difference accounted for in abundance comparisons; small multiplet/negative-cell fraction; TF-module AUC scoring for spatial/compartment mapping."
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "aizarani2019_human_liver_atlas",
+    "path": "wiki/contexts/aizarani2019_human_liver_atlas.md",
+    "action": "create",
+    "title": "Human Liver Cell Atlas — Non-Diseased Liver mCEL-Seq2 (Aizarani 2019; 10,372 cells, 9 donors; + HCC and FRG humanized-mouse arms)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Assay mCEL-Seq2 plate-based; RaceID3, diffusion pseudotime + SOM zonation, StemID2 lineage, FateID fate bias. Enrichment sorting required for endothelial and EPCAM+ compartments. Fresh vs cryopreserved co-cluster."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte",
+    "path": "wiki/cell_identities/hepatocyte.md",
+    "action": "create",
+    "title": "Hepatocyte (ALB+ PCK1+; 41% of expressed genes zonated)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Periportal ALB/PCK1/CPS1; central CYP1A2/CYP2E1/GLUL. 1,384/3,395 genes significantly zonated (BH-ANOVA P<0.01)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cholangiocyte_epcam_krt19_high",
+    "path": "wiki/cell_identities/cholangiocyte_epcam_krt19_high.md",
+    "action": "create",
+    "title": "Mature Cholangiocyte (EPCAM+ KRT19high CFTRhigh CD24+; TROP2high)",
+    "cl_id": "CL:0000068",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "TROP2-high, cholangiocyte-biased pole. Isolation under-samples this subset (harsh digestion; TROP2int KRT19low/- enriched instead)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "epcam_trop2int_bipotent_progenitor",
+    "path": "wiki/cell_identities/epcam_trop2int_bipotent_progenitor.md",
+    "action": "create",
+    "title": "TROP2int EPCAM+ Putative Human Liver Bipotent Progenitor (HES1+ PROX1+ SFRP5+ FGFR2/3+; MUC6high in c7)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Central clusters 1,2,5,6,7. Equipotential hepatocyte vs cholangiocyte fate by FateID; StemID2/diffusion-map supported bifurcation. AFP-negative, MKI67/PCNA stochastic. Highest organoid-forming capacity; single-cell cultures confirm clonal bipotency. Validated markers TACSTD2/FGFR2/TM4SF4/CLDN1/ANXA4/WWTR1 by IHC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "epcam_trop2low_hepatocyte_biased",
+    "path": "wiki/cell_identities/epcam_trop2low_hepatocyte_biased.md",
+    "action": "create",
+    "title": "TROP2low/− ASGR1+ Hepatocyte-Biased EPCAM+ Cell (ALB+ HP+ HNF4A+ ASGR1+)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epcam_trop2int_bipotent_progenitor",
+    "notes": "Hepatocyte-biased pole of the TROP2 gradient; zero organoid-forming capacity; SERPINA1high organoid counterpart."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cholangiocyte_cxcl8_mmp7_subset",
+    "path": "wiki/cell_identities/cholangiocyte_cxcl8_mmp7_subset.md",
+    "action": "create",
+    "title": "TROP2high KRT19high Cholangiocyte Subsets — CXCL8+ (c8) and MMP7+ (c4, c13)",
+    "cl_id": "CL:0000068",
+    "cl_hint": null,
+    "parent": "cholangiocyte_epcam_krt19_high",
+    "notes": "Cholangiocyte-biased terminal pole of the EPCAM+ continuum; smaller, lower-frequency organoids."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "lssec_clec4g_lyve1",
+    "path": "wiki/cell_identities/lssec_clec4g_lyve1.md",
+    "action": "create",
+    "title": "Liver Sinusoidal Endothelial Cell (LSEC; CLEC4G+ LYVE1+ FCN3+; 67% genes zonated)",
+    "cl_id": "CL:0000180",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Central/midzonal FCN3/CLEC4G; 806/1,198 genes zonated. Scavenger-receptor ligand binding/uptake co-zonated with midzonal hepatocytes — cross-lineage functional coupling."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mavec_cd34_aqp1",
+    "path": "wiki/cell_identities/mavec_cd34_aqp1.md",
+    "action": "create",
+    "title": "Hepatic Macro-Vascular Endothelial Cell (MaVEC; CD34+ PECAM1high AQP1+)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Distinct from LSEC; tumor ECs shift to a MaVEC-like CD34+ PLVAP+ CLEC4G- state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatic_stellate_cell",
+    "path": "wiki/cell_identities/hepatic_stellate_cell.md",
+    "action": "create",
+    "title": "Hepatic Stellate Cell / Myofibroblast (non-diseased liver)",
+    "cl_id": "CL:0000632",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Resolved as a distinct non-parenchymal population."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kupffer_cell_cd163_vsig4",
+    "path": "wiki/cell_identities/kupffer_cell_cd163_vsig4.md",
+    "action": "create",
+    "title": "Kupffer Cell (CD163+ VSIG4+; heterogeneous)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Heterogeneous subpopulations sharing gene expression/pathways with endothelial cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_liver_resident_mzb1",
+    "path": "wiki/cell_identities/b_cell_liver_resident_mzb1.md",
+    "action": "create",
+    "title": "Liver-Resident MZB1+ B Cell (DERL3+ SSR4+ IGHG4+) vs Circulating MS4A1+ CD37+ B Cell",
+    "cl_id": "CL:0000236",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Circulating subset MHC-II-upregulating; resident subset secretory MZB1+."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_nkt_cd56_cd8a_liver",
+    "path": "wiki/cell_identities/nk_nkt_cd56_cd8a_liver.md",
+    "action": "create",
+    "title": "Liver NK/NKT Cells — CD56+ NK (c5), CD56− (c3), CD56+CD8A+ NKT (c1)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "Divergent chemokine ligands, granzymes, KLR genes; clusters 12/18 heat-shock-high."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocellular_carcinoma_cell_akr1b10_il32",
+    "path": "wiki/cell_identities/hepatocellular_carcinoma_cell_akr1b10_il32.md",
+    "action": "create",
+    "title": "Hepatocellular Carcinoma Cell (AKR1B10+ IL32+; CYP2E1/CYP2C8/CPS1 loss; WNT+Hedgehog)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "hepatocyte",
+    "notes": "3 patients, 1,282 cells, CD45+/− sorted. Converges on the normal EPCAM+ progenitor transcriptional program."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hepatocyte_lsec_cozonation_scavenger_module",
+    "path": "wiki/features/hepatocyte_lsec_cozonation_scavenger_module.md",
+    "action": "create",
+    "title": "Hepatocyte–LSEC Co-Zonation Axis (41% hepatocyte / 67% LSEC genes zonated; co-zonated scavenger-uptake module)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Periportal ALB/PCK1/CPS1 vs central CYP1A2/GLUL/FCN3/CLEC4G. Cross-lineage functional cooperation inferred from shared zonated scavenger-receptor ligand binding/uptake."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "epcam_trop2_gradient_bifurcation_fateid",
+    "path": "wiki/features/epcam_trop2_gradient_bifurcation_fateid.md",
+    "action": "create",
+    "title": "TROP2 Gradient → Bipotent Bifurcation (TROP2low hepatocyte-biased / TROP2int bipotent / TROP2high cholangiocyte)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "FateID equal hepatocyte/cholangiocyte probability at TROP2int; anti-correlation of TROP2 with hepatocyte fate bias; organoid-forming capacity peaks at TROP2int. Organoids upregulate MKI67/AGR2/MUC5AC/MUC5B/WNT and downregulate ALB/AQP1/SFRP5 — fidelity caveat."
+  }
+]

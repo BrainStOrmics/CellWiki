@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "hcc_infiltrating_t_cell_smartseq2_zheng2017",
+    "path": "wiki/contexts/hcc_infiltrating_t_cell_smartseq2_zheng2017.md",
+    "action": "create",
+    "title": "HCC Infiltrating T Cell Smart-Seq2 Atlas (Zheng 2017; 6 treatment-naive patients, blood/tumor/adjacent normal, 4,128 cells, paired TCR)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Zheng et al. Cell 2017. 5,063 sequenced, 4,128 post-QC (4,070 HBV+); 4,032 with assembled TCRs (3,792 paired productive alpha-beta). FACS: CD3+CD8+, CD3+CD4+CD25-, CD3+CD4+CD25hi (top 4%). Modified SC3 clustering; Monocle 2 pseudotime; bulk exome/RNA-seq; IHC + Opal; TCGA-LIHC validation. Web: hcc.cancer-pku.cn"
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_exhausted_layn",
+    "path": "wiki/cell_identities/cd8_t_exhausted_layn.md",
+    "action": "update",
+    "title": "Terminally Exhausted CD8+ T Cell (LAYN+/CXCL13+)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2017 C4_CD8-LAYN: CTLA4, PDCD1, HAVCR2, LAYN, ENTPD1, TIGIT, TNFRSF9, CD27, PHLDA1, SNAP47, MYO7A, WARS, CXCL13, DUSP4-high; GZMK-neg, GZMB/GNLY/KLRG1-low; LAG3-neg on induced LAYN. Largest tumor CD8 fraction (mean 42.6%); clonally expanded; 37% tumor clones shared with other CD8 clusters. Add layer: exhausted-CD8 signature 82 genes; shared 22 with tumor Tregs incl. CTLA4, TIGIT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_gzmk_tex_transitional",
+    "path": "wiki/cell_identities/cd8_t_gzmk_tex_transitional.md",
+    "action": "update",
+    "title": "GZMK+ Transitional Exhausted CD8+ T Cell (GZMK+ Tex, dominant bridge to terminal Tex)",
+    "cl_id": "CL:0002056",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2017 C5_CD8-GZMK: GZMK, PDCD1, DUSP4, TIGIT modest; GZMB/GNLY/KLRG1 lower than effectors. Tumor CD8 mean 35.17%. TCR-sharing hub: 30 pairs with C2_CX3CR1, 20 pairs with C4_LAYN (61 total cross-cluster). Pseudotime intermediate between C2 effector-memory and C4 exhausted."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_emra_cx3cr1_blood_restricted",
+    "path": "wiki/cell_identities/cd8_t_emra_cx3cr1_blood_restricted.md",
+    "action": "update",
+    "title": "CX3CR1+ Blood-Rich Effector-Memory / EMRA CD8+ T Cell",
+    "cl_id": "CL:0000908",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2017 C2_CD8-CX3CR1: CX3CR1, FCGR3A, FGFBP2-high. Blood-enriched; tumor CD8 mean 7.75%. Shares 18% of TCRs with C5_CD8-GZMK; 30 cross-cluster clone pairs, position of entry into CD8 pseudotime (C1 naive -> C2 -> C5 -> C4 exhausted)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_mait_klrb1",
+    "path": "wiki/cell_identities/cd8_t_mait_klrb1.md",
+    "action": "update",
+    "title": "MAIT Cell (CD8T_MAIT_KLRB1; KLRB1, CEBPD, LTB, IL7R, TCF7hi)",
+    "cl_id": "CL:0000911",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Zheng 2017 C3_CD8-SLC4A10: SLC4A10, ZBTB16, RORC; semi-invariant TCRalpha (TRAV1-2/TRAJ33, TRAV1-2/TRAJ20, TRAV1-2/TRAJ12). Adjacent-normal-liver dominant; SIGNIFICANTLY REDUCED in tumor both in this cohort and TCGA (paired Wilcoxon p=0.003); low SLC4A10 -> poor prognosis (log-rank p=0.037)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "t_cd8_naive_lef1",
+    "path": "wiki/cell_identities/t_cd8_naive_lef1.md",
+    "action": "update",
+    "title": "LEF1+ Naive CD8+ T Cell",
+    "cl_id": "CL:0000900",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2017 C1_CD8-LEF1: LEF1, CCR7-high; blood-dominant; origin pole of CD8 pseudotime (C1 -> C2 -> C5 -> C4)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_naive_ccr7_se11_tcf7",
+    "path": "wiki/cell_identities/cd4_t_naive_ccr7_se11_tcf7.md",
+    "action": "create",
+    "title": "Naive CD4+ T Cell (C6_CD4-CCR7; SELL+ TCF7+ CCR7+; blood-dominant)",
+    "cl_id": "CL:0000895",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zheng 2017 C6_CD4-CCR7. Blood-dominant naive pole. Bulk of CD4 Th pseudotime backbone with C9_CD4-GZMA."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_peripheral_treg_ccr7_foxp3",
+    "path": "wiki/cell_identities/cd4_t_peripheral_treg_ccr7_foxp3.md",
+    "action": "create",
+    "title": "Peripheral/Blood Treg (C7_CD4-FOXP3; mainly CD4+CD25hi-sorted circulating Treg; little clonal enrichment)",
+    "cl_id": "CL:0000899",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Zheng 2017 C7_CD4-FOXP3 (PTR) — distinct from tumor-enriched C8_CD4-CTLA4. FOXP3+ but low clonal expansion, low activation markers; blood-resident."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_treg_ctla4_tumor_enriched",
+    "path": "wiki/cell_identities/cd4_t_treg_ctla4_tumor_enriched.md",
+    "action": "create",
+    "title": "Tumor Treg (C8_CD4-CTLA4; FOXP3+ CTLA4-high TNFRSF9/18/4+ TIGIT+ CCR8+ LAYN+ RGS1+ STAT3+ PTPN22+)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Zheng 2017 C8_CD4-CTLA4 (tumor Treg). 401-gene tumor-Treg signature (limma moderated t, adj p<0.01, FC>=2). Overlaps published melanoma/breast/colon/lung Treg signatures p<2e-85 (31/33 shared genes recovered; 146 dataset-unique: RGS1, STAT3, PTPN22). Clonally enriched (71/87 = 82% of tumor-specific Treg clones unique); limited TCR sharing with C10_CXCL13. Clonally retained in tumor core by Opal IHC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_gzma_th1_like_helper",
+    "path": "wiki/cell_identities/cd4_t_gzma_th1_like_helper.md",
+    "action": "create",
+    "title": "GZMA+ Th1-Like Helper CD4+ T Cell (C9_CD4-GZMA; GZMA+ CCL5+ CXCR6+ TBX21+ CXCR3+)",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zheng 2017 C9_CD4-GZMA. Pseudotime backbone of CD4 compartment; shares TCRs with C10 (exhausted CD4) and C11 (cytotoxic CD4)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_cxcl13_th1_tfh_mixed",
+    "path": "wiki/cell_identities/cd4_t_cxcl13_th1_tfh_mixed.md",
+    "action": "update",
+    "title": "CXCL13+ CD4+ T Cell (mixed Th1/Tfh, TOX2+ BHLHE40+ CXCR5+)",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zheng 2017 C10_CD4-CXCL13: CXCL13, PDCD1, CTLA4, TIGIT. Shares TCRs with C9 (Th1-like) and a few with C8 (tumor Treg); essentially no shared TCRs with C11_GNLY -> divergent fate."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_temra_gnly",
+    "path": "wiki/cell_identities/cd4_t_temra_gnly.md",
+    "action": "update",
+    "title": "CD4+ TEMRA / GNLY+ Cytotoxic CD4+ T Cell (CD4_C03-GNLY; highest CD4 clonal expansion)",
+    "cl_id": "CL:0000624",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zheng 2017 C11_CD4-GNLY: NKG7, GNLY, GZMB-high. Divergent fate from C10_CD4-CXCL13 (no shared TCRs)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_foxp3_regulatory_like_exhausted",
+    "path": "wiki/cell_identities/cd8_t_foxp3_regulatory_like_exhausted.md",
+    "action": "create",
+    "title": "CD8+FOXP3+ Regulatory-Like Exhausted T Cell (FOXP3+ CTLA4+ TNFRSF18/9+ AND PRF1+ GZMA+ NKG7+; rare; tumor-only)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_exhausted_layn",
+    "notes": "Zheng 2017 novel CD8 subset: absent from blood and adjacent normal, present only in tumor; shares TCRs with FOXP3-neg exhausted CD8+ cells; IHC-confirmed for FOXP3 in CD3+CD8+ cells. Co-expresses both regulatory (FOXP3, CTLA4, TNFRSF18/9) and cytotoxic/exhausted (PRF1, GZMA, NKG7) programs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "layn_layilin_immunosuppressive_axis_hcc",
+    "path": "wiki/features/layn_layilin_immunosuppressive_axis_hcc.md",
+    "action": "create",
+    "title": "LAYN (Layilin) Immunosuppressive Axis — Shared Tumor-Treg + Exhausted-CD8 Gene; Negative Regulator of CD8 IFNγ; HCC Prognostic",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Zheng 2017: LAYN specifically high in C8_CD4-CTLA4 tumor Treg and C4_CD8-LAYN exhausted CD8; among the dual shared genes. TCGA-LIHC: high LAYN -> shorter DFS (p=0.002 log-rank; HR 1.62, 95% CI 1.19-2.21) after CD3 normalization; CCR8 NOT prognostic in HCC. Protein absent on resting PBMC subsets; >30% induced on Tregs and CD8+ after 2-day anti-CD3/CD28, minimal on conventional CD4+; preferentially on FOXP3+Helios+ Tregs; exclusively on LAG-3- cells (mutually exclusive with LAG3). Retroviral LAYN overexpression in CD8+ T cells significantly reduces IFNg (p<0.05)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tumor_treg_exhausted_cd8_shared_gene_program",
+    "path": "wiki/features/tumor_treg_exhausted_cd8_shared_gene_program.md",
+    "action": "create",
+    "title": "Tumor Treg / Exhausted-CD8 Shared Gene Program — 22 of 82 Exhaustion Signature Genes Also High in Tumor Tregs (incl. CTLA4, TIGIT)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Zheng 2017: exhaustion signature (82 genes, exhausted vs non-exhausted TTC) intersects tumor-Treg signature (401 genes; adj p<0.01, FC>=2) at 22 genes including CTLA4, TIGIT, LAYN, TNFRSF9. Cross-tumor overlap with published melanoma/breast/colon/lung Treg signatures at p<2e-85."
+  }
+]

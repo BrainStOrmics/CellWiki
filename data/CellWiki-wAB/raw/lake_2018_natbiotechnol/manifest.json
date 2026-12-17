@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "adult_human_brain_integrative_sn_atlas_lake2018",
+    "path": "wiki/contexts/adult_human_brain_integrative_sn_atlas_lake2018.md",
+    "action": "create",
+    "title": "Adult Human Brain Integrative Single-Nucleus Atlas (Lake 2018; snDrop-seq + scTHS-seq; V1 BA17, frontal BA6/9/10, cerebellum)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Post-mortem adult human; 36,166 snDrop-seq nuclei (35,289 resolved) + 32,869 scTHS-seq nuclei; 3 regions; 20 experiments/46 libraries; paired multimodal chromatin-accessibility integration via gradient boosting + hierarchical splits."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_l34_rorb_eya4",
+    "path": "wiki/cell_identities/cortical_excitatory_l34_rorb_eya4.md",
+    "action": "create",
+    "title": "Cortical Layer 3/4 Excitatory Neuron Subtypes (RORB+PCP4+, RORB+ NEFM-hi, RORB+PHACTR2+EYA4+; Ex3b/3c/3d)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Pan SLC17A7+/GRM4+; EYA4+ Ex3d is layer-4 visual-cortex-specific (absent frontal), validated by RNAscope/Allen ISH. Epigenomic grouping ExL4 (=Ex2-4)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_l5_hs3st5_pcp4",
+    "path": "wiki/cell_identities/cortical_excitatory_l5_hs3st5_pcp4.md",
+    "action": "create",
+    "title": "Cortical Layer 5 Excitatory Neuron (HS3ST5−PCP4+ Ex5a vs HS3ST5+PCP4− Ex5b)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Layer 5 SLC17A7+/GRM4+; two subtypes distinguished by HS3ST5/PCP4; part of ExL56 epigenomic class."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_l6_htr2c_tle4",
+    "path": "wiki/cell_identities/cortical_excitatory_l6_htr2c_tle4.md",
+    "action": "create",
+    "title": "Cortical Layer 6 Excitatory Neuron (HTR2C+PCP4+TLE4+ Ex6a vs HTR2C−TLE4+ Ex6b)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Layer 6 SLC17A7+/GRM4+ corticothalamic-like; TLE4 axis; merged in ExL56 (Ex5-8) TF-activity class."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_interneuron_in1_reln_vip",
+    "path": "wiki/cell_identities/cortical_interneuron_in1_reln_vip.md",
+    "action": "create",
+    "title": "Cortical Interneuron Subtypes In1 (RELN+CCK+CNR1+ In1a; VIP+CALB2+TAC3+ In1d)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "GAD1+; layer-1 RELN/CCK/CNR1 and upper-layer VIP/CALB2/TAC3; InA (MGE-derived) group resolved epigenetically; InA/InB subdivision depth-limited."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_interneuron_pvalb_ca8",
+    "path": "wiki/cell_identities/cortical_interneuron_pvalb_ca8.md",
+    "action": "create",
+    "title": "Cortical PVALB+ Interneuron (CA8+ In6a layer-4-associated vs TAC1+ In6b peripheral)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "PAVALB-adjacent basket/chandelier-like; CA8 enrichment near layer 4 is the discriminating axis; In6-enriched chromatin validates the In1-4 vs In6-8 split."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_interneuron_sst_calb1",
+    "path": "wiki/cell_identities/cortical_interneuron_sst_calb1.md",
+    "action": "create",
+    "title": "Cortical SST+ Interneuron (CALB1+ upper-layer In7 vs CALB1− lower-layer In8)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "GAD1+; CALB1 (calbindin) marks laminar-restricted SST interneurons; group tracks InB-adjacent chromatin state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cerebellar_granule_cell",
+    "path": "wiki/cell_identities/cerebellar_granule_cell.md",
+    "action": "create",
+    "title": "Cerebellar Granule Cell (Gran; SLC17A7+ GRM4+; massively oversampled)",
+    "cl_id": "CL:0000120",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "SLC17A7+/GRM4+ glutamatergic cerebellar granule; oversampling drives denominator effects in cerebellar deconvolution; part of Ex/Gran pan-marker program."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "purkinje_cell_sorcs3_subtype",
+    "path": "wiki/cell_identities/purkinje_cell_sorcs3_subtype.md",
+    "action": "create",
+    "title": "Cerebellar Purkinje Cell Subtypes (Purk1 GAD1+SORCS3+ vs Purk2 GAD1+SORCS3−)",
+    "cl_id": "CL:0000121",
+    "cl_hint": null,
+    "parent": "purkinje_cell",
+    "notes": "Two Purkinje populations resolved by SORCS3; validated by GAD1/SORCS3 multiplex RNAscope. NOTE: existing purkinje_cell page has canonical Pcp2/Calb1/Itpr1 markers — this item is the SORCS3-resolved human subtype axis; consider updating purkinje_cell or linking as human subtype."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "bergmann_glia_cerebellar_astrocyte",
+    "path": "wiki/cell_identities/bergmann_glia_cerebellar_astrocyte.md",
+    "action": "create",
+    "title": "Cerebellar Specialized Astrocyte / Bergmann-Glia-Like (Ast_Cer; ALDH1A1+ GRIA1+ SLC1A3+)",
+    "cl_id": "CL:0000127",
+    "cl_hint": null,
+    "parent": "astrocyte",
+    "notes": "Cerebellar-specific AMPA-receptor-enriched astrocyte; supports/modulates Purkinje synapses and laminar development; velate astrocytes show cortical-like signature (mouse-only subresolution caveat)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cerebellar_opc_oraov1_lrp6",
+    "path": "wiki/cell_identities/cerebellar_opc_oraov1_lrp6.md",
+    "action": "create",
+    "title": "Cerebellar-Specific OPC (OPC_Cer; ORAOV1+ LRP6+ RCN2+)",
+    "cl_id": "CL:0002086",
+    "cl_hint": null,
+    "parent": "oligodendrocyte",
+    "notes": "Cerebellar OPC distinct from cortical OPC (LUZP2+CASK+); cerebellar oligodendrocytes are mostly non-cerebellar-derived."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "immature_oligodendrocyte_ioli",
+    "path": "wiki/cell_identities/immature_oligodendrocyte_ioli.md",
+    "action": "create",
+    "title": "Immature Oligodendrocyte (iOli; intermediate remyelination state, TCF4-Wnt-active)",
+    "cl_id": "CL:0002453",
+    "cl_hint": null,
+    "parent": "oligodendrocyte",
+    "notes": "Diffusion-map pseudotime intermediate between OPC and mature Oli in adult human visual cortex; GRIN2A/GRIN2B-enriched (NMDA-receptor program); SOX9 at OPC, TCF4 at iOli near-mutually-exclusive accessibility."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "adult_human_remyelination_glutamate_ontogeny",
+    "path": "wiki/features/adult_human_remyelination_glutamate_ontogeny.md",
+    "action": "create",
+    "title": "Adult Human Remyelination Ontogeny Program (OPC → iOli → mOli; six stages; AMPA/kainate vs NMDA shift; SOX9→TCF4)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Six ordered stages: neurogenesis → glutamate receptor activity → synaptic transmission → ion channel activity → membrane assembly → axon ensheathment; supports neuronal-activity/axon-OPC synaptic signaling model of remyelination."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gwas_snp_celltype_chromatin_enrichment",
+    "path": "wiki/features/gwas_snp_celltype_chromatin_enrichment.md",
+    "action": "create",
+    "title": "GWAS SNP → Cell-Type-Specific Open-Chromatin Enrichment (100-kb windows; permutation Z-scores; AD→Microglia; BIN1/PU.1 locus)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "GRASP p<1e-6 SNPs, ±100 kb, top 50; overlap vs permutation background; AD→Mic Z=5.41, validated vs bulk microglia ATAC; autoimmune traits enrich Mic/End not neurons; PU.1 footprint at BIN1."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scths_seq",
+    "path": "wiki/assays/scths_seq.md",
+    "action": "create",
+    "title": "scTHS-seq — Single-Cell Transposome Hypersensitive-Site Sequencing (Tn5 super-mutant Tn5059 + IVT, 384-barcode combinatorial indexing)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Better distal-enhancer coverage than ATAC-seq; low collision rates via mouse-human mixing; 287,381 peaks/144 Mb; lower subtype resolution than snDrop-seq without expression-guided GBM."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "snrna_scatac_gbm_crossmodality_mapping",
+    "path": "wiki/features/snrna_scatac_gbm_crossmodality_mapping.md",
+    "action": "create",
+    "title": "Transcriptional-To-Epigenomic Subtype Mapping via Paired Gradient-Boosting Models (DEG→DAS prediction + hierarchical Fisher splits; cross-validation AUC)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Two GBMs (expr→accessibility, accessibility→expression; pretrained on visual cortex Ast/Oli; distance-to-TSS features; 10× CV) plus iterative binary splits with Fisher's exact tests, SPP permutation peak calling, censored-Poisson clustering, 90/10 stability."
+  }
+]

@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "elmentaite2021_human_intestine_space_time_atlas",
+    "path": "wiki/contexts/elmentaite2021_human_intestine_space_time_atlas.md",
+    "action": "create",
+    "title": "Human Intestinal Tract Spatio-Temporal Cell Atlas (Elmentaite 2021; ~428,000 cells, 133 cell types, fetal 6–17 PCW → adult 29–69 y, 11 postnatal sites + mLN, 10x scRNA-seq + V(D)J)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Parent atlas context for all Elmentaite 2021 derived entities; includes Crohn's disease + healthy paediatric ileum integration; soupX/scrublet/bbknn/scVelo/PAGA/DPT, Visium+cell2location at 17 PCW ileum."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_enterocyte_best4_cftr",
+    "path": "wiki/cell_identities/intestinal_enterocyte_best4_cftr.md",
+    "action": "create",
+    "title": "BEST4+ OTOP2+ CA7+ Enterocyte (small-intestinal CFTR-high, mucus/acid-secretion-proposed; colonic BEST4 = small-molecule metabolism)",
+    "cl_id": "CL:0000584",
+    "cl_hint": null,
+    "parent": "intestinal_enterocyte",
+    "notes": "BEST4/OTOP2/CA7; small-intestinal cells CFTR-high (protein-confirmed); adjacent to goblet-cell-like cells; abundance varies by region."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_goblet_best2_kallikrein",
+    "path": "wiki/cell_identities/intestinal_goblet_best2_kallikrein.md",
+    "action": "create",
+    "title": "BEST2+ KLK15+ KLK3+ WFDC2+ WFDC3+ Goblet Cell (adult colonic and fetal large-intestinal)",
+    "cl_id": "CL:0000160",
+    "cl_hint": null,
+    "parent": "intestinal_goblet_cell",
+    "notes": "Adult colon; 43 fetal large-intestinal goblet cells — possible mis-clustering with small-intestinal goblet cells (caveat)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_progenitor_cldn10_clu",
+    "path": "wiki/cell_identities/intestinal_progenitor_cldn10_clu.md",
+    "action": "create",
+    "title": "Fetal CLDN10+ CLU+ Enteric Progenitor (DLK1+ PDX1+ RBPJ+ CPA1+ SOX9+; candidate pancreatic progenitor / revival stem cell)",
+    "cl_id": "CL:0002250",
+    "cl_hint": null,
+    "parent": "intestinal_stem_cell_lgr5",
+    "notes": "Fetal-specific; high CLU; FGG/BEX5 (proximal) and CKB/AKAP7/GPC3 (distal) progenitor states also identified."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_eec_npw_enterochromaffin",
+    "path": "wiki/cell_identities/intestinal_eec_npw_enterochromaffin.md",
+    "action": "create",
+    "title": "NPW+ Enterochromaffin Cell (PRAC1+ RXFP4+; TPH1+ EC subset)",
+    "cl_id": "CL:0000164",
+    "cl_hint": null,
+    "parent": "intestinal_enterochromaffin_cell",
+    "notes": "Distinct from TAC1+ EC and Reg4+ EC; human-specific marker combination."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_tuft_cell_fcgr2a_plcg2",
+    "path": "wiki/cell_identities/intestinal_tuft_cell_fcgr2a_plcg2.md",
+    "action": "create",
+    "title": "Intestinal Tuft Cell — PLCG2-top-DEG / FCGR2A+ IgG-Sensing State (POU2F3+ LRMP+ TRPM5+; RAC2/ITPR2/PRKCA)",
+    "cl_id": "CL:0002204",
+    "cl_hint": null,
+    "parent": "intestinal_tuft_cell",
+    "notes": "Top tuft DEG PLCG2 (hematopoietic-type phospholipase); FCGR2A in ~2.75%; mouse FcγRIIB/III on ~5% SiglecF+EpCAM+ cells (P<0.0001); increased FcγRIIB in colitis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "enteric_neural_crest_progenitor",
+    "path": "wiki/cell_identities/enteric_neural_crest_progenitor.md",
+    "action": "create",
+    "title": "Enteric Neural Crest Progenitor (ENCC; SOX10+ FOXD3+; 6.5 PCW onward; early neuroblast-dominated → late glia-enriched)",
+    "cl_id": "CL:0002673",
+    "cl_hint": null,
+    "parent": "neural_crest_cell",
+    "notes": "Two neuroblast branches A (ETV1) and B (BNC2); BNC2 vs SCGN/GRP smFISH-validated at 15 PCW ileum."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "enteric_inhibitory_motor_neuron_etv1_scgn",
+    "path": "wiki/cell_identities/enteric_inhibitory_motor_neuron_etv1_scgn.md",
+    "action": "create",
+    "title": "Enteric Inhibitory Motor Neuron (Branch A1; SCGN+ GAL+ NOS1+ VIP+; adult ENC8–9-like)",
+    "cl_id": "CL:0000151",
+    "cl_hint": null,
+    "parent": "enteric_neuron",
+    "notes": "Derived from ETV1+ branch A; branch A1 neuroblast program = SCGN."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "enteric_interneuron_neurod6",
+    "path": "wiki/cell_identities/enteric_interneuron_neurod6.md",
+    "action": "create",
+    "title": "Enteric Interneuron (Branch A4; NEUROD6+; adult ENC10-like)",
+    "cl_id": "CL:0000151",
+    "cl_hint": null,
+    "parent": "enteric_neuron",
+    "notes": "Absent A2/A3 at 12–17 PCW may reflect glia outnumbering (sampling caveat)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "enteric_excitatory_motor_neuron_bnc2",
+    "path": "wiki/cell_identities/enteric_excitatory_motor_neuron_bnc2.md",
+    "action": "create",
+    "title": "Immature Enteric Excitatory Motor Neuron (Branch B; BNC2+; B1 NXPH4+/NDUFA4L2+, B2 PENK+; ENC1–3-like)",
+    "cl_id": "CL:0000151",
+    "cl_hint": null,
+    "parent": "enteric_neuron",
+    "notes": "RET is high in branch A but NOT branch B — relevant to Hirschsprung gene interpretation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ens_glia_dhh_rxrg_type1",
+    "path": "wiki/cell_identities/ens_glia_dhh_rxrg_type1.md",
+    "action": "create",
+    "title": "Enteric Glia Type 1 (DHH+ RXRG+ NTRK2+ MBP+; colonic form carries posterior HOX + TFAP2B)",
+    "cl_id": "CL:0000255",
+    "cl_hint": null,
+    "parent": "ens_glia",
+    "notes": "DHH+ in mesentery and myenteric plexus; colonic posterior-HOX signature suggests sacral/trunk origin."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ens_glia_eln_tfap2a_type2",
+    "path": "wiki/cell_identities/ens_glia_eln_tfap2a_type2.md",
+    "action": "create",
+    "title": "Enteric Glia Type 2 (ELN+ TFAP2A+ SOX8+ BMP8B+) and Type 3 (BCAN+ APOE+ CALCA+ HES5+ FRZB+)",
+    "cl_id": "CL:0000255",
+    "cl_hint": null,
+    "parent": "ens_glia",
+    "notes": "All enteric glia are RET-negative and share FOXD3/MPZ/CDH19/PLP1/SOX10/S100B/ERBB3; COL20A1 = differentiating glia."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ilcp_lti_like_progenitor_intestine",
+    "path": "wiki/cell_identities/ilcp_lti_like_progenitor_intestine.md",
+    "action": "create",
+    "title": "Intestinal ILCP (Lin− IL7R+ KIT+ RORC+ CCR6+ NRP1+ NCR2− CXCR5+ CCR7+; proposed first LTi-like population and ILC3 progenitor)",
+    "cl_id": "CL:0001069",
+    "cl_hint": null,
+    "parent": "immune_cell",
+    "notes": "Comparable to fetal liver ILCP; found in fetal mLN and embryonic gut; GWAS-enriched for Crohn's disease (FDR<10%)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mlto_cxcl13_mesenchymal_lymphoid_organizer",
+    "path": "wiki/cell_identities/mlto_cxcl13_mesenchymal_lymphoid_organizer.md",
+    "action": "create",
+    "title": "Mesenchymal Lymphoid Tissue Organizer (mLTo; CCL19+ CCL21+ CXCL13+ UBD+ CLSTN3+ SLC22A3+ APLNR+; adjacent to RORC+CXCR5+ LTi)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "smFISH-validated adjacency to LTi at 15 PCW ileum; CD T reticular cells/stromal-4 resemble fetal mLTo and expand in 4/7 Crohn's samples. Related adult: T reticular cells (CCL19 GREM1hi TNFSF13B), FDCs (CXCL13 CR1 CR2)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "lec2_madcam1_elto_lymphatic",
+    "path": "wiki/cell_identities/lec2_madcam1_elto_lymphatic.md",
+    "action": "create",
+    "title": "LEC2 / eLTo Lymphatic Endothelial Cell (MADCAM1+ VCAM1+ SELE+ GP1BA+ UBD+ FIBIN+ PAPLN+; LN subcapsular-sinus-floor-like organizer)",
+    "cl_id": "CL:0002138",
+    "cl_hint": null,
+    "parent": "endothelial_lymphatic",
+    "notes": "Only MADCAM1+ LEC subtype; colocalizes with mLTo, LTi-like, SELL+ CD4 T, Treg and immature B in Visium zone fact_11; other LEC: LEC1 ACKR4/OTC, LEC3 ADGRG3hi, LEC4 SATB2hi/PTX3hi/CXADRhi, LEC5 CLDN11/DEGS2/ANGPT2hi/GJA4hi."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "human_lymphoid_organogenesis_mlto_lec2_lti_niche",
+    "path": "wiki/features/human_lymphoid_organogenesis_mlto_lec2_lti_niche.md",
+    "action": "create",
+    "title": "Human Fetal Lymphoid-Organogenesis Niche — CXCL13+ mLTo + MADCAM1+ LEC2/eLTo + RORC+ LTi-like/ILCP + HEV (mLN emerges ~12 PCW; dissectable 15 PCW)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Visium/cell2location: LEC2-mLTo-LTi naive-immune colocalization (zone fact_11), M cells adjacent (fact_5); Crohn's disease NCR+ ILC3 and mLTo-like stromal expansion links fetal organogenesis program to IBD."
+  }
+]

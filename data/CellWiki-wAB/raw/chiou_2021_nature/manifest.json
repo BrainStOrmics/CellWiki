@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "chiou2021_t1d_gwas_snatac_pancreas_pbmc",
+    "path": "wiki/contexts/chiou2021_t1d_gwas_snatac_pancreas_pbmc.md",
+    "action": "create",
+    "title": "T1D GWAS + Pancreas/PBMC snATAC-seq Epigenomic Atlas (Chiou 2021; 131,554 nuclei, 28 clusters, 90,495-cell scRNA reference, 520,580-sample T1D GWAS)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Nature 2021 T1D functional-genomics study; sci-ATAC-seq pancreas + 10x scATAC PBMC from non-diabetic nPOD/Hemacare donors; 448,142 cCREs; 1,028,428 Cicero co-accessibility links; 92 loci / 136 signals."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "sci_atac_seq_polyploid_nucleus_workflow",
+    "path": "wiki/assays/sci_atac_seq_polyploid_nucleus_workflow.md",
+    "action": "update",
+    "title": "sci-ATAC-seq Combinatorial Barcoding for Nuclei (polyploid-nucleus tolerant; Chiou 2021 pancreas islet protocol)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Reused for intact pancreatic islets where single-cell dissociation is infeasible; >500 reads threshold; Harmony correction for donor, sex, assay."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pancreatic_ductal_cell_cftr",
+    "path": "wiki/cell_identities/pancreatic_ductal_cell_cftr.md",
+    "action": "create",
+    "title": "Pancreatic Ductal Cell (CFTR-marked; HNF1B-motif ductal cCREs; AQP1 promoter co-accessibility; rs7795896 ductal enhancer target)",
+    "cl_id": "CL:0002078",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "HNF1B is the ductal TF program (HNF1B ChIP-seq site under the CFTR enhancer); ductal-specific cCRE at rs7795896 co-accessible with CFTR promoter; risk allele reduces enhancer activity in Capan-1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pancreatic_acinar_cell_reg1a",
+    "path": "wiki/cell_identities/pancreatic_acinar_cell_reg1a.md",
+    "action": "create",
+    "title": "Pancreatic Acinar Cell (REG1A-marked; FOXA2/FOXA3 program; GP2/CTRB1/CTRB2/CEL T1D associated loci)",
+    "cl_id": "CL:0002079",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "acinar-specific cCREs at GP2 locus (summed PPA=0.951) and BCAR1 rs72802342 co-accessible with CTRB1/CTRB2; rare CEL promoter variant rs541856133."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pancreatic_resident_macrophage_c1qb",
+    "path": "wiki/cell_identities/pancreatic_resident_macrophage_c1qb.md",
+    "action": "create",
+    "title": "Pancreas Tissue-Resident Macrophage (C1QB-marked; no T1D cCRE enrichment, Z=-0.56)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Resolved in snATAC but not matched scRNA; epigenetic control demonstrating absence of T1D genetic enrichment in pancreas-resident myeloid cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "adaptive_nk_cell_chromatin",
+    "path": "wiki/cell_identities/adaptive_nk_cell_chromatin.md",
+    "action": "create",
+    "title": "Adaptive NK Cell (chromatin-resolved; T1D cCRE enrichment Z=3.50)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "FDR-significant T1D cCRE enrichment in snATAC PBMC; part of T/NK compartment dominance of T1D heritability."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "memory_cd8_t_cell_chromatin_rorc",
+    "path": "wiki/cell_identities/memory_cd8_t_cell_chromatin_rorc.md",
+    "action": "create",
+    "title": "Memory CD8+ T Cell (snATAC state; RORC motif program; T1D cCRE enrichment Z=4.80)",
+    "cl_id": "CL:0000906",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "chromVAR RORC motif enrichment in memory CD8 T; second-strongest T1D cCRE enrichment among PBMC lymphocyte states."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "regulatory_t_cell_foxp3_chromatin",
+    "path": "wiki/cell_identities/regulatory_t_cell_foxp3_chromatin.md",
+    "action": "create",
+    "title": "Regulatory T Cell (FOXP3-accessible snATAC state; T1D cCRE enrichment Z=3.26)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "FOXP3 gene-body accessibility demonstrates separation of Tregs at chromatin level; FDR=3.26 Z enrichment for T1D."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "naive_t_cell_chromatin_t1d_enriched",
+    "path": "wiki/cell_identities/naive_t_cell_chromatin_t1d_enriched.md",
+    "action": "create",
+    "title": "Naive T Cell (snATAC state; strongest T1D cCRE enrichment Z=5.57, FDR=2.26e-5)",
+    "cl_id": "CL:0000898",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Highest T1D cCRE enrichment among all 28 snATAC clusters."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "t1d_gwas_ccre_cell_type_enrichment_lymphocyte",
+    "path": "wiki/features/t1d_gwas_ccre_cell_type_enrichment_lymphocyte.md",
+    "action": "create",
+    "title": "T1D GWAS cCRE Cell-Type Enrichment — Lymphocyte Dominance (Activated CD4 4.25, Cytotoxic CD8 4.04, pDC 4.00, Classical Mono 3.78; beta 3.58, acinar 3.35, ductal 3.28; no pancreas-resident immune enrichment)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Control GWAS patterns: autoimmune in lymphocytes; T2D/glycemic in pancreatic endocrine/exocrine cCREs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cftr_rs7795896_ductal_enhancer_t1d",
+    "path": "wiki/features/cftr_rs7795896_ductal_enhancer_t1d.md",
+    "action": "create",
+    "title": "CFTR rs7795896 Ductal Enhancer — HNF1B Motif, Risk Allele Reduces Enhancer Activity/Binding, CRISPRi Reduces CFTR; GTEx Pancreas eQTL Colocalizes (PP_shared=91.8%) via Ductal Proportion Interaction",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Capan-1 ductal enhancer assays; risk allele associated with chronic pancreatitis OR=1.15, acute pancreatitis OR=1.07, other pancreatic disease OR=1.13; no autoimmune association."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gp2_acinar_causal_ccre_t1d",
+    "path": "wiki/features/gp2_acinar_causal_ccre_t1d.md",
+    "action": "create",
+    "title": "GP2 Locus — 3 T1D Variants (summed PPA=0.951) in Acinar-Specific cCRE Co-Accessible with GP2 Promoter",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Strongest exocrine T1D regulatory signal; GP2 is acinar-specific zymogen-granule protein; exemplifies acinar pathobiology intrinsic to T1D."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cel_ctrb_trypsinogen_acinar_ccre",
+    "path": "wiki/features/cel_ctrb_trypsinogen_acinar_ccre.md",
+    "action": "create",
+    "title": "CEL/CTRB1/CTRB2 Acinar cCRE Module — BCAR1 rs72802342 Promoter-Co-Accessible CTRB1/2; Rare CEL Promoter Variant rs541856133 (MAF=0.0015, OR=3.01)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cicero co-accessibility example; exocrine signals distinct from stimulated immune and islet chromatin."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "t1d_coding_rare_variant_signals",
+    "path": "wiki/features/t1d_coding_rare_variant_signals.md",
+    "action": "create",
+    "title": "T1D Coding/Rare-Variant Signals — AIRE p.Arg471Cys (PPA 0.99), BATF3 p.Val11Ile, PRF1 p.Ala91Val, INPP5B p.Gly250Cys; IFIH1 p.Asn160Asp rs75671397 (OR 0.35 protective), SH2B3 rs570074821, CAMK4 rs72663304",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "15% (21/136) of fine-mapped signals contain nonsynonymous variants; complementary immune-tolerance and cytotoxic biology."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "chou2021_t1d_ccre_variant_annotation",
+    "path": "wiki/features/chou2021_t1d_ccre_variant_annotation.md",
+    "action": "create",
+    "title": "T1D Credible-Set Variant → cCRE Annotation Framework (75% of 136 signals in cCREs; 65% co-accessible with promoters; high-PPA variants OR=3.9 for cCRE, OR=6.1 for co-accessibility)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Statistical validation that fine-mapped causal alleles sit in functional regulatory chromatin."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pancreatic_exocrine_intrinsic_t1d_risk_model",
+    "path": "wiki/features/pancreatic_exocrine_intrinsic_t1d_risk_model.md",
+    "action": "create",
+    "title": "Exocrine-Intrinsic T1D Risk Model — Acinar/Ductal Regulatory Variants (GP2, CTRB1/2, CEL, CFTR) Increase Pancreatic Disease Risk (cPPA exocrine P=0.027 vs T-cell P=0.36) Independent of Beta-Cell Destruction",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CFTR reduction linked to CFRD via intra-islet inflammation; alternative to purely autoimmune-degenerative model; caveats about developmental/environmental acting windows."
+  }
+]

@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "park2018_mouse_kidney_scrna_atlas",
+    "path": "wiki/contexts/park2018_mouse_kidney_scrna_atlas.md",
+    "action": "create",
+    "title": "Mouse Kidney Single-Cell Transcriptomic Atlas (Park 2018; 43,745 cells, 7 male mice, 21 cell types)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Unbiased droplet scRNA-seq of whole healthy adult mouse kidney; 16 clusters → 21 cell types; validated by Nphs2Cre/SclCre/Cdh16Cre reporters, rat segment bulk RNA-seq, human immune microarray."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_podocyte_nphs1_nphs2",
+    "path": "wiki/cell_identities/kidney_podocyte_nphs1_nphs2.md",
+    "action": "create",
+    "title": "Kidney Podocyte (Nphs1+ Nphs2+; novel Cdkn1c+ Bcam+; 21/29 monogenic proteinuria genes restricted)",
+    "cl_id": "CL:0000653",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Glomerular visceral epithelial cell; proteinuria GWAS hub."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_proximal_tubule_s1_s2_s3",
+    "path": "wiki/cell_identities/kidney_proximal_tubule_s1_s2_s3.md",
+    "action": "create",
+    "title": "Kidney Proximal Tubule Cell (S1/S2/S3; Slc17a3+ Slc51a+ Slc16a9+ Slc34a1+; CKD & plasma-metabolite GWAS)",
+    "cl_id": "CL:0000236",
+    "cl_hint": null,
+    "parent": "kidney_tubule_epithelial_cell",
+    "notes": "Cluster 3; PCT vs PST subclusters; uric acid/bile acid/carnitine/phosphate transporters."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_principal_cell_aqp2",
+    "path": "wiki/cell_identities/kidney_principal_cell_aqp2.md",
+    "action": "create",
+    "title": "Collecting-Duct Principal Cell (Aqp2+ Aqp3+ Hsd11b2+ Nr3c2+ Scnn1b/g; Notch2+ Hes1+ Notch-receiving)",
+    "cl_id": "CL:0002072",
+    "cl_hint": null,
+    "parent": "kidney_collecting_duct_cell",
+    "notes": "Cluster 6; ureteric-bud-derived; BP Mendelian genes Nr3c2/Scnn1b/Scnn1g/Hsd11b2."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_intercalated_cell_atp6v1b1",
+    "path": "wiki/cell_identities/kidney_intercalated_cell_atp6v1b1.md",
+    "action": "create",
+    "title": "Collecting-Duct Intercalated Cell (Atp6v1g3+ Atp6v1b1+ Adgrf5+; Jag1+ Notch-sending; A-IC vs B-IC)",
+    "cl_id": "CL:0002074",
+    "cl_hint": null,
+    "parent": "kidney_collecting_duct_cell",
+    "notes": "Cluster 7; RTA genes; JAG1 protein exclusive to ICs by IF; enriched for proton-transport and redox genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_collecting_duct_transitional_cell",
+    "path": "wiki/cell_identities/kidney_collecting_duct_transitional_cell.md",
+    "action": "create",
+    "title": "Collecting-Duct Transitional Cell (CD-Trans; Aqp2+ Atp6v1b1+ double-positive; Syt7+ Parm1+ Sec23b+) — NOVEL",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "kidney_collecting_duct_cell",
+    "notes": "Cluster 8; present in all 7 batches; low stress/cell-cycle; lies between IC and PC on Monocle pseudotime and interconverts via lineage tracing."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_dct_slc12a3_wnk",
+    "path": "wiki/cell_identities/kidney_dct_slc12a3_wnk.md",
+    "action": "create",
+    "title": "Distal Convoluted Tubule Cell (Slc12a3+ Wnk4+ Wnk1+ Klhl3+; Mendelian BP genes)",
+    "cl_id": "CL:0002305",
+    "cl_hint": null,
+    "parent": "kidney_tubule_epithelial_cell",
+    "notes": "Thiazide-sensitive Na-Cl cotransporter; Gordon/PHA1 syndrome genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_loop_of_henle_slc12a1",
+    "path": "wiki/cell_identities/kidney_loop_of_henle_slc12a1.md",
+    "action": "create",
+    "title": "Ascending Loop of Henle Cell (Slc12a1+ Na/K/2Cl cotransporter; Bartter type 1)",
+    "cl_id": "CL:0002306",
+    "cl_hint": null,
+    "parent": "kidney_tubule_epithelial_cell",
+    "notes": "Also descending limb (DLH) cluster in stromal/vascular subcluster 1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_renal_endothelial_kdr",
+    "path": "wiki/cell_identities/kidney_renal_endothelial_kdr.md",
+    "action": "create",
+    "title": "Kidney Endothelial Cell (Kdr/VEGFR2+; SclCre-lineage; glomerular + peritubular capillary)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Cluster 1 subclusters; SclCre-mTmG validation; distinctly separate from epithelium and collecting duct."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_pericyte_vsmc_mesangial_like",
+    "path": "wiki/cell_identities/kidney_pericyte_vsmc_mesangial_like.md",
+    "action": "create",
+    "title": "Kidney Pericyte / Vascular Smooth Muscle / Mesangial-Like Mural Cell",
+    "cl_id": "CL:0000669",
+    "cl_hint": null,
+    "parent": "pericyte",
+    "notes": "Subcluster of cluster 1; stromal compartment; adjacent to endothelium and descending loop of Henle."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "notch_jag1_hes1_intercalated_to_principal_axis",
+    "path": "wiki/features/notch_jag1_hes1_intercalated_to_principal_axis.md",
+    "action": "create",
+    "title": "Collecting-Duct Notch Axis: IC JAG1 (sender) → PC Notch2/Hes1 (receiver); NICD gain-of-function converts IC→PC",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Directional signaling: Jag1 high in IC, Notch2/Hes1 high in PC. Adult Pax8rtTA/TRE-NICD increases AQP2+ cells and decreases ATP6V1B1+/ADGRF5+ cells; proposed therapeutic target for chronic kidney disease."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "collecting_duct_ic_pc_interconversion_plasticity",
+    "path": "wiki/features/collecting_duct_ic_pc_interconversion_plasticity.md",
+    "action": "create",
+    "title": "Collecting-Duct Plasticity — IC↔PC Interconversion (Aqp2Cre 9.2% double+, Atp6Cre→PCs; not proliferation-driven)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Monocle pseudotime (clusters 6–8): transitional cells lie between IC and PC. Proliferation excluded by cell-cycle-gene absence."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "monogenic_kidney_disease_celltype_specificity",
+    "path": "wiki/features/monogenic_kidney_disease_celltype_specificity.md",
+    "action": "create",
+    "title": "Mendelian Kidney Disease Gene Cell-Type Restriction (21/29 proteinuria → podocyte; RTA → IC; BP → DCT/PC; CKD/metabolites → PT)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Figure 2 specificity map; identifies cell types at which genetic risk acts."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ckd_ic_to_pc_shift_metabolic_acidosis",
+    "path": "wiki/features/ckd_ic_to_pc_shift_metabolic_acidosis.md",
+    "action": "create",
+    "title": "CKD IC→PC Shift with HES1 Up and Fibrosis (folic-acid CKD model + 91 human CKD biopsies)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Loss of alternating IC/PC patterning in FA model; ↑AQP2+/↓ATP6V1B1+/ADGRF5+; ↓blood CO2; human CKD shows higher PC/IC ratio and increased HES1; proposed driver of CKD metabolic acidosis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_tubule_epithelial_cell",
+    "path": "wiki/cell_identities/kidney_tubule_epithelial_cell.md",
+    "action": "create",
+    "title": "Kidney Tubule Epithelial Cell (broad lineage; Cdh16Cre-mTmG; metanephric-mesenchyme-derived clusters 2–5)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Parent plate for PT, DCT, loop-of-Henle pages; validated by Cdh16Cre reporter."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_collecting_duct_cell",
+    "path": "wiki/cell_identities/kidney_collecting_duct_cell.md",
+    "action": "create",
+    "title": "Kidney Collecting-Duct Cell (ureteric-bud-derived, clusters 6–8; parent of PC, IC, and CD-Trans)",
+    "cl_id": "CL:0002071",
+    "cl_hint": null,
+    "parent": "kidney_tubule_epithelial_cell",
+    "notes": "Dual-origin segregation from metanephric-mesenchyme epithelium; contains Aqp2/Atp6v1b1 transition continuum."
+  }
+]

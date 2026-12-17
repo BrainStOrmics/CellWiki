@@ -1,0 +1,156 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "hnsc_head_and_neck_squamous_carcinoma_puram2017",
+    "path": "wiki/contexts/hnsc_head_and_neck_squamous_carcinoma_puram2017.md",
+    "action": "create",
+    "title": "Head and Neck Squamous Cell Carcinoma Primary + Matched Lymph-Node Metastasis Full-Length scRNA-seq Cohort (Puram 2017; 18 treatment-naïve patients, 5 primary/LN pairs, ~5,902 cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "21-form assay context: full-length scRNA-seq (2,215 malignant / 3,363 non-malignant cells) + WES/SNaPshot + IHC validation; malignant calls by concordant inferCNV, epithelial-origin markers, and expression clustering. 10 tumors deeply characterized."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "partial_emt_program_tgfbi_lamc2_mmp10",
+    "path": "wiki/features/partial_emt_program_tgfbi_lamc2_mmp10.md",
+    "action": "create",
+    "title": "p-EMT (Partial Epithelial-Mesenchymal Transition) Program — TGFBI+/LAMC2+/LAMB3+/MMP10+/ITGA5+/PDPN+/VIM+ with ZEB1/2, TWIST1/2, SNAIL1 Complex-Absent; Retains Epithelial Identity",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NMF cluster 3; present in 7/10 tumors; anti-correlated with epithelial differentiation program; transient/metastable (divergent at 4h/24h, converged by day 4 in SCC9). NOT classical EMT — SNAI2 varies between tumors, not among cells within a tumor."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "caf_to_malignant_pemt_tgfb3_fgf7_cxcl12_paracrine_axis",
+    "path": "wiki/features/caf_to_malignant_pemt_tgfb3_fgf7_cxcl12_paracrine_axis.md",
+    "action": "create",
+    "title": "CAF → Malignant p-EMT Paracrine Axis (TGFB3–TGFBR2, FGF7–FGFR2, CXCL12–CXCR7); TGFβ-TGFBI-Dependent Leading-Edge Invasion Circuit",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CAFs carry significantly more matched ligands than any other TME compartment. Functional: TGFβ induces p-EMT in SCC9 within 4h, raises invasion, lowers proliferation; TGFBI overexpression mimics, TGFBI inactivation abrogates. Cultured primary CAFs lose activation markers and fail to induce p-EMT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hnsc_caf_fap_pdpn_il1r1_mmp11_activated",
+    "path": "wiki/cell_identities/hnsc_caf_fap_pdpn_il1r1_mmp11_activated.md",
+    "action": "create",
+    "title": "HNSCC Activated Cancer-Associated Fibroblast — FAP+ PDPN+ CTGF(CCN2)+ with CAF1 State (JUN/FOS+ VIM+ THY1+ FGF7+ TGFBR2/3+ MMP11+ CAV1+ IL1R1+ SPARC+)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Tumor leading-edge CAF apposed to p-EMT tumor cells; lymphoma/lymph-node-enriched CAF1 and myofibroblast fraction (p<0.05), higher IL1R1/MMP11/SPARC in LN metastases. Source of the 'mesenchymal' TCGA signal."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hnsc_myofibroblast_acta2_mylk_myl9",
+    "path": "wiki/cell_identities/hnsc_myofibroblast_acta2_mylk_myl9.md",
+    "action": "create",
+    "title": "HNSCC Myofibroblast — ACTA2 (αSMA)+ MYLK+ MYL9+ Contractile Stromal Subset",
+    "cl_id": "CL:0000186",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Third HNSCC stromal subset alongside CAFs and resting fibroblasts; expanded in lymph-node metastases together with CAF1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hnsc_resting_fibroblast_marker_depleted",
+    "path": "wiki/cell_identities/hnsc_resting_fibroblast_marker_depleted.md",
+    "action": "create",
+    "title": "HNSCC Resting Fibroblast — Depleted of Both Myofibroblast (ACTA2/MYLK/MYL9) and CAF (FAP/PDPN/CTGF) Marker Sets",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Quiescent stromal baseline; defines the marker-negative pole against which CAF/myofibroblast activation is scored in the HNSCC TME."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tcga_mesenchymal_subtype_caf_content_reassignment",
+    "path": "wiki/features/tcga_mesenchymal_subtype_caf_content_reassignment.md",
+    "action": "create",
+    "title": "TCGA Mesenchymal Subtype Reassignment — Mesenchymal Score Driven by CAF/Myofibroblast/Myocyte Content (2.7-fold more fibroblasts, p<0.0001); No Malignant Cells of Mesenchymal Identity",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Per-cell TCGA scoring gave basal 7, classical 2, atypical 1, mesenchymal 0. Regression-based removal of non-malignant contribution leaves three malignant-intrinsic subtypes and reclassifies mesenchymal tumors as malignant-basal; malignant-basal >70% of oral-cavity TCGA tumors (7/10 scRNA tumors)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pemt_score_nodal_metastasis_prognostic_axis",
+    "path": "wiki/features/pemt_score_nodal_metastasis_prognostic_axis.md",
+    "action": "create",
+    "title": "p-EMT Score as Nodal-Metastasis / Local-Invasion Prognostic Axis (LN metastasis number, nodal stage, grade, extracapsular extension, lymphovascular invasion; NOT primary tumor size)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Outperforms TCGA mesenchymal and conventional EMT signatures (which track CAF frequency). CAF abundance alone not independently predictive; high CAF + high p-EMT = cooperative high-metastasis-propensity state. Caveat: classical/atypical subtypes metastasize without p-EMT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_exhausted_pdcd1_ctla4_hnsc",
+    "path": "wiki/cell_identities/cd8_t_exhausted_pdcd1_ctla4_hnsc.md",
+    "action": "create",
+    "title": "HNSCC Tumor-Infiltrating Exhausted CD8+ T Cell (PDCD1/PD-1+ CTLA4+, co-inhibitory-receptor-high, exhaustion-associated gene program)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "One of 4 HNSCC T-cell subclusters (~1,000 T cells total: Treg, CD4 Tconv, CD8 T, exhausted CD8 T). Fraction of exhausted CD8+ T cells varies markedly between patients — patient-level exhaustion variable."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hnsc_malignant_basal_subtype_pemt_high",
+    "path": "wiki/cell_identities/hnsc_malignant_basal_subtype_pemt_high.md",
+    "action": "create",
+    "title": "HNSCC Malignant-Basal Tumor Cell (malignant-intrinsic TCGA basal-like subtype; highest p-EMT, top PCs = p-EMT anti-correlated with epithelial differentiation)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Predominant malignant subtype (>70% of oral-cavity TCGA tumors; 7/10 scRNA tumors). Tumor-of-origin dominates over shared programs (>2,000 inter-tumoral genes/tumor, enriched in CNV regions)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tumor_intrinsic_seven_shared_malignant_programs_nmf",
+    "path": "wiki/features/tumor_intrinsic_seven_shared_malignant_programs_nmf.md",
+    "action": "create",
+    "title": "Seven Shared Intra-Tumoral Malignant Programs (NMF over 60 signatures) — Cell-Cycle G1/S+G2/M, Stress/IEG (JUN/FOS), Hypoxia, Epithelial Differentiation A (EPCAM/KRT6/16/17/75/KLK5-11) & B (SPRR1B/CLDN4), p-EMT",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cycling fraction 14–40% per tumor; hypoxia program validated by hypoxia culture. Epithelial differentiation B (SPRR1B/CLDN4) localizes to tumor core, p-EMT to leading edge."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hnsc_malignant_pemt_leading_edge_iih_localization",
+    "path": "wiki/features/hnsc_malignant_pemt_leading_edge_iih_localization.md",
+    "action": "create",
+    "title": "p-EMT-High Malignant Cell Leading-Edge Localization (IHC: PDPN/LAMC2/LAMB3/MMP10/TGFBI/ITGA5 in p63+ nests) with Periphery-Only p-EMT Markers in LN Metastatic Nests",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Absent in tumors lacking the scRNA p-EMT program. LN metastases retain p-EMT-high/low subpopulations with p-EMT markers at nest periphery surrounded by CAFs — consistent with collective migration or single-cell seeding with recapitulated heterogeneity."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hnsc_site_of_biopsy_tme_compartment_differences",
+    "path": "wiki/features/hnsc_site_of_biopsy_tme_compartment_differences.md",
+    "action": "create",
+    "title": "Primary vs Lymph-Node Metastasis TME Compartment Differences — Myocytes Primary-Only; B/Plasma Cells LN-Only; LN Stroma Enriched for Myofibroblasts + CAF1 (IL1R1/MMP11/SPARC-high)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fibroblast subtype composition shifts (p<0.05) between matched primary and LN sites; establishes the metastatic stroma as more activated and more myofibroblastic."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_full_length_hnscc_with_infercnv_malignant_calling",
+    "path": "wiki/assays/scrna_full_length_hnscc_with_infercnv_malignant_calling.md",
+    "action": "create",
+    "title": "Full-Length Plate-Based scRNA-seq with Triangulated Malignant-vs-Non-Malignant Calling (inferCNV concordant with WES + epithelial-origin markers + global expression clustering)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Puram 2017 pipeline: full-length scRNA-seq, 5,902 retained cells (2,215 malignant / 3,363 non-malignant), WES/SNaPshot, IHC confirmation; NMF meta-signature extraction over 60 gene signatures."
+  }
+]

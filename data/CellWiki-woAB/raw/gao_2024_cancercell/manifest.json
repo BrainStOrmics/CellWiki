@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "cross_tissue_human_fibroblast_atlas_gao2024",
+    "path": "wiki/contexts/cross_tissue_human_fibroblast_atlas_gao2024.md",
+    "action": "create",
+    "title": "Cross-Tissue Human Fibroblast Atlas (Gao 2024; 517 Samples, 11 Tissues, 269,899 Fibroblasts, 20 FCs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Unified 11-tissue human fibroblast scRNA-seq atlas with 38 newly profiled patients across 4 cancer types, BBKNN integration resolving 20 fibroblast clusters (c01-c20), Visium/mIHC/in-vitro validation. Parent context for all fibroblast FC cell_identity pages from Gao 2024."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_pi16_progenitor",
+    "path": "wiki/cell_identities/fibroblast_pi16_progenitor.md",
+    "action": "create",
+    "title": "PI16+ Perivascular Fibroblast Progenitor (c05-PI16, Universal Progenitor)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c05-PI16 universal perivascular progenitor: PI16, DPT, MFAP5, ACKR3, FBN1, SLPI, CD34, CAV1, FOXP2 regulon. Enriched in adjacent-normal tissue; depleted in tumor core (25% normal -> 5% tumor). Anti-tumor; recruiter of CD8 memory T cells via CCL5-ACKR4; forms CM1 niche with c16-SFRP2, CX3CR1+ Temra, LYVE1+ macrophages. Favorable prognosis. Precursor to c16-SFRP2 and c04-LRRC15 myofibroblasts."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_col15a1_progenitor",
+    "path": "wiki/cell_identities/fibroblast_col15a1_progenitor.md",
+    "action": "create",
+    "title": "COL15A1+ Peri-Epithelial Fibroblast Progenitor (c03-COL15A1, Universal Progenitor)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c03-COL15A1 universal peri-epithelial/basement-membrane progenitor: COL15A1, DPT, LAMA2, COL18A1, APOD, APOE, IGF1, MDK, CD34/CD55, FOXP2 regulon. Predominant in adjacent normal; forms CM2 with naive/memory T cells and cDC2 (anti-tumor, favorable prognosis). Transitions to c19-MMP1 under IFN + TGFb, and to c04-LRRC15 via c16-SFRP2."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mycaf_lrrc15_terminal",
+    "path": "wiki/cell_identities/mycaf_lrrc15_terminal.md",
+    "action": "create",
+    "title": "LRRC15+ FAP+ Terminal Myofibroblast (c04-LRRC15, Universal myCAF)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c04-LRRC15 terminally differentiated myofibroblast, dual origin (c05/c03 progenitors AND c08 pericytes; mIHC MCAM+ PDGFRb+ pericyte -> MCAM+ LRRC15+ tumor fibroblast). Markers: LRRC15, FAP, COL10A1, MMP11, ADAM12, ITGAV/ITGB1, MCAM. Master TFs: SOX4, GLIS2, STAT2, CREB3L1, TEAD1, LEF1. Forms CM6 with SPP1+ macrophages (immune-excluded niche). Worst pan-cancer prognosis (HR 1.46); enriched in immunotherapy non-responders. 2% normal -> 15% tumor."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mycaf_hopx_pericyte_derived",
+    "path": "wiki/cell_identities/mycaf_hopx_pericyte_derived.md",
+    "action": "create",
+    "title": "HOPX+ Myofibroblast (c11-HOPX, Pericyte-Derived Intermediate myCAF)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c11-HOPX tissue-shared myofibroblast: HOPX, COL4A1, TCF21, BGN, TGFb-hi. Pericyte-derived candidate; shares LEF1/CREB3L1 regulons with c04. High in kidney nephrosclerosis and pancreatic cancer. Regulon: GBX2, SOX4hi. NicheNet: SPP1 top ligand. Represents pericyte-stream proto-myofibroblast precursor to c04-LRRC15 in pericyte-rich tissues (pancreas, liver)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mycaf_sfrp2_intermediate",
+    "path": "wiki/cell_identities/mycaf_sfrp2_intermediate.md",
+    "action": "create",
+    "title": "SFRP2+ SFRP1+ Intermediate Myofibroblast (c16-SFRP2, Proto-myofibroblast)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c16-SFRP2 universal intermediate myofibroblast state: SFRP1, SFRP2, SFRP4, IGF1, IGF2; NFIA/NFIB/FOXP2 regulons. Anti-apoptotic; IL1B NicheNet input; induced from c05-PI16 by IL1b + TGFb. High in breast and lung tumors. Co-occurs with c05 in CM1 (favorable). Precursor to c04-LRRC15."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "icaf_mmp1_inflammatory_myof",
+    "path": "wiki/cell_identities/icaf_mmp1_inflammatory_myof.md",
+    "action": "create",
+    "title": "MMP1+ Inflammatory-Myofibroblast Hybrid (c19-MMP1, Immunosuppressive iCAF/myCAF)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c19-MMP1 universal hybrid myofibroblast+inflammatory fibroblast: MMP1, SOD2, CXCL1, CCL11, CD74, ICAM1, ISG15, B2M, HIF1A-hi. TFs ETS2, TGIF1, HIF1A; NicheNet inputs IFNA1/IFNG/TNF. Forms CM7 with CD4+FOXP3+ Tregs, LAMP3+ cDC3, LILRA4+ pDC, INHBA+/NLRP3+ macrophages (immune-excluded, worse prognosis). Treg recruitment via CCL2-CCR4, CXCL16-CXCR6, ICAM1-IL2RA/IL2RG. FACS-validated enhanced Treg migration in vitro. Enriched in IBD, skin tumor, and immunotherapy non-responders. Derived from c03 under IFN+TGFb."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_cd74_antigen_presenting",
+    "path": "wiki/cell_identities/fibroblast_cd74_antigen_presenting.md",
+    "action": "create",
+    "title": "CD74+ Antigen-Presenting Fibroblast (c20-CD74, TLS-Associated)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c20-CD74 antigen-presenting fibroblast, NFKB1-hi inflammatory group (with c07-IL6, c12-MSLN). Expands in inflamed synovium (RA) and colon (Crohn's); in lung/pancreas mostly malignant. Forms CM4 enriched in tertiary lymphoid structures (TLS) in colon cancer -> immune activation, favorable prognosis. Tumor-state genes: FN1, CTHRC1, POSTN, SFRP2, COL1A1, FAP, SPP1, MMP11. Reprograms inflammation->tumor: down CXCL1/CCL2, up GREM1/SFRP2 (WNT), INHBA/LTBP1 (TGFbR)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_stmn1_proliferative",
+    "path": "wiki/cell_identities/fibroblast_stmn1_proliferative.md",
+    "action": "create",
+    "title": "STMN1+ Proliferative Fibroblast (c17-STMN1)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c17-STMN1 tissue-shared proliferative fibroblast; WNT, glycolysis, hypoxia, tissue-remodeling program. Tumor-enriched; part of CM6 with c04-LRRC15 and SPP1+ macrophages."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_adamdec1_lamina_propria",
+    "path": "wiki/cell_identities/fibroblast_adamdec1_lamina_propria.md",
+    "action": "create",
+    "title": "ADAMDEC1+ Lamina Propria Fibroblast (c02-ADAMDEC1)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "c02-ADAMDEC1 tissue-specific fibroblast (colon high, stomach medium); cytokine-rich, mediates lamina-propria leukocyte recruitment in gut."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "myofibroblast_terminal_differentiation_convergence",
+    "path": "wiki/features/myofibroblast_terminal_differentiation_convergence.md",
+    "action": "create",
+    "title": "Myofibroblast Convergence: Dual Precursor Streams (Progenitor & Pericyte) to Terminal c04-LRRC15",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Lineage model from Gao 2024: c04-LRRC15 receives both c05/c03 progenitor stream (via c16-SFRP2; breast/lung) and c08-RGS5 pericyte stream (via c09-CTNNB1 and c11-HOPX; pancreas/liver). TGFb and WNT scores increase progressively, peaking in c04. IFN+TGFb diverts progenitors to c19-MMP1 in inflammatory-prone tissues (colon, skin). mIHC MCAM+ PDGFRb+ -> MCAM+ LRRC15+ validates pericyte origin. Computational (velocity/PAGA/CellRank), not lineage-traced in vivo."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "progenitor_vs_myofibroblast_proportion_prognosis",
+    "path": "wiki/features/progenitor_vs_myofibroblast_proportion_prognosis.md",
+    "action": "create",
+    "title": "Progenitor-Fibre vs Myofibroblast-Rich Tumor State Ratio as Prognostic Axis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ratio of progF (c05-PI16/c03-COL15A1) to myoF (c04-LRRC15 etc.) stratifies survival: myoF-hi/progF-lo significantly worse (BRCA p=0.0083, KIRC p=0.026, LIHC p=0.0164, LUAD p=0.046). Pan-cancer HR 0.74 (0.62-0.88, p<0.001) for progF-hi/myoF-lo. c04-LRRC15 signature alone: pan-cancer HR 1.46 (1.25-1.71, p<0.0001); LIHC inverse (HR 0.6). Enriched in immunotherapy non-responders."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibroblast_cellular_module_cm6_immune_excluded",
+    "path": "wiki/features/fibroblast_cellular_module_cm6_immune_excluded.md",
+    "action": "create",
+    "title": "Cellular Module CM6: c04-LRRC15 Myofibroblast + SPP1+ Macrophage Immune-Excluded Niche",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CM6 = c04-LRRC15 + SPP1+ macrophages + c17-STMN1 + cancer cells. Immune-excluded, matrix-remodeling M2 program, reduced T/B cells, worst prognosis. LRs: COL1A1-ITGA5, FN1-SDC2, ADAM12-ITGB1/SDC4, SPP1-ITGAV/ITGB1, CSF1-CSF3R, GAS6-MERTK, MIF-CD44, TGFB1/3-TGFBR1/2. Positive feedback SPP1->fibroblast activation->collagen->macrophage recruitment. LRRC15+ cells closest to SPP1+ TAMs by mIHC/ST."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibroblast_cellular_module_cm7_immunosuppressive",
+    "path": "wiki/features/fibroblast_cellular_module_cm7_immunosuppressive.md",
+    "action": "create",
+    "title": "Cellular Module CM7: c19-MMP1 Fibroblast + Treg/cDC3/pDC Immunosuppressive Niche",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CM7 = c19-MMP1 + CD4+FOXP3+ Tregs + LAMP3+ cDC3 + LILRA4+ pDC + INHBA+/NLRP3+ macrophages. Immune suppression by myeloid cells, Treg/Th2 trafficking, immune-excluded, worse prognosis. LRs: CCL2-CCR4, CXCL16-CXCR6, ICAM1-IL2RA/IL2RG (Treg recruitment); TGFB1-TGFBR2, LGALS9-CD44, IL11-IL6R (tolerogenic); MMP1-CD44, TNC-SDC4 (matrix). In vitro FACS-sorted MMP1+ fibroblasts enhance CD4+CD25+ Treg migration."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibroblast_cellular_module_cm1_antitumor",
+    "path": "wiki/features/fibroblast_cellular_module_cm1_antitumor.md",
+    "action": "create",
+    "title": "Cellular Module CM1: c05-PI16 Fibroblast Perivascular Anti-Tumor Vascular Niche",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CM1 = c05-PI16 + c16-SFRP2 + CX3CR1+ CD8 Temra + CD14+ monocytes + LYVE1+ macrophages; perivascular. Anti-tumor 'effector cell' signatures, favorable prognosis. LRs: CCL5-ACKR4 (CD8 memory recruitment), CD34-SELL, CXCL12-ACKR3, ADAM15-ITGB1, C3-C3AR1, SEMA3C-NRP1."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibroblast_activation_score_gradient",
+    "path": "wiki/features/fibroblast_activation_score_gradient.md",
+    "action": "create",
+    "title": "Fibroblast Activation Score Gradient: Healthy < Inflamed (Intermediate) < Tumor",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fibroblast activation signature increases from healthy -> inflammation (intermediate, retains tissue-specific FCs) -> tumor. Tissue examples: breast 0.0/0.9/1.0 (healthy/tumor/met); lung 0.3/1.1/0.8. Universal myofibroblasts most malignant-enriched; tissue-specific FCs preferentially homeostatic. Cancer resembles chronic wound healing. Parallels existing tme_program_tumor_enriched_nmf4 / NMF5 / NMF2 program features."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibroblast_tnf_rto_ifng_cytokine_switch",
+    "path": "wiki/features/fibroblast_tnf_rto_ifng_cytokine_switch.md",
+    "action": "create",
+    "title": "Fibroblast Inflammation-to-Tumor Cytokine/Pathway Reprogramming (TNF/NFkB -> TGFb/WNT)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Inflammation = TNFa/NFkB, IL6, oncostatin M, AP1, IL1, complement/coagulation, CXCL1/2/13/14, CCL19/21/11, ADAMDEC1. Tumor = TGFb canonical/noncanonical, PI3K-AKT, focal adhesion, integrin, collagen catabolism, glycolysis with hypoxia; down retinol metabolism/DNA demethylation. Reprogramming in c19/c20: down CXCL1, CCL2; up GREM1/SFRP2 (WNT), INHBA/LTBP1 (TGFbR). In vitro: CXCL12/IL6/LIF maintain progenitor; TNFa/IL1a induce iCAF."
+  }
+]

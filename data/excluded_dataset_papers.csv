@@ -1,0 +1,63 @@
+exclusion_id,doi,citation,dataset_description,exclusion_source
+CASSIA_01_GTEx,10.1126/science.abl4290,Eraslan et al. 2022 Science,GTEx 8-tissue snRNA-seq atlas,CASSIA Benchmark
+CASSIA_02_HCL,10.1038/s41586-020-2157-4,Han et al. 2020 Nature,Human Cell Landscape (GSE134355),CASSIA Benchmark
+CASSIA_03_TabulaSapiens,10.1126/science.abl4896,Tabula Sapiens Consortium 2022 Science,Tabula Sapiens multi-organ human atlas,CASSIA Benchmark
+CASSIA_04_MCA,10.1016/j.cell.2018.02.001,Han et al. 2018 Cell,Mouse Cell Atlas (GSE108097),CASSIA Benchmark
+CASSIA_05_Azimuth_Seurat4,10.1016/j.cell.2021.04.048,Hao et al. 2021 Cell,Azimuth / Seurat v4 multimodal reference,CASSIA Benchmark
+CASSIA_05_Azimuth_BM,10.1016/j.cell.2019.05.031,Stuart et al. 2019 Cell,Azimuth Human Bone Marrow reference,CASSIA Benchmark
+CASSIA_05_Azimuth_Fetus,10.1126/science.aba7721,Cao et al. 2020 Science,Azimuth Descartes Human Fetal Atlas,CASSIA Benchmark
+CASSIA_05_Azimuth_Kidney,10.1038/s41586-023-05769-3,Lake et al. 2023 Nature,Azimuth KPMP Human Kidney Atlas,CASSIA Benchmark
+CASSIA_05_Azimuth_Lung,10.1038/s41591-023-02327-2,Sikkema et al. 2023 Nature Medicine,Azimuth Human Lung Cell Atlas (HLCA),CASSIA Benchmark
+CASSIA_05_Azimuth_Tonsil,10.1016/j.immuni.2024.01.006,Massoni-Badosa et al. 2024 Immunity,Azimuth Human Tonsil Atlas,CASSIA Benchmark
+CASSIA_06_PBMC68k,10.1038/ncomms14049,Zheng et al. 2017 Nature Communications,PBMC68k & Zhengmix,CASSIA Benchmark / SnapATAC2
+CASSIA_07_ProjecTILs,10.1038/s41467-021-23324-4,Andreatta et al. 2021 Nature Communications,ProjecTILs T cell reference,CASSIA Benchmark
+CASSIA_08_BrainMet,10.1038/s41467-025-67084-x,Xie et al. 2025 Nature Communications,CASSIA paper & GSE307976 brain metastasis,CASSIA Benchmark
+CASSIA_09_10_LUAD,10.1038/s41467-020-16164-1,Kim et al. 2020 Nature Communications,GSE131907 LUAD lymph node & brain metastasis,CASSIA Benchmark
+CASSIA_11_NSCLC_Primary,10.1038/s41597-023-02074-6,Wang et al. 2023 Scientific Data,NSCLC Primary (Figshare 6222221),CASSIA Benchmark
+CASSIA_12_Colon_Primary,10.1038/s41588-020-0636-z,Lee et al. 2020 Nature Genetics,GSE132465/GSE144735 primary colorectal cancer,CASSIA Benchmark
+CASSIA_13_Shark,10.1016/j.celrep.2023.112675,Shark GSE232302 2023 Cell Reports,Shark single-cell dataset,CASSIA Benchmark
+CASSIA_14_16_CatTigerPangolin,10.1038/s41467-021-27162-2,Chen et al. 2021 Nature Communications,Cat/Tiger/Pangolin CNP0002166,CASSIA Benchmark
+CASSIA_19_MouseCerebellum,10.1038/s41586-021-03220-z,Kozareva et al. 2021 Nature,Mouse Cerebellum GSE165371,CASSIA Benchmark
+CASSIA_20_HumanLung,10.1038/s41586-021-03569-1,Melms et al. 2021 Nature,Human Lung COVID-19 GSE171524,CASSIA Benchmark
+CASSIA_21_MOCA,10.1038/s41586-019-0969-x,Cao et al. 2019 Nature,Mouse Organogenesis Cell Atlas GSE119945,CASSIA Benchmark
+Core_Tahoe100M,10.1016/j.cell.2026.08.035,Zhang et al. 2026 Cell,Tahoe-100M perturbation atlas,Cell# Core / scBiMapping
+Core_Mouse11M,10.1038/s41586-024-07069-w,Qiu et al. 2024 Nature,Mouse_11million prenatal development atlas,Cell# Core / scBiMapping
+Core_Mouse20M_PanSci,10.1126/science.adn3949,Zhang et al. 2025 Science,Mouse_20Million PanSci aging atlas,Cell# Core / scBiMapping
+Core_Spateo,10.1016/j.cell.2024.10.011,Qiu et al. 2024 Cell,Spateo spatial benchmark,Cell# Core / Spateo
+Core_Spateo_SCC,10.1016/j.cell.2020.05.039,Ji et al. 2020 Cell,SCC spatial patient 9 in Spateo,Cell# Core / Spateo
+Core_SnapATAC2,10.1038/s41592-023-02139-9,Zhang et al. 2024 Nature Methods,SnapATAC2 OSF benchmark,Cell# Core / SnapATAC2
+SnapATAC2_Buenrostro2018,10.1016/j.cell.2018.03.074,Buenrostro et al. 2018 Cell,Human hematopoietic scATAC,Cell# Core / SnapATAC2
+SnapATAC2_Chen2019,10.1038/s41587-019-0290-0,Chen et al. 2019 Nature Biotechnology,SNARE-seq,Cell# Core / SnapATAC2
+SnapATAC2_Ma2020,10.1016/j.cell.2020.09.056,Ma et al. 2020 Cell,SHARE-seq mouse skin,Cell# Core / SnapATAC2
+SnapATAC2_Trevino2021,10.1016/j.cell.2021.07.039,Trevino et al. 2021 Cell,Developing human cerebral cortex multiome,Cell# Core / SnapATAC2
+SnapATAC2_Zemke2023,10.1038/s41586-023-06819-6,Zemke et al. 2023 Nature,Mammalian neocortex scATAC,Cell# Core / SnapATAC2
+SnapATAC2_Duo2018,10.12688/f1000research.15666.3,Duo et al. 2018 F1000Research,Zhengmix clustering benchmark,Cell# Core / SnapATAC2
+SnapATAC2_Koh2016,10.1038/sdata.2016.109,Koh et al. 2016 Scientific Data,Human mesoderm development,Cell# Core / SnapATAC2
+SnapATAC2_Kumar2014,10.1038/nature13920,Kumar et al. 2014 Nature,Pluripotent stem cells,Cell# Core / SnapATAC2
+SnapATAC2_Kim2020,10.1371/journal.pcbi.1008173,Kim et al. 2020 PLOS Comput Biol,4DN scHi-C,Cell# Core / SnapATAC2
+SnapATAC2_Lee2019,10.1038/s41592-019-0547-z,Lee et al. 2019 Nature Methods,sn-m3C-seq human brain,Cell# Core / SnapATAC2
+Core_HCCL,10.1038/s41467-023-43991-9,Zhu et al. 2023 Nature Communications,HCCL human cancer cell lines,Cell# Core / scBiMapping
+Core_EpiScanpy,10.1038/s41467-021-25131-3,Danese et al. 2021 Nature Communications,EpiScanpy DNA methylation,Cell# Core / EpiScanpy
+Core_Luo2017_Methyl,10.1126/science.aan3351,Luo et al. 2017 Science,Single-cell methylomes mammalian cortex,Cell# Core / EpiScanpy
+Core_scIB,10.1038/s41592-021-01336-8,Luecken et al. 2022 Nature Methods,scIB integration benchmarks,Cell# Core / scIB
+scIB_Baron2016,10.1016/j.cels.2016.08.011,Baron et al. 2016 Cell Systems,Human/mouse pancreas in scIB,Cell# Core / scIB
+scIB_Muraro2016,10.1016/j.cels.2016.09.002,Muraro et al. 2016 Cell Systems,Human pancreas in scIB,Cell# Core / scIB
+scIB_Segerstolpe2016,10.1016/j.cmet.2016.08.020,Segerstolpe et al. 2016 Cell Metabolism,Human pancreas in scIB,Cell# Core / scIB
+scIB_VieiraBraga2019,10.1038/s41591-019-0468-5,Vieira Braga et al. 2019 Nature Medicine,Human lung in scIB,Cell# Core / scIB
+Core_NeurIPS_GSE194122,10.48550/arXiv.2111.09582,Luecken et al. 2021 NeurIPS,GSE194122 bone marrow multiome,Cell# Core / NeurIPS
+Core_Monkey30M,10.1016/j.cell.2023.06.009,Chen et al. 2023 Cell,Monkey_30million macaque cortex Stereo-seq,Cell# Core / scBiMapping
+Core_CBMSTA,10.1126/science.ado3927,Hao et al. 2024 Science,Monkey_Cerebellum_CBMSTA,Cell# Core / scBiMapping
+Core_Monkey1M_NHPCA,10.1038/s41586-022-04587-3,Han et al. 2022 Nature,Monkey_1millionR Macaca fascicularis atlas,Cell# Core / scBiMapping
+LADGS_Paul15,10.1016/j.cell.2015.11.013,Paul et al. 2015 Cell,Mouse bone marrow myeloid progenitors (paul15),Cell#_LADGS
+LADGS_Moignard15,10.1038/nbt.3154,Moignard et al. 2015 Nature Biotechnology,Mouse hematopoietic precursors (moignard15),Cell#_LADGS
+AllenBrain_Yao2023_WMB,10.1038/s41586-023-06812-z,Yao et al. 2023 Nature,Allen Mouse Whole Brain 10X + MERFISH,Allen Brain Project
+AllenBrain_Zhang2023_MERFISH,10.1038/s41586-023-06808-9,Zhang et al. 2023 Nature,Zhuang-ABCA MERFISH Mouse Whole Brain,Allen Brain Project
+AllenBrain_Yao2021_MOp,10.1038/s41586-021-03500-8,Yao et al. 2021 Nature,Allen Mouse MOp (Azimuth + SnapATAC2),Allen Brain Project
+AllenBrain_Yao2021_Cell,10.1016/j.cell.2021.04.021,Yao et al. 2021 Cell,Allen Mouse Isocortex & Hippocampus,Allen Brain Project
+AllenBrain_Bakken2021,10.1038/s41586-021-03465-8,Bakken et al. 2021 Nature,BICCN Comparative Primary Motor Cortex,Allen Brain Project
+AllenBrain_Siletti2023_WHB,10.1126/science.add7046,Siletti et al. 2023 Science,BICCN/Allen Human Whole Brain,Allen Brain Project
+AllenBrain_Tasic2018,10.1038/s41586-018-0654-5,Tasic et al. 2018 Nature,Allen Mouse VISp/ALM Cortex,Allen Brain Project
+AllenBrain_Tasic2016,10.1038/nn.4216,Tasic et al. 2016 Nature Neuroscience,Allen Mouse Visual Cortex,Allen Brain Project
+AllenBrain_Hodge2019,10.1038/s41586-019-1506-7,Hodge et al. 2019 Nature,Allen Human MTG Cortex,Allen Brain Project
+AllenBrain_Gabitto2024_SEAAD,10.1038/s41593-024-01774-5,Gabitto et al. 2024 Nature Neuroscience,SEA-AD Allen Human Brain,Allen Brain Project
+AllenBrain_Jin2025_Aging,10.1038/s41586-024-08350-8,Jin et al. 2025 Nature,Allen Aging Mouse Whole Brain,Allen Brain Project

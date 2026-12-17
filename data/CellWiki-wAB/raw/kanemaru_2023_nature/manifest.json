@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "kanemaru2023_human_cardiac_niches",
+    "path": "wiki/contexts/kanemaru2023_human_cardiac_niches.md",
+    "action": "create",
+    "title": "Spatially Resolved Multiomics of Human Cardiac Niches (Kanemaru 2023; 8 regions, 25 donors, 704,296 cells/nuclei, 144,762 nuclei ATAC, 75 states)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "New atlas context. 10x Multiome + sc/snRNA-seq + 10x Visium; scVI/scArches batch correction; scNym label transfer; cell2location ~7 nuclei/spot; NMF niched factors; region-restricted CellPhoneDB on colocalized states; drug2cell."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "drug2cell_druggable_target_scoring",
+    "path": "wiki/assays/drug2cell_druggable_target_scoring.md",
+    "action": "create",
+    "title": "drug2cell — ChEMBL Drug-Target → Cell-State Druggability Scoring (ATC class, bioactivity, trial phase)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Python package mapping ChEMBL drug-target pairs to sc/snRNA-seq state scores; used to flag P-cell targets (HCN1/4, CACNA1D/G, GLP1R) and non-cardiac chronotropes (liraglutide, perampanel)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "cell2location_spatial_deconvolution_nmf",
+    "path": "wiki/assays/cell2location_spatial_deconvolution_nmf.md",
+    "action": "create",
+    "title": "cell2location (v0.1) Spot-by-Cell Spatial Deconvolution + NMF Niched-Factor Definition (Visium, ~7 nuclei/spot)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Used for rare-cell spatial resolution (e.g., CCS); NMF on deconvolved spot profiles defines niched factors; manual H&E annotation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "san_pacemaker_cell_hcn1_tbx3",
+    "path": "wiki/cell_identities/san_pacemaker_cell_hcn1_tbx3.md",
+    "action": "create",
+    "title": "Sinoatrial Node Pacemaker Cell (SAN_P_cell; HCN1/HCN4/CACNA1D/CACNA1G/GJC1/KCNJ5/TRPM3/CLIC5; FOXP2/TBX3/SHOX2/ISL1; SCN5A-repressed)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "atrial_cardiomyocyte",
+    "notes": "Phase-4 pacemaking + Ca2+-mediated upstroke; GJC1 (Cx45) slow coupling; AR/β-adrenergic + AGTR1/GLP1R; GWAS pacemaker traits restricted to P cells + aCMs; drug2cell chronotrope target hub."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "av_node_pacemaker_cell_kcnk13",
+    "path": "wiki/cell_identities/av_node_pacemaker_cell_kcnk13.md",
+    "action": "create",
+    "title": "Atrioventricular Node Pacemaker Cell (AVN_P_cell; HCN1/HCN4/CACNA1D + AVN-specific KCNK13; CACNA1G-negative)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "atrial_cardiomyocyte",
+    "notes": "Shared nodal GPCR repertoire (AGTR1 etc.); SCN5A down; no compartmentalized insulation unlike SAN."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "av_bundle_his_cell_gja5_kcnd2",
+    "path": "wiki/cell_identities/av_bundle_his_cell_gja5_kcnd2.md",
+    "action": "create",
+    "title": "AV Bundle / His-Bundle Conduction Cell (GJA5/Cx40, KCND2, CRNDE, CNTN5, CACNA1D, KCNN2)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "GJA5-high fast-conducting phenotype; distinct CCS cluster from AVN subclustering; localized to AV bundle structures."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_purkinje_fiber_cell_gja5_irx3",
+    "path": "wiki/cell_identities/cardiac_purkinje_fiber_cell_gja5_irx3.md",
+    "action": "create",
+    "title": "Cardiac Purkinje Fiber Conduction Cell (GJA5, IRX3, KCNJ3, MYL4; elevated CACNA1E/CACNA1B; apex-enriched)",
+    "cl_id": "CL:0002068",
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "Most abundant at apex (AX); transcriptome closest to vCMs; fast-conducting distal conduction system."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_glial_nc2_nfg_nxn_plp1",
+    "path": "wiki/cell_identities/cardiac_glial_nc2_nfg_nxn_plp1.md",
+    "action": "create",
+    "title": "Cardiac Node Glial Cell NC2 (PLP1+ NRXN1/NRXN3+ NGF+ LAMA2+ AGT+ SLC1A2/GLUL glutamine-cycle; SAN/AVN core)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "PLP1+ processes contact HCN1+ P cells by IF; trans-synaptic NRXN1/3 → P-cell NLGN1/ADGRL1/3; LAMA2 → ADGRG6; AGT → AGTR1; NGF → NGFR/NTRK1 on RAGP autonomic neurons; TGFB2 → FB4_activated."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_activated_fibroblast_fb4_postn",
+    "path": "wiki/cell_identities/cardiac_activated_fibroblast_fb4_postn.md",
+    "action": "create",
+    "title": "Activated Fibroblast FB4 (POSTN+ TNC+ COL1A1/2/3A1 FIN; TGFβ-responsive; DCM/HCM-expanded; SAN-core + stress-niche)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Key member of myocardial-stress niche; colocalizes with vCM3_stressed (smFISH COL1A1/NPPB); TGFBR1/TGFBR3; expanded in DCM/HCM."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte_stressed_nppb_fb4_partner",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte_stressed_nppb_fb4_partner.md",
+    "action": "create",
+    "title": "Stressed Ventricular Cardiomyocyte vCM3_stressed (NPPB/BNP, LMCD1, XIRP2, ACTA1, PFKP; IL6R/TNFRSF12A/IL1R1-high)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "Septal myocardial-stress niche; expanded in DCM/HCM; paired with FB4_activated and pro-inflammatory TGFβ/IL6/TNFSF10/TNFSF12 signalling."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_mesothelial_epicardial_immune_barrier",
+    "path": "wiki/cell_identities/cardiac_mesothelial_epicardial_immune_barrier.md",
+    "action": "create",
+    "title": "Epicardial Mesothelial Cell (CCL2/CXCL12/SLPI/RARRES2/CCL1-CCL8; antimicrobial/neutrophil-recruiting immune barrier)",
+    "cl_id": "CL:0002462",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Monolayer covering epicardium across all 4 chambers; proposed barrier against lung-derived pathogens; source of chemokines recruiting immune epicardial niche."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_epicardial_plasma_b_iga_igg",
+    "path": "wiki/cell_identities/cardiac_epicardial_plasma_b_iga_igg.md",
+    "action": "create",
+    "title": "Epicardial Plasma B Cell (IgG+ IGHG1/3/4 vs IgA+ IGHA1; CCR2/CXCR4/TNFRSF13B/17; BAFF-APRIL survival; CCL28-CCR10 axis)",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "Epicardially enriched, distinct spatial localization for IgG vs IgA; smFISH TNFRSF13B+ plasma B cells colocalized with CD68+ MPs; IF anti-IgA confirmed subepicardial IgA; more abundant in immune than fibrotic epicardial niche."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "myocardial_stress_niche_tgf_il6_axis",
+    "path": "wiki/features/myocardial_stress_niche_tgf_il6_axis.md",
+    "action": "create",
+    "title": "Myocardial-Stress Niche (vCM3_stressed + FB4_activated + vascular + immune; TGFβ superfamily + IL6/TNFSF10/TNFSF12; shared DCM/HCM remodelling)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Septal SP compartment; shared between DCM and HCM; inflammation→adverse remodelling/fibrosis programme."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "san_core_peripheral_source_sink_insulation",
+    "path": "wiki/features/san_core_peripheral_source_sink_insulation.md",
+    "action": "create",
+    "title": "SAN Two-Layer Core–Rim Insulation (P cells + FB4_activated + NC2_glial_NGF+ core; LYVE1+ MP + FB2 rim; source–sink pacemaker isolation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "SAN compartmentalization vs un-compartmentalized AVN; proposed source-sink electrical/paracrine insulation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cs_gating_nodal_glial_glutamatergic_axis",
+    "path": "wiki/features/cs_gating_nodal_glial_glutamatergic_axis.md",
+    "action": "create",
+    "title": "Nodal Glutamatergic Signalling Axis (P-to-P GRIA3/GRIK1/KRIK2 via glia-supplied glutamine; GLS/SLC38A1)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Conserved in SAN central niche and AVN node; coupled with glia AGT→AGTR1 renin-angiotensin axis and NGF→NGFR/NTRK1 innervation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ccs_gwas_open_chromatin_pacemaker_enrichment",
+    "path": "wiki/features/ccs_gwas_open_chromatin_pacemaker_enrichment.md",
+    "action": "create",
+    "title": "CCS Open-Chromatin GWAS Enrichment (pacemaker traits RR/HR restricted to P cells + aCMs; ventricular QRS/QT in vCM/aCM/CCS; AF in aCM2 + vCM3_stressed)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Differential accessibility P cells vs aCM recovers CACNA1D, CACNA2D2, ISL1, TBX3, SHOX2; HCM SNPs in aCMs."
+  }
+]

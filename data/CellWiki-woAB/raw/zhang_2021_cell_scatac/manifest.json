@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "adult_30_tissue_sciatac_atlas_zhang2021",
+    "path": "wiki/contexts/adult_30_tissue_sciatac_atlas_zhang2021.md",
+    "action": "create",
+    "title": "Adult Human 30-Tissue sci-ATAC-seq Chromatin Atlas (Zhang 2021; 615,998 nuclei, 111 cell types, 890,130 cCREs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Postmortem adult GTEx/ENTEx tissues, 30 anatomic sites; median 2,822 fragments/nucleus, TSS enrichment 12.8±3.2, duplication 44.88%; two-round SnapATAC clustering into 30 major groups → 111 cell types; 420,152 novel cCREs; 44/111 types ENCODE-bulk-blind (median abundance 3.2%, 81.8% <10%)."
+  },
+  {
+    "page_type": "context",
+    "page_id": "fetal_15_tissue_reprocessed_atac_integration_zhang2021",
+    "path": "wiki/contexts/fetal_15_tissue_reprocessed_atac_integration_zhang2021.md",
+    "action": "create",
+    "title": "Reprocessed Fetal 15-Tissue Chromatin Accessibility Arm (Domcke 2020 integrated; 802,025 fetal cCREs, 111 fetal cell types, 222 combined)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fetal arm reprocessed with identical QC/clustering/annotation to the adult arm; combined 1,154,611 cCREs across 222 cell types spanning 14.8% of the human genome; 72,648 fetal-vs-adult differential-accessibility cCREs; birth-weight GWAS enriches in fetal fibroblasts only."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "sci_atac_frozen_tissue_pan_tissue_workflow_zhang2021",
+    "path": "wiki/assays/sci_atac_frozen_tissue_pan_tissue_workflow_zhang2021.md",
+    "action": "create",
+    "title": "sci-ATAC-seq Semi-Automated Pan-Tissue Nuclei Workflow (flash-frozen primary tissue; SnapATAC) — Zhang 2021",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Combinatorial indexing of nuclei optimized for flash-frozen postmortem tissue; SnapATAC clustering with batch correction scalable to >1M nuclei; promoter accessibility as gene-activity proxy; PanglaoDB markers; active over existing sci-ATAC assay page."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "two_round_hierarchical_snatac_clustering",
+    "path": "wiki/assays/two_round_hierarchical_snatac_clustering.md",
+    "action": "create",
+    "title": "Two-Round Hierarchical Clustering of Chromatin Accessibility (30 major groups → 111 cell types)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Coarse grouping followed by within-group subclustering; 22/30 (73%) major groups split further, enabling rare gut populations (enterochromaffin 0.060%, tuft 0.050%, Paneth 0.045%)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "abc_activity_by_contact_promoter_capture_hic_linkage",
+    "path": "wiki/assays/abc_activity_by_contact_promoter_capture_hic_linkage.md",
+    "action": "create",
+    "title": "Activity-by-Contact (ABC) Model with Promoter Capture Hi-C (15 adult tissues) — 5,723,307 distal cCRE–gene linkages",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Median 726,514 linkages total; 6,804 cell-type-specific linkages per cell type; coupled to Bayesian fine-mapping (PPA>0.1), deltaSVM (94 TF models) and stratification LDSC to yield the 361-variant prioritized set."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_vs_adult_chromatin_remodeling_divergence_axiscode",
+    "path": "wiki/features/fetal_vs_adult_chromatin_remodeling_divergence_axiscode.md",
+    "action": "create",
+    "title": "Fetal–Adult Chromatin Remodeling Divergence Axis (immune/endothelial conserved; neuron, glia, skeletal myocyte remodeled)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Normalized accessibility correlation across 1,154,611 cCREs; 72,648 fetal-vs-adult DA cCREs; fetal skeletal myocyte MRF motifs with DA cCREs at MYH3/MYH8 vs adult MEF/FOSL1 with MYH6/7/MYH1/2; birth-weight GWAS fetal-fibroblast specific."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cell_type_restricted_ccre_entropy_framework",
+    "path": "wiki/features/cell_type_restricted_ccre_entropy_framework.md",
+    "action": "create",
+    "title": "Cell-Type-Restricted cCRE Entropy Framework (435,142 restricted cCREs; 150 CRMs; 1,565 TF motifs; 1,154,611 cCREs = 14.8% genome)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "GREAT + motif enrichment matches expected cell-type functions (FDR<0.01); 150 cis-regulatory modules cluster across 222 cell types; 80.94% of cCREs >2 kb from TSS; gene-distal cCREs show larger cross-cell-type/cross-species accessibility variance; covers 69.7% ENCODE / 58.5% EpiMap with 51.0%/34.8% unannotated."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "bulk_dnase_biosample_enatlas_coverage_gap_rare_cell_types",
+    "path": "wiki/features/bulk_dnase_biosample_enatlas_coverage_gap_rare_cell_types.md",
+    "action": "create",
+    "title": "Coverage Gap Between Single-Cell cCRE Atlases and Bulk ENCODE DNase Biosamples (44/111 adult cell types undetected by bulk)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "40% of adult cell types show no significant correlation with any ENCODE bulk DNase-seq biosample; median maximal tissue abundance 3.2%; 36/44 (81.8%) <10% of cells in any tissue; parallels bulk eQTL bias toward prevalent cell types."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tf_motif_module_master_regulator_dictionary_zhang2021",
+    "path": "wiki/features/tf_motif_module_master_regulator_dictionary_zhang2021.md",
+    "action": "create",
+    "title": "Per-Cell-Type Master-Regulator TF Motif Dictionary (SP1 ubiquitous P=1e-9180; HNF/MRF/MEF-AP-1/TBR-EOMES-TBX/EBF/GATA/ESRR-FOX/FOS-JUN)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "HNF1A/B, HNF4A/G, ONECUT1/2 → hepatocytes; MRF → fetal myocyte; MEF (P=1e-424) and FOSL1/AP-1 (P=1e-274) → adult myocyte; TBR/EOMES/TBX Module 8 → CD8 T/NKT; EBF Modules 13/17 → B cell; GATA Module 25 → mast cell; ESRR/FOX Modules 92/93 → gastric epithelium; FOS/JUN Modules 135-138 → adrenal cortex; lineage tree separation by motif-enriched cCREs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "rs16940186_irf8_ulcerative_colitis_gut_epithelial_enhancer",
+    "path": "wiki/features/rs16940186_irf8_ulcerative_colitis_gut_epithelial_enhancer.md",
+    "action": "create",
+    "title": "rs16940186 — Ulcerative Colitis Enhancer in GI-Epithelium-Restricted cCRE, ABC-Linked to IRF8 (creates ETS binding site)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Intergenic cCRE restricted to colon epithelial cells/enterocytes/goblet cells; ABC score >0.015 to IRF8 TSS; risk allele is a colon eQTL increasing IRF8 and creates an ETS-family activating site; proposed therapeutic direction: epithelial IRF8."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "rs75621460_tgfb1_osteoarthritis_immune_ccre_erg1",
+    "path": "wiki/features/rs75621460_tgfb1_osteoarthritis_immune_ccre_erg1.md",
+    "action": "create",
+    "title": "rs75621460 — Osteoarthritis Variant in Immune-Accessible cCRE Linked to TGFB1 (disrupts zinc-finger TF ERG1 binding site)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "cCRE accessible primarily in immune cell types; predicted target TGFB1 immunosuppressive cytokine; deltaSVM-predicted disruption of ERG1 binding; one of the 361 prioritized variants."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "stratified_ldsc_celltype_trait_associations_3220_zhang2021",
+    "path": "wiki/features/stratified_ldsc_celltype_trait_associations_3220_zhang2021.md",
+    "action": "create",
+    "title": "Stratified LDSC Cell-Type–Trait Association Set (240 GWAS → 3,220 significant associations; strongest for 74.8% of 290 shared traits vs EpiMap)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Screened 1,123 well-powered GWAS (≥10 SNPs, >20,000 cases); hypergeometric cCRE enrichment FDR<0.1%; enriched traits: atrial fibrillation→atrial/ventricular CM; CAD→vascular SMC + fibroblasts/pericytes/EC; COPD→stromal SMC; TG/HDL→adipocytes; height→all fibro; balding→dermal fibro (FDR<0.001); eczema→T cells; TSH→thyroid follicular; UC→colon epithelium; birth weight→fetal fibroblasts; 160 newly tractable traits."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "enterocyte_colon_chromatin_atac_three_subclusters",
+    "path": "wiki/cell_identities/enterocyte_colon_chromatin_atac_three_subclusters.md",
+    "action": "create",
+    "title": "Colon Epithelial Chromatin States — 3 Colon Clusters and 2 Goblet Clusters (colon vs small-intestine) plus Small-Intestine Enterocyte Cluster",
+    "cl_id": "CL:0000584",
+    "cl_hint": null,
+    "parent": "intestinal_enterocyte",
+    "notes": "GI epithelial subclusters resolved in the 111-cell-type chromatin atlas: 3 colon epithelial clusters, 1 small-intestine enterocyte cluster, 2 goblet clusters separated by colon vs SI origin; carries the GI-epithelium-restricted cCRE harbouring rs16940186 (IRF8-linked)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_adult_seven_subtype_cross_tissue_chromatin",
+    "path": "wiki/cell_identities/fibroblast_adult_seven_subtype_cross_tissue_chromatin.md",
+    "action": "create",
+    "title": "Adult Fibroblast Cross-Tissue Chromatin Subtypes (7 subtypes; shared core fibroblast cCREs + 7 subtype-unique element sets)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Fibroblasts are the one group that resolves by both subtype and tissue origin; standing-height GWAS enriches in all adult fibroblast populations (FDR<0.001), balding in adult dermal fibroblasts specifically, myocardial fractal dimensions in cardiac fibroblasts only; birth-weight signal is fetal-fibroblast restricted."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiomyocyte_atrial_ventricular_chromatin_enhancer_states",
+    "path": "wiki/cell_identities/cardiomyocyte_atrial_ventricular_chromatin_enhancer_states.md",
+    "action": "create",
+    "title": "Atrial and Ventricular Cardiomyocyte Chromatin States (heart-enhancer accessibility z ≈ 1.41 / 1.43; atrial-fibrillation GWAS enriched in both fetal and adult)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "cardiomyocyte",
+    "notes": "Two cardiomyocyte chromatin clusters recovered from the 30-tissue adult arm and their fetal counterparts; both atrial and ventricular (fetal and adult) strongly enriched for atrial-fibrillation GWAS (FDR<0.001), a canonical example of life-stage-conserved cardiac regulatory program unlike neuron/glia remodeling."
+  }
+]

@@ -1,0 +1,211 @@
+[
+  {
+    "page_type": "cell_identity",
+    "page_id": "atypical_memory_b_cell_tumor_atm",
+    "path": "wiki/cell_identities/atypical_memory_b_cell_tumor_atm.md",
+    "action": "create",
+    "title": "Tumor-Inflicted Atypical Memory B Cell (AtM B cell; DUSP4+ ITGAX+ FCRL5+ PDCD1+ — GC-Independent Exhausted-Like TIB)",
+    "cl_id": "CL:0000788",
+    "cl_hint": null,
+    "parent": "age_associated_b_cell_itgax_tbx21",
+    "notes": "Genes: DUSP4, ITGAX (CD11c), FCRL5, FCRL2/3/4, ZEB2, FGR, PRDM1, IRF4, XBP1, TBX21/T-bet, BATF, RBPJ, VDR, PDCD1/CD274/CTLA4/ENTPD1/LAG3/HAVCR2, TOX/TOX2, ZBED2; CD27-lo CD38-lo IRF8-lo SDC1-lo, retains IGHD/IGHM. GC-independent lineage from naive via IFIT3+ B; low SHM/CSR, oligoclonal; autoantibody-producing; IL-10/TGFb-hi, PD-L1+, suppresses CD4/CD8 proliferation. Enriched in immature TLS center, EF-dominant cancers (LIHC, PAAD, CESC, HNSC), blood highest. Correlates with worse survival and anti-PD1 resistance. Related but distinct from existing age_associated_b_cell_itgax_tbx21 and taab_b_abc_fcrl4 (TAAB)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_memory_itgb1_crip2_tumor",
+    "path": "wiki/cell_identities/b_cell_memory_itgb1_crip2_tumor.md",
+    "action": "create",
+    "title": "Tumor-Infiltrating Memory B Cell (Bm; CRIP2+ ITGB1+ CD27+ CD38+ IRF8+ SDC1+ — Mature-TLS, Favorable-Prognosis)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Bm subset in pan-cancer TIB atlas (Ma 2024): CRIP2, ITGB1, IGHA1/IGHA2, IGHG2, CD24/CD38/SELL; CD27-hi CD38-hi IRF8-hi SDC1-hi vs AtM. Predominates in mature GC-like TLS (fDC+), GC-dominant cancers (COAD, THCA, GBC, STAD, LC, THYM). Mediates GC-derived ASC pathway (66% BCR sharing), produces tumor-antigen-reactive IgG/IgA/IgM. Associated with favorable OS and anti-PD1 response (SKCM, LC). mIHC in COAD/STAD/LC/LIHC. Distinct from b_memory_classical_txnip (TXNIP+ classical)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_naive_tcl1a_fcer2_tib",
+    "path": "wiki/cell_identities/b_cell_naive_tcl1a_fcer2_tib.md",
+    "action": "create",
+    "title": "Naive B Cell (TCL1A+ FCER2/CD23+ IGHD+ ETS1-Activity; TLS-Center Resident)",
+    "cl_id": "CL:0000788",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "B_01 naive B subset of pan-cancer TIB atlas (Ma 2024): TCL1A, FCER2 (CD23), IGHD; ETS1 TF accessibility (naive-specific); shared BCL11A/ELF2/SPIB/STAT6 with ACB and Bm. Blood-enriched, stays at TLS center regardless of maturity stage. Branch point for Monocle3 path 1 (AtM) vs path 2 (cycling GC)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_stressed_hsp_hif_hnfkb_tib",
+    "path": "wiki/cell_identities/b_cell_stressed_hsp_hif_hnfkb_tib.md",
+    "action": "create",
+    "title": "Stressed Tumor-Infiltrating B Cell (HSP-Hi, HIF1A+ NFE2L2+ NFKB1/2+ — Validated TIB State, Tumor-Preferring)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "B_03 subset of Ma 2024 pan-cancer TIB atlas. HSP genes, HIF1A, NFE2L2, RELB, NFKB1/NFKB2; tumor-preferring OR>1; TLS center. Analogous to pan-cancer stressed T cells. Partly induced by 37C collagenase digestion, validated against 4C mechanical dissociation + mIHC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_ifit3_interferon_naive_tib",
+    "path": "wiki/cell_identities/b_cell_ifit3_interferon_naive_tib.md",
+    "action": "create",
+    "title": "IFN-Stimulated Naive B Cell (IFIT3+ IFI44L+ ISG15+ — LN-Metastasis-Enriched, Naive-to-AtM Transition)",
+    "cl_id": "CL:0000788",
+    "cl_hint": null,
+    "parent": "b_cell_naive_tcl1a_fcer2_tib",
+    "notes": "B_02 subset of Ma 2024 pan-cancer TIB atlas. IFIT3, IFI44L, ISG15; mucosal-healing/injury-associated; LN_Mets-enriched. Shares BCR with AtM in HNSC, OV, GIST, BRCA, CESC — sits on naive-to-AtM branch."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_pre_gc_psme2_nme1_transitional",
+    "path": "wiki/cell_identities/b_cell_pre_gc_psme2_nme1_transitional.md",
+    "action": "create",
+    "title": "Pre-GC Transitional B Cell (PSME2+ NME1+ ENO1+ — Naive/GC/PB Intermediate)",
+    "cl_id": "CL:0000818",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "B_10 subset of Ma 2024 pan-cancer TIB atlas. PSME2, NME1, ENO1; transcriptionally intermediate between naive, GC, and plasmablast; LN_Mets and tumor enriched; EF-pathway contributor (5% BCR sharing with EF-derived ASCs in RCC/BLCA EF-dominant cancers)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_activated_acb_cd69_cd83_egr1_tib",
+    "path": "wiki/cell_identities/b_cell_activated_acb_cd69_cd83_egr1_tib.md",
+    "action": "create",
+    "title": "Activated B Cell (ACB; CD69+ CD83+ — EGR1+ Subset Tumor-Preferring; Contributes 29% of EF-Derived ASCs)",
+    "cl_id": "CL:0000788",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Three ACB subclusters (incl. EGR1+ and CD83+) in Ma 2024 pan-cancer TIB atlas. CD69, CD83; EGR1+ ACB tumor-preferring. Accounts for 29% of EF-derived ASC lineage (BCR sharing). Mimics T-bet/BATF chromatin state and AP-1 (FOS/JUN) motif activity in EF-dominant cancers."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_gc_lz_lmo2_pou2f1_mef2b",
+    "path": "wiki/cell_identities/b_cell_gc_lz_lmo2_pou2f1_mef2b.md",
+    "action": "create",
+    "title": "Germinal Center Light Zone B Cell (LMO2+ POU2F1+ MEF2B+ BCL6+ — LN-Metastasis-Predominant)",
+    "cl_id": "CL:0000844",
+    "cl_hint": null,
+    "parent": "germinal_center_b_cell",
+    "notes": "GC LZ subset of Ma 2024 TIB atlas. LMO2, POU2F1, MEF2B, BCL6; CTCFL/EBF1/HMGA1/POU2F1 shared GC TF accessibility. LN_Mets-predominant, GC-dominant cancers (COAD, THCA). Contributes 12% of GC-derived ASC BCR lineages. Distinct from generic germinal_center_b_cell_germinal_center (MKI67+) and b_cell_bfoc."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_gc_dz_cxcr4_cycling_tib",
+    "path": "wiki/cell_identities/b_cell_gc_dz_cxcr4_cycling_tib.md",
+    "action": "create",
+    "title": "Germinal Center Dark Zone & Cycling GC B Cell (CXCR4+ DZ / MKI67+ Cycling — LN-Metastasis-Predominant)",
+    "cl_id": "CL:0000844",
+    "cl_hint": null,
+    "parent": "germinal_center_b_cell",
+    "notes": "GC DZ (CXCR4+) and cycling GC (MKI67+) subsets of Ma 2024 TIB atlas; LN_Mets-enriched. CTCFL, EBF1, HMGA1, POU2F1 shared GC TF accessibility. Cycling GC contributes 13% of GC-derived ASC BCR lineages; GC DZ contributes 7%."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_mt1x_metallothionein_lnmet",
+    "path": "wiki/cell_identities/b_cell_mt1x_metallothionein_lnmet.md",
+    "action": "create",
+    "title": "MT1X+ Metallothionein-High B Cell (LN-Metastasis-Enriched, Minor TIB Subset)",
+    "cl_id": "CL:0000788",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Minor B subset of Ma 2024 pan-cancer TIB atlas defined by MT1X; LN_Mets-enriched; contributes 3% of EF-derived ASC BCR sharing."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasmablast_txndc5_tumor",
+    "path": "wiki/cell_identities/b_plasmablast_txndc5_tumor.md",
+    "action": "create",
+    "title": "TXNDC5+ Plasmablast (Tumor-Enriched; Median 0.13% of TIBs — Separated from PC Subclusters)",
+    "cl_id": "CL:0000980",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "TXNDC5+ plasmablast (PB) subset of Ma 2024 TIB atlas; median 0.13% of TIBs; tumor-enriched. Excluded from PC01-PC10 subclustering (MZB1+ PC make up median 12.52% of TIBs, 1.85% CHOL to 70.18% COAD). Related: b_plasmablast_mki67, b_plasmablast_early_mhc2_ms4a1_ltb."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasma_cell_cd83_irf8_ef_early_pc",
+    "path": "wiki/cell_identities/b_plasma_cell_cd83_irf8_ef_early_pc.md",
+    "action": "create",
+    "title": "EF-Derived Early Plasma Cell PC07 (CD83+ HLA-DR+ FOXP1+ IRF8+ IGHM+ — Extrafollicular Pathway ASC)",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "PC07 CD83 plasma-cell cluster of Ma 2024 TIB atlas (PC01-PC10); LN_Mets & blood; the canonical EF-derived ASC cluster (early immune-response PC phenotype). HLA-DR+ FOXP1+ IGHM+, IRF8-hi. Validated by mIHC: IRF8+ ASC 13.67% vs 6.58% (P=0.0315), HLA-DR+ 50% vs 34.09% (P=0.0066), IRF4+ 55.09% vs 50% (P=0.0416) EF vs GC. Early differentiation state (CytoTRACE, scTour, Monocle3)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasma_cell_gc_derived_dusp5_hspa1a_spink2",
+    "path": "wiki/cell_identities/b_plasma_cell_gc_derived_dusp5_hspa1a_spink2.md",
+    "action": "create",
+    "title": "GC-Derived Mature Plasma Cell Clusters (PC03 DUSP5 / PC04 HSPA1A / PC10 SPINK2 — High-SHM, High-Affinity)",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "PC03 DUSP5 (LN_Mets & tumor), PC04 HSPA1A/HSPA1B (tumor), PC10 SPINK2 (adjacent normal) enrich for GC-derived ASCs in Ma 2024 TIB atlas. Higher SHM, positive selection in IGHA2/IGHG2 CDR, high Ig gene expression, glycolysis/OXPHOS/FA metabolism, late differentiation; RUNX2+ by mIHC (56.89% vs 26.11% EF, P<0.0001)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasma_cell_tumor_neat1_slc3a2_ifi6",
+    "path": "wiki/cell_identities/b_plasma_cell_tumor_neat1_slc3a2_ifi6.md",
+    "action": "create",
+    "title": "Tumor-Associated Plasma Cell Clusters PC05 NEAT1 / PC06 SLC3A2 / PC08 IFI6",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "Tumor-enriched plasma-cell subclusters of Ma 2024 TIB atlas: PC05 NEAT1 (tumor), PC06 SLC3A2 (tumor & adjacent normal), PC08 IFI6 (tumor, IFN-inducible). Plus PC01 NME2 (LN_Mets & blood), PC02/PC09 RGS13 (LN_Mets / adjacent normal). ASC compartment shows highest expression heterogeneity (ROGUE) of all 15 B subsets."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "extrafollicular_vs_gc_asc_dichotomy_true",
+    "path": "wiki/features/extrafollicular_vs_gc_asc_dichotomy_true.md",
+    "action": "create",
+    "title": "Extrafollicular (EF) vs Germinal-Center (GC) ASC Differentiation Dichotomy — BCR Lineage, SHM, IGHV, Isotype and Cancer-Type Stratification",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ma 2024 TIB atlas: EF-derived ASCs share BCR with AtM (47%), ACB (29%), IFIT3+ (8%), HSP+ (6%), pre-GC (5%), MT1X+ (3%); GC-derived with Bm (66%), cycling GC (13%), GC LZ (12%), GC DZ (7%). Median tumor frequency EF 1.52% vs GC 0.45%. EF: oligoclonal (top5=11.51%), lower SHM (IGHA 4.65% vs 6.05% P=2.5e-12; IGHM 0% vs 4.61% P<2.2e-16), IGHG4+, IGHV3-15/3-23/3-33/3-49/4-34/4-59, autoantibody-biased. GC: higher SHM, IGHA1/2 CSR+expansion, IGHV1-8/1-24, tumor-antigen-reactive. Tumor types: GC-dominant (COAD, THCA, GBC, STAD, LC, THYM); EF-dominant (LIHC, PAAD, CESC, HNSC, RCC, BLCA, GIST); mixed (OV, BRCA)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tph_il21_atm_b_cell_niche_axis",
+    "path": "wiki/features/tph_il21_atm_b_cell_niche_axis.md",
+    "action": "create",
+    "title": "PD1-hi CXCL13+ Tph (CD4) - IL-21 - IL-21R - AtM B Cell Niche Axis (TLS, <20 um proximity)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ma 2024: AtM B cells correlate spatially with PD1-hi CD4 Tph cells (PD1hi CXCL13+ CXCR5-) via IL-21-IL-21R (CellChat); Tph density higher within 20um of AtM (LIHC TMA, n=180). In vitro Tph induce AtM from healthy blood B cells more efficiently than Th or Treg (1:5 co-culture, 7d; attenuated by anti-IL-21R). Contradicts prior mouse Tfh AtM reports. mIHC: PerkinElmer Vectra 3, HALO, spatstat; 20x20um TLS interface shells."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "glutamine_alpha_kg_tbx21_batf_atm_epigenetic_axis",
+    "path": "wiki/features/glutamine_alpha_kg_tbx21_batf_atm_epigenetic_axis.md",
+    "action": "create",
+    "title": "Glutamine-aKG Metabolic-Epigenetic Control of AtM B Cell — GLS, H3K27me3, TBX21/BATF Element Activation",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ma 2024: AtM upregulate GLS, GLA, PTGES3; tumor glutamine higher in EF-dominant (LIHC, CESC, RCC) than GC-dominant (STAD, LC); 13C-glutamine tracing (glutamine->glutamate M5->a-KG M5->succinate M4->fumarate M4->pyruvate M3->lactate M3). R848+IFNgamma or glutamine increases AtM, reduced by GLS inhibitor CB839, rescued by dimethyl-a-KG alone; glutamine reduces OCR/ATP; increases H3K27me3; robust activation of AtM identity peaks enriched for TBX21 and BATF motifs; T-bet overexpression + glutamine further increases AtM. PI3K-AKT-mTORC1 activated (PIK3IP1, AKT1, phospho-mTORC1/S6/AKT up); rapamycin reduces glutamine-induced AtM. R848-only B cells instead run OXPHOS/FA metabolism with CSR genes."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "atmb_regulatory_signature_anti_pd1_resistance",
+    "path": "wiki/features/atmb_regulatory_signature_anti_pd1_resistance.md",
+    "action": "create",
+    "title": "AtM/Bm Balance as Prognostic & Immunotherapy Response Axis (AtM = Resistance, Bm = Favorable)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ma 2024 mIHC: Bm within CD20+ B cells associates with favorable OS; AtM with worse OS (COAD n=98, STAD, LC, LIHC n=358). Anti-PD1 cohorts: AtM signature predicts resistance; Bm signature improved response/longer survival (SKCM n=26; LC n=21 PFS). EF-pathway tumors link to immunosuppressive microenvironment and worse outcomes. Related existing features: circulating_cd8_mhc2_predictive_signature, tstr_state_immunotherapy_resistance_signature."
+  },
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_tumor_infiltrating_b_cell_atlas_ma2024",
+    "path": "wiki/contexts/pan_cancer_tumor_infiltrating_b_cell_atlas_ma2024.md",
+    "action": "create",
+    "title": "Pan-Cancer Tumor-Infiltrating B Cell Atlas (Ma 2024; 474,718 B cells, 269 donors, 20 cancer types, paired scBCR-seq + scATAC-seq + mIHC)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ma et al. Science 2024 (10.1126/science.adj4857). 474,718 single B-cell transcriptomes (69.24% new), 477 samples, 269 donors, 20 cancers (COAD, LIHC, THCA, GBC, STAD, LC, THYM, PAAD, CESC, HNSC, RCC, BLCA, GIST, OV, BRCA, CHOL, PRAD, SKCM, LGG); pairs scBCR-seq (166,733 cells, 150,949 clonotypes, 12.76% clonal, 21,268 expanded) and scATAC-seq on 53,428 TIBs (9 patients, 5 cancers); mIHC tissue microarrays; 81 spatial datasets (9 cancers); MS metabolomics, 13C-glutamine tracing, Seahorse OCR; 15 B subsets (B_01-B_15) + PC01-PC10; CD19+ sorted; portal http://pancancer.cn/B/. Caveat: stressed B cells partly digestion-induced."
+  }
+]

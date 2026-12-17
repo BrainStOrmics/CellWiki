@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "vestibular_schwannoma_scrnaseq_spatial_dong2025",
+    "path": "wiki/contexts/vestibular_schwannoma_scrnaseq_spatial_dong2025.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Integrated scRNA-seq + Visium Spatial Cohort (Dong 2025, n=5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "5 patients: scRNA-seq VS1-VS3 (BD Rhapsody) + Visium VS_S1 (Antoni-A) and VS_S2 (mixed Antoni-A/B); unmatched samples, no normal nerve control."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_vegfa_angiogenic",
+    "path": "wiki/cell_identities/schwann_vegfa_angiogenic.md",
+    "action": "create",
+    "title": "VEGFA+ Angiogenic Schwann Cell (Tumor-Core Organizer)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "Tumor-core-localized SC subtype; ECM organization, wound healing, angiogenesis GO; highest abluminal CellChat outgoing to endothelium/VSMC/neutrophil; co-localizes with NOVhi SC; no correlation with non-SC spatial composition."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_novhi_axonogenic",
+    "path": "wiki/cell_identities/schwann_novhi_axonogenic.md",
+    "action": "create",
+    "title": "NOVhi Schwann Cell (Axonogenesis/Synapse Organization)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "GO: axon development, axonogenesis, synapse organization, cell-substrate adhesion, wound healing; positively co-localized with VEGFA+ SC; high-expression zones far from fibroblast-dominant zones; predicted by fibroblast distribution."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_junb_gliogenic",
+    "path": "wiki/cell_identities/schwann_junb_gliogenic.md",
+    "action": "create",
+    "title": "JUNB+ Gliogenic Schwann Cell (Microenvironment-Modulating)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "GO: gliogenesis, myeloid cell differentiation, regulation of hemopoiesis, nervous system development; spatially correlated with macrophage presence; part of Macrophage-PMP2+-JUNB+ niche axis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_pmp2_biosynthetic",
+    "path": "wiki/cell_identities/schwann_pmp2_biosynthetic.md",
+    "action": "create",
+    "title": "PMP2+ Biosynthetic Schwann Cell (Translation-High)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "GO: cytoplasmic translation (logP 52), ribonucleoprotein complex biogenesis, RNA splicing; widespread; spatially correlated with macrophage presence."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_prx_myelinating_mature",
+    "path": "wiki/cell_identities/schwann_prx_myelinating_mature.md",
+    "action": "create",
+    "title": "PRX+ Mature/Metabolically Active Schwann Cell (NCMAP+ MAG+)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "GO: ribose phosphate metabolism, aerobic respiration, ATP metabolism, actin organization; expresses mature myelinating NCMAP/MAG; distribution best predicted by fibroblast density; surrounds fibroblast expression regions; lower tumorigenic potential."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_fibroblast_sc_niche_stromal",
+    "path": "wiki/cell_identities/vs_fibroblast_sc_niche_stromal.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Stromal Fibroblast (DCN+ LUM+ CYP1B1+ OGN+)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Central communication hub sending FGF, PSAP, MDK, IGF, ANGPTL, CXCL; strong SC co-localization; fibroblast-mediated macrophage chemotaxis; predictive power for SC abundance enhanced in VS_S2."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_vascular_smooth_muscle",
+    "path": "wiki/cell_identities/vs_vascular_smooth_muscle.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Vascular Smooth Muscle Cell (RGS5+ ACTA2+ MYH11+ HIGD1B+)",
+    "cl_id": "CL:0000192",
+    "cl_hint": null,
+    "parent": "smooth_muscle_cell",
+    "notes": "Antoni-B CC4 ecotype dominant (VSMC 23, Endo 21); abundance strongly predicted by endothelial cells across all spots in both samples (vascular interdependency)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatial_ecotype_antoni_a_angiogenic_cc2",
+    "path": "wiki/features/spatial_ecotype_antoni_a_angiogenic_cc2.md",
+    "action": "create",
+    "title": "Spatial Ecotype CC2: Antoni-A Angiogenic/Vascular Niche (SC66/Fibro15/Macro14)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "ISCHIA k-means k=5 composition ecotype; enriched for vascular system development, angiogenesis, endothelium development; predominant in VS_S1 Antoni-A and present in VS_S2."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatial_ecotype_antoni_a_axonogenic_cc3",
+    "path": "wiki/features/spatial_ecotype_antoni_a_axonogenic_cc3.md",
+    "action": "create",
+    "title": "Spatial Ecotype CC3: Antoni-A Axonogenesis/Neural Development Niche (SC77/Fibro8/Macro12)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "GO: axonogenesis, axon guidance, synapse assembly, nervous system development; predominant in Antoni-A VS_S1."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatial_ecotype_antoni_b_ecm_cc4",
+    "path": "wiki/features/spatial_ecotype_antoni_b_ecm_cc4.md",
+    "action": "create",
+    "title": "Spatial Ecotype CC4: Antoni-B ECM/Vascular Niche (SC26/VSMC23/Endo21/Fibro15)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "GO: ECM organization, cell-substrate adhesion, renal system development; defining ecotype of Antoni-B pathology."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatial_ecotype_antoni_b_barrier_cc5",
+    "path": "wiki/features/spatial_ecotype_antoni_b_barrier_cc5.md",
+    "action": "create",
+    "title": "Spatial Ecotype CC5: Antoni-B Barrier/Inflammatory Niche (SC35/Fibro33/Macro20)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "GO: keratinocyte differentiation/keratinization, barrier formation, inflammatory regulation; concentrated lower-right in VS_S2."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatial_ecotype_transition_cc1",
+    "path": "wiki/features/spatial_ecotype_transition_cc1.md",
+    "action": "create",
+    "title": "Spatial Ecotype CC1: Transition Zone (PNS Axon Regeneration/Neuroprotection)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "SC52/Fibro25/Macro16; enriched for PNS axon regeneration, neuroprotection, humoral response, histamine transport; uniformly distributed in VS_S2."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibroblast_schwann_cellchat_psap_spp1_axis",
+    "path": "wiki/features/fibroblast_schwann_cellchat_psap_spp1_axis.md",
+    "action": "create",
+    "title": "Fibroblast–Schwann Cell Signaling Axis: PSAP/GPR37L1 and SPP1/CD44",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CellChat V2 enriched SC-fibroblast pairs validated by multiplex IF co-localization (20/50 um bars). SCs receive GRN/IGF/SEMA3/PSAP/NRG; fibroblasts send MDK/IGF/FGF/ANGPTL/CXCL; SC receptors MDK-(ITGA6+ITGB1) highest, MDK-LRP1/SDC4/NCL, IGF2-(ITGA6+ITGB4), FGF2-FGFR1, PROS1/GAS6-AXL, PDGFA-PDGFRA, HBEGF-EGFR."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "misty_multiview_spatial_dependency_sc_niche",
+    "path": "wiki/features/misty_multiview_spatial_dependency_sc_niche.md",
+    "action": "create",
+    "title": "MISTy Multi-View Spatial Dependency Network (Intra-spot/Juxta/Para) of VS Cell Types",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Three spatial scales (~55/200/3000 um, Gaussian weights). Endothelial->VSMC invariant; Schwann cells best predict fibroblast/macrophage/mast/neutrophil/T in VS_S1; fibroblast-macrophage chemotaxis correlation; four SC-subtype niche modules (Mac-PMP2+-JUNB+, Mast-NOVhi-VEGFA+, PRX+-Fibro-Neutrophil-T, Endo-VSMC)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "neoplastic_schwann_cell_marker_signature",
+    "path": "wiki/features/neoplastic_schwann_cell_marker_signature.md",
+    "action": "create",
+    "title": "Neoplastic-Potential Schwann Cell Marker Signature (SAMHD1/GFRA3/VGLL3)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Elevated in non-PRX+ SC clusters relative to mature myelinating PRX+ state (NCMAP/MAG); from prior VS cohort; complements S100B+/VEGFA+ aggressive-growth association (Huo et al.)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "bd_rhapsody_scrnaseq",
+    "path": "wiki/assays/bd_rhapsody_scrnaseq.md",
+    "action": "create",
+    "title": "BD Rhapsody Single-Cell RNA-seq (Microwell Cartridge + AbSeq)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Used for VS1-VS3; Calcein AM/Draq7 viability; oligo-dT mRNA capture with Targeted mRNA & AbSeq Amplification; Illumina NovaSeq PE150; Seurat v5.0 processing, mt>15% filter, 2000 HVGs, 25 PCs."
+  }
+]

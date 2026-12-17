@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "larc_total_neoadjuvant_therapy_gao2025",
+    "path": "wiki/contexts/larc_total_neoadjuvant_therapy_gao2025.md",
+    "action": "create",
+    "title": "Locally Advanced Rectal Cancer Total Neoadjuvant Therapy Cohort (Gao 2025; nCT/nRT/TNT, paired pre/post)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "26 pMMR/MSS LARC patients, SYSUCC, tumors <10 cm from anal verge, treatment-naive. Arms: nCT (FOLFOXIRI x4-5), nRT (5x5 Gy), TNT (5x5 Gy RT + 6-8 cycles FOLFOXIRI). 92 samples (44 blood, 48 tumor), 619,635 cells; 10x 5' scRNA + scTCR; Stereo-seq, Visium, mIF; TCGA CRC + GSE94104 + PBMC bulk validation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_tem_ifng",
+    "path": "wiki/cell_identities/cd8_t_tem_ifng.md",
+    "action": "create",
+    "title": "IFNG+ Effector Memory CD8+ T Cell (CD8-Tem-IFNG)",
+    "cl_id": "CL:0000908",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "16. Core effector subset in LARC. IFNG-hi, CD69, GZMH, GZMK, HLA-DRA; JUNB/FOS TFs with JUN/JUNB/FOS regulons correlated with IFNG (AP-1 axis). Down post-nRT, up post-TNT; higher in CR vs non-CR; correlates with tumor shrinkage. Velocity: arises from CD8-Tem-CXCR4, differentiates toward CD8-Tex-CXCL13. Recruited from blood partners CD8-Temra-CX3CR1, CD8-Tm-GPR183, CD8NKlike-TYROBP. Key member of CM2 (effector/pro-inflammatory, with cDC1-CLEC9A)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_treg_klrb1",
+    "path": "wiki/cell_identities/cd4_treg_klrb1.md",
+    "action": "create",
+    "title": "KLRB1+ Regulatory T Cell (CD4-Treg-KLRB1)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "16. One of two dominant Treg clusters in LARC tumors alongside CD4-Treg-TNFRSF9; expanded TCR clonotypes post-nRT, decreased post-nCT and post-TNT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_tem_cxcr4",
+    "path": "wiki/cell_identities/cd4_t_tem_cxcr4.md",
+    "action": "create",
+    "title": "CXCR4+ Tem CD4+ T Cell / CD8-Tem-CXCR4 Effector Memory Precursor",
+    "cl_id": "CL:0000624",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "16. RNA velocity indicates CD8-Tem-IFNG derives from CD8-Tem-CXCR4, establishing this as the upstream effector-memory state on the CD8 trajectory."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_temra_cx3cr1",
+    "path": "wiki/cell_identities/cd8_t_temra_cx3cr1.md",
+    "action": "create",
+    "title": "CX3CR1+ Terminally Differentiated Effector Memory CD8+ T Cell (CD8-Temra-CX3CR1)",
+    "cl_id": "CL:0000908",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "16. Blood-resident TCR-sharing partner of tumor CD8-Tem-IFNG; shared clone number/size tumor<->PBMC drops post-nRT and rises post-TNT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_tm_gpr183",
+    "path": "wiki/cell_identities/cd8_t_tm_gpr183.md",
+    "action": "create",
+    "title": "GPR183+ Memory CD8+ T Cell (CD8-Tm-GPR183)",
+    "cl_id": "CL:0000905",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "16. Blood TCR-sharing partner of tumor CD8-Tem-IFNG; part of the recruitment pool whose tumor-shared clones expand post-TNT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_nk_like_tyrobp",
+    "path": "wiki/cell_identities/cd8_nk_like_tyrobp.md",
+    "action": "create",
+    "title": "CD8+ NK-like T Cell (TYROBP+, CD8NKlike-TYROBP)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "16. Blood TCR-sharing partner of tumor CD8-Tem-IFNG; cytolytic NK-like effector memory subset contributing new clones post-TNT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_ackr1_hev_like",
+    "path": "wiki/cell_identities/endothelial_ackr1_hev_like.md",
+    "action": "create",
+    "title": "ACKR1+ Post-Capillary Venule Endothelial Cell (HEV-like; SELP/SELE/IL33/MADCAM1+)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "16. One of three tumor EC subsets (with Endo-CXCL12, Endo-LYVE1). ACKR1/SELP/SELE/IL33/MADCAM1+ but CHST4-negative, distinguishing it from canonical HEV. Increases only after TNT (not nCT/nRT); strongest APC-activation signature and strongest receptor-ligand interaction with IFNG+CD8+Tem; colocalizes spatially and shortens EC-IFNgamma+CD8 distance to <20 um post-TNT. IL33+ correlates with CD8 IFNG."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_cxcl12_perivascular",
+    "path": "wiki/cell_identities/endothelial_cxcl12_perivascular.md",
+    "action": "create",
+    "title": "CXCL12+ Endothelial Cell (Endo-CXCL12)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "16. Tumor EC subset (CD31/PECAM1+); does NOT correlate with IFNG+CD8+Tem frequency. Presumptive pro-motogenic/anergic EC state distinct from ACKR1+ recruitment endothelium."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_lyve1_lymphatic",
+    "path": "wiki/cell_identities/endothelial_lyve1_lymphatic.md",
+    "action": "create",
+    "title": "LYVE1+ Lymphatic Endothelial Cell (Endo-LYVE1)",
+    "cl_id": "CL:0002138",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "16. Tumor EC subset (CD31/PECAM1+, LYVE1+); does NOT correlate with IFNG+CD8+Tem frequency, contrasting with ACKR1+ ECs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ifng_endothelial_feedforward_antigen_presentation",
+    "path": "wiki/features/ifng_endothelial_feedforward_antigen_presentation.md",
+    "action": "create",
+    "title": "IFNgamma-IFNGR1 Endothelial Feedforward Loop (MHC-I/II Antigen Presentation, IL33, ACKR1 Recruitment)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "16. Proposed mechanism of TNT benefit. CD8+ T-derived IFNgamma -> EC IFNGR1 -> MHC-I (HLA-A/B/C/E/F/G) + MHC-II (HLA-DP/DQ/DR, DMA/DMB, DOA/DOB) induction, IL33 positive feedback, ACKR1-dependent CD8+ T recruitment, endothelial costimulation augmenting T-cell c-FOS. Validated in HUVECs (HLA-DR dose-dependent saturating ~500 ng/mL; CD74 peak 72 h) and SVEC4-10 + OVA/OT-1 (IFNG, CD69, GZMB, perforin, CTLA-4, PD-1); RT/CT/TNT alone insufficient without IFNgamma."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cd8_treg_ratio_tnt_response_axis",
+    "path": "wiki/features/cd8_treg_ratio_tnt_response_axis.md",
+    "action": "create",
+    "title": "CD8+/Treg Ratio (CD8/CD4-Treg-TNFRSF9) as TNT Response Axis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "16. CD8/CD4-Treg-TNFRSF9 ratio decreases post-nRT but increases post-TNT (paired n=4), proposed basis of TNT benefit over nRT/nCT. Treg frequency rises post-nRT and falls in paired TNT samples (driven by TNFRSF9+ 4-1BB+ Treg)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "peripheral_blood_ifng_signature_baseline",
+    "path": "wiki/features/peripheral_blood_ifng_signature_baseline.md",
+    "action": "create",
+    "title": "Peripheral Blood IFNG Signaling Signature (PBL/PBMC, CR vs non-CR Biomarker)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "16. Systemic IFNG signaling rises in PBL immune cells post-TNT, especially CR vs pre; confirmed by PBMC bulk RNA-seq; ROC shows the PBL IFNG signature discriminates CR from non-CR. Candidate blood-based biomarker for TNT response."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tme_program_effector_module_cm2",
+    "path": "wiki/features/tme_program_effector_module_cm2.md",
+    "action": "create",
+    "title": "TME Cellular Program: Effector/Pro-Inflammatory Module (CM2: CD8-Tem-IFNG + cDC1-CLEC9A)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "16. Down post-nCT, up post-TNT; high CM2 associated with better CRC survival. Contrast with CM1 exhaustion (down post-TNT), CM3 TLS (up post-nCT, positively prognostic), CM6 memory (survival-associated, down post-nRT/TNT), CM7 (not survival-associated)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_exhausted_layn",
+    "path": "wiki/cell_identities/cd8_t_exhausted_layn.md",
+    "action": "update",
+    "title": "Terminally Exhausted CD8+ T Cell (LAYN+/CXCL13+)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Reuse of existing page: Gao 2025 names the cognate LARC subset CD8-Tex-CXCL13, the downstream terminal state of CD8-Tem-IFNG (scVelo); exhaustion marker expression decreases post-TNT; baseline-enriched pre-treatment; part of CM1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_treg_tnfrsf9",
+    "path": "wiki/cell_identities/cd4_treg_tnfrsf9.md",
+    "action": "update",
+    "title": "Activated 4-1BB+ Regulatory T Cell (TNFRSF9+ Treg)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Reuse of existing page: dominant expanded Treg cluster in LARC post-nRT; decreases post-nCT and post-TNT; denominator of the CD8/Treg ratio that improves with TNT; 4-1BB+ Treg associated with worse prognosis."
+  }
+]

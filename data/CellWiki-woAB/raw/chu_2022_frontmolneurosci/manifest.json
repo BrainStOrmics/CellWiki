@@ -1,0 +1,211 @@
+[
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_sc1_sc3_hla_dpb1_dra_antigen_presentation",
+    "path": "wiki/cell_identities/schwann_sc1_sc3_hla_dpb1_dra_antigen_presentation.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Schwann Cell Subgroup SC-C1/SC-C3 — HLA-DPB1+ HLA-DRA+ S100A6+ MHC-II-Expressing Antigen-Presentation-Like State (SC-C3 additionally MAPK-enriched, FOS/JUNB-high)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "Chu 2022 VS scRNA-seq; 6 SC subgroups. SC-C1 = high L-CAM/NCAM, low GFAP/AQP4, low KCNJ10/GJB1/MBP, low HLA-C, IFI27; SC-C3 = MAPK signaling GSVA, highest FOS/JUNB among SC subsets, SOX10+. Both HLA-DPB1/HLA-DRA/S100A6-high with hematopoiesis GSVA — Schwann cells co-opting MHC-II/leukocyte transcription. Dedifferentiation/transdifferentiation axis hypothesized to contribute to tumor vascular proliferation. No functional validation (authors state wet-lab experiments still needed)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_sc4_ccr5_ccl5_chemokine_high",
+    "path": "wiki/cell_identities/schwann_sc4_ccr5_ccl5_chemokine_high.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Schwann Cell Subgroup SC-C4 — Chemokine-Activity-High State (CCL5+; IFI27-low)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "Chu 2022 VS; SC-C4 is the chemokine-activity GO-enriched Schwann subgroup, IFI27-low/lowest, high relative CCL5 (~0.5) by dot/violin. Shares high relative FBXW7-like expression with SC-C6. Resolution is supplementary-level; no wet-lab validation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_sc5_myelin_ncmap_prx_myelinating",
+    "path": "wiki/cell_identities/schwann_sc5_myelin_ncmap_prx_myelinating.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Schwann Cell Subgroup SC-C5_Myelin — KCNJ10+ GJB1+ MBP+ NCMAP+ PRX+ Non-Dense-Myelin Myelinating State (G2-phase-enriched, TF activity highest, pseudotime origin; SOX10+)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "Chu 2022 VS; SC-C5_Myelin = KCNJ10/GJB1/MBP-high, L-CAM-low, non-dense myelin markers NCMAP + PRX, MT-ATP6 and IFI27 positive, SOX10+, mostly G2 phase. Highest DoRothea TF activity of any SC subgroup (NR2C2, TBP, USF1, E2F4, MYC, CREB3, SP1, NR2F1, BACH2, CREM, TEAD4, ZKSCAN1, PKNOX1, PRDM14, GABPA, ZNF384, MYOD1, KLF4, NFE2, ELF1, KLF1). Pseudotime origin with SC-C6 → proposed differentiation-competent pole maintaining normal vestibular-nerve myelin biology. Label written inconsistently as SC-C5 / SCC5. FOXA2 text-high vs heatmap-low discrepancy."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_sc6_fbxw7_dna_damage_repair_state",
+    "path": "wiki/cell_identities/schwann_sc6_fbxw7_dna_damage_repair_state.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Schwann Cell Subgroup SC-C6_FBXW7 — FBXW7+ SCF-Ubiquitin-Ligase State with Unique DNA-Damage-Repair GSVA (MMR/BER/NER, ABC Transporters; pseudotime origin)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "Chu 2022 VS; SC-C6 uniquely expresses FBXW7 (SCF-type substrate recognition; targets cyclin E, c-MYC, c-JUN, Notch) and is uniquely GSVA-positive for mismatch repair, base excision repair, nucleotide excision repair, ABC transporters (negative in SC-C1/C2/C4). High TF activity ETV4, NR2C2, TBP, USF1, E2F4, MYC, CREB3, SP1, NFE2, KLF4. Shares pseudotime origin with SC-C5_Myelin. Cited anchor: Fbxw7 loss → myelinating Schwann cells ensheath multiple axons (Harty 2019). No functional validation in this paper."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_mdc_clec9a_txnip_areg_dendritic",
+    "path": "wiki/cell_identities/vs_mdc_clec9a_txnip_areg_dendritic.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Dendritic Cell (mDC) — CLEC9A+ TXNIP+ AREG+ FCER1A-high, FCGR1A/S100A8/9-low",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Chu 2022 VS myeloid subgroup 1 of 3. CLEC9A, TXNIP, AREG classical markers; FCER1A ~1.0; RPS14/RPL13/BTG1/CCL4/CCL3L/CCL3 ~0.2; EGFR ~0.2; S100A8/S100A9/VCAN/FCN1/S100A10 low; PLAUR low. CellPhoneDB: FB-C2/classical-monocyte MIF-CD74+CXCR4 sender edge only medium; IFNG-IFNGR medium to mDC. 3-tumor cohort."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_classical_monocyte_s100a8_vcan_fcn1_pi3k_high",
+    "path": "wiki/cell_identities/vs_classical_monocyte_s100a8_vcan_fcn1_pi3k_high.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Classical Monocyte — S100A8+ S100A9+ VCAN+ FCN1+ S100A10+ PLAUR+; Highest PI3K/AKT Score; CCL3/CCL4-Negative",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Chu 2022 VS myeloid subgroup; myeloid is 55.1% of 22,309 high-quality cells across 3 tumors. S100A8/S100A9/VCAN/FCN1/S100A10/PLAUR ~1.0; BTG1/RPL13 high; CCL4/CCL3L/CCL3 negative (−0.5 to −0.8). Highest PROGENy PI3K/AKT score (0.6) — proliferation/anti-apoptosis/chemoresistance axis (MDR link imported by citation). Primary recipient of CD8 T ANXA1-FPR1, CCL5-CCR1, CCL2-CCR2 CellPhoneDB edges."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_intermediate_monocyte_ccl4_ccl3_ccr2_nfkb_high",
+    "path": "wiki/cell_identities/vs_intermediate_monocyte_ccl4_ccl3_ccr2_nfkb_high.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Intermediate Monocyte — CCL4+ CCL3/CCL3L+ CCL2+ EGFR+ FCER1A−; Highest NF-κB/TNFα/TGFβ Pathway Scores; Identity as Distinct Cluster vs Transition State Explicitly Uncertain",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Chu 2022 VS myeloid subgroup (2,322 cells re-subclustered into MdM1-4). CCL4/CCL3L/CCL3/CCL2/EGFR ~1.0; FCER1A −1.0. Highest NF-κB (0.6), TNFα (0.5), TGFβ (0.4), androgen (0.4); hypoxia/EGFR/WNT/p53 (0.3), JAK-STAT (0.2), TRAIL/estrogen (0.2). Proposed NF-κB-high program driving p75NTR-dependent Schwann cell survival, HGF/c-Met autocrine loop, MMP-2/-9/-14, COX-2, IL-1, IL-6, TNFα, STAT1 — all hypothesis-level. AUTHOR CAVEAT: uncertain whether a distinct cluster or a transition between classical and non-classical monocytes. Major CXCL sender; heaviest weighted communication link in the graph is FB-myeloid."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_monocyte_derived_macrophage_mdm1_ccl4_il1b_chemotaxis",
+    "path": "wiki/cell_identities/vs_monocyte_derived_macrophage_mdm1_ccl4_il1b_chemotaxis.md",
+    "action": "create",
+    "title": "Monocyte-Derived Macrophage MdM1 — CCL4L2+ CCL4+ IL1B-high Chemotaxis / Lymphocyte-Migration State",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Chu 2022 VS intermediate-monocyte re-cluster (2,322 cells → MdM1-4, annotated 'monocyte-derived macrophages 1-4'). GO: cell chemotaxis, lymphocyte chemotaxis/migration, cellular response to IL-1, chemokine-mediated signaling — all p=0.002. CellPhoneDB recipient: ANXA1-FPR1 high, CCL5-CCR1 high, MIF-CD74+CXCR4 high."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_monocyte_derived_macrophage_mdm3_gpnmb_mhc2_antigen_presentation",
+    "path": "wiki/cell_identities/vs_monocyte_derived_macrophage_mdm3_gpnmb_mhc2_antigen_presentation.md",
+    "action": "create",
+    "title": "Monocyte-Derived Macrophage MdM3 — GPNMB+ HLA-DRB5+ HLA-DRB6+ MHC-Class-II-High Antigen-Presentation State (Complement Activation, Synapse Pruning)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Chu 2022 VS MdM3: GPNMB, HLA-DRB5, HLA-DRB6 (MHC-II-high) — authors conclude increased MHC-II in MdM3/MdM4 represents an activated macrophage state with tumor-antigen-presentation capacity (hypothesis). GO: synapse pruning, complement activation and regulation, cell junction disassembly, platelet degranulation. MdM4 companion state is HLA-class-II-high with neutrophil-activation/lipid-catabolic GO and MYC/ETV4/E2F4/TP53/HIF1A/PPARG/EGR1/SP1/CEBPD/BACH1/USF1/USF2 TF activity."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_fibroblast_fbc1_cxcl_sender_broadest_output",
+    "path": "wiki/cell_identities/vs_fibroblast_fbc1_cxcl_sender_broadest_output.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Fibroblast FB-C1 — Principal Broadest CXCL Sender (CD8 T, CD8 naive, CD4 T, B, NK, mDC, classical/intermediate monocyte recipients; GAS6+ ANO6PT+)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "vs_fibroblast_sc_niche_stromal",
+    "notes": "Chu 2022 VS fibroblast/CAF-like compartment (5.53% of cells; FB-C1, FB-C2). FB-C1 has high CellPhoneDB weights toward nearly all immune recipients and is the principal CXCL sender; signaling-role matrix medium-high for GAS6 and ANO6PT. Fibroblast-myeloid is the strongest weighted global link; fibroblasts carry the broadest intercellular interaction network overall. Benign tumor: pro-malignant/angiogenic interpretation is hypothesized, not demonstrated."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_fibroblast_fbc2_mif_complement_ccl21_pdgf_wnt",
+    "path": "wiki/cell_identities/vs_fibroblast_fbc2_mif_complement_ccl21_pdgf_wnt.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma Fibroblast FB-C2 — MIF+ COMPLEMENT+ CCL21+ CCL20+ PDGF/PDGFRB+ ADIPOQ(CHEMERIN)+ TREM2+ CALCR+ BMP3+ WNT+ Sender",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "vs_fibroblast_sc_niche_stromal",
+    "notes": "Chu 2022 VS FB-C2. High signaling-role for MIF, GALE, ANNEXIN, COMPLEMENT, CCL21, CCL20, PDGF/PDGFB/PDGFRB, CHEMERIN (ADIPOQ), TREM2, CALCR, BMP3, WNT. CellPhoneDB weights medium-to-high, peaking toward CD8 T and classical monocytes; also recipient of GZMA-F2R and GZMA-PARD3 from CD8 T (medium) and MIF-CD74+CXCR4 (high)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_cd8_t_gzmk_dominant_immune_lineage",
+    "path": "wiki/cell_identities/vs_cd8_t_gzmk_dominant_immune_lineage.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma CD8+ T Cell — GZMK+ Dominant Immune Lineage (largest lymphocyte population across all 3 tumors; 12.8–16.2% of total cells)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Chu 2022 VS lymphocyte compartment (supplementary resolution): CD4 T = ISG15/IFI6 (interferon-stimulated-like); CD8 T = GZMK (dominant, ~17% T fraction in VS1 and VS3, 13% VS2); NK = GNLY; CD8 naive = IL7R; B = CD79A (~1%). CD8 T is the CellPhoneDB 'sender' used for all reported L-R pairs (ANXA1-FPR1 max to classical monocytes p<0.01; CCL5-CCR1; CCL2-CCR2; MIF; IFNG; TNFSF14; GZMA-F2R/PARD3; GRN-SORT1; IL16-CD4). The 131-DEG module score is near-zero/negative in T cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_myeloid_complement_tlr_csf1r_module_hub_vsig4",
+    "path": "wiki/cell_identities/vs_myeloid_complement_tlr_csf1r_module_hub_vsig4.md",
+    "action": "create",
+    "title": "VSIG4-High Myeloid / Macrophage Module in Vestibular Schwannoma — VSIG4 Partner Network TLR1 CSF1R TREM2 TLR7 IRF8 CYBB CX3CR1 CD86 CD4 LY86 FCGR3A MS4A6A C1QA C1QB C3AR1 CD14 (IHC-Validated High/Low Regions)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Chu 2022 hub gene (network degree 10) validated by IHC (Abcam EPR22576-70) with distinct high- vs low-expression areas, scoring by two blinded pathologists. Functions as a macrophage/complement restriction-point module. Biological rationale imported by citation: VSIG4 on M2/TAMs binds a CD8 T-cell ligand to inhibit cytotoxicity; blockade repolarizes M2->M1 and stimulates CD8 proliferation (Liao 2014; Xu 2015 glioma). Semiquantitative IHC only; no cohort quantification or survival analysis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vs_mhc2_hla_dpb1_antigen_presentation_hub",
+    "path": "wiki/cell_identities/vs_mhc2_hla_dpb1_antigen_presentation_hub.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma MHC-Class-II / HLA-DPB1 Hub Module — HLA-DMA DPA1 DPB1 DMB Partner Cluster (degree-10 hub; widespread IHC positivity)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Chu 2022 second hub gene (degree 10): HLA-DPB1 with HLA-DMA/DPA1/DPB1/DMB partners. IHC (Abcam EPR11226) shows widespread brown staining in FFPE VS sections. Expressed highest in Schwann SC-C1/SC-C3, MdM3/MdM4 macrophages, and mDC. Proposed candidate biomarker/therapeutic target in sporadic VS."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "vs_131_deg_cross_dataset_module_matrix_and_myeloid_complement_hubs",
+    "path": "wiki/features/vs_131_deg_cross_dataset_module_matrix_and_myeloid_complement_hubs.md",
+    "action": "create",
+    "title": "VS 131 Overlapping DEG Module (own scRNA-seq ∩ GSE141801 ∩ GSE54934; complement activation, MHC class II, mitotic cycle, scavenger receptor, mannose binding) with T-Cell-Low Module Score and 3 Hub Genes",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "null",
+    "notes": "Venn: GSE141801 2,711 DEGs, own 1,095, GSE54934 795; all-three intersection = 131 (|log2FC|>1, adj P<0.05). Module score highest in myeloid (~0.2) and Schwann (~0.1), negative median in T/B; Fig 5C alt scoring high in Schwann 1.1 / myeloid 1.2 / fibroblast 1.0 / endothelial 1.0 / B 0.9 / T 0.0 — robust recurring finding = T-cell restriction. GO BP: protein activation cascade, complement activation, defense response, mitotic cell cycle; MF carbohydrate/mannose binding, oxidoreductase, scavenger receptor; CC extracellular region + membrane attack complex. KEGG up: signal receptor pathway, MHC class II; down: phagocytosis, glycolysis, metabolic pathways. Hubs: HLA-DPB1, VSIG4, TGFBR1 (CAV1)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "vs_schwann_fbxw7_proteasomal_degradation_dna_repair_axis",
+    "path": "wiki/features/vs_schwann_fbxw7_proteasomal_degradation_dna_repair_axis.md",
+    "action": "create",
+    "title": "FBXW7–SCF Proteasomal Degradation / DNA-Repair Axis in Vestibular Schwannoma (SC-C6 unique FBXW7 + MMR/BER/NER/ABC-transporter GSVA; FBXW7 targets cyclin E, c-MYC, c-JUN, Notch)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "null",
+    "notes": "Chu 2022 SC-C6_FBXW7 state descriptor. Cited anchor: Fbxw7 deletion permits myelinating Schwann cells to ensheath multiple axons (Harty 2019); FBXW7 mutated/deleted in ovarian, breast, colorectal cancer. SC-C6 is uniquely GSVA-positive for mismatch repair, base excision repair, nucleotide excision repair, ABC transporters; negative in SC-C1/C2/C4. No functional validation in this paper — authors explicitly call for experiments ."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "vs_cxcl_chemokine_axis_fibroblast_to_immune_sender_matrix",
+    "path": "wiki/features/vs_cxcl_chemokine_axis_fibroblast_to_immune_sender_matrix.md",
+    "action": "create",
+    "title": "Vestibular Schwannoma CXCL/CCL Communication Axis — Fibroblasts (FB-C1/FB-C2) and Intermediate Monocytes as Principal Senders to CD8 T/CD4 T/Naive CD8/B/NK/cDC/Classical Monocyte Recipients; ANXA1–FPR1 Strongest Edge",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "null",
+    "notes": "Chu 2022 CellPhoneDB (default, p<0.05). FB-C1 broadest output, high weight across nearly all recipients; FB-C2 medium-high peaking on CD8 T + classical monocytes; intermediate monocytes heavy CXCL sender. Strongest edge = CD8 T ANXA1-FPR1 → classical monocytes (p<0.01), also high to intermediate monocytes and FB-C2 (COVID-19 cytokine-storm and malignancy analogies are cited, not shown). CCL5-CCR1 (classical/intermediate mono, FB-C1), CCL2-CCR2 (classical mono), MIF-(CD74+CXCR4) high, MIF-(CD74+CD44) med/high, IFNG-(IFNGR1+IFNGR2) med to myelo+cDC, TNFSF14-TNFRSF14/LTBR p<0.01 minimal weight, GZMA-F2R/PARD3 to FB-C2, GRN-SORT1 minimal, IL16-CD4 minimal."
+  },
+  {
+    "page_type": "context",
+    "page_id": "chu2022_sporadic_vestibular_schwannoma_scrna_3tumor",
+    "path": "wiki/contexts/chu2022_sporadic_vestibular_schwannoma_scrna_3tumor.md",
+    "action": "create",
+    "title": "Sporadic Vestibular Schwannoma 3-Tumor 10x Chromium scRNA-seq Atlas (Chu 2022; 32,011 raw → 22,309 high-quality cells, 18 clusters, 6 cell types; no normal vestibular nerve control; GSE141801/GSE54934 bulk comparators)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "null",
+    "notes": "Benign CPA tumor, NF2-unrelated, no prior chemo/radiotherapy; translabyrinthine resection. 10x 3' v3, ~8,000 cells/lane, NovaSeq 6000, Cell Ranger 3.1.0, GRCh38, viability ~90%. QC 500<nFeature<5,000; 1,000<nCount<20,000; mito%<30%; hb%<0.01%; mito+ribo genes removed; scDblFinder; Seurat; FindAllMarkers only.pos min.pct 0.25; SingleR + CellMarker. Proportions: myeloid 55.10%, T/NK ~16.2%, fibroblast 5.53%, endothelial 1.30% (279), Schwann + B remainder. INTERNAL INCONSISTENCY: cell number reported as 22,309 / 9,877 / 224,309 in different passages — use 22,309. No sample-driven clustering; per-tumor composition similar. GSVA enriched in asthma, autoimmune thyroid disease, rheumatoid arthritis. Myeloid negatively correlated with all other compartments (−0.7 to −0.9); Schwann-fibroblast 0.9, Schwann-endothelial 0.85. Limits: n=3, benign lesion, no own normal nerve scRNA control, no functional validation; Suppl Fig 3 = 3-patient clinical/imaging + 3-gene expression."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_10x_3p_vs_qc_scdblfinder_progeny_dorothea_workflow",
+    "path": "wiki/assays/scrna_10x_3p_vs_qc_scdblfinder_progeny_dorothea_workflow.md",
+    "action": "create",
+    "title": "VS scRNA-seq Analysis Pipeline — scDblFinder Doublet Removal + Seurat Integration + AddModuleScore/PROGENy/GSVA + DoRothea TF Activity + Monocle Pseudotime + CellPhoneDB",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "null",
+    "notes": "Chu 2022 computational stack: scDblFinder; Seurat (PCA/UMAP/tSNE, FindClusters → 18 clusters, FindAllMarkers only.pos min.pct 0.25); SingleR + CellMarker DB annotation; AddModuleScore (Hallmark, M1/M2 up-down gene sets); PROGENy pathway activity; GSVA 1.34.0 (MSigDB); clusterProfiler/goProfiler 3.14.3; DoRothea TF activity; SCENIC-type regulatory inference for macrophages; Monocle-style pseudotime for Schwann cells; CellPhoneDB default parameters p<0.05; cBioPortal + BiNGO 3.0.3 network/BP. Flag: text/figure-scored TF contradictions (FOXA2 in SC-C5) and cell-count discrepancies."
+  }
+]

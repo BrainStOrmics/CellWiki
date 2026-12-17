@@ -1,0 +1,134 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "barkley2022_pancancer_cancer_cell_states",
+    "path": "wiki/contexts/barkley2022_pancancer_cancer_cell_states.md",
+    "action": "create",
+    "title": "Pan-Cancer Malignant-Cell Cancer Cell States & TME Interaction Atlas (Barkley 2022; 19,942 malignant cells, 62 tumors, 15 cancer types; inDrop scRNA-seq + Visium ST + KPC Rag1-/- validation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NYU fresh collection (19 tumors, 9 cancer types) plus published PDAC/LIHC/CHCA/LUAD/HNSC/SKSC/GBM/OGD/THCA; within-tumor nsNMF (ranks 5-25) integrated by Jaccard>=5% infomap into 16 consensus modules (9-297 genes); module significance by overdispersion vs 10^3 random gene sets; SCENIC regulon matching (p<10^-3); Visium ST on 10 tumors with NNLS/MNN/NMF spot deconvolution; PDX melanoma brain-metastasis human-vs-mouse read separation validation; orthotopic FC1242 KPC in WT vs Rag1-/-."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cancer_cell_state_module_framework",
+    "path": "wiki/features/cancer_cell_state_module_framework.md",
+    "action": "create",
+    "title": "Cancer Cell State Framework — Combinatorial Expression of 16 Consensus Gene Modules Defines Continuous, Not Genetically Determined, Malignant States",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Gene modules are the basic units of tumor transcriptional variability; cells scored per module and clustered by highest-scoring module, NOT by patient or cancer type. Modules are not mutually exclusive (pEMT co-expresses with stress + interferon) except cycling vs cilium; states are continuous, not discrete clusters, and reflect cellular plasticity rather than genotype. State proportions may be stable while individual cells are plastic."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pemt_partial_emt_litvinukova_lamc2_vim",
+    "path": "wiki/features/pemt_partial_emt_litvinukova_lamc2_vim.md",
+    "action": "create",
+    "title": "pEMT (Partial Epithelial-Mesenchymal Transition) Module — LAMC2+ VIM+ Lacking Collagens; Redeployed Higher in Cancer vs Normal Epithelia",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "partial_emt_program_tgfbi_lamc2_mmp10",
+    "notes": "Distinct from cEMT (COL1A1+ FN1+, minority of PDAC/CHCA/LUAD/GBM). pEMT present in HNSC, SKSC, GBM and elevated in all 4 paired cancer-vs-normal comparisons. Co-expresses with stress and interferon modules; spatially localizes to the tumor interface / leading edge; positively co-localized with fibroblasts and endothelial cells and negatively correlated with other malignant cells in Visium. NB: non-prefixed slug preferred; canonical KB page for p-EMT is partial_emt_program_tgfbi_lamc2_mmp10 — this entry captures the Barkley module definition as a candidate refinement."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "interferon_response_module_lymphocyte_dependence_rag1_ko",
+    "path": "wiki/features/interferon_response_module_lymphocyte_dependence_rag1_ko.md",
+    "action": "create",
+    "title": "Interferon Response Module Requires Lymphocytes — Significantly Reduced in Rag1-/- Orthotopic KPC Tumors (p<10^-10, KS test); Response Intact Within Fewer Cells",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Rag1-/- (no T/B cells) vs WT C57BL/6, orthotopic FC1242 (KrasG12D;Tp53R172H;Pdx1Cre), 4 tumors each, 10x Chromium. Cycling, stress, hypoxia, glandular frequencies unchanged; IFN frequency sharply lower. IFN genes remain coordinately up-regulated inside the rare IFN+ cells (response intact, fewer cells). MHC-I (B2m, H2-D1, H2-K1) reduced in Rag1-/- independent of IFN module. Residual IFN in lymphocyte-depleted tumors implies NK-derived or cancer-intrinsic source. IFN frequency also varies by tumor location. Caveat: signaling vs immunoediting/selection cannot be separated."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "interferon_response_pan_cancer_necessary_module",
+    "path": "wiki/features/interferon_response_pan_cancer_necessary_module.md",
+    "action": "create",
+    "title": "Interferon Response Present in All 15 Cancer Types — Candidate Necessary Feature of Tumorigenesis (IFNgammaR-Null Tumors Fail to Develop)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Consensus module (STAT1, IFIT1, MHC-I, MHC-II, CD274/PD-L1) recurrent across every cancer type profiled. Proposed model: IFN response may support growth of unresponsive cells; IFNγR-null tumors fail to develop and unresponsive cells accumulate. Hallmarks such as immune evasion may be enacted by cooperating subsets rather than uniformly by all malignant cells."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cancer_cell_state_spatial_niche_coupling_visium",
+    "path": "wiki/features/cancer_cell_state_spatial_niche_coupling_visium.md",
+    "action": "create",
+    "title": "Spatial Coupling of Cancer Cell States to TME Neighbours — IFN↔Macrophage/T Cell (Positive), EMT↔Fibroblast/Endothelium (Positive, Interface-Restricted), 'Both' Spots Endothelial-Low Neutrophil-High",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Visium on 10 tumors (OVCA NYU1/3, UCEC NYU3, BRCA NYU0/1/2, PDAC NYU1, GIST NYU1/2, LIHC NYU1); NNLS/MNN/NMF deconvolution into Malignant/Normal/Both spots. Neighborhood score = fraction of adjacent spots (<=1 ring, <=7 neighbours); proximity score = 1/(1+distance), 100 micrometre spot distance. IFN↔macrophage positive significant in 8/10 samples; IFN↔T cell validated at single-cell resolution by CODEX; EMT↔fibroblast and endothelium positive and EMT negatively correlated with other malignant cells (leading edge). 'Both' spots: reduced endothelial cells (incomplete vascularization), increased neutrophils, increased M1/M2 macrophage polarity in 6 gynecological/breast samples."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tissue_of_origin_module_redeployment_vs_induction",
+    "path": "wiki/features/tissue_of_origin_module_redeployment_vs_induction.md",
+    "action": "create",
+    "title": "Tissue-of-Origin Baseline vs Cancer Redeployment (pEMT and IFN Induced; Squamous Induced in PDAC as Partial Squamous Metaplasia; Glandular Increased in SKSC)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "pEMT higher in cancer than matched normal epithelia across all 4 paired comparisons; interferon higher in LUAD and SKSC vs normal. Squamous module unchanged in lung/skin where normal squamous epithelium exists, but induced in PDAC vs normal duct (partial squamous metaplasia: classical TFF1/CEACAM6 vs basal KRT15/LY6D). Glandular unchanged in LUAD/PDAC but increased in SKSC. Ciliated module (FOXJ1, PIFO) also present in normal fallopian tube/lung and in endometrioid OVCA, UCEC, LUAD, GBM. Modules co-opted from normal tissue but expressed more heterogeneously in cancer."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "within_tumor_nsnmf_consensus_module_jaccard_infomap",
+    "path": "wiki/assays/within_tumor_nsnmf_consensus_module_jaccard_infomap.md",
+    "action": "create",
+    "title": "Within-Tumor nsNMF (Ranks 5-25, Non-Overlapping Gene Ranking) → Cross-Tumor Jaccard>=5% Infomap Consensus Gene Modules; Overdispersion Significance vs 10^3 Random Gene Sets",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "within_tumour_nmf_meta_program_jaccard_clustering",
+    "notes": "Barkley 2022 module pipeline: nsNMF applied inside each tumor on malignant cells; modules integrated across tumors by gene-overlap graph clustering (Jaccard>=5%, infomap community detection) yielding 16 consensus modules of 9-297 genes. Significance by overdispersion (-log10 p against 10^3 random genesets). SCENIC regulons matched to modules (overlap p<10^-3); TFs tabulated in Supplemental Table 4."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "indrop_unsorted_pancancer_malignant_scrna_barkley2022",
+    "path": "wiki/assays/indrop_unsorted_pancancer_malignant_scrna_barkley2022.md",
+    "action": "create",
+    "title": "inDrop Unsorted Dissociation scRNA-seq Workflow (4-5 mm^3 Pieces, >500 UMI, <30% mito/ribo QC, Seurat v4.0.3; SingleR + inferCNV Malignant Calling)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "scrna_10x_3p",
+    "notes": "Human scRNA-seq run on the inDrop platform on unsorted dissociated tumor; QC gates >500 UMIs and <30% mitochondrial/ribosomal reads; Seurat v4.0.3. Malignant cells assigned by Seurat marker sets + SingleR (Human Primary Cell Atlas) + inferCNV v1.6.0. Note: distinct from the KB's 10x 3' entries — inDrop is a separate droplet chemistry."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "visium_spot_deconvolution_nnls_mnn_nmf_three_class",
+    "path": "wiki/assays/visium_spot_deconvolution_nnls_mnn_nmf_three_class.md",
+    "action": "create",
+    "title": "Visium Spot Deconvolution (NNLS on Single-Cell Average Profiles / MNN / NMF) into Malignant / Normal / 'Both' Spots, Validated by Human-vs-Mouse PDX Read Separation",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "visium_spatial",
+    "notes": "Three-class spot assignment rather than full cell-type deconvolution; 'Both' spots explicitly capture malignant + host immune/stroma co-presence. Annotation validated in a PDX melanoma brain-metastasis model by separating human (malignant) from mouse (stromal) reads. Caveat: ST is not single-cell resolution; deconvolution is regression-based."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cell_identity_modules_neurological_ac_opc_npc_like",
+    "path": "wiki/features/cell_identity_modules_neurological_ac_opc_npc_like.md",
+    "action": "create",
+    "title": "Neurological Cell-Identity Modules in Malignant Cells — AC-like (APOE+ ALDOC+), OPC-like (OLIG1+ OLIG2+), NPC-like (DLX1+ DLX5+) Recapitulated as Cancer Cell States",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Barkley 2022 identifies the same AC-like / OPC-like / NPC-like neurological identity modules recovered in GBM, congruently with Neftel 2019's four gbm_malignant_*_state entries; here they are recovered as consensus identity modules shared across tumor types rather than as GBM-specific phenotypes. Other identity modules in the same family: alveolar (AGER, CAV1; LUAD), basal (KRT5, KRT15), squamous (KLK10, LY6D), glandular (CLU, MUC5B), ciliated (FOXJ1, PIFO)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fc1242_kpc_orthotopic_pancreatic_cancer_model",
+    "path": "wiki/cell_identities/fc1242_kpc_orthotopic_pancreatic_cancer_model.md",
+    "action": "create",
+    "title": "FC1242 KPC-Derived Orthotopic Pancreatic Cancer Model (KrasG12D;Tp53R172H;Pdx1Cre) Recapitulating Cycling, Stress, Interferon, Hypoxia and Glandular Modules",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Syngeneic KPC-derived line implanted orthotopically in C57BL/6 WT vs Rag1-/- (4 tumors each), 10x Chromium scRNA-seq. Used as the causal test of lymphocyte dependence of the interferon module; the model also shows IFN frequency varies by tumor location."
+  }
+]

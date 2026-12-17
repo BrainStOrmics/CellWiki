@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "angelidis2019_aging_mouse_lung_dropseq_proteomics",
+    "path": "wiki/contexts/angelidis2019_aging_mouse_lung_dropseq_proteomics.md",
+    "action": "create",
+    "title": "Aging Mouse Lung Atlas — Drop-seq scRNA-seq + Bulk RNA-seq + Deep Shotgun Proteomics + QDSP Solubility Profiling (Angelidis 2019; 3-mo vs 24-mo, 14,813 cells, 30 cell types)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Drop-seq 3-mo (n=8) vs 24-mo (n=7) whole-lung; 14,813 cells / 36 clusters / 30 cell types; bulk validation 3-mo vs 22-mo (n=3) and flow-sorted AM+AT2 bulk RNA-seq (n=4/age); Q-Exactive MS proteomics 5,212-5,138 proteins (PRIDE PXD012307) + QDSP detergent-solubility; primary paper for aging transcriptional-noise meter; code/data at theislab.github.io/LungAgingAtlas."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "dropseq_scrna_whole_lung_angelidis2019",
+    "path": "wiki/assays/dropseq_scrna_whole_lung_angelidis2019.md",
+    "action": "create",
+    "title": "Drop-seq Whole-Lung Single-Cell RNA-seq Workflow (consensus HVG >4 mice, ICA 30 comps, tSNE+Louvain; ambient-barcode filtering)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cell QC 14,813 (7,672 young / 7,141 old); 36 clusters; silhouette -0.074 across mice; cell-cycle genes regressed; upstream regulatory analysis via IPA (|z|>2, overlap p>7); matchSCore vs Mouse Cell Atlas; ImmGen/xCell Fisher annotation; two single-mouse clusters removed as artifacts."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "qdsp_detergent_solubility_proteomics",
+    "path": "wiki/assays/qdsp_detergent_solubility_proteomics.md",
+    "action": "create",
+    "title": "QDSP — Sequential Detergent-Solubility Profiling Proteomics (extract-fraction shotgun MS; PC1=fraction, PC4=age, 432 secreted proteins)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sequential detergent extraction of aged vs young lung; 74 proteins (8 ECM) with altered solubility; PCA of 432 secreted proteins separates fractions on PC1 and age on PC4; shows most ECM proteins are NOT crosslink-altered; complementary arm to whole-tissue shotgun MS (MaxQuant 1.4.3.20, PRIDE PXD012307)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "bulk_deconvolution_dirichlet_mds",
+    "path": "wiki/assays/bulk_deconvolution_dirichlet_mds.md",
+    "action": "create",
+    "title": "Bulk RNA-seq Cell-Proportion Deconvolution (DirichletReg) + isoMDS Compositional Separation of Age (p<0.005)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Dirichlet regression proportions from scRNA reference applied to bulk RNA-seq; isoMDS separates 3-mo vs 22-mo at p<0.005; authors explicitly flag composition as a confounder for interpreting bulk age-DE; validated ciliated:club ratio increase and T cell/eosinophil/classical monocyte expansion."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aging_transcriptional_noise_increase",
+    "path": "wiki/features/aging_transcriptional_noise_increase.md",
+    "action": "create",
+    "title": "Aging Transcriptional Noise Increase (UMI-downsampled, expression-binned lowest-CV genes, Euclidean distance to cell-type mean; corroborated by 1-Spearman)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Wilcoxon adj p<0.05 in most cell types; confirmed by mouse-averaged and 1-Spearman alternative metrics; interpreted as loss of epigenetic constraint/deregulated control; type-2 pneumocytes exemplary; method designed to avoid variance-binning artifacts via downsampling."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "lung_inflammaging_il6_il1b_tnf_ifng_axis",
+    "path": "wiki/features/lung_inflammaging_il6_il1b_tnf_ifng_axis.md",
+    "action": "create",
+    "title": "Lung Inflammaging Program — II6/Il1b/Tnf/Ifng up, MHC-I up, Ig genes up, Pparg/Il10 down, mitochondrial OXPHOS down",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Broad age-upregulation across cell types; IFN-gamma signature up and Il10 down; Stat1 targets selectively induced in classical (Ly6c2+) but not non-classical (Ly6c2-) monocytes; reduced OXPHOS; Il1b signature restricted to capillary endothelial, mesothelial and smooth muscle cells (not all mesenchyme)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aged_at2_metabolic_remodeling_cholesterol_srebp_insig1",
+    "path": "wiki/features/aged_at2_metabolic_remodeling_cholesterol_srebp_insig1.md",
+    "action": "create",
+    "title": "Aged AT2 Metabolic Remodeling — cholesterol biosynthesis (SREBP/Srebf2 predicted active, Insig1 reduced, 25 Insig1-repressed targets up) + Scd1 + Nrf2 + mTOR; neutral lipid accumulation (LipidTox, Nile red flow)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "121 DE genes; cholesterol biosynthesis top enriched category and shared only with lipofibroblasts; SREBP activation inferred with Insig1 down; LipidTox in proSP-C+ AT2 and Nile-red MFI increase in CD45- FSC-hi/lo (not CD45+); Nrf2/oxidative-stress up here but DOWN in club cells; mTOR up in AT2+club but not ciliated/goblet."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aging_mhc1_upregulation_epithelial_flow_validated",
+    "path": "wiki/features/aging_mhc1_upregulation_epithelial_flow_validated.md",
+    "action": "create",
+    "title": "Aging MHC Class I Upregulation in AT2 (H2-K1, H2-Q7, H2-D1, B2m) — Flow-Cytometry Validated on Epcam+ Cells",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "One of the few age-DE signatures with protein-level validation in this study (flow on Epcam+ cells); part of the broader MHC-I-up inflammaging theme; contrasts with the proteome-level Collagen IV mRNA-protein decoupling."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aged_alveolar_macrophage_gpnmb_spp1_ear_loss",
+    "path": "wiki/features/aged_alveolar_macrophage_gpnmb_spp1_ear_loss.md",
+    "action": "create",
+    "title": "Aged Alveolar Macrophage State — Ear1/Ear2 (antiviral ribonuclease) loss, Cebpb up, injury/repair Spp1/Gpnmb/Mfge8 up (125 DE genes)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Loss of eosinophil-associated ribonuclease antiviral defense (Ear1/Ear2) concurrent with acquisition of a GPNMB/SPP1/MFGE8 repair-efferocytosis state; conceptually prefigures lipid-associated / scar macrophage programs; Cebpb as candidate TF driver."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "at2_lipofibroblast_cholesterol_coaging_axis",
+    "path": "wiki/features/at2_lipofibroblast_cholesterol_coaging_axis.md",
+    "action": "create",
+    "title": "AT2–Lipofibroblast Cholesterol-Biosynthesis Co-Aging Axis (the only two lung cell types with age-increased cholesterol biosynthesis genes)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cell-type specificity claim: cholesterol biosynthesis increased in AT2 AND lipofibroblasts exclusively; aligns with the canonical AT2-lipofibroblast lipid/vitamin-A niche partnership; lipofibroblasts are Col14a1-low vs interstitial fibroblasts/mesothelium Col14a1+ Dcn+."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "collagen_iv_mrna_protein_decoupling_aging",
+    "path": "wiki/features/collagen_iv_mrna_protein_decoupling_aging.md",
+    "action": "create",
+    "title": "Aging Collagen IV mRNA–Protein Decoupling — mRNA down (in-situ PLISH validated) but basement-membrane protein UP around airways and vessels",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "All basement-membrane Col4 genes down at mRNA yet up at protein (IF: periairway/perivascular); QDSP shows solubility NOT altered, so the effect is abundance not crosslinking; Lamc1 is the unchanged basement-membrane negative control; featured as the canonical transcriptome-proteome decoupling example in aged lung matrisome."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aged_lung_matrisome_remodeling_32_proteins",
+    "path": "wiki/features/aged_lung_matrisome_remodeling_32_proteins.md",
+    "action": "create",
+    "title": "Aged Lung Matrisome Remodeling (32 matrisome proteins altered) — Collagen XVI up; Collagen XIV (FACIT/Decorin-binding, TGF-beta-regulating) down + solubility-altered; Collagen III down; Fraser complex (Fras1/Frem1/Frem2) reduced abundance + increased solubility, mesothelium-restricted",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "213 regulated proteins total (FDR<10%); 32 matrisome; Fraser-syndrome complex is mesothelium-restricted in adult lung and bridges epithelial basement membrane to mesenchyme; Collagen XIV loss implies impaired Decorin-TGF-beta buffering; Lamc1 unchanged as control; 2D annotation enrichment shows strong positive transcriptome-proteome concordance overall."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aged_airway_ciliated_club_ratio_shift",
+    "path": "wiki/features/aged_airway_ciliated_club_ratio_shift.md",
+    "action": "create",
+    "title": "Aged Airway Ciliated:Club Ratio Shift (ciliated expanded relative to club; Foxj1/CC10 immunostaining-validated: 2,647 cells, 28 airways, 2 mice/age)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Independent validation via bulk deconvolution AND immunostaining; club cells show Nrf2-down/mTOR-up while ciliated and goblet cells show no mTOR increase; pairs with the proximodistal mucous gradient feature; identifies a compositional shift that confounds bulk airway age-DE."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ambient_scgb1a1_soup_filtering_protocol",
+    "path": "wiki/features/ambient_scgb1a1_soup_filtering_protocol.md",
+    "action": "create",
+    "title": "Ambient RNA Contamination (Droplet Soup) — with Scgb1a1 pervasive-soup exemplar and 153-gene / 112-retained filtering protocol",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "UPDATE of existing ambient_rna_contamination feature: add Angelidis 2019 quantification — 153 ambient genes detected from empty-bead barcodes (~10 UMI tail), Scgb1a1 detected in ~100% of cells as canonical soup transcript, 112 genes retained for differential testing after filtering."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "alveolar_macrophage_aged_gpnmb_spp1",
+    "path": "wiki/cell_identities/alveolar_macrophage_aged_gpnmb_spp1.md",
+    "action": "create",
+    "title": "Aged Alveolar Macrophage State (Ear1/Ear2-low, Cebpb-high, Spp1+/Gpnmb+/Mfge8+ repair-efferocytosis state; 125 DE genes)",
+    "cl_id": "CL:0000583",
+    "cl_hint": null,
+    "parent": "alveolar_macrophage_cd69_resident",
+    "notes": "Age-acquired substate of lung-resident alveolar macrophage; loss of antivirality-associated Ear ribonucleases with gain of injury/repair genes; part of lung inflammaging."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "at2_aged_high_cholesterol_lipid_loaded",
+    "path": "wiki/cell_identities/at2_aged_high_cholesterol_lipid_loaded.md",
+    "action": "create",
+    "title": "Aged Alveolar Type 2 Cell State (MHC-I-high, Scd1-high, Nrf2-high, SREBP-active/low-Insig1 cholesterol biosynthesis, mTOR-high, neutral-lipid-accumulated; 121 DE genes)",
+    "cl_id": "CL:0002063",
+    "cl_hint": null,
+    "parent": "at2_quiescent_wif1_hhip",
+    "notes": "Aging substate of AT2; validated by Epcam+ flow for MHC-I and by LipidTox/Nile-red for neutral lipids; shared cholesterol-biosynthesis program with lipofibroblasts; highest transcriptional noise exemplar."
+  }
+]

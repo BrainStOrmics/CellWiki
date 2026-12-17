@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "avian_auditory_vestibular_sensory_epithelia_sato2025",
+    "path": "wiki/contexts/avian_auditory_vestibular_sensory_epithelia_sato2025.md",
+    "action": "create",
+    "title": "Avian (Chicken) Basilar Papilla & Utricle Sensory Epithelia Atlas (Sato 2025; Smart-seq2, sisomicin ablation, HCR validation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Chicken inner ear: basilar papilla (auditory) vs utricle (vestibular, striola + extrastriola). 512-cell merged Smart-seq2 working set (Seurat SCTransform/PCA/t-SNE, Gallus gallus v6.0); HCR in situ, immunostaining (MYO7A/SOX2/VIM/F-actin), sisomicin aminoglycoside ablation via lateral semicircular canal; 96 h and 3 wk post-ablation arms. No cristae/saccule/lagena scRNA-seq."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "smart_seq2_full_length_scrnaseq",
+    "path": "wiki/assays/smart_seq2_full_length_scrnaseq.md",
+    "action": "create",
+    "title": "Smart-seq2 Full-Length Plate-Based scRNA-seq (96-Well Sorted Single Cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fluorescence-activated 96-well sorted single cells, full-length cDNA, STAR/RSEM quantification. Distinct from catalog 10x 3'/5' droplet assays; higher depth per cell, limited cell throughput — the reason cross-organ comparison required a 512-cell subset."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "hcr_in_situ_hybridization",
+    "path": "wiki/assays/hcr_in_situ_hybridization.md",
+    "action": "create",
+    "title": "Hybridization Chain Reaction (HCR) In Situ RNA Detection",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Multiplexed enzyme-free in situ RNA imaging used here to spatially validate scRNA-seq markers (TRIM2/CA2/ST3GAL1/MYO1H in basilar papilla; CALB2/SYN3/RASD2/CRABP1/NREP/VIM in utricle) and to count SOX2-positive striolar hair cells (n=4, p<0.0001). Notably resolved a scRNA-seq vs HCR discordance for NREP (equal by scRNA, extrastriolar-biased by HCR)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "avian_sensory_hair_cell",
+    "path": "wiki/cell_identities/avian_sensory_hair_cell.md",
+    "action": "create",
+    "title": "Avian Inner-Ear Sensory Hair Cell (Pan-HC: TMEM255B+ B3GNTL+ MYO7A+)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Parent for chicken basilar-papilla and utricle hair-cell states. Pan-HC markers TMEM255B (strong across all avian subtypes) and B3GNTL; MYO7A by immunostaining. Lineage: arises from supporting cells (common HC/SC progenitor) in BP and utricle; supporting cells are the avian regenerative reservoir."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "bp_hair_cell_mature",
+    "path": "wiki/cell_identities/bp_hair_cell_mature.md",
+    "action": "create",
+    "title": "Mature Basilar Papilla Hair Cell (Auditory; TRIM2+ CA2+ ST3GAL1+ MYO1H+ NR2F2+)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "BP.S1/BP.S2, cluster 5. 348 genes enriched vs utricle HC. Top: TRIM2, CA2, ST3GAL1, MYO1H, NR2F2, NRGN, S100A1, GATA3, BMP4. Sole enriched GO = sialyltransferase activity (glycan sialylation, putative tectorial-membrane interaction). No cilium/kinocilium GO enrichment; HCR-negative for CALB2, SYN3, RASD2, CRABP1, NREP, VIM. Tall/short equivalents of mammalian IHC/OHC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricle_hair_cell_type1_striolar",
+    "path": "wiki/cell_identities/utricle_hair_cell_type1_striolar.md",
+    "action": "create",
+    "title": "Utricle Type I Hair Cell (Striolar, SOX2-Negative; KCNQ5+ SYT12+ TMC2+ OCM+)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "U.S8, clusters 1/6. Flask-shaped, calyx-type afferent synapse. Hallmark SOX2-negative. Markers KCNQ5, SYT12 (type I), TMC2, OCM (striolar). In birds type I is restricted to the striola. Absent from regenerating utricle at 3 wk PST (all striolar HC SOX2-positive, p<0.0001), the central regeneration deficit of this study."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricle_hair_cell_type2_extrastriolar",
+    "path": "wiki/cell_identities/utricle_hair_cell_type2_extrastriolar.md",
+    "action": "create",
+    "title": "Utricle Type II Hair Cell, Extrastriolar (CABP1+ RASD2+ CALB2hi SYN3hi SOX2+)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "U.S5. Cylindrical, bouton afferents. Markers CABP1, RASD2 (extrastriolar-specific), CALB2/SYN3 high, SOX2, TMEM255B; VIM across all utricle HC. Negative for KCNQ5/SYT12. Correctly regenerated in the extrastriola at 3 wk PST (CABP1+ type II profile)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricle_hair_cell_type2_striolar",
+    "path": "wiki/cell_identities/utricle_hair_cell_type2_striolar.md",
+    "action": "create",
+    "title": "Utricle Type II Hair Cell, Striolar (MYO1H+ TMC2+ OCM+ CABP1+ SOX2+)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "U.S7. MYO1H marks striolar type II (low-level specific in utricle, absent elsewhere). Location-specific markers TMC2, OCM retained; negative for KCNQ5/SYT12. MYO1H expression domain is enlarged after damage — the regenerated striola shifts toward this state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nascent_regenerated_hair_cell_type2_like",
+    "path": "wiki/cell_identities/nascent_regenerated_hair_cell_type2_like.md",
+    "action": "create",
+    "title": "Nascent / Regenerated Hair Cell (Type-II-Utricle-Like Plastic State; NREP+ CALB2+ SYN3+ CRABP1+ EYA1+)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "BP.96hPST (cluster 7) and utricle U.S6 differentiating HC collapse into a single shared cluster (cluster 5). Re-express utricle-type-II genes NREP, CALB2, SYN3, CRABP1 (HCR-validated, 7 d PST); transiently EYA1, CREB5, BCL11A, HMGB2. Only 26 genes shared with mature BP HC; subset still clusters with BP supporting cells (retained SC features). Closest to extrastriolar type II in hierarchical clustering; near-identical between organs (DE only VIM vs NR2F2/GATA3/S100A1)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "basilar_papilla_supporting_cell",
+    "path": "wiki/cell_identities/basilar_papilla_supporting_cell.md",
+    "action": "create",
+    "title": "Basilar Papilla Supporting Cell (SOX2+ VIM+; 186 Genes Enriched vs Utricle SC)",
+    "cl_id": "CL:0002169",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "BP.S3/BP.S4, clusters 2, 4, 7. 186 genes enriched vs utricle SC (vs only 55 in reverse) — transcriptionally more homogeneous, less internal variation than utricle SC. Regenerative source for BP hair cells (cell-cycle re-entry or transdifferentiation). Comparison depth is a stated limitation of the study."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricle_supporting_cell",
+    "path": "wiki/cell_identities/utricle_supporting_cell.md",
+    "action": "create",
+    "title": "Utricle Supporting Cell (U.S1 General, U.S2 Striolar, U.S3 Differentiating; SOX2+)",
+    "cl_id": "CL:0002169",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "All in cluster 3; three CellTrails states, including a differentiating SC state (U.S3) that transiently shares features with nascent hair cells. Only 55 genes enriched vs BP SC. Striolar vs general SC heterogeneity exceeds that seen in the basilar papilla."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pan_hair_cell_core_tmem255b",
+    "path": "wiki/features/pan_hair_cell_core_tmem255b.md",
+    "action": "create",
+    "title": "Pan-Hair-Cell Core Module (TMEM255B, B3GNTL) Across Avian Auditory & Vestibular Epithelia",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TMEM255B is the strongest pan-HC marker, expressed in every avian hair-cell subtype (BP, utricle type I/II, nascent/regenerated); B3GNTL likewise pan-HC. TMEM255B+ immunostaining used to score hair-cell disappearance at 2 d and reappearance at 3 wk post-sisomicin. Candidate universal hair-cell identity module for cross-species anchoring."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "vestibular_kinocilium_hair_cell_program",
+    "path": "wiki/features/vestibular_kinocilium_hair_cell_program.md",
+    "action": "create",
+    "title": "Vestibular Hair-Cell Program: Kinocilium Maintenance Module (CALB2, SYN3, RASD2, CRABP1, NREP, VIM)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "163 utricle-HC-enriched genes; 10 exclusive GO terms all microtubule/cilium/cell-projection assembly and organization = kinocilium maintenance. HCR-validated utricle-exclusive (absent in mature BP HC); also re-expressed by regenerating BP hair cells. Gradients: CALB2/SYN3 higher extrastriolar; CRABP1 slightly extrastriolar; NREP equal by scRNA but extrastriolar-biased by HCR (flagged discordance)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "auditory_sialyltransferase_hair_cell_signature",
+    "path": "wiki/features/auditory_sialyltransferase_hair_cell_signature.md",
+    "action": "create",
+    "title": "Auditory Hair-Cell Sialylation Signature (Sole BP-Enriched GO: Sialyltransferase Activity; TRIM2/CA2/ST3GAL1/MYO1H)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "The only enriched GO term in mature basilar papilla hair cells is sialyltransferase activity (ST3GAL1), interpreted as sialylation of glycans mediating tectorial-membrane interaction — an auditory-specific mechanical requirement absent from the otolithic utricle. Accompanied by TRIM2, CA2, MYO1H, NR2F2, GATA3, S100A1, BMP4 and absence of any cilium/kinocilium program."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "regenerative_nascent_hair_cell_convergence",
+    "path": "wiki/features/regenerative_nascent_hair_cell_convergence.md",
+    "action": "create",
+    "title": "Nascent Hair-Cell Convergence: Auditory Regeneration & Vestibular Turnover Share a Type-II-Ultricle-Like State",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "96 h post-sisomicin regenerating BP hair cells (cluster 7) co-cluster with utricle U.S6 differentiating HC and with a minority of mature striolar type II cells; hierarchical placement closest to extrastriolar type II. Few DE genes within the shared cluster (VIM vs NR2F2/GATA3/S100A1). Implies regeneration re-accesses a conserved primitive/plastic vestibular ground state rather than a BP-specific repair program; also explains why regenerated hair cells are type II and fail to become type I (no KCNQ5/SYT12; all striolar HC SOX2+, n=4 p<0.0001; MYO1H domain enlarged)."
+  }
+]

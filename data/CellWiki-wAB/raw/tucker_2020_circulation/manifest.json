@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "tucker2020_human_heart_chamber_snrna_atlas",
+    "path": "wiki/contexts/tucker2020_human_heart_chamber_snrna_atlas.md",
+    "action": "create",
+    "title": "Adult Human Heart Chamber-Stratified snRNA-seq Atlas (Tucker 2020; 287,269 nuclei, 4 chambers, 7 donors)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "44 of 56 10x 3' v2 libraries; CellRanger 2.1.1 + CellBender v0.1 + scVI; Louvain res 1.0 -> 17 clusters, 9 major cell types, >20 subclusters; cytoplasmic-fragment clusters 5/12, CM-S5, EC-S5 excluded; lateral wall of LA/RA/LV/RV."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_fibroblast_fb3_nox4_igf1",
+    "path": "wiki/cell_identities/cardiac_fibroblast_fb3_nox4_igf1.md",
+    "action": "create",
+    "title": "Cardiac Fibroblast FB-S3 — NOX4+ IGF1+ Fibrosis-Associated State (Tucker 2020)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "NOX4 AUC 0.70, IGF1 0.69; within DCN+/ELN+/ABCA6/8/9+ interstitial fibroblast clusters 1/2/14; distinct from POSTN+ FB4 myofibroblast axis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_fibroblast_fb4_adamts4_vcan_noncanonical_activation",
+    "path": "wiki/cell_identities/cardiac_fibroblast_fb4_adamts4_vcan_noncanonical_activation.md",
+    "action": "create",
+    "title": "Cardiac Fibroblast FB-S4 (cluster 14) — ADAMTS4+ VCAN+ AXL+ Non-Canonical Activation State (POSTN/FAP/COMP-Negative)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "ADAMTS4 0.69, VCAN 0.69, AXL 0.69; organ-wide interstitial by RNA-ISH; NO enrichment of POSTN, MYH11, FAP, CHAD, COMP -> redefines cardiac fibroblast activation outside the canonical myofibroblast marker set."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_neuronal_autonomic_cluster_nrxn1_ncam2",
+    "path": "wiki/cell_identities/cardiac_neuronal_autonomic_cluster_nrxn1_ncam2.md",
+    "action": "create",
+    "title": "Intrinsic Cardiac Autonomic Neuronal Cell (NRXN1+ NRXN3+ NCAM2+ SCN7A+ ADGRB3+ SHISA9+; all four chambers)",
+    "cl_id": "CL:0000540",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Cluster 16 of Tucker 2020; NRXN1 AUC 0.91, NRXN3 0.87, NCAM2 0.73, SCN7A 0.74, ADGRB3 0.72, SHISA9 0.72; intrinsic cardiac autonomic network, present in all chambers; brain-like synaptic transcript module in myocardium."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_epicardial_adipocyte_cidec_plin5_adipoq",
+    "path": "wiki/cell_identities/cardiac_epicardial_adipocyte_cidec_plin5_adipoq.md",
+    "action": "create",
+    "title": "Epicardial Cardiac Adipocyte (CIDEC+ PLIN5+ ADIPOQ+ TRHDE+ IGF1+; lipid/FA metabolism, endocrine-like)",
+    "cl_id": "CL:0000448",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Cluster 11; CIDEC AUC 0.72, PLIN5 0.78, ADIPOQ AUC 0.82 (~65% of adipocyte nuclei vs 0.3% elsewhere), TRHDE 0.76, IGF1 0.76, unexpected CD96 0.73; epicardial localization (myocardium adiposity-free except RV donor P1723); LDL-cholesterol heritability enrichment (P=0.004); LAMA4 (DCM) maps here (AUC 0.79)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte_cms4_ankrd1_kcp_remodeled",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte_cms4_ankrd1_kcp_remodeled.md",
+    "action": "create",
+    "title": "Ventricular Cardiomyocyte CM-S4 (cluster 15) — ANKRD1+ KCP+ Remodeled/Stress State (73% RV donor P1708)",
+    "cl_id": "CL:0000746",
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "ANKRD1 AUC 0.82, KCP PPV50 0.91; single-donor-dominated (P1708 RV) — subclinical remodeling/pathology rather than canonical chamber identity; caution as disease-state proxy."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_endocardial_ec_bmx_npr3_ecs2",
+    "path": "wiki/cell_identities/cardiac_endocardial_ec_bmx_npr3_ecs2.md",
+    "action": "create",
+    "title": "Cardiac Endocardial-Like Endothelial Subcluster EC-S2 (BMX+ NPR3+; mouse endocardium-matched)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "BMX AUC 0.65 (arterial) + NPR3 0.65 (mouse adult endocardium signature) -> likely endocardial subset; note Tucker biopsies lack large vessels so arterial/venous endothelium is NOT resolved."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_lymphatic_ec_prox1_flt4_pdpn_tucker",
+    "path": "wiki/cell_identities/cardiac_lymphatic_ec_prox1_flt4_pdpn_tucker.md",
+    "action": "create",
+    "title": "Cardiac Lymphatic Endothelial Cell L-EC (PROX1+ FLT4+ PDPN+; subgroup 4)",
+    "cl_id": "CL:0002138",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "PROX1 PPV50 0.95, FLT4 0.91, PDPN 0.94; defined without LYVE1 in this dataset — complements the LYVE1/PROX1/CCL21 lymphatic entry."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_macrophage_ms2_col23a1_right_atrial",
+    "path": "wiki/cell_identities/cardiac_macrophage_ms2_col23a1_right_atrial.md",
+    "action": "create",
+    "title": "Right-Atrial-Biased Cardiac Macrophage M-S2 (COL23A1+; 94.0% Right Atrial)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "COL23A1 AUC 0.65; 94.0% of M-S2 nuclei from right atrium — clearest chamber-imprinted immune subcluster in the human heart; contrast with M-S1 RBPJ/F13A1 M2-like resident state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiac_resident_macrophage_ms1_rbpj_f13a1",
+    "path": "wiki/cell_identities/cardiac_resident_macrophage_ms1_rbpj_f13a1.md",
+    "action": "create",
+    "title": "Cardiac-Resident Macrophage M-S1 (CD163+ MRC1+ RBPJ+ F13A1+; M2-like) — Tucker cluster 8",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "RBPJ AUC 0.85, F13A1 0.84; parent cluster 8 markers CD163 0.84, MRC1 0.85, COLEC12 0.72, MARCH1 0.72, SLC11A1/NRAMP1 0.74."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cytoplasmic_fragment_artifact_cardiac_snrna",
+    "path": "wiki/features/cytoplasmic_fragment_artifact_cardiac_snrna.md",
+    "action": "create",
+    "title": "Cytoplasmic-Fragment Artifact in Cardiac snRNA-seq (clusters 5/12, CM-S5, EC-S5; mature-mRNA + mt-gene enriched)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Distinct from heterotypic doublets and ambient RNA: enriched for mature poly-A mRNA and mitochondrial genes, depleted for nascent/intronic reads; excluded clusters must be removed rather than merged — an artifact class specific to nuclear isolation of damaged myocytes."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_chamber_transcriptional_asymmetry_lv_rv_symmetry",
+    "path": "wiki/features/cardiac_chamber_transcriptional_asymmetry_lv_rv_symmetry.md",
+    "action": "create",
+    "title": "Cardiac Chamber Transcriptional Asymmetry — LA vs LV 2,058 DEGs but LV vs RV only 24 (RA most divergent across all lineages)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CM atria-vs-ventricle 2,300 DEGs (HEY2 ES 3.75 P=1.5e-27, MYH7 1.83; NPPA 6.89, MYL4 4.23); RA vs RV 1,134; LA vs RA 248; non-CM DEGs: fibroblast 765 > endothelial 354 (220 L-vs-R) > macrophage 320 > pericyte 125; direction-flipping genes CILP/ITGBL1 (fibroblast, LA+ RV-) and ZNF385D (endothelial) invert sign between atrial and ventricular contrasts."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_chamber_restricted_cm_genes_pitx2_hcn4_hamp",
+    "path": "wiki/features/cardiac_chamber_restricted_cm_genes_pitx2_hcn4_hamp.md",
+    "action": "create",
+    "title": "Chamber-Restricted Cardiomyocyte Genes — PITX2 (2.3% LA), HCN4 (4.3% RA), HAMP (18.3% RA), SLC5A12 (5.8% RA)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "PITX2 <0.05% of CM in other chambers (AF GWAS locus); HCN4 ~1% ventricle, <0.5% LA; opposite-direction sarcomeric MYOT/TNNT1 enriched in RV and LA."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_sex_specific_expression_neb_znf827_crispld2",
+    "path": "wiki/features/cardiac_sex_specific_expression_neb_znf827_crispld2.md",
+    "action": "create",
+    "title": "Cardiac Sex-Specific Expression — Male-biased LV NEB (ES 1.54, P=1.73e-6); Female-biased RA ZNF827 (ES 1.31, P=2.12e-6, near CAD GWAS locus); CRISPLD2/UGT2B4 hormone-linked",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Autosomal sex DEGs: CM 6, fibroblast 4 (total incl. chrX/Y: CM 17, FB 10, macrophage 3, endothelium 2, pericyte 0); underpowered (4F/3M)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_celltype_heritability_enrichment_ldsc_pericyte_mi_adipocyte_ldl",
+    "path": "wiki/features/cardiac_celltype_heritability_enrichment_ldsc_pericyte_mi_adipocyte_ldl.md",
+    "action": "create",
+    "title": "Cardiac Cell-Type Heritability Enrichment (LDSC) — CM for PR/QT/AF; Pericyte for MI (P=0.001); Adipocyte for LDL (P=0.004)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CM: PR P=1.4e-5, QT 2.3e-4, AF 0.007; Mendelian genes >25% CM-enriched (17/75 arrhythmia, 27/106 cardiomyopathy, P<0.0001); non-CM exceptions ABCC9->pericyte, LAMA4->adipocyte (AUC 0.79); eQTL cell-type mapping: PDZRN3->CM in LV (0.88) but ->adipocyte in LA (0.76), SLC35F1->neuronal, C6orf106->adipocyte, LMOD1->VSMC, CASQ2->CM, SYNE2->endothelial; 53/1,420 tier-1 druggable genes selective (adipocyte 17, CM 14, fibroblast 9; CACNA1C and PDE3A CM-selective)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "cellbender_ambient_background_removal_cardiac_snrna",
+    "path": "wiki/assays/cellbender_ambient_background_removal_cardiac_snrna.md",
+    "action": "create",
+    "title": "CellBender v0.1 Background/Ambient Removal Pipeline with scVI Integration (Tucker 2020 cardiac snRNA-seq)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "44 of 56 10x 3' v2 libraries, 287,269 nuclei; CellRanger 2.1.1 -> CellBender v0.1 -> scVI -> scanpy/Seurat -> Louvain res 1.0; marker criteria AUC >0.70 / lnFC >0.60 (global) and AUC >0.65 / 0.50 (subclusters), fallback PPV50 >0.90 at >=5% expression."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_kit_restriction_to_mast_cells_negative_control",
+    "path": "wiki/features/cardiac_kit_restriction_to_mast_cells_negative_control.md",
+    "action": "create",
+    "title": "KIT Is Confined to Mast Cells in Adult Human Heart — Negative Control Against KIT+ Cardiac Progenitor Claims",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "LC-S2 mast cells TPSB2/TPSAB1/MS4A2/KIT; no progenitor or CM-precursor co-expression; KIT >1 transcript in only 0.4% of endothelial cells."
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "elyada2019_pdac_cross_species_scrna_atlas",
+    "path": "wiki/contexts/elyada2019_pdac_cross_species_scrna_atlas.md",
+    "action": "create",
+    "title": "PDAC Cross-Species Single-Cell Atlas — Human Primary PDAC + KPC Mouse Tumors (Elyada 2019; 21,200 human cells, 11,260 mouse cells, 10x Chromium v2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "6 untreated human PDAC + 2 adjacent-normal; 4 KPC tumors; ~89% immune human, ~87% myeloid mouse; low fibroblast yield (1.75% human, ~2% mouse); ARACNe/VIPER master regulator inference; orthotopic KPC organoid + MHCII-EGFP reporter models."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_caf_mycaf_acta2_tagln_mmp11",
+    "path": "wiki/cell_identities/pdac_caf_mycaf_acta2_tagln_mmp11.md",
+    "action": "create",
+    "title": "PDAC Myofibroblastic CAF (myCAF) — ACTA2/αSMA+ TAGLN+ MYL9+ MMP11+ POSTN+ HOPX+; peritumoral, TGFβ/SMAD2-3-driven; low IL6/MHC-II",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Mouse additionally Igfbp3, Thy1, Col12a1, Thbs2, Pdgfrβ; myosin program. Master regulators TGFB1, SMAD2, TWIST1, ZEB1, SNAI1, SOX4, WNT2, WNT5A. ~45.3% of mouse PDPN+ CAFs. Within-pan-CAF markers: COL1A1/FAP/VIM/PDPN/DCN. PDPN+ MHCII/Ly6C double-negative sorting."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_caf_icaf_il6_cxcl12_has1_agtr1",
+    "path": "wiki/cell_identities/pdac_caf_icaf_il6_cxcl12_has1_agtr1.md",
+    "action": "create",
+    "title": "PDAC Inflammatory CAF (iCAF) — IL6+ IL8+ CXCL1/2+ CCL2+ CXCL12+ PDGFRA+ CFD+ HAS1/HAS2+ AGTR1+; desmoplastic, distant from cancer cells; IL-1/JAK-STAT3-driven",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Mouse Clec3b, Ly6c1, Col14a1. Signature set: IL6, PDGFRA, CFD, PLA2G2A, HAS1, CXCL2, CCL2, CLU, EMP1, LMNA. Master regulators: IL1R1, STAT3, NF-κB, EBF2, XBP1, HIF1α, NFE2L2, CD34. AGTR1 + HAS1/HAS2 → solid stress; losartan-therapeutic axis. ~44.4% of mouse PDPN+ CAFs. Ly6C+ sorting."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_caf_apcaf_mhc2_cd74_slpi",
+    "path": "wiki/cell_identities/pdac_caf_apcaf_mhc2_cd74_slpi.md",
+    "action": "create",
+    "title": "PDAC Antigen-Presenting CAF (apCAF) — MHC-II+ (H2-Aa/H2-Ab1/Cd74; HLA-DRA/DPA1/DQA1) SLPI+ Saa3+; CD80/CD86/CD40-absent; antigen-specific CD4+ T-cell activation via TCR ligation only",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "NEW subtype (Elyada 2019); discrete mouse cluster (10.3% PDPN+ CAFs), admixed within iCAFs in human (20.9% of CAFs HLA-DRA+CD74+). Master regulators H2-Ab1, Cd74, Bcam, F11r, Irf5, Stat1, Nfe2l2/3. Pan-CAF markers intact → true fibroblast, not EMT-derived (Kras/p53 genotype negative). Validated by RNA ISH, IHC (CD74+PDPN; PDGFRβ+HLA-DR), IMC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_lipofibroblast_fabp4_car3",
+    "path": "wiki/cell_identities/pdac_lipofibroblast_fabp4_car3.md",
+    "action": "create",
+    "title": "PDAC Lipofibroblast (mouse KPC cluster 7) — FABP4+ CAR3+ lipid-droplet fibroblast lineage",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Mouse KPC-only fibroblast cluster; Fabp4, Car3 lipid-droplet program; complements apCAF/iCAF/myCAF triad."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_malignant_ductal_classical_tff1_tff2_lyz",
+    "path": "wiki/cell_identities/pdac_malignant_ductal_classical_tff1_tff2_lyz.md",
+    "action": "create",
+    "title": "PDAC Malignant Ductal Cell — Classical Signature (TFF1+ TFF2+ LYZ+ VSIG2+ CEACAM6+)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Human ductal subclusters 1 & 4; basal-like not detected; tumor subclusters enriched KRAS, p53, hypoxia, IFNγ/TNFα/IL2-STAT5/complement."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_normal_ductal_lipid_apoa1_fabp1",
+    "path": "wiki/cell_identities/pdac_normal_ductal_lipid_apoa1_fabp1.md",
+    "action": "create",
+    "title": "PDAC Adjacent-Normal Ductal Cell (subcluster 2) — APOA1+ FABP1+ ADIRF+ lipid-metabolism / neuroendocrine-like",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Found only in adjacent-normal pancreas; distinct from tumor ductal subclusters."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_exhausted_cd8_lag3_eomes_ifng",
+    "path": "wiki/cell_identities/pdac_exhausted_cd8_lag3_eomes_ifng.md",
+    "action": "create",
+    "title": "PDAC Tumor-Exclusive Exhausted CD8+ T Cell — IFNG-hi LAG3+ EOMES+; broadly low GZMB/PRF1",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Human PDAC tumor-exclusive exhausted CD8 subset; NK cells (NKG7+) remain activated (GZMB/PRF1/IFNG); NKT = NK subset with CD3D/CD8A."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_macrophage_alt_activated_spp1_marco",
+    "path": "wiki/cell_identities/pdac_macrophage_alt_activated_spp1_marco.md",
+    "action": "create",
+    "title": "PDAC Alternatively-Activated Macrophage — SPP1+ LY6E+ MARCO+ (tumor-exclusive, immunosuppressive)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Human PDAC tumor-exclusive macrophage subcluster; neutrophil markers S100A8/S100A9/G0S2 appear in monocyte/macrophage subclusters."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdac_cdc1_clec9a_batf3_ido1",
+    "path": "wiki/cell_identities/pdac_cdc1_clec9a_batf3_ido1.md",
+    "action": "create",
+    "title": "PDAC cDC1 — CLEC9A+ BATF3+ IRF8+ IDO1-high Dendritic Cell",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Human PDAC cDC1 with high IDO1; distinct Langerhans-like DCs CD1A+ CD207+ also present."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "apcaf_antigen_presentation_without_costimulation",
+    "path": "wiki/features/apcaf_antigen_presentation_without_costimulation.md",
+    "action": "create",
+    "title": "apCAF Antigen Presentation Without Costimulation — Antigen-Specific CD25/CD69 Induction in OTII CD4+ T Cells; CD80/CD86/CD40 Absent → Hypothesized Decoy/Anergy-Treg Induction",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "MHCII-EGFP KPC organoid tumor → sorted GFP+ CAFs pulsed OVA323-339 → 17 h OTII co-culture. apCAFs induce CD25+CD69+; iCAFs/myCAFs do not. No costimulatory upregulation in any CAF vs CD45+ cells."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "icaf_mycaf_opposing_inducers_il1_stat3_vs_tgfb_smad23",
+    "path": "wiki/features/icaf_mycaf_opposing_inducers_il1_stat3_vs_tgfb_smad23.md",
+    "action": "create",
+    "title": "Opposing CAF State Inducers — IL-1/JAK-STAT3 → iCAF vs TGFβ/SMAD2-3 → myCAF",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Microenvironmental inducers of CAF subtype; human iCAFs exhibit active TGFBR2/TGFBR3 consistent with negative feedback; supported by prior iCAF/myCAF interconversion in Matrigel+organoid-conditioned medium."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "apcaf_to_mycaf_2d_culture_plasticity",
+    "path": "wiki/features/apcaf_to_mycaf_2d_culture_plasticity.md",
+    "action": "create",
+    "title": "apCAF → myCAF State Transition in 2D Culture (Loss of MHC-II/Cd74/H2-Ab1/Slpi/Saa3; Gain of myCAF Markers; Pdpn Unchanged)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Shows apCAF state is fluid and environment-dependent; MHCII-EGFP reporter required to preserve MHC-II prior to culture."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "caf_mesenchymal_not_emt_origin_genotyping",
+    "path": "wiki/features/caf_mesenchymal_not_emt_origin_genotyping.md",
+    "action": "create",
+    "title": "CAF Mesenchymal (Not EMT) Origin — KrasG12D/Trp53R172H Genotype Negative in All CAF Subtypes; Positive in EpCAM+ Malignant Cells",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Despite apCAF expression of Msln, Clu, Krt19 (shared with ductal cancer genes), CAFs are genotyping-negative for tumor drivers → mesenchymal origin."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pdac_tme_immune_bias_low_fibroblast_yield",
+    "path": "wiki/features/pdac_tme_immune_bias_low_fibroblast_yield.md",
+    "action": "create",
+    "title": "PDAC TME Sampling Bias — Immune-Dominated Viable Fraction (~89% human, ~87% myeloid mouse), Very Low Fibroblast Yield (~2%), Mouse T-Cell Exclusion",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Requires fibroblast-enriched FACS sorting to profile CAFs; human 962 fibroblasts, mouse 4,012; mouse shows substantially fewer B/T lymphocytes than human."
+  }
+]

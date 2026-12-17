@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "human_fetal_lung_multiomic_atlas_he2022",
+    "path": "wiki/contexts/human_fetal_lung_multiomic_atlas_he2022.md",
+    "action": "create",
+    "title": "Human Fetal Lung Multiomic Atlas (He 2022; 5–22 pcw scRNA + scATAC + Visium + HCR; 144 cell types; proximodistal differentiation gradient)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "New context page for the He 2022 Cell fetal lung atlas; 71,752 scRNA cells, ~100K scATAC cells/67 clusters, Visium, HCR validation; age-stratified 5-6/9-11/15-22 pcw with proximal-distal dissection."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_tip_cell_sox9_multipotent",
+    "path": "wiki/cell_identities/fetal_lung_tip_cell_sox9_multipotent.md",
+    "action": "create",
+    "title": "Fetal Lung Tip Cell — Multipotent Bud-Tip Progenitor (SOX9+ ID2+ ETV5+ TESC+ TPPP3+ STC1+; early 5–6 / mid 9–11 / late 15–22 pcw states)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Distal bud-tip multipotent progenitor; late-tip retains SOX9 with SFTPC/SFTPA co-expression from 15 pcw (human-specific, not in mouse); late-tip organoids preferentially generate mature AT2."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_stalk_cell_sox9_low_pdpn",
+    "path": "wiki/cell_identities/fetal_lung_stalk_cell_sox9_low_pdpn.md",
+    "action": "create",
+    "title": "Fetal Lung Stalk Cell (SOX9-LO/− PDPN-LO HOPX-LO; loses FOXP2/SOX9, gains PDPN and AGER, later AQP5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Intermediate state between tip and airway/alveolar fates; TEAD (Yap) motif enriched in mid-stalk; mid-stalk expands into airway progenitor or late-stalk into AT1/AT2."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_airway_progenitor_cytl1_pcp4",
+    "path": "wiki/cell_identities/fetal_lung_airway_progenitor_cytl1_pcp4.md",
+    "action": "create",
+    "title": "Fetal Lung Airway Progenitor (CYTL1-LO/+ PCP4+ SCGB3A+/LO CLDN4+; differentiates into basal, ciliated, secretory in FGF medium)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Proximal airway multipotent progenitor; distal SCGB3A2-GFP+ subset SOX9-LO CYTL1-HI SCGB1A1-LO; ZBTB7A motif enriched; source of club/secretory and basal lineages."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_pulmonary_neuroendocrine_grp_ascl1",
+    "path": "wiki/cell_identities/fetal_pulmonary_neuroendocrine_grp_ascl1.md",
+    "action": "create",
+    "title": "Pulmonary Neuroendocrine Cell — GRP+ ASCL1+ Subtype (CHGA+ SYP+ TCF4/ID motifs; A-type SCLC-like signature; precursor states)",
+    "cl_id": "CL:0000710",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "One of the two fetal lung NE subtypes; ASCL1 overexpression in organoids generates pulmonary NE precursors; autoregulation of ASCL1; earliest differentiated epithelial cells from 5 pcw."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_pulmonary_neuroendocrine_ghrl_neurod1",
+    "path": "wiki/cell_identities/fetal_pulmonary_neuroendocrine_ghrl_neurod1.md",
+    "action": "create",
+    "title": "GHRL+ Neuroendocrine Cell — NEUROD1+ RFX6+ NKX2.2+ PROX1+ Subtype (N-type SCLC-like signature; distinct GRP/GHRL open chromatin)",
+    "cl_id": "CL:0000710",
+    "cl_hint": null,
+    "parent": "fetal_pulmonary_neuroendocrine_grp_ascl1",
+    "notes": "Second NE subtype; NEUROD1/NEUROG3 overexpression generates GHRL+ NE precursors; small NEUROG3+ intermediate NE subset is candidate transition; absent in mouse, rare GHRL+ cells in adult human possibly within tuft cluster."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_proximal_secretory_goblet_muc5b",
+    "path": "wiki/cell_identities/fetal_lung_proximal_secretory_goblet_muc5b.md",
+    "action": "create",
+    "title": "Fetal Proximal Secretory Cells 1/2/3 (SPDEF+ MUC5B+ SERPINA1+ MUC16+ SCGB3A1+; proximal secretory 3 = SCGB1A1+ CYP2F1+ MUC4+ KRT4+ SPDEF−)",
+    "cl_id": "CL:0000160",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Cartilaginous-airway secretory/goblet-like cells from 11 pcw; proximal secretory 1/2 vs 3 differ in SPDEF and SCGB3A2; SMG secretory (LTF+ SCGB3A1+ SPDEF+) from 15 pcw in submucosal gland ducts."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_alveolar_type1_spock2_transitional",
+    "path": "wiki/cell_identities/fetal_alveolar_type1_spock2_transitional.md",
+    "action": "create",
+    "title": "Fetal Alveolar Type 1 Cell (SPOCK2+ SFTPC−; differentiating 18–20 pcw, prominent 21–22 pcw, adjacent to developing air sacs)",
+    "cl_id": "CL:0002062",
+    "cl_hint": null,
+    "parent": "at2_quiescent_wif1_hhip",
+    "notes": "AT1 emerges from late-stalk losing SFTPC and gaining PDPN/AGER; AT2 (SFTPC+ SFTPA+ NASPA+ ETV5+ SOX9−) from 15 pcw; microvasculature/aerocytes appear ~20–22 pcw."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_alveolar_fibroblast_wnt2_fgfr4",
+    "path": "wiki/cell_identities/fetal_lung_alveolar_fibroblast_wnt2_fgfr4.md",
+    "action": "create",
+    "title": "Fetal Alveolar Fibroblast (WNT2+ FGFR4+ VEGFD+; canonical WNT2 ligand; surrounds tips/microvasculature and stalk)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "alveolar_fibroblast_spint2_gpc3",
+    "notes": "Fetal lung alveolar fibroblast counterpart; WNT2 is the canonical distal tip-maintaining ligand; alveolar niche communicates with aerocytes/capillaries via VEGFA-FLT1/FLT4/KDR and ALPN-ALPNR."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_myofibroblast_notum_wnt_inhibitor",
+    "path": "wiki/cell_identities/fetal_lung_myofibroblast_notum_wnt_inhibitor.md",
+    "action": "create",
+    "title": "Fetal Lung Myofibroblast 2 (CXCL14+ KCNK17+ CT45A3+ THBD-HI PDGFRA+ NOTUM+; Wnt-responsive LEF1/NOTUM/NKD1, secreted Wnt inhibitor)",
+    "cl_id": "CL:0000186",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Myofibroblast 1 (THBD-LO) / 2 (THBD-HI NOTUM+) / 3 (CT45A3− THBD− C7+ RSPO2+ BMPER+, air-sac alveolar myofibroblast precursor); myofibroblast 3 from 15 pcw around developing air sacs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_airway_fibroblast_agtr2_s100a4",
+    "path": "wiki/cell_identities/fetal_lung_airway_fibroblast_agtr2_s100a4.md",
+    "action": "create",
+    "title": "Fetal Airway Fibroblast (AGTR2+ S100A4+; adjacent to ASM; sends TGFβ3/BMP4/FGF7/18/WNT5A to epithelium; physical barrier excluding WNT2)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Airway niche signal source establishing a WNT5A/FGF microdomain physically separated from distal WNT2 niche; adventitial fibroblasts (SFRP2+ PI16+ SERPINF1+) surround large vessels."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_aerocyte_ca4_low_s100a3",
+    "path": "wiki/cell_identities/fetal_lung_aerocyte_ca4_low_s100a3.md",
+    "action": "create",
+    "title": "Fetal Lung Aerocyte (CA4-LO S100A3+; alveolar capillary specialized EC; appears 20–22 pcw; ALPN ligand to ALPNR on capillary)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Late-appearing alveolar capillary EC specialized for gas exchange; paired with late capillary ECs via ALPN-ALPNR and VEGFA-FLT1/FLT4/KDR signaling."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_arterial_ec_gria2_omd_dkk2",
+    "path": "wiki/cell_identities/fetal_arterial_ec_gria2_omd_dkk2.md",
+    "action": "create",
+    "title": "Fetal Arterial Endothelial Subtypes (GRIA2+ GJA5+ / DKK2+ SSUH2+ pseudotime axis / OMD+ PTGIS+ proximal)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Arterial specification precedes venous; OMD+ arterial EC is proximal lung; arterial/OMD+ EC signals Notch and CXCL12-CXCR4 in the adventitial niche."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_lung_proximal_basal_tp63_f3",
+    "path": "wiki/cell_identities/fetal_lung_proximal_basal_tp63_f3.md",
+    "action": "create",
+    "title": "Fetal Airway Basal Cell (TP63+ F3+; from 9 pcw, proximally enriched; hypothesized to derive from columnar/airway progenitor)",
+    "cl_id": "CL:0002327",
+    "cl_hint": null,
+    "parent": "basal_cell_proximal_airway",
+    "notes": "Fetal counterpart to adult proximal airway basal; TP63 motif in scATAC; ΔNTP63 organoid overexpression yields basal-like cells."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_lung_proximodistal_space_reflects_time_axis",
+    "path": "wiki/features/fetal_lung_proximodistal_space_reflects_time_axis.md",
+    "action": "create",
+    "title": "Proximodistal Differentiation Gradient — 'Space Reflects Time' (tip → stalk → airway progenitor → differentiated airway/alveolar; age-stratified 5–6/9–11/15–22 pcw)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "The organizing principle of the He 2022 fetal lung atlas: proximodistal spatial axis mirrors developmental timing; WNT2 (alveolar) vs WNT5A/FGF (airway) microdomains segregate fates; removing canonical WNT while retaining FGF in distal tip organoids yields basal/secretory/ciliated differentiation."
+  }
+]

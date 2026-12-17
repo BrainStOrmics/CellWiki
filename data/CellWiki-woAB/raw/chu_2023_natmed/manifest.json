@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_t_cell_atlas_chu2023",
+    "path": "wiki/contexts/pan_cancer_t_cell_atlas_chu2023.md",
+    "action": "create",
+    "title": "Pan-Cancer T Cell Atlas — TSTR/Immunotherapy Resistance Cohort (Chu 2023; 308,048 T cells, 486 samples, 324 individuals, 27 datasets, 16 cancer types + 9 normal tissues)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": ""
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_tstr_hspa1a_stress_response",
+    "path": "wiki/cell_identities/cd8_t_tstr_hspa1a_stress_response.md",
+    "action": "create",
+    "title": "CD8+ T Cell Stress-Response State (TSTR; c4; HSPA1A/HSPA1B-high, highest NF-κB signaling; divergent Monocle3 branch from TN→t-TEFF; enriched in lymphocyte aggregates/hypoxic domains and in ICB non-responders)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "New T-cell stress state; 14-cluster CD8 partition; distinct from TISG, TSEN, TEX. Spatial: CosMx/Visium in LAs and tumor-edge hypoxic niches; RNAscope-validated HSPA1B."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_tstr_hspa1a_stress_response",
+    "path": "wiki/cell_identities/cd4_t_tstr_hspa1a_stress_response.md",
+    "action": "create",
+    "title": "CD4+ T Cell Stress-Response State (TSTR; c4; HSPA1A/HSPA1B-high; co-occurs with CD8 TSTR; high TSTR + low TFH predicts poor ICB response in RCC/melanoma)",
+    "cl_id": "CL:0000624",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "CD4 counterpart of CD8 TSTR; part of the TSTR-high/TFH-low resistance signature."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_isg_interferon_stimulated_state",
+    "path": "wiki/cell_identities/cd8_t_isg_interferon_stimulated_state.md",
+    "action": "create",
+    "title": "CD8+ IFN-Stimulated (TISG) T Cell State (cluster c5; ISG/IFN-response signature; co-occurs with TSTR; enriched in HNSC/NSCLC/melanoma metastases)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Existing KB has cd8_t_isg15 (Zheng pan-cancer lexicon); reconcile at curation — Chu c5 is a parallel pan-cancer TISG cluster."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_senescent_tsen_state",
+    "path": "wiki/cell_identities/cd8_t_senescent_tsen_state.md",
+    "action": "create",
+    "title": "CD8+ Senescent (TSEN) T Cell State (cluster c9; highest T-cell senescence signature, low CD27, low cytotoxicity)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "No equivalent CD8 senescence state currently in KB."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_tcm_gzmk_ccr7_dkk3",
+    "path": "wiki/cell_identities/cd8_t_tcm_gzmk_ccr7_dkk3.md",
+    "action": "create",
+    "title": "CD8+ Central Memory T Cell, GZMK+ CCR7+ DKK3+ (TCM; cluster c6; low NKG7/PRDM1/ID2/HOPX/FGFBP2; anti-apoptosis signature)",
+    "cl_id": "CL:0000904",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "CD4 TCM has CD69/GPR183/IL7R/KLF2/TOB1 program; CD4 TCM linked to improved OS in sarcoma in TCGA."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_trm_il7r_prdm1_itga1",
+    "path": "wiki/cell_identities/cd8_t_trm_il7r_prdm1_itga1.md",
+    "action": "create",
+    "title": "CD8+ Tissue-Resident Memory T Cell, IL7R+ PRDM1+ TGFBR2+ ITGA1-hi (TRM; cluster c12; S1PR1/CCR7/SELL lo)",
+    "cl_id": "CL:0000905",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Complement to KB cd8_t_trm_znf683 / cd8_t_trm_crtam; Chu c12 emphasizes IL7R/PRDM1/TGFBR2/ITGA1 axis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_treg_activated_tnfrsf4_18_9_tumor",
+    "path": "wiki/cell_identities/cd4_t_treg_activated_tnfrsf4_18_9_tumor.md",
+    "action": "create",
+    "title": "Activated CD4+ Treg (c2) — TNFRSF4/TNFRSF18/TNFRSF9 + IL1R1/IL1R2/IL21R; Tumor-Enriched",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "One of 7 Chu Treg subclusters; aligns with existing cd4_t_treg_tnfrsf9 / cd4_t_treg_tnfrsf9_activated_hivep1 — assess for update vs new."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nkt_cell_cd8_fcgr3a_cytotoxic",
+    "path": "wiki/cell_identities/nkt_cell_cd8_fcgr3a_cytotoxic.md",
+    "action": "create",
+    "title": "Cytotoxic CD8+ NKT Cell (NKT c0; FCGR3A+, cytotoxicity/activation genes, chemokines; decreased in primary tumors)",
+    "cl_id": "CL:0000814",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Distinct from MAIT and CD8 T cell states."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nkt_cell_eomes_xcl1_tissue_resident",
+    "path": "wiki/cell_identities/nkt_cell_eomes_xcl1_tissue_resident.md",
+    "action": "create",
+    "title": "Tissue-Resident-Like NKT Cell (NKT c4; EOMES+, XCL1/XCL2, CXCR6, TIGIT, LAG3, inhibitory KIRs)",
+    "cl_id": "CL:0000814",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "XCL1/2-high overlaps with cDC1-recruiting signatures (cf. KB nk_crem_xcl1_cdc1_recruiter)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mait_cell_trav1_2_slc4a10_gzmk",
+    "path": "wiki/cell_identities/mait_cell_trav1_2_slc4a10_gzmk.md",
+    "action": "create",
+    "title": "MAIT Cell (Chu c2; TRAV1-2+ SLC4A10+ GZMK+ KLRB1-hi) with MAIT-like c1 (TRAV1-2-low, SLC4A10-absent)",
+    "cl_id": "CL:0000911",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Align with KB mait_traj33_trama_antigen_axis / cd8_t_mait_klrb1 / t_cd8_mait_slc4a10 — assess for update vs new."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tstr_state_immunotherapy_resistance_signature",
+    "path": "wiki/features/tstr_state_immunotherapy_resistance_signature.md",
+    "action": "create",
+    "title": "TSTR (Stress-Response T Cell) Signature as Pan-Cancer Immunotherapy-Resistance Axis — HSPA1A/HSPA1B-high; high CD4/CD8 TSTR + low CD4 TFH predicts poor ICB response (RCC, melanoma; BCC, NSCLC, RCC, breast, TNBC MANA+ CD8 confirmations)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Caveat: bulk deconvolution unreliable because heat-shock genes are expressed by cancer cells and other lineages; no single-state baseline R-vs-NR separation — ratio combination required."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tex_treg_tfh_tumor_cooccurrence_module",
+    "path": "wiki/features/tex_treg_tfh_tumor_cooccurrence_module.md",
+    "action": "create",
+    "title": "TEX + TREG + TFH Co-Occurrence Module (Ro/e-based; positively correlated states, negatively correlated with TN/TEFF/CD4 CTL in primary tumors; TEX mutually exclusive with TN/TEFF in metastases)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TREG and TFH enriched in tumors vs uninvolved normal; TEX enriched in metastases."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cd8_t_tex_tmb_msi_correlation",
+    "path": "wiki/features/cd8_t_tex_tmb_msi_correlation.md",
+    "action": "create",
+    "title": "CD8 TEX Signature – TMB/MSI Correlation (TCGA LUAD TMB, MSI-high UCEC; KRAS-mutant LUAD, EBV+ STAD, 9p21-loss bladder subtype-specific; CPI1000+ clonal-TMB correlates with CD8 TEX, CD4/CD8 TSTR, CD8 TISG)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": ""
+  },
+  {
+    "page_type": "assay",
+    "page_id": "seurat_v4_rpca_pancancer_t_cell_integration",
+    "path": "wiki/assays/seurat_v4_rpca_pancancer_t_cell_integration.md",
+    "action": "create",
+    "title": "Seurat v4 Reciprocal-PCA Integration of 27 Pan-Cancer T Cell scRNA-seq Datasets (HVG selection with cell-cycle genes removed; SNN clustering; cycling vs non-cycling cells clustered separately; ROGUE cluster purity; Monocle3 trajectory; TCellMap automatic annotation; SCRP portal)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": ""
+  },
+  {
+    "page_type": "feature",
+    "page_id": "dissociation_heat_shock_artifact_in_situ_control",
+    "path": "wiki/features/dissociation_heat_shock_artifact_in_situ_control.md",
+    "action": "create",
+    "title": "Dissociation-Induced Heat-Shock Artifact & In-Situ Control Strategy (TSTR HSPA1A/B confirmed by RNAscope, CosMx, Visium rather than dismissed as whole-artifact; heat-shock also confounds bulk deconvolution of TSTR)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Relates to KB dissociation_stress_signature; this is the positive-control/validation handling specific to TSTR."
+  }
+]

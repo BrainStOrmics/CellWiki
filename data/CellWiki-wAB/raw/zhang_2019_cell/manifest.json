@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "zhang2019_hcc_single_immune_cells",
+    "path": "wiki/contexts/zhang2019_hcc_single_immune_cells.md",
+    "action": "create",
+    "title": "Hepatocellular Carcinoma Single Immune Cell Landscape — 5-Site CD45+ Atlas (Zhang 2019; tumor, adjacent liver, hepatic lymph node, blood, ascites; 10x + SMART-seq2; Harmony 37 clusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "16 treatment-naive liver cancer patients (15 HCC, 1 ICC), tumor-core/edge in 3 patients, >75,000 CD45+ cells, second-round T/NK/myeloid clustering (14/9/14)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "dc_lamp3_cd80_ccr7_mature_migratory",
+    "path": "wiki/cell_identities/dc_lamp3_cd80_ccr7_mature_migratory.md",
+    "action": "create",
+    "title": "LAMP3+ Mature Lymph-Node-Migratory Dendritic Cell (DC-c4-LAMP3) — CD80+ CD83+ CCR7+ CCL19/CCL21+ CD274 (PD-L1)+ PDCD1LG2 (PD-L2)+ NECTIN2+ CCL22+, ZBTB46+, Tumor-Enriched",
+    "cl_id": "CL:0001002",
+    "cl_hint": null,
+    "parent": "lamp3_dendritic_cell",
+    "notes": "Highest migration score of DC subsets; derived from cDC1 (1.5%) and cDC2 (0.98%) by RNA velocity and in vitro from cDC2/pDC (not AS-DC) upon LPS+IFNγ, poly I:C, CD40L; tumor→LN velocity favored (p=4.08e-6, OR=3.03); not trafficking to ascites; overlaps lung-cancer hDC3-like activated DCs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_cd1c_fcer1a_clec10a_hcc_tumor",
+    "path": "wiki/cell_identities/cdc2_cd1c_fcer1a_clec10a_hcc_tumor.md",
+    "action": "create",
+    "title": "HCC Tumor-Enriched CD1C+ cDC2 (DC-c1-CD1C; CD1C+ FCER1A+ CLEC10A+)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "One of three DC subsets interacting with Tex, proliferative T and Treg via CD86–CD28/CTLA4 and ICOSLG–CD28/ICOSLG–CTLA4; 82 ligand genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc1_clec9a_xcr1_cadm1_hcc_tumor_resident",
+    "path": "wiki/cell_identities/cdc1_clec9a_xcr1_cadm1_hcc_tumor_resident.md",
+    "action": "create",
+    "title": "HCC Tumor-Resident cDC1 (DC-c3-CLEC9A; CLEC9A+ XCR1+ CADM1+), Non-Migratory to Ascites",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "129 10x CLEC9A+ cells re-assigned to LAMP3+ DC after Harmony integration, evidencing a cDC1→LAMP3+ DC transition captured in droplet data."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_thbs1_s100a_vcan_mdsc_like",
+    "path": "wiki/cell_identities/macro_thbs1_s100a_vcan_mdsc_like.md",
+    "action": "create",
+    "title": "M4-c1-THBS1 Macrophage — MDSC-Like Tumor/Blood-Enriched State (S100A8/A9/A12+ FCN1+ VCAN+ HLA-low; TFs BCL3, NR4A1, RXRA, TCF25)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Enriched in tumor by Ro/e; highest accumulation in ascites (p<0.001, OR=0.63); PAGA suggests M4-c1-THBS1 → M4-c5-VCAN transition; forms a diffusion-map continuum with M4-c2-C1QA TAM-like cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_c1qa_apoe_trem2_slc40a1_gpnmb_tam_like",
+    "path": "wiki/cell_identities/macro_c1qa_apoe_trem2_slc40a1_gpnmb_tam_like.md",
+    "action": "create",
+    "title": "M4-c2-C1QA TAM-Like Macrophage — APOE+ C1QA+ C1QB+ TREM2+ SLC40A1 (ferroportin)+ GPNMB+; Co-Expresses M1/M2/TAM Signatures; TFs ID3, MITF, RUNX2, MAF",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Tumor-persistent (p<0.001, OR=0.38); signature associated with poor overall survival (TCGA LIHC p=0.01, Cox); SLC40A1 (p=0.033) and GPNMB (p=0.006) individually prognostic; IHC shows mutual exclusivity with CD68+S100A8+ cells in tumor."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gpnmb_slc40a1_tam_functional_axis_cytokine_control",
+    "path": "wiki/features/gpnmb_slc40a1_tam_functional_axis_cytokine_control.md",
+    "action": "create",
+    "title": "GPNMB / SLC40A1 Functional Axis in TAM — CRISPR-KO Reduces TNFα (GPNMB) and IL-23/IL-6/IL-12p40 (SLC40A1)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CRISPR-Cas9 KO in THP-1 macrophages: GPNMB-KO → lower TNFα (LPS+IFNγ, Pam3CSK4); SLC40A1-KO → lower IL-23, IL-6, IL-12p40 but higher IL-1β; mechanistic anchor for the prognostic M4-c2-C1QA TAM-like state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_vcan_marco_ascites_pole",
+    "path": "wiki/cell_identities/macro_vcan_marco_ascites_pole.md",
+    "action": "create",
+    "title": "Ascites-Enriched Macrophage Poles M4-c5-VCAN (p=0.046) and M4-c6-MARCO (p<0.001), Predominantly Tumor-Derived",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Myeloid ascites cells are 79.5% tumor-like (2,613/3,286) vs blood-like; ascites-supernatant incubation of macrophages in vitro did NOT increase similarity to ascites macrophages, arguing against local ascites-driven state change."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_mki67_proliferative_gzmk_hcc",
+    "path": "wiki/cell_identities/cd8_t_mki67_proliferative_gzmk_hcc.md",
+    "action": "create",
+    "title": "CD8-c1-MKI67 Proliferative Tumor-Enriched T Cell (GZMK+ GZMA+ IFNG+ TNF+); Ascites-Accumulating, TCR Clonotype-Shared with Tumor, Upstream of Tex by RNA Velocity",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Ascites accumulation p<0.001, OR=4.63; proliferation-to-exhaustion velocity flow (proliferative → Tex); LAMP3+ DCs engage proliferative T cells via CD86/ICOSLG/IL-15 axes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_cxcl13_ascites_distant",
+    "path": "wiki/cell_identities/cd4_t_cxcl13_ascites_distant.md",
+    "action": "create",
+    "title": "CD4-c5-CXCL13 T Cell — Tumor-Retained (Ascites-Distant; OR=0.35), 83 Receptor Genes in L-R Interaction Analysis",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Tumor-persistent alongside Treg; among the highest receptor-expressing lymphocyte clusters in the HCC L-R interaction network."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "lamp3_dc_pd1_tim3_immune_hub_hcc",
+    "path": "wiki/features/lamp3_dc_pd1_tim3_immune_hub_hcc.md",
+    "action": "create",
+    "title": "LAMP3+ DC–T Cell Immunosuppressive Hub — CD274/PDCD1LG2–PDCD1, CCL19–CCR7, CCL22–CCR4, CD86/ICOSLG–CTLA4/ICOS; IHC-Juxtaposed PD-1+ T Cells with PD-L1+ LAMP3+ DCs",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "LAMP3+ DCs are the top ligand sender (114 genes) in tumor; engage central memory (CD4-c3-IL-7R, CD4-c4-TCF7), effector memory (CD8-c4-SELL, CD8-c5-GZMK), Tex, Treg and proliferative T cells; TCGA LIHC (n=366): LAMP3+ DC signature correlates with Tex (R=0.51, p<2.2e-16) and Treg (R=0.44, p<2.2e-16), modestly with cytotoxic T (R=0.26, p<1e-07)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "nectin2_cd226_tigit_nk_differential_axis",
+    "path": "wiki/features/nectin2_cd226_tigit_nk_differential_axis.md",
+    "action": "create",
+    "title": "NECTIN2–CD226 (Activating, cNK) vs NECTIN2–TIGIT (Inhibitory, lrNK) — Opposite NK Regulation by LAMP3+ DCs",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "LAMP3+ DCs regulate circulating NK (FCGR3A+ CX3CR1+ TBX21-hi) and liver-resident NK (CXCR6+ EOMES-hi) in opposite directions; also IL15 signaling to NK."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "dc_maturation_migration_invitro_axis",
+    "path": "wiki/features/dc_maturation_migration_invitro_axis.md",
+    "action": "create",
+    "title": "In Vitro DC Maturation Transition States — cDC2/pDC (not AS-DC) → LAMP3+ DC upon LPS+IFNγ, poly I:C, or CD40L; poly I:C C07 cDC2→LAMP3 vs LPS C09/C10 pDC→LAMP3; Vitamin D Blocks CD83/LAMP3 and Migration",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "In vitro DC-stimulation scRNA-seq resolved transition clusters C07 (cDC2→LAMP3, poly I:C) and C09/C10 (pDC→LAMP3, LPS); C05 AS-DC (AXL+DAB2+) does not mature into LAMP3+ DC; vitamin D (maturation inhibitor) suppresses CD83/LAMP3 and blocks migration."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ascites_lymphocyte_blood_myeloid_tumor_origin_asymmetry",
+    "path": "wiki/features/ascites_lymphocyte_blood_myeloid_tumor_origin_asymmetry.md",
+    "action": "create",
+    "title": "Ascites Origin Asymmetry — Lymphocytes Predominantly Blood-Like (50.2% Blood / 24.9% Tumor / 20.8% Adjacent Liver of 6,603 Cells) vs Myeloid Predominantly Tumor-Like (79.5%, 2,613/3,286)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ro/e tissue-preference and origin mapping; ascites myeloid states are tumor-derived, not blood-derived; CD8-c1-MKI67 ascites accumulation shares TCR clonotypes with tumor."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "harmony_sc_sn_integration_cd45_hcc_zhang2019",
+    "path": "wiki/assays/harmony_sc_sn_integration_cd45_hcc_zhang2019.md",
+    "action": "create",
+    "title": "Harmony Integration of 10x Droplet + SMART-seq2 CD45+ HCC Immune Datasets — 37 Integrated Clusters; Rare-Population Rescue and Re-Assignment (129 CLEC9A+ → LAMP3+ DC)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cross-platform caveat: 20 SMART-seq2 cells ≈ gene capture of 1,000 10x cells (29× more DEGs; 45 vs 17 enriched GO terms, p=1.12e-7); rare clusters 16/29/33/34/35/36 rescued by 10x only; 10x CD4/CD8 mixtures resolved only post-integration."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ascites_supernatant_macrophage_state_negative_result",
+    "path": "wiki/features/ascites_supernatant_macrophage_state_negative_result.md",
+    "action": "create",
+    "title": "Ascites-Supernatant Incubation Does NOT Convert Macrophages to Ascites-Macrophage States (Negative Result; Argues Against Local Ascites-Driven State Change)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "In vitro treatment with ascites supernatant failed to increase similarity to ascites-enriched M4-c5-VCAN/M4-c6-MARCO; supports tumor origin of ascites myeloid cells inferred by origin mapping and PAGA (M4-c1-THBS1 → M4-c5-VCAN)."
+  }
+]

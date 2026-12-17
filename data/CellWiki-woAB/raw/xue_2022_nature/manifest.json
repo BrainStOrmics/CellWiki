@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "liver_cancer_time_timelaser_xue2022",
+    "path": "wiki/contexts/liver_cancer_time_timelaser_xue2022.md",
+    "action": "create",
+    "title": "Liver Cancer TIMELASER Cohort (Xue 2022; 124 PLC patients, 160 samples, ~1.3M cells, human + mouse TAN models)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Primary liver cancer scRNA-seq atlas (79 HCC, 25 ICC, 7 CHC; pTMC/pTMK mouse Trp53-cKO models; anti-Ly6G in vivo); source of the 89-cluster TIME taxonomy and the five TIMELASER subtypes."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "time_subtype_cellular_modules_cm1_cm5",
+    "path": "wiki/features/time_subtype_cellular_modules_cm1_cm5.md",
+    "action": "create",
+    "title": "TIMELASER TIME Subtypes: Cellular Modules CM1–CM5 (IA, ISM, ISS, IE, IR)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Five patient-level TIME subtypes assigned by dominant cellular module (CM1 immune activation, CM2 immune suppressive myeloid, CM3 immune suppressive stromal, CM4 immune exclusion, CM5 immune residence); bulk classification via top-8 DEGs per cluster per module z-score of 5 signatures."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tan_triad_ifit1_spp1_ccl4_prognostic",
+    "path": "wiki/features/tan_triad_ifit1_spp1_ccl4_prognostic.md",
+    "action": "create",
+    "title": "TAN Triad (Neu_09_IFIT1 / Neu_10_SPP1 / Neu_11_CCL4) — TIME-ISM Neutrophil Signature Axis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Triad makes up mean 86.8% of TANs; combinatorial high proportion predicts worse PFS; human counterparts of mouse mNeu_10/11/12; enrichment metric Ro/e."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "neutrophil_pbn_aln_tan_trajectory",
+    "path": "wiki/features/neutrophil_pbn_aln_tan_trajectory.md",
+    "action": "create",
+    "title": "Neutrophil Trajectory: Peripheral Blood (PBN) → Adjacent Liver (ALN) → Tumour-Associated (TAN)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ordered tissue-restricted trajectory across 11 human subsets: PBN S100A12/ISG15/TXNIP (SPI1-high) → ALN ELL2/PTGS2 (NFE2L2/CREM) → TAN MMP8/APOA2/CD74/IFIT1/SPP1/CCL4 (MAFG/BHLHE40/HES4)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neutrophil_tan_ifit1_pdl1",
+    "path": "wiki/cell_identities/neutrophil_tan_ifit1_pdl1.md",
+    "action": "create",
+    "title": "IFIT1+ PD-L1 (CD274+) TAN (Neu_09_IFIT1)",
+    "cl_id": "CL:0000775",
+    "cl_hint": null,
+    "parent": "neutrophil",
+    "notes": "Tumour-enriched neutrophil with CD274 chromatin accessibility and highest PD-L1 protein; suppresses CD8+ T cells (↓IFNG, ↓CD25, ↓CD69, ↓CFSE, ↓GZMB, ↓PRF1) reversible by anti-PD-L1; predicted IFNγ–IFNGR interaction with IFNG+ CD8/NK; distinct from PBN Neu_03_ISG15 despite shared IFIT1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neutrophil_tan_ccl4_chemokine",
+    "path": "wiki/cell_identities/neutrophil_tan_ccl4_chemokine.md",
+    "action": "create",
+    "title": "CCL4+ (CCL3+) Chemokine TAN (Neu_11_CCL4)",
+    "cl_id": "CL:0000775",
+    "cl_hint": null,
+    "parent": "neutrophil",
+    "notes": "Highest induction after in vitro TAN co-culture with HCC lines; elevated CCL4 chromatin accessibility and secreted CCL4 protein (ELISA); CCL4–CCR5 predicted macrophage recruitment with increased autologous monocyte chemotaxis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neutrophil_tan_apoa2_lipid",
+    "path": "wiki/cell_identities/neutrophil_tan_apoa2_lipid.md",
+    "action": "create",
+    "title": "APOA2+ Lipid-Associated TAN (Neu_07_APOA2)",
+    "cl_id": "CL:0000775",
+    "cl_hint": null,
+    "parent": "neutrophil",
+    "notes": "Favourable prognosis; hepatic lipid-metabolism signature akin to lipid-associated macrophages; retained/expanded after anti-Ly6G (mouse counterpart mNeu_09_Apoa2)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neutrophil_tan_spp1",
+    "path": "wiki/cell_identities/neutrophil_tan_spp1.md",
+    "action": "create",
+    "title": "SPP1+ TAN (Neu_10_SPP1)",
+    "cl_id": "CL:0000775",
+    "cl_hint": null,
+    "parent": "neutrophil",
+    "notes": "Component of the TIME-ISM TAN triad; pro-tumour, immune-suppressive myeloid partner of Mph_03_SPP1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neutrophil_pbn_s100a12_isg15_txnip",
+    "path": "wiki/cell_identities/neutrophil_pbn_s100a12_isg15_txnip.md",
+    "action": "create",
+    "title": "Peripheral-Blood Neutrophil States (Neu_02_S100A12, Neu_03_ISG15, Neu_04_TXNIP) — SPI1-High",
+    "cl_id": "CL:0000775",
+    "cl_hint": null,
+    "parent": "neutrophil",
+    "notes": "PBN-enriched; highest SPI1 regulon activity; secretory-vesicle and anti-pathogen signatures; Neu_03_ISG15 is IFIT1+ but PD-L1-low, contrasting with TAN Neu_09_IFIT1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neutrophil_aln_ell2_ptgs2",
+    "path": "wiki/cell_identities/neutrophil_aln_ell2_ptgs2.md",
+    "action": "create",
+    "title": "Adjacent-Liver Neutrophil States (Neu_05_ELL2, Neu_06_PTGS2)",
+    "cl_id": "CL:0000775",
+    "cl_hint": null,
+    "parent": "neutrophil",
+    "notes": "ALN-enriched intermediate compartment along the PBN→ALN→TAN trajectory; NFE2L2 and CREM regulons active."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tan_tf_regulon_reprogramming",
+    "path": "wiki/features/tan_tf_regulon_reprogramming.md",
+    "action": "create",
+    "title": "TAN Transcription-Factor Regulon Reprogramming (SPI1 → NFE2L2/CREM → MAFG/BHLHE40/HES4)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "SPI1-high in PBN; NFE2L2 and CREM active in ALN + TAN; MAFG, BHLHE40 and HES4 further activated in TANs; confirmed by matched ATAC-seq accessibility on sorted PBN/ALN/TAN neutrophils."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "time_intrinsic_immune_excluded_cd8_gzmk_stroma",
+    "path": "wiki/features/time_intrinsic_immune_excluded_cd8_gzmk_stroma.md",
+    "action": "create",
+    "title": "TIME-IE Immune-Excluded Stromal GZMK+ CD8 (CD8T_08_GZMK; mIHC-confirmed Stroma-Confined)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CM4 immune-exclusion module: most EC and mesenchymal clusters plus CD8T_08_GZMK, which mIHC shows confined to stroma and cytotoxic (not exhausted); CXCL12+ Fb_02_CXCL12 and α-SMA fibroblasts / VON+ EC."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "concordant_chemokine_feedback_time_ia_ism",
+    "path": "wiki/features/concordant_chemokine_feedback_time_ia_ism.md",
+    "action": "create",
+    "title": "Tumour–TIME Concordant Chemokine Feedback (CXCL9/10/11–CXCR3 in IA; CXCL1/3/8–CXCR2 in ISM)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Positive-feedback loop: chemokine ligand expression is concordantly elevated in tumour cells and matching TIME cells; recurrent driver mutations (TP53, CTNNB1, KRAS, IDH1) associate with subtypes; 8 tumour gene modules linked to subtypes."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "anti_ly6g_neutrophil_depletion_mouse",
+    "path": "wiki/assays/anti_ly6g_neutrophil_depletion_mouse.md",
+    "action": "create",
+    "title": "In Vivo Neutrophil Depletion via Anti-Ly6G (Mouse TAN Targeting; ~70% Depletion, pTMC/pTMK Models)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Reduced liver cancer nodules and liver/body weight ratio (n=15); fewer Ki-67+ malignant cells; 46.6% fewer CD68+ macrophages; relieved CD8 exhaustion (↓PD-1, ↓TIM3) unchanged numbers; reduced bioluminescence in pTMC-Luc dosed day 36; mNeu_09_Apoa2 spared (proxy for selective Neu_09/10/11 targeting)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "low_transcript_immune_cell_clustering_parameters",
+    "path": "wiki/features/low_transcript_immune_cell_clustering_parameters.md",
+    "action": "create",
+    "title": "Low-Transcript-Count Immune Cell Clustering Parameters (100–6,000 Genes; Res 0.8 on 500 HVGs; 1,514 Technical Genes Excluded)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Neutrophil-adapted pipeline: lowered gene-detection thresholds, resolution 0.8, 500 HVGs validated against published PB neutrophil G5a–c subsets; 1,514 mitochondria/HSP/ribosome/dissociation genes excluded from sub-clustering; dissociation <1 h on ice; no antibody enrichment."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_biliary_malignancy_cnv_gene_scores",
+    "path": "wiki/features/liver_biliary_malignancy_cnv_gene_scores.md",
+    "action": "create",
+    "title": "Hepatic (21-Gene) vs Biliary Malignancy Score Panel with inferCNV Calling",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Epithelial malignancy defined by inferCNV vs adjacent-normal reference; hepatic score (ADH1A, ADH4, AFM, AHSG, AMBP, C4BPB, C6, CYP2E1, CYP4F2, F9, FGA, FGB, FGG, GC, HPX, PROC, SAA4, SERPINA6, SERPINC1, SERPIND1, SLC2A2) and biliary score (KRT14/17/6A/5/19/8/16/6B/15/6C, KRTCAP3, SFN, EPCAM)."
+  }
+]

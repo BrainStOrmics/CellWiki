@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "maynard2021_dlpfc_visium_spatial_libd",
+    "path": "wiki/contexts/maynard2021_dlpfc_visium_spatial_libd.md",
+    "action": "create",
+    "title": "Human DLPFC 10x Visium Spatial Transcriptomics Cohort (Maynard 2021; 12 sections, 3 donors, 47,681 spots, spatialLIBD)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Adult postmortem DLPFC (BA46) 10x Visium atlas: 12 sections from 3 neurotypical donors (2 spatial replicates each, adjacent 10 µm serial sections; second pair 300 µm posterior), cut perpendicular to pial surface spanning L1-L6 + WM. 55 µm spots, mean 3.3 cells/spot (15.0% single-cell, 9.7% neuropil-only spots), median 291.1M reads/sample, mean 3,462 UMIs / 1,734 genes per spot, 83.3% exonic alignments. Resource: spatialLIBD. Serves as spatial-registration reference for Hodge MTG, Mathys BA10, Velmeshev ASD snRNA-seq, and own DLPFC snRNA-seq (5,231 nuclei)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "visium_spatial",
+    "path": "wiki/assays/visium_spatial.md",
+    "action": "update",
+    "title": "10x Visium Spatial Transcriptomics",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Maynard 2021 applies Visium to adult human DLPFC: 47,681 spots (55 µm, mean 3.3 cells/spot), transcriptome-wide, mature-mRNA/exonic-enriched (83.3%) — complementary to intron-rich snRNA-seq; no lipofuscin autofluorescence confound vs imaging-based spatial methods; retains neuropil/axonal/dendritic transcripts and a 9.7% neuropil-spot compartment enriched for synaptic-terminal genes (ρ=0.38, p=1.9e-30)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "dlpfc_laminar_marker_panel_visium_smfish",
+    "path": "wiki/features/dlpfc_laminar_marker_panel_visium_smfish.md",
+    "action": "create",
+    "title": "DLPFC Laminar Marker Panel (Visium + RNAscope smFISH validation; AQP4 L1, HPCAL1 L2, FREM3 L3, TRABD2A L5, KRT17 L6)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Novel layer-enriched markers validated by multiplex RNAscope smFISH: AQP4 -> L1; HPCAL1 -> L2 (gradient high L2 declining L4-L6); FREM3 -> L3; TRABD2A -> L5; KRT17 -> L6 (gradient high L6 declining L5-L2). Confirmed: CCK (L2/L3/L6), ENC1, CUX2, RORB, NTNG2; FABP7, ADCYAP1, PVALB layer-enriched but not Allen-curated. Only 59.5% of prior published laminar markers reached FDR<0.05; classical BCL11B (L5) weak/absent. L3 has fewest layer-specific DEGs (183); WM the most (9,124)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "visium_neuropil_spot_synaptic_enrichment",
+    "path": "wiki/features/visium_neuropil_spot_synaptic_enrichment.md",
+    "action": "create",
+    "title": "Neuropil Spot Compartment & Synaptic-Terminal Transcript Enrichment (9.7% of spots; ρ=0.38, p=1.9e-30)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "9.7% of Visium spots contain no cell body (neuropil-only; mean 3.3 cells/spot overall) and are significantly enriched for synaptic-terminal-preferential genes (ρ=0.38, p=1.9e-30). L1 is the most neuropil-spot- and mitochondrial-enriched layer; WM is densest (3.9% zero-cell spots). This compartment is invisible to nuclear snRNA-seq and is directly relevant to synapse-related SCZD/ASD risk."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "layer_enrichment_de_linear_mixed_model",
+    "path": "wiki/features/layer_enrichment_de_linear_mixed_model.md",
+    "action": "create",
+    "title": "Laminar Layer-Enrichment Differential Expression Model (linear mixed-effects; 76 pseudo-bulked layer profiles; 10,633 DEGs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Pseudo-bulking 47,681 spots into 76 layer-aggregated profiles (6 layers + WM) with linear mixed-effects: ANOVA yields 10,633 DEGs (47.6%) across layers; 8,581 (38.4%) excluding WM (FDR<0.05). Enrichment model (one layer vs rest): WM 9,124 DEGs (largest), L3 183 (smallest). Pairwise: 8,500 DEGs WM vs L3; 292 DEGs L4 vs L5. Laminar axis is the top component of variance; high concordance between spatial replicates. Same enrichment-model statistic applied to register independent snRNA-seq atlases (Hodge, Mathys, Velmeshev, own DLPFC)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "asd_sczd_gene_set_laminar_enrichment",
+    "path": "wiki/features/asd_sczd_gene_set_laminar_enrichment.md",
+    "action": "create",
+    "title": "Clinical Gene-Set Laminar Enrichment (ASD/NDD de novo genes -> L2 vs L5; SCZD/BPD heritability and DEGs across layers)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "SFARI ASD risk genes enriched L2 (OR=2.74, p=6.0e-21), L5 (OR=2.1, p=8.7e-7), L6 (OR=2.7, p=1.8e-7); Satterstrom de novo ASD (102) L2 (OR=3.6) and L5 (OR=4.0); ASD-dominant-trait genes (53) L5 (OR=4.9; TBR1, SATB1, ANK2, RORB, MKX, CELF4, PPP5C, AP2S1); neurodevelopmental-delay genes (49) L2 (OR=4.5; CACNA1E, MYT1L, SCN2A, TBL1XR1, NR3C2, SYNGAP1, GRIN2B, IRF2BPL, GABRB3, RAI1, TCF4, ADNP). SCZD/BPD risk and heritability overlap L2/L5; postmortem SCZD DEGs increased in L1/L2/L3 and decreased in WM/L4/L5/L6; postmortem ASD DEGs higher in WM (p=1.9e-29) and L1 (p=4.5e-61), lower L3-L6."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "snrna_spatial_registration_enrichment_model",
+    "path": "wiki/features/snrna_spatial_registration_enrichment_model.md",
+    "action": "create",
+    "title": "snRNA-seq-to-Visium Spatial Registration (enrichment-model mapping of nuclei clusters onto cortical layers)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Enrichment-model statistics register independent nuclei datasets to Visium layers: Hodge MTG layer-dissected NeuN+ snRNA-seq concordant; own DLPFC snRNA-seq (5,231 nuclei, 2 donors, 30 clusters) resolves upper vs deep layer excitatory/inhibitory with glia -> WM; Mathys BA10 (70,634 nuclei, 44 clusters) places oligodendrocyte subtypes -> WM, astrocytes -> L1, microglia/OPC/pericyte/endothelial -> L1+WM; Velmeshev ASD (104,559 nuclei, 17 clusters) places oligodendrocytes -> WM, astrocytes -> L1 and shifts L4-annotated excitatory neurons toward L5. Together these registrations form the base layer of the spatialLIBD framework."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatially_variable_genes_and_layer_clustering_benchmark",
+    "path": "wiki/features/spatially_variable_genes_and_layer_clustering_benchmark.md",
+    "action": "create",
+    "title": "Spatially Variable Gene (SVG) Clustering Benchmark (semi-supervised > unsupervised HVG/SVG > marker-based; x,y coordinates improve ARI)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Clustering DLPFC spots without manual layer labels: semi-supervised clustering guided by layer-enriched DEGs outperforms unsupervised (HVG best, SVG comparable) which outperforms pre-existing laminar marker sets (Zeng et al.) by ARI. Including x,y spot spatial coordinates consistently but moderately improves ARI across all approaches. Non-laminar SVGs capture HBB (mixed blood cells), IGKC (immunoglobulins), NPY (interneuron neuropeptide). Caveat: semi-supervised advantage partly circular; cortical gyri complicate dissection and 3D registration across donors."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "nuclear_vs_cellular_read_composition",
+    "path": "wiki/features/nuclear_vs_cellular_read_composition.md",
+    "action": "update",
+    "title": "Nuclear vs Cellular Read-Composition Signature (Intronic 41.8% vs 9.1%)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Maynard 2021 supplies the cytoplasmic/cellular side of this contrast: Visium shows mature-mRNA enrichment (mean 83.3% exonic alignment) and 9.7% neuropil-only spots with synaptic-terminal gene enrichment (ρ=0.38, p=1.9e-30), whereas snRNA-seq is intron-rich and discsards cytoplasmic/neuropil transcripts relevant to synapse-related psychiatric risk."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "neuropil_synaptic_compartment_risk",
+    "path": "wiki/features/neuropil_synaptic_compartment_risk.md",
+    "action": "create",
+    "title": "Neuropil Synaptic Compartment Risk Enrichment (near-synapse-terminal transcripts; absent from nuclear atlases)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Visium-defined neuropil spots (9.7% of spots, mean 3.3 cells/spot overall) are enriched for synaptic-terminal-preferential genes. Combined with the clinical gene-set laminar enrichment (L2/L5 SCZD and ASD risk), this argues that nuclei-based datasets under-sample the subcellular compartment where synapse-related psychiatric risk genes operate; L1 is the most neuropil- and mitochondrial-rich layer in DLPFC."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cortical_gene_set_layer_enrichment_approach",
+    "path": "wiki/features/cortical_gene_set_layer_enrichment_approach.md",
+    "action": "create",
+    "title": "Cortical Gene-Set Layer-Enrichment Approach (pseudo-bulked laminar profiles + clinical gene-set overlap with SCZD/ASD GWAS & postmortem DEGs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Layer-aggregated profiles (76 across 12 sections) are used to test any clinical gene set for laminar enrichment (OR, p), then cross-checked against postmortem DEG directions and GWAS heritability. Results in Maynard 2021 identify L2 as the recurrent ASD/NDD-risk and SCZD-heritability hot spot and L5 as the ASD-dominant-trait and de novo-risk hot spot; postmortem SCZD and ASD DEGs follow opposite laminar directions from the risk-gene enrichments."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatial_libd_annotated_reference",
+    "path": "wiki/features/spatial_libd_annotated_reference.md",
+    "action": "create",
+    "title": "spatialLIBD Web App Resource (spot-level DLPFC data, manual layer annotations, gene-set enrichment, spatial registration)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "spatialLIBD (http://research.libd.org/spatialLIBD) hosts spot-level DLPFC Visium data with manual layer annotation, layer-level differential expression, gene-set enrichment, and registration of external snRNA-seq nuclei onto layers. Provides the shared reference used for cross-dataset laminar mapping."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spatial_spot_mixture_caveat",
+    "path": "wiki/features/spatial_spot_mixture_caveat.md",
+    "action": "create",
+    "title": "Visium Spot Mixture Caveat (mean 3.3 cells/spot; 55 µm; mixed-cell spots) vs Nuclear Purity (snRNA-seq lacks cytoplasm)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Visium 55 µm spots contain a mean of 3.3 cells (IQR 1-4), 15.0% single-cell-body spots and 9.7% neuropil-only spots. Interpret cell-type-specific transcript abundance cautiously versus nuclear snRNA-seq, which is purity-rich but discards cytoplasmic/neuropil transcripts."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "guiding_spots_layer_annotation",
+    "path": "wiki/features/guiding_spots_layer_annotation.md",
+    "action": "create",
+    "title": "Guided Manual Layer Annotation (layer-enriched DEG signature-based manual gold standard used for ARI benchmarking)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Manual layer annotation was guided by layer-enriched DEG signatures, then used as the gold-standard against which semi-supervised, unsupervised (HVG/SVG), and marker-based clustering were benchmarked by ARI. The design shows that even unsupervised HVG clustering plus spatial coordinates approaches the semi-supervised benchmark."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "smfish",
+    "path": "wiki/assays/smfish.md",
+    "action": "update",
+    "title": "Single-Molecule RNA FISH (smFISH) Validation of Laminar Markers",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "RNAscope multiplex smFISH validated the novel DLPFC laminar markers: AQP4 (L1), HPCAL1 (L2), FREM3 (L3), TRABD2A (L5), KRT17 (L6) — extending the assay's use from otic markers to human cortical layer markers."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "dlpfc_laminar_excitatory_layer_gradient",
+    "path": "wiki/cell_identities/dlpfc_laminar_excitatory_layer_gradient.md",
+    "action": "create",
+    "title": "DLPFC Laminar Excitatory Neuron Layer Placement (upper vs deep; Layer 4-annotated ASD excitatory likely Layer 5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Excitatory neurons show greater laminar diversity than inhibitory in DLPFC. External nuclei atlases register as follows: Mathys BA10 AD-associated excitatory subclasses Ex2/Ex4/Ex6 preferentially upper layers (L2/L3) — contrasting prior deep-layer assignments; Velmeshev ASD excitatory neurons annotated L4 most likely L5; Visium-confirmed laminar markers include CUX2/ENC1 (L2/3), RORB (L3/L4), FABP7/ADCYAP1-layer pattern, CCK (L2/3/L6), RORB/NTNG2; TRABD2A (L5) and KRT17 (L6) gradients."
+  }
+]

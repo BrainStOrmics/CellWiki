@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "hickey2023_human_intestine_singlecell_atlas",
+    "path": "wiki/contexts/hickey2023_human_intestine_singlecell_atlas.md",
+    "action": "create",
+    "title": "Human Intestine Single-Cell Atlas (Hickey 2023; 8 regions, 9 donors, CODEX 2.7M cells + 10x multiome + Molecular Cartography)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Primary context for this paper. 8 GI regions (duodenum→sigmoid), 9 adult donors, HuBMAP CCF registration; CODEX 54-antibody, 10x multiome (6 donors), separate snRNA/snATAC (3 donors), Molecular Cartography spatial validation. Per-region/per-donor composition and interactions."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "colon_best4_enterocyte_otop2_otop3_ca7",
+    "path": "wiki/cell_identities/colon_best4_enterocyte_otop2_otop3_ca7.md",
+    "action": "update",
+    "title": "BEST4+ OTOP2+ OTOP3+ CA7+ Enterocyte (pH-sensing / bicarbonate-balance absorptive subset)",
+    "cl_id": "CL:0000584",
+    "cl_hint": null,
+    "parent": "intestinal_enterocyte",
+    "notes": "Existing canonical BEST4+ enterocyte present in all 8 intestinal regions in Hickey 2023; marker set BEST4, OTOP2 (paper) consistent with existing KB."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_goblet_cell",
+    "path": "wiki/cell_identities/intestinal_goblet_cell.md",
+    "action": "update",
+    "title": "Intestinal Goblet Cell",
+    "cl_id": "CL:0000160",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Hickey 2023 adds immature goblet (KLK1, RETNLB, CLCA1) vs mature goblet (MUC2, TFF1, SYTL2); goblet-cell frequency higher in colon; FOX-motif accessibility elevated in colon stem cells as candidate driver; KLF4/ATOH1/FOXA3 motif-validated TFs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_enteroendocrine_cell",
+    "path": "wiki/cell_identities/intestinal_enteroendocrine_cell.md",
+    "action": "update",
+    "title": "Intestinal Enteroendocrine Cell (EEC)",
+    "cl_id": "CL:0000164",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Hickey 2023 resolved EEC subtypes (D/SST, I/CCK, K/GIP, Mo/MLN, S/SCT, L/GCG-PYY incl. INSL5+ colon-biased, enterochromaffin TPH1, Un1/Un2); TFs RFX2/RFX3/RFX6; BMI heritability most enriched in EEC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_tuft_cell",
+    "path": "wiki/cell_identities/intestinal_tuft_cell.md",
+    "action": "update",
+    "title": "Intestinal Tuft Cell",
+    "cl_id": "CL:0002204",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Hickey 2023 markers SH2D6, TRPM5, BMX, LRMP, HCK; POU2F3 TF motif (with increased flanking accessibility) + RUNX1/2; present across all 8 regions."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_paneth_cell",
+    "path": "wiki/cell_identities/intestinal_paneth_cell.md",
+    "action": "update",
+    "title": "Intestinal Paneth Cell",
+    "cl_id": "CL:0000150",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Small-intestine-only in Hickey 2023 (LYZ, DEFA5); concentric-radius microenvironment enriched for neuroendocrine, ICC, CD4/CD8 T; Paneth neighbourhood linked to Adaptive-Immune-Enriched community at crypt base."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_stem_cell_lgr5",
+    "path": "wiki/cell_identities/intestinal_stem_cell_lgr5.md",
+    "action": "update",
+    "title": "Intestinal Stem Cell (Lgr5+)",
+    "cl_id": "CL:0002250",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Hickey 2023 TFs: ASCL2 master, NFIX/NFIC, HNF1B, SOX9; early genes RGMB, SOX9, SMOC2, LGR5; FOX-motif accessibility elevated in colon vs SB stem cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "colon_fibroblast_rspo3_isc_niche_wnt2b",
+    "path": "wiki/cell_identities/colon_fibroblast_rspo3_isc_niche_wnt2b.md",
+    "action": "update",
+    "title": "RSPO3+ WNT2B+ Crypt-Niche Fibroblast (ISC support via RSPO3-LGR5; immune-recruiting chemokines)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Hickey 2023 confirms crypt fibroblast subset RSPO3^high + GREM1^high (WNT agonist + BMP antagonist); one of 8 stromal fibroblast subtypes; S1 (ADAMDEC1-hi), S2 (WNT5B/BMP), S3 (KCNN3-hi) also resolved."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hickey2023_intestine_community_zonation_hierarchy",
+    "path": "wiki/features/hickey2023_intestine_community_zonation_hierarchy.md",
+    "action": "create",
+    "title": "Intestinal Community Zonation Hierarchy (Smooth Muscle → Stromal → Adaptive-Immune → Plasma-Cell → Secretory Epithelial → Mature/CD66+ Epithelial)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Hickey 2023 mucosal zonation: crypt-base Adaptive-Immune ↔ Paneth; mid-mucosa Plasma-Cell-Enriched; luminal Mature/CD66+ Epithelial. No significant Adaptive-Immune–Mature Epithelial adjacency. Mucosa-only context intersects Plasma-Cell, Secretory, TA-zone neighbourhoods."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hickey2023_plasma_cell_iel_neighbourhood_axis",
+    "path": "wiki/features/hickey2023_plasma_cell_iel_neighbourhood_axis.md",
+    "action": "create",
+    "title": "Plasma-Cell-Enriched vs CD8+ IEL-Neighbourhood Axis (SB→Colon Regional Switch; ~30% → ~3% IEL)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Plasma-cell-enriched neighbourhood (plasma+CD4T+DC+macrophages) expands in colon; CD8+ T-Cell-Enriched IEL neighbourhood drops from ~30% in SB to ~3% in colon. Same-cell density: plasma cells ~0.2, CD8+ T ~0.37, M1 ~0.39, M2 diffuse (~0.5)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hickey2023_inner_outer_follicle_structure",
+    "path": "wiki/features/hickey2023_inner_outer_follicle_structure.md",
+    "action": "create",
+    "title": "Human Intestinal Inner Follicle (GC-like) vs Outer Follicle (CD4+ T cell) Architecture",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Inner Follicle = B-cell dense germinal centre-like; present only in 11/64 sections with mature lymphoid follicles/Peyer's patch. Outer Follicle = CD4+ T cell-enriched, ubiquitous across intestine. Inner-follicle DEGs enriched for B-cell receptor signalling, T-cell polarity, self-antigen tolerance. MaxFuse CODEX+snRNA integ (92.1% accuracy) used to derive these DEGs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hickey2023_sema4d_met_plasma_ta2_axis",
+    "path": "wiki/features/hickey2023_sema4d_met_plasma_ta2_axis.md",
+    "action": "create",
+    "title": "SEMA4D (plasma cell) → MET (TA2) Colonic Interaction (RAS/MAPK; Molecular Cartography-Validated CLQ=1.57)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "L–R enriched in colon vs SB; validated via Molecular Cartography colocalization; plexin upregulation in colon TA2. Part of 48 L–R / 41 cell-cell pairs enriched in colon; 9/58 validated overall (15.3%, P<0.002). Companion FN1→PLAUR (myofibroblast→enterocyte) nominated."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hickey2023_insl5_rxfp4_colon_enterochromaffin_axis",
+    "path": "wiki/features/hickey2023_insl5_rxfp4_colon_enterochromaffin_axis.md",
+    "action": "create",
+    "title": "INSL5 (colon-biased L EEC) → RXFP4 (colonic enterochromaffin) Paracrine Axis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "INSL5+ L enteroendocrine subsets are colon-biased and signal via RXFP4 on colonic enterochromaffin (and less on I cells)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hickey2023_m1_macrophage_bmi_correlation_mucosa",
+    "path": "wiki/features/hickey2023_m1_macrophage_bmi_correlation_mucosa.md",
+    "action": "create",
+    "title": "M1 Macrophage–BMI Correlation (Pearson r=0.86; Overweight ~5×, Obese ~8× vs Normal; Mucosa-Restricted)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Strongest clinical-metadata association in Hickey 2023. Caveat: donors had no GI disease history — possible early subclinical disease. Also hypertension history → ↓EC (25%→20%), ↓CD8+ T (42%→25%), reduced IEL neighbourhood."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hickey2023_etv6_colon_differentiation_crc_risk",
+    "path": "wiki/features/hickey2023_etv6_colon_differentiation_crc_risk.md",
+    "action": "create",
+    "title": "ETV6 Colon-Enriched Regulatory Gene (Opposite Differentiation Direction to SI; Decreased in CRC; Colon-Specific Distal + 3 Intronic Regulatory Elements)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "ETV6 increases with differentiation in colon but decreases in small intestine; reduced in colorectal cancer; genetic variation may confer CRC susceptibility. Peak-to-gene links at corr ≥0.4 (ETV6) and ≥0.55 (TMPRSS15)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "hickey2023_stellar_codex_cell_transfer",
+    "path": "wiki/assays/hickey2023_stellar_codex_cell_transfer.md",
+    "action": "create",
+    "title": "STELLAR — Geometric Deep-Learning CODEX Cell Label Transfer Across Donors (Trained on B004–B006)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Used in Hickey 2023 to transfer CODEX cell-type labels across donors for 54-antibody panel (2.7M cells, 64 sections); validated vs hand-annotated marker profiles. Feeds MaxFuse CODEX+snRNA integration (92.1% match accuracy)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "maxfuse_codex_snrna_integration",
+    "path": "wiki/assays/maxfuse_codex_snrna_integration.md",
+    "action": "create",
+    "title": "MaxFuse — Cross-Modality CODEX + snRNA-seq Integration (92.1% Matching Accuracy; RNA Transfer to CODEX Cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Hickey 2023: MaxFuse on shared-feature cell types (B, T, monocyte, macrophage, plasma, goblet, endothelial, enteroendocrine, smooth muscle, stromal); >90% matching accuracy in colon and small bowel; RNA profile transferred to CODEX cells for neighbourhood DEG analysis (FindAllMarkers, adj P<0.05, PANTHER GO)."
+  }
+]

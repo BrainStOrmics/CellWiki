@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "mathys2019_ad_pfc_snrna_rosmap",
+    "path": "wiki/contexts/mathys2019_ad_pfc_snrna_rosmap.md",
+    "action": "create",
+    "title": "Alzheimer's Disease Prefrontal Cortex snRNA-seq Cohort (Mathys 2019; 48 ROSMAP individuals, 80,660 nuclei, 10x 3' v2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Postmortem BA10/PFC 10x 3' v2 snRNA-seq; 70,634 nuclei post-QC; 24 AD-pathology vs 24 no-pathology (balanced sex, age-matched); graded early- vs late-pathology stratification; 40 subpopulations (13 Ex, 12 In, 4 Ast, 5 Oli, 3 Opc, 4 Mic, End, Per); RT-qPCR (sorted NeuN+), bulk ROSMAP n=484, RNAscope, IHC (CRYAB/QDPR), MRI WMH (n=505) validation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_neuron_ad_snrna_mathys",
+    "path": "wiki/cell_identities/cortical_excitatory_neuron_ad_snrna_mathys.md",
+    "action": "create",
+    "title": "Cortical Excitatory Neuron (AD PFC snRNA-seq; NRGN+ SLC17A7+; ~75% DEGs repressed; 13 subpopulations)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_pseudolineage",
+    "notes": "Major cell type in Mathys 2019 PFC; NRGN/SLC17A7 positive; AD pathology causes net transcriptional REPRESSION (~75% of DEGs down); late-pathology shared upregulation limited to HSP90AA1/HSPA1A/HSPB1/CRYAB stress module; female neurons show strong amyloid-driven global downregulation (Ex median r=-0.272 vs male ~-0.01)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_neuron_ad_rich_ex4_lingo1",
+    "path": "wiki/cell_identities/cortical_excitatory_neuron_ad_rich_ex4_lingo1.md",
+    "action": "create",
+    "title": "AD-Rich Excitatory Neuron Subpopulation Ex4 (LINGO1+ RASGEF1B+ SLC26A3+; female-enriched)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cortical_excitatory_neuron_ad_snrna_mathys",
+    "notes": "One of 13 Ex subpopulations; among the most AD-pathology-associated; correlates with high amyloid, Braak, CERAD, NIA-Reagan and cognitive decline; female-enriched; LINGO1 up-regulation is shared with Oli, making it a cross-cell-type myelination-regulation candidate."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_interneuron_ad_snrna_mathys",
+    "path": "wiki/cell_identities/cortical_interneuron_ad_snrna_mathys.md",
+    "action": "create",
+    "title": "Cortical Inhibitory Neuron (AD PFC snRNA-seq; GAD1+; ~95% DEGs repressed; 12 subpopulations)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "forebrain_gabaergic_lineage",
+    "notes": "Major inhibitory compartment in Mathys 2019 (GAD1+); most strongly repressed compartment (~95% of DEGs downregulated); female amyloid-driven downregulation (In median r=-0.225) exceeds excitatory neurons; AD-rich In0 subset shows protein folding/stability markers."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "astrocyte_ad_reactive_ast1_clu_glul",
+    "path": "wiki/cell_identities/astrocyte_ad_reactive_ast1_clu_glul.md",
+    "action": "create",
+    "title": "Reactive AD-Associated Astrocyte Subpopulation Ast1 (CLU+ GLUL+; female-enriched)",
+    "cl_id": "CL:0000127",
+    "cl_hint": null,
+    "parent": "astrocyte",
+    "notes": "AD-rich astrocyte state in Mathys 2019; CLU (AD risk gene) and GLUL positive; female-enriched; astrocytes are net-UPREGULATED in AD DEGs and show APOE DOWNregulation, the opposite direction to microglial APOE — the canonical demonstration that bulk tissue cannot recover opposite-directionality changes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "oligodendrocyte_ad_stress_oli0_cryab_qdpr",
+    "path": "wiki/cell_identities/oligodendrocyte_ad_stress_oli0_cryab_qdpr.md",
+    "action": "create",
+    "title": "AD-Associated Oligodendrocyte Subpopulation Oli0 (CRYAB+ QDPR+ CADM2+ NLGN1+; female-enriched)",
+    "cl_id": "CL:0000128",
+    "cl_hint": null,
+    "parent": "oligodendrocyte",
+    "notes": "AD-rich mature oligodendrocyte state (Mathys 2019); IHC-validated in AD white matter for CRYAB and QDPR; female-enriched; carries the shared late-pathology proteostasis stress program (CRYAB/HSPB1/HSP90AA1); males show global oligodendrocyte transcriptional activation with pathology (tangle r=0.203) while females show ~zero."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "oligodendrocyte_progenitor_ad_opc1_mathys",
+    "path": "wiki/cell_identities/oligodendrocyte_progenitor_ad_opc1_mathys.md",
+    "action": "create",
+    "title": "AD-Associated Oligodendrocyte Progenitor Subpopulation Opc1 (VCAN+; neuronal/necrotic-death signature)",
+    "cl_id": "CL:0002086",
+    "cl_hint": null,
+    "parent": "oligodendrocyte",
+    "notes": "VCAN+ OPC compartment (3 Opc subpopulations total in Mathys 2019); Opc1 captures markers of neuronal/necrotic death, consistent with OPC response to dying neurons; females show an Opc downregulation shift absent in males."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "microglia_ad_associated_mic1_apoe_c1qb",
+    "path": "wiki/cell_identities/microglia_ad_associated_mic1_apoe_c1qb.md",
+    "action": "create",
+    "title": "AD-Associated Microglia Subpopulation Mic1 (CD74+ HLA-DRB1+ C1QB+ CD14+ APOE+; female-enriched)",
+    "cl_id": "CL:0000129",
+    "cl_hint": null,
+    "parent": "microglia",
+    "notes": "AD-rich microglial state (Mathys 2019); MHC-II-high (CD74/HLA-DRB1) overlapping mouse DAM and aged human microglia but DISTINCT from both, including unique human AD genes C1QB/CD14/APOE; APOE is UP in Mic1 and DOWN in astrocytes; female-enriched."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_neuron_vascular_ad_pfc",
+    "path": "wiki/cell_identities/endothelial_neuron_vascular_ad_pfc.md",
+    "action": "create",
+    "title": "Endothelial Cell — AD Prefrontal Cortex (FLT1+; Mathys 2019)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Existing endothelial_cell page may be extended: in Mathys 2019 PFC snRNA-seq, brain endothelium is demarcated by FLT1; pericyte compartment demarcated by ITI; these vascular populations were used as major-type reference in the 40-subpopulation taxonomy."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ad_early_late_pathology_transcriptional_two_phase",
+    "path": "wiki/features/ad_early_late_pathology_transcriptional_two_phase.md",
+    "action": "create",
+    "title": "AD Early-vs-Late Pathology Two-Phase Program (cell-type-specific early; shared HSP90AA1/HSPA1A/HSPB1/CRYAB proteostasis late)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Graded early-pathology (amyloid-dominant) vs late-pathology (amyloid+tangles+global+cognitive impairment) stratification in Mathys 2019 reveals cell-type-PRIVATE perturbations early and a CONVERGENT upregulated proteostasis/stress module late (HSP90AA1, HSPA1A, HSPB1, CRYAB, plus autophagy/apoptosis); downregulated genes remain cell-type-specific at both stages."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ad_myelination_axon_glia_recurrent_module",
+    "path": "wiki/features/ad_myelination_axon_glia_recurrent_module.md",
+    "action": "create",
+    "title": "AD Recurrent Myelination / Axon-Glia Module (LINGO1, ERBB2IP, CNTNAP2, NEGR1, BEX1, NTNG1)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Dominant recurrent functional theme in Mathys 2019: LINGO1 up in BOTH excitatory neurons and oligodendrocytes (negative regulator of axonal survival/myelin/oligo differentiation), ERBB2IP (remyelination), CNTNAP2 (axon-myelin adhesion), NEGR1 (myelin-stimulated axonal outgrowth), BEX1 (axon regeneration), NTNG1 (neurite outgrowth, DOWN in SLC17A7+ Ex, RNAscope-confirmed). Proposed as the shared regulatory response to maintain myelin integrity."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ad_sex_dimorphic_transcriptional_response",
+    "path": "wiki/features/ad_sex_dimorphic_transcriptional_response.md",
+    "action": "create",
+    "title": "AD Sex-Dimorphic Transcriptional Response (female neuronal downregulation vs male oligodendrocyte activation; female WMH-cognition link)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Females: overrepresented in AD subsets (Ex4, Ast1, Oli0, Mic1), strong global neuronal DOWNregulation to amyloid (Ex -0.272, In -0.225), ~zero Oli correlation, Opc downregulation shift, and WMH volume associated with lower cognition (MRI n=505). Males: overrepresented in no-pathology subsets (Ex6, In2, Ast0, Oli1), global oligodendrocyte ACTIVATION with pathology (nft 0.203, tangles 0.165, amyloid 0.108). Interpretation (burden vs resilience) unresolved."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ad_gene_trait_module_m7_microglia_m3_neuronal",
+    "path": "wiki/features/ad_gene_trait_module_m7_microglia_m3_neuronal.md",
+    "action": "create",
+    "title": "AD Gene-Trait Modules (SOM): M7 microglial immune/Aβ-clearance (APOE/TREM2/MEF2C/PICALM/HLA-DRB1/DRB5), M3 neuronal cognition-linked negative-correlation, M6 AD-risk",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "M7 correlates positively with pathology in microglia, carries immune/inflammatory and Aβ-clearance genes and overlaps AD risk loci APOE/TREM2/MEF2C/PICALM/HLA-DRB1/HLA-DRB5. M3 overlaps cognition genes and correlates NEGATIVELY with pathology in neurons. M6 overlaps AD risk factors. PMI and age-at-death modules were orthogonal to clinically measured AD-pathology — a negative control."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cell_state_vs_subtype_abundance_confound",
+    "path": "wiki/features/cell_state_vs_subtype_abundance_confound.md",
+    "action": "create",
+    "title": "Cell-State Change vs Differential Subtype Abundance/Vulnerability Confound (snRNA-seq identifiability limit)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Explicit interpretive caveat in Mathys 2019: compositional snRNA-seq cannot distinguish a genuine new cell state from differential subtype abundance or vulnerability (e.g., Ex4 could be a new state or an expanded surviving population). Companion caveats: reduced DEG power for low-abundance glia, bulk-signal dominance by Ex/Oli with microglia underrepresented, and inability of bulk RNA to recover opposite-directionality changes (APOE up in microglia / down in astrocytes)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "snrna_10x_3p_v2_postmortem_pfc",
+    "path": "wiki/assays/snrna_10x_3p_v2_postmortem_pfc.md",
+    "action": "create",
+    "title": "10x Genomics Chromium 3' v2 Droplet snRNA-seq of Postmortem Prefrontal Cortex (hg38, 200-UMI cutoff)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Nuclear droplet RNA-seq workflow used in Mathys 2019: 80,660 nuclei -> 70,634 after QC/doublet removal; hg38 alignment; 200-UMI filter; Scanpy PCA->kNN->spectral Louvain clustering; orthogonal validation by sorted-NeuN+ RT-qPCR (5/6 genes), bulk ROSMAP n=484, RNAscope, IHC and MRI WMH (n=505). Subject to nuclear-vs-cellular read-composition and snRNA/scRNA concordance caveats."
+  }
+]
