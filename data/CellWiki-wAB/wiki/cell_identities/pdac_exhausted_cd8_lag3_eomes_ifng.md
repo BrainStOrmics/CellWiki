@@ -10,8 +10,8 @@ confused_with: [cd8_t_cell, nk_cell, cd4_treg]
 core_signature:
   rna:
     pos: [CD8A, CD8B, CD3D, LAG3, EOMES]
+    neg: [CD4]
     lo: [GZMB, PRF1]
-  neg: [CD4]
 ---
 
 # PDAC Tumor-Exclusive Exhausted CD8+ T Cell (IFNG-hi LAG3+ EOMES+)

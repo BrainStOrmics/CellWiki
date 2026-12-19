@@ -47427,6 +47427,12 @@
         "max_weight": 0.0
       },
       {
+        "cell_id": "endothelial_non_sinusoidal_central_vein_eng_ptgds_timp3",
+        "modality": "protein",
+        "polarity": "negative",
+        "max_weight": 0.0
+      },
+      {
         "cell_id": "endothelial_tip_cxcr4_angiogenic",
         "modality": "rna",
         "polarity": "negative",
@@ -56135,6 +56141,12 @@
         "modality": "rna",
         "polarity": "positive",
         "max_weight": 1.0
+      },
+      {
+        "cell_id": "cortical_excitatory_l23_pfc_cpne8_kcnj6",
+        "modality": "rna",
+        "polarity": "negative",
+        "max_weight": 0.0
       }
     ],
     "termina": [

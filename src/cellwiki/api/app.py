@@ -33,7 +33,7 @@ from fastapi import (
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from cellwiki.config import settings
@@ -281,6 +281,7 @@ def create_app(
     local_token: str | None = None,
     annotation_token: str | None = None,
     shutdown_callback: Callable[[], None] | None = None,
+    static_dir: Path | None = None,
 ) -> FastAPI:
     """构造产品 API 应用：路由、桌面令牌中间件与延迟加载的 Agent 运行时。
 
@@ -1457,6 +1458,24 @@ def create_app(
     # 功能路由保持独立，不扩展主应用组装
     app.include_router(create_error_router(root))
     app.include_router(create_retention_router(root))
+
+    if static_dir is not None:
+        static_root = static_dir.expanduser().resolve()
+        index_html = static_root / "index.html"
+        if index_html.is_file():
+            reserved = {"api", "health", "docs", "redoc", "openapi.json"}
+
+            @app.get("/{full_path:path}", include_in_schema=False)
+            def serve_web_spa(full_path: str) -> Response:
+                normalized = full_path.lstrip("/")
+                if normalized in reserved or normalized.startswith("api/"):
+                    raise HTTPException(status_code=404, detail="Not Found")
+                if normalized:
+                    candidate = (static_root / normalized).resolve()
+                    if candidate.is_relative_to(static_root) and candidate.is_file():
+                        return FileResponse(candidate)
+                return FileResponse(index_html)
+
     return app
 
 

@@ -1,5 +1,5 @@
 ---
-id: nAChR_subunit_coexpression_blocks
+id: nachr_subunit_coexpression_blocks
 type: feature
 feature_kind: program
 title: nAChR Subunit Co-Expression Blocks (Chrna3/Chrnb4, Chrna6/Chrnb3, Chrna4/Chrnb2) vs Homomeric-Like Profile (Chrna7/9/10/1/2)

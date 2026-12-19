@@ -9,19 +9,20 @@ vi.mock("./runtime", () => ({
 function LanguageProbe() {
   const { language, setLanguage, t } = useI18n();
   return (
-    <button onClick={() => setLanguage(language === "zh-CN" ? "en" : "zh-CN")}>
+    <button onClick={() => setLanguage(language === "en" ? "zh-CN" : "en")}>
       {t("search.title")}
     </button>
   );
 }
 
 describe("application language", () => {
-  it("defaults to Chinese and can switch the whole provider to English", () => {
+  it("defaults to English and can switch the whole provider to Chinese", () => {
     render(<LanguageProvider><LanguageProbe /></LanguageProvider>);
 
-    expect(screen.getByRole("button", { name: "全局搜索" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "全局搜索" }));
     expect(screen.getByRole("button", { name: "Global search" })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("en");
+    fireEvent.click(screen.getByRole("button", { name: "Global search" }));
+    expect(screen.getByRole("button", { name: "全局搜索" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("zh-CN");
   });
 });

@@ -13,7 +13,7 @@ core_signature:
     lo: [LYVE1, STAB2, FCGR2B, CLEC4G]
   protein:
     pos: [CD105, CD31, VWF]
-  neg: [PTPRC]
+    neg: [PTPRC]
 ---
 
 # Non-Sinusoidal Hepatic Endothelium (Central Vein / Portal Artery-Vein, inferred)

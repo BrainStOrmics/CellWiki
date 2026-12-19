@@ -70,6 +70,28 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Override the workspace log level",
     )
+    serve.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host for foreground serving (default: 127.0.0.1)",
+    )
+    serve.add_argument(
+        "--port",
+        type=int,
+        default=0,
+        help="Bind port for foreground serving (default: 0 for random free port)",
+    )
+    serve.add_argument(
+        "--web",
+        action="store_true",
+        help="Serve the built React/Sigma.js Web UI alongside the API",
+    )
+    serve.add_argument(
+        "--web-dist",
+        type=Path,
+        default=None,
+        help="Explicit path to the built frontend dist/ directory (implies --web)",
+    )
     serve.set_defaults(handler=_run_serve)
 
     daemon = subcommands.add_parser(
@@ -220,9 +242,25 @@ def _run_development_runtime(arguments: argparse.Namespace) -> None:
 def _run_serve(arguments: argparse.Namespace) -> None:
     """Run the local daemon in the foreground or detach it."""
 
-    from cellwiki.services.local_daemon import DaemonError, ensure_daemon, run_daemon
+    from cellwiki.services.local_daemon import (
+        DaemonError,
+        ensure_daemon,
+        resolve_web_dist,
+        run_daemon,
+    )
 
     workspace = _workspace_from(arguments)
+    wants_web = bool(arguments.web or arguments.web_dist is not None)
+    if arguments.detach and (wants_web or arguments.host != "127.0.0.1" or arguments.port != 0):
+        raise SystemExit("cellwiki serve: --detach does not support --web, --host, or --port")
+    web_dist: Path | None = None
+    if wants_web:
+        web_dist = resolve_web_dist(arguments.web_dist)
+        if web_dist is None:
+            raise SystemExit(
+                "cellwiki serve: frontend dist/index.html not found; "
+                "build it with `cd frontend && npm ci && npm run build` or pass --web-dist"
+            )
     try:
         if arguments.detach:
             coordinates = ensure_daemon(workspace)
@@ -231,7 +269,13 @@ def _run_serve(arguments: argparse.Namespace) -> None:
                 f"http://127.0.0.1:{coordinates.port} (pid {coordinates.pid})"
             )
         else:
-            run_daemon(workspace, log_level=arguments.log_level)
+            run_daemon(
+                workspace,
+                log_level=arguments.log_level,
+                host=arguments.host,
+                port=arguments.port,
+                web_dist=web_dist,
+            )
     except DaemonError as error:
         raise SystemExit(f"cellwiki serve: {error}") from None
 

@@ -10,7 +10,7 @@ confused_with: [cortical_excitatory_v1_temm2_segregated_satb2_bcl11b, cortical_p
 core_signature:
   rna:
     pos: [KCNJ6, CPNE8, SATB2, BCL11B, EOMES]
-  neg: [TENM2]
+    neg: [TENM2]
 ---
 
 # PFC-Restricted Maturation-Stage Excitatory Neuron — KCNJ6+ CPNE8+
