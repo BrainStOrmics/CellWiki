@@ -62,6 +62,7 @@ Senis re-used the pairing but **not on every age**: droplet 10x 3′ at **all si
 - [r1] Schaum, N., Karkanias, J., Neff, N. F., May, A. P., Quake, S. R., Wyss-Coray, T., Darmanis, S., Batson, J., Botvinnik, O., Chen, M. B., et al. (2018). Single-cell transcriptomics of 20 mouse organs creates a Tabula Muris. Nature, 562(7727), 367-372. 10.1038/s41586-018-0590-4 | year: 2018 | if: 50.5 | weight: 46.5
 - [r2] https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE109774 | year: na | if: na | weight: 20
 - [r3] https://tabula-muris.ds.czbiohub.org/ | year: na | if: na | weight: 20
+- [r4] The Tabula Muris Consortium. (2020). A single-cell transcriptomic atlas characterizes ageing tissues in the mouse. Nature, 583(7817), 590-595. 10.1038/s41586-020-2496-1 | year: 2020 | if: 50.5 | weight: 47.5
 
 ## Notes
 

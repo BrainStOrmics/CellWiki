@@ -241,16 +241,16 @@
     ],
     "acinar-i": [
       {
-        "cell_id": "pancreatic_acinar_reg3a_acute_ductal_metaplasia_like",
-        "modality": "spatial in situ",
+        "cell_id": "pancreatic_acinar_cell_reg1a",
+        "modality": "regulon",
         "polarity": "positive",
         "max_weight": 23.2
       },
       {
-        "cell_id": "pancreatic_acinar_cell_reg1a",
-        "modality": "regulon",
+        "cell_id": "pancreatic_acinar_reg3a_acute_ductal_metaplasia_like",
+        "modality": "spatial in situ",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 23.2
       }
     ],
     "acinar-s": [
@@ -5371,6 +5371,12 @@
         "max_weight": 26.2
       },
       {
+        "cell_id": "endothelial_lyve1_lymphatic",
+        "modality": "rna",
+        "polarity": "positive",
+        "max_weight": 15.3
+      },
+      {
         "cell_id": "endothelial_vein_sele_proinflammatory",
         "modality": "rna",
         "polarity": "positive",
@@ -5384,12 +5390,6 @@
       },
       {
         "cell_id": "colon_dc2_inflammatory_osm_antitnf_resistance",
-        "modality": "rna",
-        "polarity": "positive",
-        "max_weight": 0.0
-      },
-      {
-        "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "rna",
         "polarity": "positive",
         "max_weight": 0.0
@@ -5468,7 +5468,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "rna",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       },
       {
         "cell_id": "skin_lymphatic_ec_le1_le2_pdpn_lyve1",
@@ -11686,7 +11686,7 @@
         "cell_id": "cd4_t_cxcl13_th1_tfh_mixed",
         "modality": "clonality",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 41.0
       },
       {
         "cell_id": "cd8_fabp5_crtam_nerve_enriched_t_cell",
@@ -19592,7 +19592,7 @@
         "cell_id": "cd8_t_gzmk_tex_transitional",
         "modality": "rna",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 41.0
       }
     ],
     "DUSP5": [
@@ -19647,6 +19647,12 @@
         "max_weight": 15.3
       },
       {
+        "cell_id": "endothelial_lyve1_lymphatic",
+        "modality": "no clinical axis membership",
+        "polarity": "positive",
+        "max_weight": 15.3
+      },
+      {
         "cell_id": "endothelial_tip_cxcr4_angiogenic",
         "modality": "ratio readout",
         "polarity": "positive",
@@ -19669,12 +19675,6 @@
         "modality": "ratio readout",
         "polarity": "positive",
         "max_weight": 15.3
-      },
-      {
-        "cell_id": "endothelial_lyve1_lymphatic",
-        "modality": "no clinical axis membership",
-        "polarity": "positive",
-        "max_weight": 0.0
       }
     ],
     "E13.5": [
@@ -20408,7 +20408,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "chemokine output",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       }
     ],
     "endothelial_angiogenic_tip_apln_col4a2_cross_tissue": [
@@ -23288,7 +23288,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "rna",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       }
     ],
     "FN1": [
@@ -24023,6 +24023,12 @@
         "max_weight": 42.7
       },
       {
+        "cell_id": "cd4_t_cxcl13_th1_tfh_mixed",
+        "modality": "rna",
+        "polarity": "negative",
+        "max_weight": 41.0
+      },
+      {
         "cell_id": "cd4_t_gzma_th1_like_helper",
         "modality": "rna",
         "polarity": "negative",
@@ -24063,12 +24069,6 @@
         "modality": "rna",
         "polarity": "negative",
         "max_weight": 15.4
-      },
-      {
-        "cell_id": "cd4_t_cxcl13_th1_tfh_mixed",
-        "modality": "rna",
-        "polarity": "negative",
-        "max_weight": 0.0
       },
       {
         "cell_id": "cd4_t_temra_gnly",
@@ -25741,16 +25741,16 @@
         "max_weight": 41.0
       },
       {
+        "cell_id": "cd8_t_gzmk_tex_transitional",
+        "modality": "rna",
+        "polarity": "negative",
+        "max_weight": 41.0
+      },
+      {
         "cell_id": "gd_t_cell_liver_tbx21_fcgr3a_nkg7",
         "modality": "rna",
         "polarity": "positive",
         "max_weight": 10.7
-      },
-      {
-        "cell_id": "cd8_t_gzmk_tex_transitional",
-        "modality": "rna",
-        "polarity": "negative",
-        "max_weight": 0.0
       },
       {
         "cell_id": "skin_ilc_innate_lymphoid_skin_fetal_to_adult",
@@ -26463,6 +26463,12 @@
         "max_weight": 41.0
       },
       {
+        "cell_id": "cd8_t_gzmk_tex_transitional",
+        "modality": "rna",
+        "polarity": "negative",
+        "max_weight": 41.0
+      },
+      {
         "cell_id": "pdac_exhausted_cd8_lag3_eomes_ifng",
         "modality": "rna",
         "polarity": "negative",
@@ -26484,12 +26490,6 @@
         "cell_id": "cd4_t_temra_gnly",
         "modality": "rna",
         "polarity": "positive",
-        "max_weight": 0.0
-      },
-      {
-        "cell_id": "cd8_t_gzmk_tex_transitional",
-        "modality": "rna",
-        "polarity": "negative",
         "max_weight": 0.0
       },
       {
@@ -33596,7 +33596,7 @@
         "cell_id": "cd8_t_gzmk_tex_transitional",
         "modality": "rna",
         "polarity": "negative",
-        "max_weight": 0.0
+        "max_weight": 41.0
       }
     ],
     "KRT1": [
@@ -41328,7 +41328,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "rna",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       },
       {
         "cell_id": "villous_cytotrophoblast_egfr_nrp2_met",
@@ -41476,7 +41476,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "rna",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       }
     ],
     "Ntf3": [
@@ -42026,7 +42026,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "cancer-type enrichment",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       }
     ],
     "OSM": [
@@ -42445,6 +42445,12 @@
         "max_weight": 15.3
       },
       {
+        "cell_id": "endothelial_lyve1_lymphatic",
+        "modality": "cluster label",
+        "polarity": "positive",
+        "max_weight": 15.3
+      },
+      {
         "cell_id": "endothelial_vein_fabp4_mhc2",
         "modality": "cluster label",
         "polarity": "positive",
@@ -42455,12 +42461,6 @@
         "modality": "cluster label",
         "polarity": "positive",
         "max_weight": 15.3
-      },
-      {
-        "cell_id": "endothelial_lyve1_lymphatic",
-        "modality": "cluster label",
-        "polarity": "positive",
-        "max_weight": 0.0
       }
     ],
     "pan_cancer_tec_signature": [
@@ -44057,6 +44057,12 @@
         "max_weight": 15.3
       },
       {
+        "cell_id": "endothelial_lyve1_lymphatic",
+        "modality": "rna",
+        "polarity": "positive",
+        "max_weight": 15.3
+      },
+      {
         "cell_id": "endothelial_tip_cxcr4_angiogenic",
         "modality": "rna",
         "polarity": "positive",
@@ -44232,12 +44238,6 @@
       },
       {
         "cell_id": "endothelial_cxcl12_perivascular",
-        "modality": "rna",
-        "polarity": "positive",
-        "max_weight": 0.0
-      },
-      {
-        "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "rna",
         "polarity": "positive",
         "max_weight": 0.0
@@ -46711,6 +46711,12 @@
         "max_weight": 15.3
       },
       {
+        "cell_id": "endothelial_lyve1_lymphatic",
+        "modality": "rna",
+        "polarity": "positive",
+        "max_weight": 15.3
+      },
+      {
         "cell_id": "endothelial_tip_cxcr4_angiogenic",
         "modality": "rna",
         "polarity": "negative",
@@ -46750,12 +46756,6 @@
         "cell_id": "crc_endothelial_ps10_tip_angiogenic_proliferating",
         "modality": "rna",
         "polarity": "negative",
-        "max_weight": 0.0
-      },
-      {
-        "cell_id": "endothelial_lyve1_lymphatic",
-        "modality": "rna",
-        "polarity": "positive",
         "max_weight": 0.0
       },
       {
@@ -51081,16 +51081,16 @@
         "max_weight": 42.2
       },
       {
+        "cell_id": "endothelial_lyve1_lymphatic",
+        "modality": "tec signature",
+        "polarity": "positive",
+        "max_weight": 15.3
+      },
+      {
         "cell_id": "utricular_roof_epithelial_cell",
         "modality": "rna",
         "polarity": "positive",
         "max_weight": 7.0
-      },
-      {
-        "cell_id": "endothelial_lyve1_lymphatic",
-        "modality": "tec signature",
-        "polarity": "positive",
-        "max_weight": 0.0
       }
     ],
     "SFRP1": [
@@ -53962,7 +53962,7 @@
         "cell_id": "pancreatic_acinar_cell_reg1a",
         "modality": "spatial in situ",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 23.2
       }
     ],
     "SPN": [
@@ -54615,16 +54615,16 @@
         "max_weight": 42.0
       },
       {
+        "cell_id": "pancreatic_acinar_cell_reg1a",
+        "modality": "rna",
+        "polarity": "positive",
+        "max_weight": 23.2
+      },
+      {
         "cell_id": "cd8_t_exhausted_layn",
         "modality": "rna",
         "polarity": "positive",
         "max_weight": 21.0
-      },
-      {
-        "cell_id": "pancreatic_acinar_cell_reg1a",
-        "modality": "rna",
-        "polarity": "positive",
-        "max_weight": 0.0
       }
     ],
     "statistic": [
@@ -59132,7 +59132,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "t/nt polarity",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       }
     ],
     "tumor-enriched": [
@@ -59554,7 +59554,7 @@
         "cell_id": "endothelial_lyve1_lymphatic",
         "modality": "spatial caveat",
         "polarity": "positive",
-        "max_weight": 0.0
+        "max_weight": 15.3
       }
     ],
     "variation": [

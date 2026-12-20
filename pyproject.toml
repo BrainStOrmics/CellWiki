@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "cellwiki"
 dynamic = ["version"]
 description = "A lightweight, agent-friendly multi-omics cell annotation knowledge base (schema v3)"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.16,<2",
     "deepagents==0.6.12",

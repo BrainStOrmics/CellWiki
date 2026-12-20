@@ -58,3 +58,7 @@ key_cells: [cd8_t_precursor_exhausted_texp, cd8_t_exhausted_layn, cd4_t_th1_cxcl
 - Complementaries: [[texp_to_terminal_tex_blocked_transition_checkpoint]] (the block that leaves Texp in place) and [[cxcl13_tme_context_dependent_induction]] (why peripheral Texp are `CXCL13⁻`).
 - **Two-step model** proposed by the authors: anti-PD-1 **blocks** `Texp → terminal Tex` in the tumor while Texp accumulate via **local expansion + peripheral replenishment**; `CXCL13⁺` Texp are then positioned to recruit immune cells and support tertiary lymphoid structure formation[r1].
 - Comparable but distinct programmes in other cohorts: [[cd8_t_ttr_like_blood_associated]] (CRC, Chen 2024) and [[circulating_cd8_mhc2_predictive_signature]] — both are blood-arm readouts of a tumor-reactive-like compartment[r1].
+
+## References
+
+- [r1] Liu, B., et al. (2021). Temporal single-cell tracing reveals clonal revival and expansion of precursor exhausted T cells during anti-PD-1 therapy in lung cancer. Nature Cancer. 10.1038/s43018-021-00292-8 | year: 2021 | if: 23.5 | weight: 21

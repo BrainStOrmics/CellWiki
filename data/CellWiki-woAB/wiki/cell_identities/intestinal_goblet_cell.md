@@ -54,6 +54,7 @@ core_signature:
 ## References
 
 - [r1] Haber, A. L., Biton, M., Rogel, N., Hervieu, A., Denefel, K., Avraham-Davidi, I., ... & Regev, A. (2017). A single-cell survey of the small intestinal epithelium. Nature, 551(7680), 333-339. 10.1038/nature24489 | year: 2017 | if: 50.5 | weight: 46
+- [r2] Hickey, J. W., Becker, W. R., Nevins, S. A., Horning, A., Caraccio, C., Vendrame, F., ... & Nolan, G. P. (2023). Organization of the human intestine at single-cell resolution. Nature, 619(7969), 572-584. 10.1038/s41586-023-05915-x | year: 2023 | if: 50.5 | weight: 49
 
 ## Notes
 

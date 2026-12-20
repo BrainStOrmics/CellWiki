@@ -61,6 +61,7 @@ core_signature:
 ## References
 
 - [r1] Chiou, J., Geusz, R. J., Okino, M.-L., Han, J. Y., Quadri, M., Dendrou, C. A., ... & Gaulton, K. J. (2021). Interpreting type 1 diabetes risk with genetics and single-cell epigenomics. Nature, 594(7863), 398-402. 10.1038/s41586-021-03552-w | year: 2021 | if: 50.5 | weight: 48
+- [r2] Tosti, L., Hang, Y., Debnath, O., Maroun, A., Dehghani, Z., Schlesinger, M., ... & Kaestner, K. H. (2021). Single-nucleus and in situ RNA-sequencing reveal cell topographies in the human pancreas. Gastroenterology, 160(4), 1330-1344.e11. 10.1053/j.gastro.2020.11.010 | year: 2021 | if: 25.7 | weight: 23.2
 
 ## Notes
 

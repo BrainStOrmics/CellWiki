@@ -81,6 +81,7 @@ core_signature:
 ## References
 
 - [r1] Liu, Y., et al. (2022). Immune phenotypic linkage between colorectal cancer and liver metastasis. Cancer Cell. 10.1016/j.ccell.2022.02.013 | year: 2022 | if: 48.8 | weight: 46.8
+- [r2] Zhang, L., Yu, X., Zheng, L., et al. (2018). Lineage tracking reveals dynamic relationships of T cells in colorectal cancer. Nature, 564(7735), 268-272. 10.1038/s41586-018-0694-x | year: 2018 | if: 50.5 | weight: 46.5
 
 ## Notes
 
