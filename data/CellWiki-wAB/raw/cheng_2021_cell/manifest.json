@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_myeloid_atlas_cheng2021",
+    "path": "wiki/contexts/pan_cancer_myeloid_atlas_cheng2021.md",
+    "action": "create",
+    "title": "Pan-Cancer Tumor-Infiltrating Myeloid Atlas (Cheng 2021, 15 Cancer Types, 138,161 Cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "138,161 myeloid cells, 380 samples / 210 patients (82 new treatment-naive patients, 10 cancer types); 15 cancer types; CD45+7AAD- FACS, 10x 5' V3, two-round Scanorama, bbknn, Leiden; ROGUE/Ro-e/PAGA/Monocle2/CytoTRACE/SingleR/SCENIC/NicheNet/CellphoneDB. Parent context for all newly created TIM identities, mast TNF/VEGFA axis, LAMP3+ cDC, cDC2 subsets, TAM subtypes and composition-mutation associations."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mast_cell_tnf_vs_vegf_axis",
+    "path": "wiki/cell_identities/mast_cell_tnf_vs_vegf_axis.md",
+    "action": "create",
+    "title": "Mast Cell Functional Axis: TNF+ (Anti-Tumor) vs VEGFA+ (Pro-Angiogenic) States",
+    "cl_id": "CL:0000097",
+    "cl_hint": null,
+    "parent": "mast_cell",
+    "notes": "KIT^hi TPSAB1^hi; mutually related TNF+ vs VEGFA+ substates (IHC/IF-confirmed THCA). VEGFA+ >> TNF+ in most cancers (LUNG -3.2, CRC -2.8, STAD -2.5); NPC uniquely reversed (+1.3, published 2.4) => anti-tumor TNF+ dominant. TNF+ mast cells predicted driven by TAM-derived SPP1/IL1B (NicheNet); IL1B-ADRB2 (CellphoneDB); proportion IL1B+ macrophage vs TNF+ mast cell R=0.51, p=8e-4. Prognosis: high mast signature worse OS in UCEC, better OS in NPC (P=0.0018). LUNG: TNF+ mast cells increase in residual disease after TKI."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_il1b_proinflammatory",
+    "path": "wiki/cell_identities/cdc2_il1b_proinflammatory.md",
+    "action": "create",
+    "title": "Pro-Inflammatory Tumor-Enriched cDC2 (C03_cDC2_IL1B, IL1B+/TNF+/CCL3+/CCL4+)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "CD1C/CD1E/FCER1A-lineage cDC2 subset; CD163^hi/CD14^hi, CD5^lo; IL1B, TNF, CCL3, CCL4 (CD8+ T cell recruitment); TFs PRDM1, BCL6, NFAT5, EGR2, EGR4, JAZF1. Tumor-enriched (Ro/e). Resembles splenic pro-inflammatory cDC2B (Brown 2019), distinct from blood CD163+CD14+ cDC2 (Dutertre 2019). Proportions vary significantly across cancers (Kruskal-Wallis)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_fcn1_blood",
+    "path": "wiki/cell_identities/cdc2_fcn1_blood.md",
+    "action": "create",
+    "title": "Blood-Enriched Pro-Inflammatory FCN1+ cDC2 (C04_cDC2_FCN1)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "FCN1^hi, CD163^hi/CD14^hi, CD5^lo; TFs FOXO1, SP1, CEBPA, KLF13, ZBTB7A. Strongly blood-enriched (Ro/e 4.58 vs tumor). Candidate peripherally recruited cDC2 state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_isg15_interferon",
+    "path": "wiki/cell_identities/cdc2_isg15_interferon.md",
+    "action": "create",
+    "title": "Interferon-Inducible ISG15+ cDC2 (C05_cDC2_ISG15, CXCL10+/TNFSF10+/CASP1+)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "ISG15^hi, IFI6, IFIT1, IFITM1 (IFN-induced); TNFSF10, CASP1, CASP4 (apoptosis/pyroptosis); CXCL10. TFs IRF9, IRF7, TBL1XR1, STAT1. Shares IFN program with ISG15+ TAMs; M1 bias induced synergistically by type I + II IFNs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_cxcl9_lamp3_precursor",
+    "path": "wiki/cell_identities/cdc2_cxcl9_lamp3_precursor.md",
+    "action": "create",
+    "title": "Tumor-Dominant CXCL9+ cDC2 (C06_cDC2_CXCL9) — Predecessor of LAMP3+ cDC",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "CXCL9^hi, IDO1^+; TFs STAT5A, SMARCB1, STAT1, CXCR4. Tumor-enriched (Ro/e 1.27 tumor vs 0 blood). Transition to LAMP3+ cDC: CXCL9 down, IDO1 up => increased immunosuppression. CXCL9-detectable cells: 59.5% of cDC2-derived vs 32.7% cDC1-CLEC9A-derived LAMP3+ cDCs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_cd1a_langerin_like",
+    "path": "wiki/cell_identities/cdc2_cd1a_langerin_like.md",
+    "action": "create",
+    "title": "CD1A+ CD207+ Langerin-Like cDC2 Subset (C02_cDC2_CD1A)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "CD1A^+, CD207(langerin)^+; CD163/CD14 low; non-blood-enriched; TFs SPI1, RUNX3, RFX5, NR2C1 (C/EBP regulons down). Langerhans-like identity within the tumor cDC2 compartment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_cxcr4_steady_state",
+    "path": "wiki/cell_identities/cdc2_cxcr4_steady_state.md",
+    "action": "create",
+    "title": "Steady-State HLA-DQB1^hi CXCR4+ cDC2 (C01_cDC2_CXCR4hi)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "HLA-DQB1^hi, FCER1A, CXCR4; TFs KLF3, ZNF467, HES4. Evenly distributed across tumor and non-cancer tissues — baseline/homeostatic cDC2 reference state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_c1qc_phagocytic",
+    "path": "wiki/cell_identities/macro_c1qc_phagocytic.md",
+    "action": "create",
+    "title": "C1QC+ Tumor-Associated Macrophage (High Phagocytosis, Low M2)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "C1QC^hi TAM widely present across cancers; high phagocytosis score (GSVA in LUNG); unexpectedly lower canonical M2 signature than assumed; SPP1 mutually exclusive in CRC/BRCA. PAGA: closer connectivity to LYVE1+ RTMs than CD14+ monocytes. Unchanged in ICI responders (MEL, Sade-Feldman)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_isg15_interferon",
+    "path": "wiki/cell_identities/macro_isg15_interferon.md",
+    "action": "create",
+    "title": "ISG15+ Interferon-Inducible Tumor-Associated Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "ISG15^hi, IFIT1, IFITM1, TNFSF10, CASP1/4, CXCL10; high canonical M1 signatures; widely detected across cancers. Shares IFN-induced program with C05_cDC2_ISG15."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_vcan_angiogenic",
+    "path": "wiki/cell_identities/macro_vcan_angiogenic.md",
+    "action": "create",
+    "title": "VCAN+ Pro-Angiogenic TAM (SPP1-Compensatory; BRCA, SKCM)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Tumor-enriched angiogenesis-high / phagocytosis-low TAM where SPP1+ TAMs are absent (BRCA, MEL/SKCM); high VCAN. High VCAN => survival disadvantage in SKCM (TCGA Cox). Lower in ICI responders (MEL) — angiogenesis-associated TAMs influence response."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_inhba_angiogenic",
+    "path": "wiki/cell_identities/macro_inhba_angiogenic.md",
+    "action": "create",
+    "title": "INHBA+ Pro-Angiogenic TAM (GI Cancers: STAD, ESCA)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Compensatory pro-angiogenic TAM (INHBA) where SPP1+ TAMs absent; cancer-restricted to ESCA, STAD, THCA per heatmap 1F."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_fn1_angiogenic",
+    "path": "wiki/cell_identities/macro_fn1_angiogenic.md",
+    "action": "create",
+    "title": "FN1+ CD52+ Pro-Angiogenic TAM (KIDNEY)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "KIDNEY-specific angiogenesis-high TAM; high CD52 (multi-color IHC: CD68/SPP1/CD52); FACS. High FN1 => worse survival in KIDNEY (TCGA Cox)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tam_angiogenesis_vs_phagocytosis_axis",
+    "path": "wiki/features/tam_angiogenesis_vs_phagocytosis_axis.md",
+    "action": "create",
+    "title": "TAM Dichotomy: Angiogenesis-High vs Phagocytosis-High Signature Axis (Table S5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Extension of Zhang 2020 CRC duality across 15 cancers: SPP1+ TAMs = angiogenesis-high/phagocytosis-low; C1QC+ TAMs = phagocytosis-high; ISG15+ TAMs = M1-high. Compensatory angiogenesis programs (VCAN/INHBA/FN1 where SPP1+ absent). Angiogenesis genes far lower in matched healthy tissue (HCL, Han 2020) => TME-induced. Bulk TCGA Cox and MEL ICI response support prognostic/clinical relevance."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "m1_m2_coexpression_caveat",
+    "path": "wiki/features/m1_m2_coexpression_caveat.md",
+    "action": "create",
+    "title": "In Vivo M1/M2 Signature Co-Expression Caveat (TAM Polarization Limit)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "M1 and M2 canonical gene signatures are co-expressed within the same macrophage subsets across nearly all 15 cancers; in vivo TAM states are not reducible to the in vitro M1/M2 polarization frame. Interpretational caveat applied to macrophage annotations in the pan-cancer atlas."
+  }
+]

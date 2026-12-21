@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "postmortem_human_brain_scatac_ad_pd_corces2020",
+    "path": "wiki/contexts/postmortem_human_brain_scatac_ad_pd_corces2020.md",
+    "action": "create",
+    "title": "Postmortem Cognitively Healthy Adult Human Brain scATAC-seq Reference (Corces 2020; 70,631 cells, 39 donors, 7 regions, AD/PD GWAS SNP catalog)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Source context: bulk Omni-ATAC (39 donors, 7 regions, 186,559 peaks) + 10x scATAC (70,631 cells, 24 clusters, 359,022 peaks) + H3K27ac HiChIP (6 regions) + RASQUAL caQTL/gkm-SVM; 9,707 AD/PD GWAS SNPs in tiered framework; regions SMTG/PARL/MDFG/CAUD/PTMN/HIPP/SUNI; avg PMI 3.9 h."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "microglia_ad_pd_risk_element_spi1",
+    "path": "wiki/cell_identities/microglia_ad_pd_risk_element_spi1.md",
+    "action": "create",
+    "title": "AD/PD Risk-Enriched Microglia (SPI1-footprint chromatin state; sole LDSC heritability-enriched brain cell type)",
+    "cl_id": "CL:0000129",
+    "cl_hint": null,
+    "parent": "microglia",
+    "notes": "Cluster 24 of Corces 2020 scATAC; IBA1/CD14/CD11C/PTGS1/PTGS2 accessibility, SPI1 motif/footprint; sparse (<20% of cells) yet only cell type with significant AD heritability enrichment (LDSC); hosts rs10130373 (SLC24A4, SPI1-disrupting) and rs181391313 (STAB1/ITIH1, KLF4-disrupting). Update line likely if a SPI1-state microglia page exists; otherwise create."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "oligodendrocyte_picalm_regulatory_niche",
+    "path": "wiki/cell_identities/oligodendrocyte_picalm_regulatory_niche.md",
+    "action": "create",
+    "title": "Oligodendrocyte (Corces 2020 scATAC niche: MAG/SOX10, SOX9/SOX10 motif; PICALM 35-kb upstream element + KCNIP3→MAL SOX6 element)",
+    "cl_id": "CL:0000128",
+    "cl_hint": null,
+    "parent": "oligodendrocyte",
+    "notes": "Clusters 19-23; carries the oligodendrocyte-specific PICALM regulatory element (rs1237999, 35 kb upstream, FOS/AP1 disruption, HiChIP contact to PICALM and EED) and the KCNIP3 locus rs7585473 (SOX6 motif, >250 kb upstream) targeting MAL. Distinct chromatin-accessibility niche page subordinate to mature oligodendrocyte."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "striatopallidal_msn_striatonigral_reference",
+    "path": "wiki/cell_identities/striatopallidal_msn_striatonigral_reference.md",
+    "action": "create",
+    "title": "Striatal Medium Spiny Neurons — Striatopallidal (neuron cluster 11-12) vs Striatonigral (cluster 21) Chromatin Reference",
+    "cl_id": "CL:0000751",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Corces 2020 neuronal sub-clustering distinguishes striatopallidal vs striatonigral MSN chromatin (DARPP32/PPP1R1B, cluster 2 majority); no AD/PD heritability enrichment in any neuronal subclass peak set. Companion to direct-pathway striatal_spn_dspn."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "substantia_nigra_dopaminergic_neuron_scatac",
+    "path": "wiki/cell_identities/substantia_nigra_dopaminergic_neuron_scatac.md",
+    "action": "create",
+    "title": "Substantia Nigra TH+ Dopaminergic Neuron (Corces 2020 neuronal cluster 7; refined DA subset N=403 from SUNI)",
+    "cl_id": "CL:0000700",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Only neuronal subtype specific to SUNI substantia nigra in Corces 2020 scATAC; TH+ refined subset n=403 from 2 donors; no significant PD heritability enrichment in its peak set (despite PD DA-neuron biology)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ad_pd_gwas_non_coding_variant_tier_framework",
+    "path": "wiki/features/ad_pd_gwas_non_coding_variant_tier_framework.md",
+    "action": "create",
+    "title": "AD/PD GWAS Variant Tiering Framework (Tier 3 = ATAC peak; Tier 2 = HiChIP 3D + co-accessibility target gene; Tier 1 = gkm-SVM TF disruption + RASQUAL allelic imbalance)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "9,707 SNPs (3,245 across 44 AD loci; 6,496 across 86 PD loci; 1 shared locus, 34 SNPs). Tier 1 requires predicted TF-motif disruption (GkmExplain/deltaSVM) and/or caQTL allelic imbalance (WASP/GATK, 10% FDR). Loci with coding-region LD SNPs excluded from downstream analysis."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "microglial_spi1_spi1_motif_pd_ad_risk_axis",
+    "path": "wiki/features/microglial_spi1_spi1_motif_pd_ad_risk_axis.md",
+    "action": "create",
+    "title": "Microglial SPI1 Motif Disruption Axis (rs10130373 SLC24A4→RIN3; rs181391313 STAB1→KLF4; AD/PD risk enrichment in microglia)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Corces 2020: microglia is the only brain cell type with significant AD heritability enrichment (LDSC); rs10130373 in microglia-specific peak disrupts SPI1 site and 3D-contacts RIN3 promoter (endocytic pathway); orphan PD locus ITIH1/STAB1 rs181391313 disrupts KLF4 motif; BIN1 and MS4A6A show the same microglial paradigm."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "oligodendrocyte_picalm_eed_regulatory_loop",
+    "path": "wiki/features/oligodendrocyte_picalm_eed_regulatory_loop.md",
+    "action": "create",
+    "title": "Oligodendrocyte-Specific PICALM Regulatory Element (rs1237999, 35 kb upstream; FOS/AP1 disruption; HiChIP contact with PICALM + EED)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Corces 2020 AD locus; allele decreases chromatin accessibility in bulk ATAC (allelic imbalance); 3D interaction with polycomb repressive EED. Oligodendrocyte-restricted element — the canonical demonstration that AD risk acts in non-neuronal glia."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "mapt_h1_h2_haplotype_3d_regulatory_architecture",
+    "path": "wiki/features/mapt_h1_h2_haplotype_3d_regulatory_architecture.md",
+    "action": "create",
+    "title": "MAPT H1/H2 Haplotype 3D Regulatory Architecture (H1: 68-kb upstream element + 650-kb neuronal contacts, higher MAPT expression; H2: boundary A–KANSL1 promoter B >600 kb)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "1.8-Mb LD block, ~1-Mb inversion, >2,000 SNPs; 28 differentially accessible 500-bp bins (Wilcoxon, FDR<0.01). H1 shows increased MAPT promoter contact and GTEx MAPT expression; H2 shifts contacts to KANSL1 promoter inside inversion breakpoints. Caveat: may be non-functional byproduct of inversion."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hi_chip_vs_coaccessibility_loop_discordance",
+    "path": "wiki/features/hi_chip_vs_coaccessibility_loop_discordance.md",
+    "action": "create",
+    "title": "HiChIP vs scATAC Co-Accessibility Loop Discordance (~20% overlap; HiChIP = shared/bulk loops, co-accessibility = cell-type-specific loops)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Corces 2020: 2,822,924 co-accessibility pairs vs 833,975 HiChIP predicted interactions (333,730 reproducible in >=2 of 6 regions, 40%); only ~20% overlap. Bulk HiChIP poorly suited to cell-type-specific regulatory loops — reason both are retained."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scatac_seq_archr_harmony",
+    "path": "wiki/assays/scatac_seq_archr_harmony.md",
+    "action": "create",
+    "title": "10x scATAC-seq with ArchR Iterative LSI + Harmony Integration and MAGIC Gene-Activity Imputation (Corces 2020)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "70,631 cells, 24 broad clusters, 359,022 union peaks; harmonic batch integration then Seurat clustering; MAGIC-imputed gene activity scores for marker expression; cluster 18 putative doublets excluded."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "omniatac_bulk_atac_seq",
+    "path": "wiki/assays/omniatac_bulk_atac_seq.md",
+    "action": "create",
+    "title": "Omni-ATAC-seq (Bulk Nuclei; ENCODE DCC Pipeline, IDR 0.05, 50,000 nuclei/replicate)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Corces 2020 bulk arm: 39 donors, 7 brain regions, 186,559 reproducible peaks; 89% of bulk peaks overlap the scATAC union but only 34% of sc peaks are in bulk — scATAC expands the regulatory lexicon >2x."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "hichip_h3k27ac",
+    "path": "wiki/assays/hichip_h3k27ac.md",
+    "action": "create",
+    "title": "H3K27ac HiChIP (Chromatin Looping; 6 Brain Regions, 833,975 Predicted Interactions, 40% Reproducible)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Corces 2020; PTMN excluded (overlaps CAUD), leaving 6 regions; 333,730 interactions reproducible in >=2 regions; used for Tier-2 SNP→gene assignment; weak for cell-type-specific loops."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "rasqual_caqtl_allelic_imbalance",
+    "path": "wiki/assays/rasqual_caqtl_allelic_imbalance.md",
+    "action": "create",
+    "title": "RASQUAL caQTL / Allelic-Imbalance Mapping (WASP + GATK ASEReadCounter, 10% FDR Permutation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Corces 2020 Tier-1 evidence: chromatin-accessibility QTLs and allele-specific accessibility at heterozygous GWAS SNPs (e.g. PICALM rs1237999 effect allele lowers accessibility)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "gkm_svm_motif_disruption_scoring",
+    "path": "wiki/assays/gkm_svm_motif_disruption_scoring.md",
+    "action": "create",
+    "title": "gkm-SVM TF-Motif Disruption Scoring (GkmExplain, In Silico Mutagenesis, deltaSVM; per-cluster ML models)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Corces 2020: gapped k-mer SVM models trained per 24 scATAC clusters to predict SNP-induced TF-binding disruption (e.g. SPI1, KLF4, SOX6, FOS/AP1 motifs); used as Tier-1 variant-effect evidence."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "astrocyte_corces2020_scatac_reference",
+    "path": "wiki/cell_identities/astrocyte_corces2020_scatac_reference.md",
+    "action": "create",
+    "title": "Astrocyte — Corces 2020 scATAC Reference (clusters 13-17; GFAP/FGFR3 accessibility, SOX9/SOX10 motif)",
+    "cl_id": "CL:0000127",
+    "cl_hint": null,
+    "parent": "astrocyte",
+    "notes": "Regionally heterogeneous astrocyte chromatin clusters (13-17); SOX9/SOX10 shared glial motif; contributes bulk region-specific peaks in isocortex/hippocampus annotations; no significant AD/PD heritability enrichment in its peak set."
+  }
+]

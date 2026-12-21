@@ -28,22 +28,19 @@ def test_layer_a_defaults_to_the_static_registry_baseline():
     assert "pending diff" in LAYER_A_TEXT
     assert "ingest_sources" not in LAYER_A_TEXT
     assert "raw/<source_id>/" in LAYER_A_TEXT
-    assert "index.md navigation body" in LAYER_A_TEXT
+    assert "index.md" in LAYER_A_TEXT and "navigation body" in LAYER_A_TEXT
     assert "both control/baseline and treatment/target values" in LAYER_A_TEXT
     assert "multiple write_file calls in the same assistant turn" in LAYER_A_TEXT
     assert re.search(
         r"verify exist via\s+`glob` or `read_file`",
         LAYER_A_TEXT,
     )
-    assert re.search(
-        r"set strictly to `Tier 1` through\s+`Tier 5`",
-        LAYER_A_TEXT,
-    )
-    assert "Tier 5 `Source` must start with `inference` or `hypothesis`" in LAYER_A_TEXT
-    assert 'last_updated: "YYYY-MM-DD"' in LAYER_A_TEXT
-    assert "never invent extra headings" in LAYER_A_TEXT
-    assert "expected page type" in LAYER_A_TEXT
-    assert "Write all\n  wiki/*.md pages" in LAYER_A_TEXT or "wiki/*.md pages" in LAYER_A_TEXT
+    assert "Ingest sources under schema v3" in LAYER_A_TEXT
+    assert "core_signature" in LAYER_A_TEXT
+    assert "NEVER renumber or delete prior `[rN]` entries" in LAYER_A_TEXT
+    assert "lineage_tree.md" in LAYER_A_TEXT
+    assert "feature_index.json" in LAYER_A_TEXT
+    assert "wiki/*.md `id` slugs and `title` headings in English" in LAYER_A_TEXT
     assert re.search(
         r"batch independent reads and writes in the\s+same assistant turn",
         LAYER_A_TEXT,

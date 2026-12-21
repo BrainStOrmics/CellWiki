@@ -1,0 +1,73 @@
+# Dossier: Human Pancreas Cell Topographies — Single-Nucleus RNA-seq and In Situ Sequencing (Tosti et al., 2021)
+
+## Overview
+
+Tosti et al. (Gastroenterology 2021) combine **snRNA-seq** (>120,000 adult nuclei; ~10,528 neonatal) with **in situ sequencing (ISS, CARTANA 83-gene padlock panel + SSAM segmentation-free mapping)** to build a spatially resolved, adult + neonatal human pancreas atlas. The study is notable for four things: (1) a citric-acid/sucrose nuclei-isolation buffer that raised cDNA yield 40–50× over standard lysis; (2) the first systematic sub-classification of **acinar cells into secretory (acinar-s) vs idling (acinar-i) states**, with a PAGA/pseudotime bridge to ductal cells; (3) an **acinar-REG+** (REG3A/REG3G/REG1B-high) inflammatory-adjacent state whose spatial neighbourhood is islet (delta/gamma) + macrophage; and (4) quantitative **islet architecture vs age** (juvenile alpha-mantle/beta-core versus adult admixture) plus islet-centroid spacing (~400 µm) and a **MUC5B+ ductal** interlobular-duct subtype.
+
+## Exocrine compartment
+
+### Acinar cells (~70% of adult nuclei)
+Broad core markers **CPA1/2, PRSS1**, TFs **RBPJL, FOXP2**.
+
+- **acinar-s (secretory)** — ~50% of the transcriptome is digestive enzymes (PNLIP, PRSS1/3, CEL, CELA2B/3A/3B, AMY2A/B, CPA1/2, CPB1, CTRB1/2, CLPS, PLA2G1B, SPINK1, KLK1, CTRC, SYCN); pathways Ribosome / Protein processing in ER / Protein export; SCENIC regulons **XBP1** (UPR-high) plus identity regulons **GATA4, NR5A2, MECOM**. Validated by RNA-FISH (CPB1, AMY2A/B high vs low nuclei; AMY1A probe #503551-C2).
+- **acinar-i (idling)** — digestive enzymes <4% of transcriptome; enriched Insulin signaling, Endocytosis, Glucagon signaling, Protein processing in ER; lacks GATA4/NR5A2/MECOM regulons; a **PAGA central node** linking to ductal and endocrine lineages; pseudotime-intermediate → supports acinar→ductal plasticity; spatially ubiquitous (~80% of tissue).
+- **acinar-REG+** — **REG3A, REG3G, REG1B** high; subset of CPB1+ acinar; linked to ADM/PanIN; spatially closer to islet delta/gamma cells and macrophages (REG3A/PAP is macrophage-chemotactic); absent in neonatal.
+
+### Ductal cells (18.5% of adult nuclei)
+Broad markers **CFTR, ANXA4, SLC4A4**.
+- **Classical ductal** — CFTR, SLC4A4, SCTR (secretory regulators).
+- **MUC5B+ ductal (~1% of ductal)** — MUC5B, TFF1, TFF2, TFF3, CRISP3; separated on PC3; spatially restricted to **interlobular ducts (ISS)**; absent in neonatal (possibly low duct yield).
+- Note: **no centroacinar cells** were identified.
+
+## Endocrine compartment (~6% adult; 22% neonatal)
+Core **GCG** (alpha), **INS** (beta), **PPY** (gamma), **SST** (delta).
+- Neonatal: delta 29% of endocrine (vs 15% adult), alpha 21%, beta 48%, no gamma cluster, and **42 GHRL+ epsilon cells** (GHRL, ACSL1, ANXA13, TRPC4, ASGR1; ACSL1 octanoylates ghrelin).
+- **Beta maturation** (neonatal→adult diffusion-map + DPT, root in neonate; contamination genes CFTR/BICC1/ANXA4 removed; GAM on 105 pseudotime-dependent genes): neonatal-high PDZD2, IGFBP5, CDK6 (proliferation), PLAG1; adult-high CD99, RASD1, SYT16, SCG2, SCG5, CHGB.
+
+## Stromal and vascular compartment
+- **Endothelial (1.9% adult nuclei)** — FLT1, PLVAP, VWF, CD36, SLCO2A1. Neonatal heterogeneity includes an **adult-like**, an **angiogenetic** (morphogenesis/ECM-remodeling) and a **lymphatic** (LYVE1, PDPN, FLT4, PROX1) state — lymphatic EC not seen in adult. Endothelium is the **closest non-epithelial neighbour of islets** (oxygen/glucose sensing support).
+- **Pancreatic stellate cells** — all COL4A1/COL4A2.
+  - **qPSC (quiescent)**: SPARCL1-hi, PDGFRB, FABP4 (retinoid storage), DES, ITGA1.
+  - **aPSC (activated)**: COL5A2, COL6A3, LAMA2, LAMB1, SLIT2, LUM; myofibroblast-like; located in connective tissue/septae (ISS).
+- **Schwann cells (80 nuclei, 0.02%)** — CDH19, S100B, CRYAB, PMP22, SCN7A; GO axonogenesis/synapse assembly; no dedifferentiation or myelin-loss transcripts.
+
+## Immune compartment
+- **Macrophages (0.7% adult nuclei)** — CD74, PTPRC, ZEB2, HLA-DRA, HLA-DRB1, HLA-DPA1; neonatal additionally CD14, CD86, CSF2RA. Neonatal **CellPhoneDB** interactions with angiogenetic endothelium: TAM axis AXL/MERTK/GAS6, NOTCH2 with DLL4/JAG1/JAG2, CD74–APP.
+- **Neonatal lymphocytes** — follicular B (CD19, CR2, CD22, FCER2), T (CD247/CD3Z, CD3G, IL7R). Adult pancreas has few immune cells.
+
+## Methods, QC and caveats
+- **sNuc-seq**: >120,000 adult nuclei + ~10,528 neonatal; mean 1,287 UMIs / 692 genes per nucleus. **Citric acid nuclei buffer** (0.25 M sucrose, 25 mM citric acid) → 40–50× cDNA; DSP/methanol/RNase inhibitors failed.
+- **SoupX** ambient correction (PRSS1-based); QC 150–400 to 2,000–5,000 genes, <3% mito; pruned **acinar+ductal doublet clusters (CFTR+PRSS1+)**.
+- Louvain resolution 1.0, 30 PCs; **Seurat v3 CCA integration** with 5 prior scRNA-seq islet datasets — sNuc-seq enriches exocrine, scRNA-seq enriches endocrine.
+- **pySCENIC** (30,000-nucleus downsample): TF–target modules → motif-enriched direct targets → regulon activity score (RAS) on UMAP.
+- **RNAscope v2** (CPB1 #569891, RBPJL #581131, AMY1A #503551-C2, REG3A #312061; 2 mm snap-frozen → 14–16 h 10% formalin → FFPE; 4 µm); **Mask R-CNN** nuclei segmentation (COCO-pretrained, DAPI-channel fine-tune, <150 px filtered); binary thresholding + 3-iteration dilation; **k-means (k=3)** high/low/negative abundance classes.
+- **ISS (CARTANA)**: 4 probes/gene, 6-base barcodes, 83 targets, Neurokit 1010-01, lipofuscin quenching (30 s). **SSAM**: KDE maps (Gaussian, 3 µm), pixel-wise Pearson vs signature, total-expression threshold 0.005, r<0.3 inconclusive; mRNA spots >10 µm from same-type nearest neighbour discarded (51–65% exclusion).
+- **Neighbourhood analyses**: 800 µm radius in 200 equal-spaced distance rings; co-occurrence probability matrices; "vortex" observed/expected ratio plots.
+- **Caveats**: high spot-exclusion rates may bias spatial maps; neonatal absence of MUC5B+ ductal may be sampling; acinar heterogeneity/interconversion unverified functionally (no mature acinar in vitro model).
+
+## Spatial topography highlights
+Islets: alpha–beta mutual proximity; delta/gamma second/third nearest (20–80 µm); endothelial closest non-epithelial. Juvenile **alpha in mantle (first 40 µm) and beta in core** — a trend diminishing with age; small islets (radius <40 µm) more frequent in juvenile; **islet-centroid minimum spacing ~400 µm** in both juvenile and adult.
+
+---
+
+```json entity-manifest
+[
+  {"type": "context", "id": "tosti2021_human_pancreas_snucseq_iss_atlas", "action": "create", "title": "Human Pancreas snRNA-seq + In Situ Sequencing Topography Atlas (Tosti 2021; >120,000 adult nuclei + neonatal; 83-gene ISS/SSAM)", "cl_id": null, "parent": null, "notes": "Paper context for Tosti 2021 Gastroenterology. Adult (30-77y) + neonatal (1-day) pancreas, plus 1.5y juvenile ISS donor; citric-acid/sucrose nuclei buffer (40-50x cDNA), SoupX, Seurat v3 CCA with 5 islet scRNA-seq datasets, pySCENIC, RNAscope v2, CARTANA ISS + SSAM."},
+  {"type": "cell_identity", "id": "pancreatic_acinar_cell_reg1a", "action": "update", "title": "Pancreatic Acinar Cell (REG1A-marked; FOXA2/FOXA3 program) — subdivided into acinar-s vs acinar-i", "cl_id": "CL:0002079", "parent": "epithelial_cell", "notes": "Update from Tosti 2021: ~70% of adult nuclei; CJM markers CPA1/2, PRSS1; TFs RBPJL, FOXP2; acinar-s vs acinar-i sub-states plus acinar-REG+; PAGA central node (acinar-i) connecting ductal/endocrine."},
+  {"type": "cell_identity", "id": "pancreatic_acinar_secretory_state", "action": "create", "title": "acinar-s — Secretory Acinar State (~50% of transcriptome = digestive enzymes; XBP1/GATA4/NR5A2/MECOM regulons)", "cl_id": "CL:0002079", "parent": "pancreatic_acinar_cell_reg1a", "notes": "High UMI/nucleus; PNLIP, PRSS1/3, CEL, CELA2B/3A/3B, AMY2A/B, CPA1/2, CPB1, CTRB1/2, CLPS, PLA2G1B, SPINK1, KLK1, CTRC, SYCN; Ribosome + ER protein processing + protein export enriched; SCENIC XBP1 (UPR), GATA4, NR5A2, MECOM (identity, acinar-s only); CREB3L1 shared with acinar-i; validated by RNA-FISH (CPB1, AMY2A/B hi vs lo)."},
+  {"type": "cell_identity", "id": "pancreatic_acinar_idling_state", "action": "create", "title": "acinar-i — Idling Acinar State (<4% digestive enzyme transcriptome; PAGA central node; pseudotime intermediate acinar→ductal)", "cl_id": "CL:0002079", "parent": "pancreatic_acinar_cell_reg1a", "notes": "Enriched Insulin signaling, Endocytosis, Glucagon signaling, Protein processing in ER; lacks GATA4/NR5A2/MECOM regulons; connects to ductal and endocrine clusters in PAGA; spatially ubiquitous (~80% of tissue); no specific neighbourhood."},
+  {"type": "cell_identity", "id": "pancreatic_acinar_reg3a_acute_ductal_metaplasia_like", "action": "create", "title": "acinar-REG+ — REG3A/REG3G/REG1B-High Acinar State (ADM/PanIN-linked; islet-delta/gamma and macrophage-adjacent)", "cl_id": "CL:0002079", "parent": "pancreatic_acinar_cell_reg1a", "notes": "Subset of CPB1+ acinar cells; spatially closer to islet delta/gamma cells and macrophages (REG3A/PAP chemotactic for macrophages); RNAscope REG3A probe #312061; absent in neonatal."},
+  {"type": "cell_identity", "id": "pancreatic_ductal_cell_cftr", "action": "update", "title": "Pancreatic Ductal Cell (CFTR+ ANXA4+ SLC4A4+ SCTR+; classical ductal)", "cl_id": "CL:0002078", "parent": "epithelial_cell", "notes": "Update from Tosti 2021: 18.5% of adult nuclei; classical ductal = CFTR, ANXA4, SLC4A4, SCTR (secretory regulators); no centroacinar cells identified; no LHX1/MUC1 subpopulation resolved."},
+  {"type": "cell_identity", "id": "pancreatic_ductal_muc5b_interlobular", "action": "create", "title": "MUC5B+ Ductal Cell (~1% of ductal; MUC5B, TFF1/2/3, CRISP3) — Interlobular-Duct-Localized by ISS", "cl_id": "CL:0002078", "parent": "pancreatic_ductal_cell_cftr", "notes": "Small PC3-separated subtype; spatial localization to interlobular ducts by ISS; absent in neonatal dataset (possibly sampling)."},
+  {"type": "cell_identity", "id": "pancreatic_islet_alpha_cell_gcg", "action": "create", "title": "Pancreatic Islet Alpha Cell (GCG+; juvenile mantle-enriched, first 40 µm)", "cl_id": "CL:0000171", "parent": "epithelial_cell", "notes": "Endocrine compartment ~6% adult nuclei / 22% neonatal; alpha 21% of neonatal endocrine; juvenile ISS shows alpha enriched in mantle (first 40 µm) with beta in core; trend diminishes in adults; alpha-beta mutual proximity, delta/gamma 2nd/3rd nearest (20-80 µm)."},
+  {"type": "cell_identity", "id": "pancreatic_islet_beta_cell_ins_maturation", "action": "create", "title": "Pancreatic Islet Beta Cell (INS+; neonatal→adult maturation, diffusion-map pseudotime)", "cl_id": "CL:0000169", "parent": "epithelial_cell", "notes": "Beta 48% of neonatal endocrine; maturation gradient: neonatal-high PDZD2, IGFBP5, CDK6 (proliferation), PLAG1; adult-high CD99, RASD1, SYT16, SCG2, SCG5, CHGB; DPT root in neonatal; 105 pseudotime-dependent genes (GAM); contamination genes CFTR/BICC1/ANXA4 removed before modeling; beta in islet core in juvenile, diminishes with age."},
+  {"type": "cell_identity", "id": "pancreatic_islet_epsilon_cell_ghrl", "action": "create", "title": "Pancreatic Epsilon Cell (GHRL+; ACSL1+ ANXA13+ TRPC4+ ASGR1+) — 42 cells in neonatal panel only", "cl_id": "CL:0002108", "parent": "epithelial_cell", "notes": "Neonatal-restricted cluster; ACSL1 octanoylates ghrelin; delta 29% of neonatal endocrine vs 15% adult; no gamma cluster in neonatal."},
+  {"type": "cell_identity", "id": "pancreatic_stellate_cell_quiescent", "action": "create", "title": "Quiescent Pancreatic Stellate Cell (qPSC; SPARCL1-hi PDGFRB+ FABP4+ DES+ ITGA1+; COL4A1/COL4A2)", "cl_id": "CL:0002410", "parent": "fibroblast", "notes": "Retinoid storage (FABP4); COL4A1/COL4A2 shared with aPSC; ISS-validated in connective tissue/septae."},
+  {"type": "cell_identity", "id": "pancreatic_stellate_cell_activated", "action": "create", "title": "Activated Pancreatic Stellate Cell (aPSC; COL5A2+ COL6A3+ LAMA2+ LAMB1+ SLIT2+ LUM+; myofibroblast-like)", "cl_id": "CL:0002410", "parent": "fibroblast", "notes": "Fibrogenesis/migration program; myofibroblast-like; spatially located in connective tissue/septae by ISS; precursor to fibrotic stroma."},
+  {"type": "cell_identity", "id": "pancreatic_neonatal_lymphatic_endothelial", "action": "create", "title": "Lymphatic Endothelial Cell — Neonatal Pancreas (LYVE1+ PDPN+ FLT4+ PROX1+)", "cl_id": "CL:0002138", "parent": "endothelial_cell", "notes": "Detected only in the neonatal pancreas dataset, not adult; endothelial overall FLT1, PLVAP, VWF, CD36, SLCO2A1; neonatal endothelium also contains adult-like and angiogenetic states; endothelium is closest non-epithelial neighbour of islets."},
+  {"type": "cell_identity", "id": "pancreatic_myeloid_cell_hla_dr_cd74", "action": "create", "title": "Pancreas Macrophage (CD74+ PTPRC+ ZEB2+ HLA-DRA/DRB1/DPA1+; neonatal CD14+ CD86+ CSF2RA+)", "cl_id": "CL:0000235", "parent": "macrophage", "notes": "0.7% of adult nuclei; neonatal CellPhoneDB to angiogenetic endothelium: TAM axis (AXL, MERTK, GAS6), NOTCH2 with DLL4/JAG1/JAG2, CD74-APP."},
+  {"type": "cell_identity", "id": "pancreatic_schwann_cell_cdh19", "action": "create", "title": "Pancreas Schwann Cell (CDH19+ S100B+ CRYAB+ PMP22+ SCN7A+; 0.02% of nuclei)", "cl_id": "CL:0002573", "parent": "schwann_cell", "notes": "80 nuclei; GO axonogenesis and synapse organization/assembly; no dedifferentiation or myelin-loss transcripts."},
+  {"type": "assay", "id": "citric_acid_sucrose_nuclei_isolation_pancreas", "action": "create", "title": "Citric Acid–Sucrose Nuclei Isolation Buffer (0.25 M sucrose, 25 mM citric acid; 40–50× cDNA yield gain, Tosti 2021)", "cl_id": null, "parent": null, "notes": "Key methodological innovation: vs standard lysis yields 40-50x cDNA; DSP, methanol, RNase inhibitors all failed; SoupX (PRSS1-based) ambient correction; QC 150/400-2000/5000 genes, <3% mito; acinar+ductal doublets (CFTR+PRSS1+) pruned."},
+  {"type": "assay", "id": "iss_padlock_probe_ssam_segmentation_free", "action": "create", "title": "In Situ Sequencing (CARTANA; 83-gene padlock/RCA) with SSAM Segmentation-Free Cell Mapping and Vortex Neighbourhood Analysis", "cl_id": null, "parent": null, "notes": "4 DNA probes/gene (6-base barcodes, ≥2-base Hamming); 4 µm FFPE; Neurokit 1010-01; lipofuscin quenching (30 s). SSAM: Gaussian KDE 3 µm, pixel-wise Pearson vs signature, total-expression threshold 0.005, r<0.3 inconclusive; mRNA spots >10 µm from same-type NN discarded (51-65% exclusion). Neighbourhood: 800 µm radius, 200 distance rings, co-occurrence probability matrices, vortex observed/expected ratios."}
+]
+```

@@ -1,0 +1,156 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "nsclc_neoadjuvant_anti_pd1_atlas_liu2025",
+    "path": "wiki/contexts/nsclc_neoadjuvant_anti_pd1_atlas_liu2025.md",
+    "action": "create",
+    "title": "NSCLC Neoadjuvant Anti-PD-1 + Chemotherapy Single-Cell Immune Atlas (Liu 2025; 234 patients, 1.25M CD45+ cells, 51 subtypes)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Real-world prospective neoadjuvant anti-PD-1 chemo cohort; 10x 5' scRNA + scTCR; MPR/pCR (RVT%) and RFS endpoints; NMF rank=5 TIME subtypes; extends Liu 2021 temporal tracing cohort."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "time_subtype_classification_nmf5",
+    "path": "wiki/features/time_subtype_classification_nmf5.md",
+    "action": "create",
+    "title": "TIME Subtype Classification (TIME-NK, TIME-BE, TIME-Teff, TIME-Treg, TIME-Mye) — NMF rank=5 on immune-subtype proportions",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Patient-level NMF clustering (222 pts, ≥500 immune cells); MPR 75.9/68.6/64.0/6.5/36.0%; TIME-NK/TIME-Teff best RFS; TIME-Treg worst; rank chosen by cophenetic/co-occurrence."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_fgfbp2_cd16hi_cytotoxic",
+    "path": "wiki/cell_identities/nk_fgfbp2_cd16hi_cytotoxic.md",
+    "action": "create",
+    "title": "FGFBP2+ CD16hi Cytotoxic NK Cell (NK_CD16hi_FGFBP2; PRF1hi GZMBhi PDCD1-)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "FCGR3A^hi; PRF1^hi GZMB^hi; PDCD1^-; TIME-NK archetype; pairs with NK_CD16low_GZMK (CD56bright CD16lo)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_cd16low_gzmk",
+    "path": "wiki/cell_identities/nk_cd16low_gzmk.md",
+    "action": "create",
+    "title": "CD56bright CD16lo GZMK+ Classical NK Cell (NK_CD16low_GZMK)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "CD56^bright CD16^lo / FCGR3A^lo; GZMK+ classical NK; TIME-NK-enriched."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_nk_like_fgfbp2_cytotoxic",
+    "path": "wiki/cell_identities/cd8_nk_like_fgfbp2_cytotoxic.md",
+    "action": "create",
+    "title": "FGFBP2+ Cytotoxic NK-like CD8+ T Cell (CD8T_NK-like_FGFBP2; CD3+/GNLY+/KLRD1+, PDCD1-)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "TCR+ hybrid T/NK; PRF1^hi GZMB^hi; PDCD1^-; highest clonal expansion in TIME-NK; minimal TCR sharing with terminal Tex -> distinct from exhaustion lineage; enriched in chemo-only MPR (NSCLC n=9, TNBC); carboplatin/cisplatin pretreatment ↑ NK92 killing (CD107a)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_mait_klrb1",
+    "path": "wiki/cell_identities/cd8_t_mait_klrb1.md",
+    "action": "create",
+    "title": "MAIT Cell (CD8T_MAIT_KLRB1; KLRB1, CEBPD, LTB, IL7R, TCF7hi)",
+    "cl_id": "CL:0000911",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "KLRB1, CEBPD, LTB, IL7R, TCF7^hi, GZMK medium; enriched in TIME-Teff / MPR."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_trm_znf683",
+    "path": "wiki/cell_identities/cd8_t_trm_znf683.md",
+    "action": "create",
+    "title": "Tissue-Resident Memory CD8+ T Cell (CD8T_Trm_ZNF683; ZNF683, CXCR6, ITGAE)",
+    "cl_id": "CL:0000905",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "ZNF683, CXCR6, ITGAE; TIME-Teff-enriched; lung Trm program."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_ccr8_treg",
+    "path": "wiki/cell_identities/cd4_t_ccr8_treg.md",
+    "action": "create",
+    "title": "CCR8+ Activated Treg (CCR8+ Treg; TNFRSF4/18hi, FOXP3/IL2RA/CTLA4hi)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Highest immunosuppressive potential; CXCR3+ Th1-like subset; expanded clonotypes (1,672 in 214 pts); pre-treatment IHC highest in Treg-hi non-MPR; anti-CCR8 + anti-PD-1 rationale."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_treg_proliferating",
+    "path": "wiki/cell_identities/cd4_t_treg_proliferating.md",
+    "action": "create",
+    "title": "Proliferating Treg (MKI67hi STMN1hi CCR8-medium)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "MKI67/STMN1 high; TNFRSF4/18, CCR8 medium; CXCR3+; enriched in TIME-Treg."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_isg15",
+    "path": "wiki/cell_identities/cd8_t_isg15.md",
+    "action": "create",
+    "title": "ISG15+ Interferon-Stimulated CD8+ T Cell (CD8T_ISG15)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "ISG15, IFIT2, IFIT3 high; Gzmk-variable; IFN-responsive state present in TIME."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "texp_fraction_prognostic_axis",
+    "path": "wiki/features/texp_fraction_prognostic_axis.md",
+    "action": "create",
+    "title": "Texp% of Tex-Relevant CD8+ T Cells as Recurrence Predictor (HR 0.49 per 10%; AUC 0.701; non-MPR AUC 0.736)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Computed from Tex-relevant cells sharing TCRs with expanded terminal Tex; reduced checkpoint genes, ↑GZMK/IL7R; best predictor of RFS; independent of PRR; external validation in OAK (OS) and oral cavity SCC neoadjuvant cohort."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ccr8_treg_clonal_expansion_risk",
+    "path": "wiki/features/ccr8_treg_clonal_expansion_risk.md",
+    "action": "create",
+    "title": "CCR8+ Treg Clonal Expansion Risk Factor (# expanded CCR8+ Treg clonotypes ≥9; proportion of CCR8+ Tregs in Tregs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Univariate Cox: increased recurrence risk; Treg-hi vs Treg-low non-MPR (42 vs 51 pts); Treg-hi spans all TIME subtypes; Treg-hi lowest Texp%; highest number/expansion in TIME-Treg."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "mature_tls_cd21_dclamp_axis",
+    "path": "wiki/features/mature_tls_cd21_dclamp_axis.md",
+    "action": "create",
+    "title": "Mature TLS (CD21+ DC-LAMP+) vs Immature TLS (CD21- DC-LAMP-) by mIF — Linked to TIME-BE and MPR",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "B cell aggregates + Tfh + DC components; CD20+ aggregates most abundant in TIME-BE; MPR pts with B cell aggregates had more mature TLS; complements tls_program_nmf2."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_tcr_10x_5p_paired",
+    "path": "wiki/assays/scrna_tcr_10x_5p_paired.md",
+    "action": "create",
+    "title": "Paired 10x 5' scRNA-seq + Human TCR Library (CellRanger 6.1.2; NovoSeq 6000)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "5' GEX + V(D)J; Clonal expansion definition ≥3 cells/identical TCRα+β clonotype; used for Tex-relevant clonotype tracing and CCR8+ Treg expansion."
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "page_type": "cell_identity",
+    "page_id": "samphi_scar_associated_macrophage_trem2_cd9",
+    "path": "wiki/cell_identities/samphi_scar_associated_macrophage_trem2_cd9.md",
+    "action": "create",
+    "title": "Scar-Associated Macrophage (SAMΦ) — TREM2+ CD9+ CD163+ TIMD4− SPP1+ IL1B+ (Cirrhosis-Expanded)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Ramachandran 2019 clusters MP(4)/MP(5) → SAMΦ(1)/SAMΦ(2). Core pos TREM2, CD9, SPP1, IL1B, LGALS3, CCR2, TNFSF12; CD163+; TIMD4−, MNDA RNA-down. Monocyte-derived, terminally differentiated; no KC↔SAMΦ trajectory. Expanded in cirrhosis, scar-restricted (smFISH TREM2 + collagen). Pro-fibrogenic: conditioned media ↑ HSC fibrillar collagen; up SPP1/LGALS3/CCL2/CXCL8/PDGFB/VEGFA. TFs HES1, EGR2. Cycling SAMΦ subpopulation expands. Cross-species match to mouse mMP(2). NAFLD deconvolution shows expansion in NASH with fibrosis score. Distinct from tumour TAM entries (macro_spp1_trem2_suppressive_tnbc, spp1_macrophage)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kupffer_cell_timd4_marco_fibrosis_loss",
+    "path": "wiki/cell_identities/kupffer_cell_timd4_marco_fibrosis_loss.md",
+    "action": "create",
+    "title": "Kupffer Cell Fibrotic-Loss Substate — TIMD4− MARCO+ KC(2) Selectively Depleted in Cirrhosis (KC(1) TIMD4+ Retained)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "kupffer_cell_cd163_vsig4",
+    "notes": "Ramachandran 2019 clusters MP(6)/MP(7) → KC(1) TIMD4+MARCO+CD163+ vs KC(2) TIMD4− MARCO+CD163+. TIMD4+ KC numbers EQUAL healthy vs cirrhotic; selective loss of MARCO+ KC(2) in fibrosis. KC signature = metagene C; topographically distinct from SAMΦ. Refines kupffer_cell_cd163_vsig4 by adding the TIMD4/MARCO stratification."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "saendo1_profibrogenic_plvap_vwa1_scar",
+    "path": "wiki/cell_identities/saendo1_profibrogenic_plvap_vwa1_scar.md",
+    "action": "create",
+    "title": "Scar-Associated Endothelial Cell, Pro-Fibrogenic Type — CD34+ PLVAP+ VWA1+ (SAEndo(1); Endo(6), Cirrhosis-Expanded)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Ramachandran 2019 Endo(6) = SAEndo(1). CD34+ PLVAP+ VWA1+; expanded in cirrhosis, scar-restricted. Pro-fibrogenic metagene (signature A) incl. PDGFD, PDGFB, LOX, LOXL2 (ECM organisation ontology). Present in fibrotic niche alongside SAMΦ and SAMes. Not equivalent to tumour-angiogenic ESM1+ EC (endothelial_esm1_tumor_angiogenic) or HEV-like ACKR1+ EC (endothelial_ackr1_hev_like)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "saendo2_immunomodulatory_ackr1_scar",
+    "path": "wiki/cell_identities/saendo2_immunomodulatory_ackr1_scar.md",
+    "action": "create",
+    "title": "Scar-Associated Endothelial Cell, Immunomodulatory Type — CD34+ PLVAP+ ACKR1+ (SAEndo(2); Endo(7), Cirrhosis-Expanded)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Ramachandran 2019 Endo(7) = SAEndo(2). CD34+ PLVAP+ ACKR1+; expanded in cirrhosis, scar-restricted. Immunomodulatory metagene (signature B); ACKR1 is the most discriminatory marker and regulates leucocyte recruitment. Cirrhotic ECs ↑ PLVAP/CD34/ACKR1 and ↑ leucocyte transmigration in flow adhesion; attenuated by ACKR1 knockdown. Cirrhotic ECs also ↑ JAG1 (Notch-axis substrate for SAMes)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "sames_scar_associated_mesenchymal_pdgfra",
+    "path": "wiki/cell_identities/sames_scar_associated_mesenchymal_pdgfra.md",
+    "action": "create",
+    "title": "Scar-Associated Mesenchymal Cell (SAMes) — PDGFRA+ COL1A1/COL1A2/COL3A1 TIMP1+ (Cirrhosis-Expanded; HSC-Derived)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Ramachandran 2019 Mes(3). PDGFRA+; high COL1A1/COL1A2/COL3A1; expanded in cirrhosis; maps to fibrotic niche. SAMesB = OSR1+ subcluster (portal-fibroblast markers; periportal in healthy, scar-associated in disease). Human HSC → SAMes trajectory (pseudotime + RNA velocity): ↑ COL1A1/A2/A3, TIMP1; ↓ RGS5, IGFBP5, ADAMTS1, GEM. Collagen I/III restricted to mesenchymal lineage across all clusters. Target of SAEndo JAG1/JAG2/DLL4→NOTCH3 and SAMΦ TNFSF12/PDGFB signalling."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hsc_rgs5_homeostatic_scar_excluded",
+    "path": "wiki/cell_identities/hsc_rgs5_homeostatic_scar_excluded.md",
+    "action": "create",
+    "title": "Homeostatic Hepatic Stellate Cell — RGS5+ (Mes(2)); Absent from the Fibrotic Niche",
+    "cl_id": "CL:0000632",
+    "cl_hint": null,
+    "parent": "hepatic_stellate_cell",
+    "notes": "Ramachandran 2019 Mes(2): RGS5+ HSC; explicitly absent from the fibrotic niche. RGS5, IGFBP5, ADAMTS1, GEM downregulated along HSC→SAMes trajectory. Complements hepatic_stellate_cell (COL1A1/ACTA2/DES) by defining the homeostatic mesenchyme that is displaced in cirrhosis."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibrotic_neck_tnfsf12_pdgfb_samphi_to_sames_axis",
+    "path": "wiki/features/fibrotic_neck_tnfsf12_pdgfb_samphi_to_sames_axis.md",
+    "action": "create",
+    "title": "SAMΦ → SAMes Pro-Fibrogenic Axis (TNFSF12→TNFRSF12A and PDGFB→PDGFRA, plus EGFR ligands)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ramachandran 2019 CellPhoneDB within fibrotic niche. SAMΦ supplies TNFSF12 and PDGFB and EGFR ligands to PDGFRA+ SAMes. Both TNFSF12 and PDGF-BB induce primary human HSC proliferation; blocked by TNFRSF12A and PDGFRA blockade. SAMΦ conditioned media ↑ human HSC proliferation ex vivo. Druggable intra-scar pathway."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibrotic_neck_saendo_jag_notch3_axis_dbz",
+    "path": "wiki/features/fibrotic_neck_saendo_jag_notch3_axis_dbz.md",
+    "action": "create",
+    "title": "SAEndo → SAMes JAG1/JAG2/DLL4 → NOTCH3 Axis (DBZ- and NOTCH3-knockdown-Sensitive)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ramachandran 2019 CellPhoneDB. SAEndo (cirrhotic ECs, JAG1-high) supply non-canonical Notch ligands JAG1/JAG2/DLL4 to NOTCH3 on PDGFRα+ SAMes. NOTCH3 localised in fibrotic niche. Cirrhotic EC + primary HSC co-culture ↑ fibrillar collagen; inhibited by Notch inhibitor dibenzazepine (DBZ); NOTCH3 knockdown in HSC ↓ fibrillar collagen."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fibrotic_niche_three_cell_scar_core",
+    "path": "wiki/features/fibrotic_niche_three_cell_scar_core.md",
+    "action": "create",
+    "title": "The Hepatic Fibrotic Niche — Co-Localised SAMΦ + SAEndo + SAMes Ternary Scar Core",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ramachandran 2019. Topographical co-localisation of SAMΦ (TREM2+CD9+), SAEndo (CD34+PLVAP+VWA1+/ACKR1+) and SAMes (PDGFRA+) within collagen-positive septae, validated by smFISH/RNAscope Hs-TREM2, multiplex IF (tyramide Cy3/Cy5/Fluorescein) and AMEC-CLEC4M IHC. Reciprocal ligand-receptor wiring (TNFSF12-TNFRSF12A, PDGFB-PDGFRA, JAG1-NOTCH3). Druggable targets: TNFRSF12A, PDGFRA, NOTCH."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kupffer_timd4_marco_selective_fibrotic_loss",
+    "path": "wiki/features/kupffer_timd4_marco_selective_fibrotic_loss.md",
+    "action": "create",
+    "title": "Selective Loss of TIMD4− MARCO+ Kupffer Cells (KC(2)) in Human Cirrhosis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ramachandran 2019. TIMD4+ KC numbers equal healthy vs cirrhotic liver, but MARCO+ TIMD4− KC(2) are selectively depleted in fibrosis. Separates homeostatic KC(1) retention from KC(2) fibrosis-associated attrition; complements kupffer_cell_cd163_vsig4 and NAFLD SAMΦ expansion (rising with NAS/fibrosis score across two independent cohorts)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "samphi_profibrogenic_metagene_module1",
+    "path": "wiki/features/samphi_profibrogenic_metagene_module1.md",
+    "action": "create",
+    "title": "SAMΦ Module 1 (PBMC → SAMΦ Activation Program) — SPP1 / LGALS3 / CCL2 / CXCL8 / PDGFB / VEGFA",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ramachandran 2019 monocyte→SAMΦ transition up-program: SPP1, LGALS3, CCL2, CXCL8, PDGFB, VEGFA (fibrosis + angiogenesis ontologies); coordinated with TFs HES1 and EGR2. Encodes the pro-fibrogenic, pro-angiogenic secretion programme of scar-associated macrophages."
+  },
+  {
+    "page_type": "context",
+    "page_id": "human_cirrhotic_liver_cd45_npc_ramachandran2019",
+    "path": "wiki/contexts/human_cirrhotic_liver_cd45_npc_ramachandran2019.md",
+    "action": "create",
+    "title": "Human Cirrhotic vs Healthy Liver CD45+ / CD45− NPC Atlas (Ramachandran 2019; 66,135 cells, 10 livers, 10x 3' v2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "FACS-sorted CD45+ and CD45− NPC fractions from 5 healthy and 5 cirrhotic human livers; parallel PBMC (CD45+CD66b−) reference. CXCR4-high tissue-residency filter excludes contaminating blood clusters 1 and 13. Dissociation <3 h; wedge biopsy of non-ischaemic liver. Mouse CCl4 comparator (24 h after last injection). Open browser livercellatlas.mvm.ed.ac.uk. Cross-disease complement to aizarani2019_human_liver_atlas and liver_cancer_time_timelaser_xue2022."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_10x_3p_liver_cd45_sort_ramachandran2019",
+    "path": "wiki/assays/scrna_10x_3p_liver_cd45_sort_ramachandran2019.md",
+    "action": "create",
+    "title": "Liver CD45+/CD45− FACS-Sorted 10x 3' scRNA-seq Workflow (Pronase/Collagenase B dissociation; <3 h pre-encapsulation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Dissociation: pronase 5 mg/ml, collagenase B, DNase; wedge biopsy of non-ischaemic liver pre-vascular-inflow. Parallel PBMC (CD45+CD66b−) reference for residency filter (CXCR4). Mouse-work dissociation: collagenase D + collagenase V + dispase + DNase; CCl4 model 24 h after final injection. Fixation/imaging: 4% NBF 24 h → FFPE; tyramide-Cy3/Cy5/Fluorescein multiplex IF; RNAscope smFISH (Hs-TREM2, ACD 420498); AMEC CLEC4M IHC; AxioScan.Z1 20×/40×. Flow-based adhesion assay for ACKR1-mediated leucocyte transmigration."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "sc_aggregation_cross_species_human_mouse_liver",
+    "path": "wiki/assays/sc_aggregation_cross_species_human_mouse_liver.md",
+    "action": "create",
+    "title": "Cross-Species Human–Mouse scRNA Cluster Aggregation (CCA) Validating Conserved Scar Macrophage States",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ramachandran 2019: canonical correlation analysis (CCA) between human cirrhotic liver MP clusters and murine CCl4-fibrosis MP clusters. hSAMΦ clusters with mouse mSAMΦ (mMP(2)), a Cd9+Trem2+Spp1+Lgals3+ injury-specific population expanded in murine fibrosis; mSAMΦ co-culture ↑ fibrillar collagen in quiescent murine HSC. Supports translational conservation of the scar macrophage state."
+  }
+]

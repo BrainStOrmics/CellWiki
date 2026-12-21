@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "mouse_otic_neuronal_lineage_sun2022",
+    "path": "wiki/contexts/mouse_otic_neuronal_lineage_sun2022.md",
+    "action": "create",
+    "title": "Mouse Otic Neuronal Lineage Multi-Age Atlas (E9.5/E11.5/E13.5; Foxg1Cre-Ai9, 10x scRNA-seq, Sun 2022)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "9,485/24,747/31,484 cells at E9.5/E11.5/E13.5 from Foxg1-IRES-Cre;Rosa26-Ai9 otic/periotic tissue; smFISH + immunostaining + Myt1-EGFPiCre, Tlx3-Cre, Dll1-CreER, Shox2-3xV5-P2A-Cre, Casz1-3xHA-P2A-Tdtomato fate mapping; 12→12→10 main clusters."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_neuroblast_early",
+    "path": "wiki/cell_identities/otic_neuroblast_early.md",
+    "action": "update",
+    "title": "Early Delaminating Otic Neuroblast (Neurog1-High, Insm1+ Shox2+; E9.5 committed CVG)",
+    "cl_id": "CL:0000151",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Add Sun 2022 CVG-enriched markers Gadd45g, Tmsb4x, Hes6, Miat, Dll1 (all Neurod1 co-expressing); Insm1/Shox2 co-activation defines commitment; Myt1 still absent; Epcam residual; 10 cells only."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_neuroblast_late",
+    "path": "wiki/cell_identities/otic_neuroblast_late.md",
+    "action": "update",
+    "title": "Undifferentiated Cochleovestibular Ganglion Neuroblast (E11.5-5-1 / E13.5-3-2; Neurod1+ Insm1+ Sox2+ Myt1−)",
+    "cl_id": "CL:0000151",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Extend with Neurog1-high proliferative state (Mki67, Top2a, Pclaf, Birc5, Cenpf, Hmgb2, Ccnd1); Myt1+ marks exit from this state; pseudotime shows E13.5 undiff-CVG is younger than E11.5 differentiating SGN."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_vestibular_ganglion_neuron",
+    "path": "wiki/cell_identities/otic_vestibular_ganglion_neuron.md",
+    "action": "create",
+    "title": "Vestibular Ganglion Neuron (VGN; Tlx3+ Myt1+ Shox2+ Casz1+ Epha5−)",
+    "cl_id": "CL:0000100",
+    "cl_hint": null,
+    "parent": "otic_neuroblast_late",
+    "notes": "VGN lineage; Tlx3 VGN-specific, validated by Tlx3-Cre;Ai9 fate mapping; Onecut1/Onecut2 enriched at E11.5; permanent Myt1/Casz1/Shox2 through adult Map2+ neurons; larger cell bodies than SGNs; bifurcates into VGN-1 (Sall3+) and VGN-2 (Gata3+) by E13.5."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_vestibular_ganglion_neuron_1_sall3",
+    "path": "wiki/cell_identities/otic_vestibular_ganglion_neuron_1_sall3.md",
+    "action": "create",
+    "title": "VGN-1 Superior Vestibular Neuron (Tlx3+ Sall3+ Pvalb+ Gata3−)",
+    "cl_id": "CL:0000100",
+    "cl_hint": null,
+    "parent": "otic_vestibular_ganglion_neuron",
+    "notes": "E13.5-3-3 (195 cells); Sall3-specific within VGNs and absent in SGNs (Tlx3-Cre;Ai9 + Sall3/Tuj1/Tdtomato triple label); Fam19a2, Snhg11, Prph, Kazald1, Rasgrp2, Ablim1, Adgrb1, Meg3, Vcan, Ubash3b, Ndst4, Rbms3, Synn; primarily superior VGNs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_vestibular_ganglion_neuron_2_gata3",
+    "path": "wiki/cell_identities/otic_vestibular_ganglion_neuron_2_gata3.md",
+    "action": "create",
+    "title": "VGN-2 Vestibular Neuron (Tlx3+ Gata3+ Casz1-high Lypd1+ Meis2+ Sall3-low)",
+    "cl_id": "CL:0000100",
+    "cl_hint": null,
+    "parent": "otic_vestibular_ganglion_neuron",
+    "notes": "E13.5-3-4 (174 cells); Casz1-high; Gria2, Anxa6, Crim5, Id4, Lrrtm3, Fstl1, Calb1, Susd4, Rbp1, Sv2b, Dlgap1, Runx1, Ostf1, Cnr1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_spiral_ganglion_neuron",
+    "path": "wiki/cell_identities/otic_spiral_ganglion_neuron.md",
+    "action": "create",
+    "title": "Spiral Ganglion Neuron (SGN; Epha5+ Myt1+ Shox2-high Casz1+ Tlx3− Sall3−)",
+    "cl_id": "CL:0000101",
+    "cl_hint": null,
+    "parent": "otic_neuroblast_late",
+    "notes": "SGN lineage; Epha5 and transient Shh (E13.5) distinguish from VGN; Meis2 enriched at E11.5; Igfbp1, Spp1, Rgs4, Alcam, Chrdl1, Thsd7a, Ntng1, Adarb2, Nhlh1, Nell2, Myo6, Sncg; Lypd1 turned on only in a small fraction at E13.5; no SGN subtype detectable at E13.5 (four adult subtypes emerge shortly after)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_inner_ear_glia",
+    "path": "wiki/cell_identities/otic_inner_ear_glia.md",
+    "action": "create",
+    "title": "Inner-Ear Glia (NCC-Derived; Sox10+ Mpz+ Plp1+)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "E11.5-3 (946) Sox10+ and E13.5-4 (640) Mpz+/Plp1+; NCC-derived (Pax3+) and Tdtomato−/Myt1−/Shox2−, keeping them distinct from the Foxg1-lineage CVG; lineage separation from CVG established by fate mapping."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_epithelium_tbx1_ov",
+    "path": "wiki/cell_identities/otic_epithelium_tbx1_ov.md",
+    "action": "create",
+    "title": "Otic Vesicle Epithelium (Tbx1-hi Tbx2+ Fbxo2+ Foxg1+ Pax2+ Sox2+ Six1+ Eya1+ Lmx1a+)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "otocyst_cell",
+    "notes": "E9.5-12 and E11.5-4; splits into Rorb+ ventral and Sema3e+ dorsal domains at E11.5; dorsal Tbx1 domain suppresses CVG fate; Sp5 and Id3 mark dorsal OV (smFISH); anterior-ventral OV gives rise to CVG."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "otic_neuroblast_maturation_cascade",
+    "path": "wiki/features/otic_neuroblast_maturation_cascade.md",
+    "action": "create",
+    "title": "Otic Neuroblast Maturation Cascade (Neurog1/Insm1/Shox2 → Myt1 → Casz1; Epcam Loss; Permanent Shox2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sequential activation: Insm1+Shox2 at CVG commitment (E9.5) → Myt1 (first E10.5, requires Insm1/Neurod1 downregulation) → Casz1; progressive Epcam loss; shutdown order Neurog1/Sox2 > Insm1 > Neurod1 (Insm1 off by E15.5); Myt1/Casz1/Shox2 permanently maintained in adult VGNs and SGNs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "otic_vgn_sgn_specification_marker_axis",
+    "path": "wiki/features/otic_vgn_sgn_specification_marker_axis.md",
+    "action": "create",
+    "title": "VGN vs SGN Identity Axis (Tlx3/Sall3/Pvalb/Onecut vs Epha5/Shh/Meis2/Lypd1)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "E11.5 DEGs: 135 VGN-enriched (Tlx3, Onecut1, Onecut2) vs 54 SGN-enriched (Epha5, Meis2); E13.5 SGN adds Shh, Igfbp1, Spp1; Tlx3 and Sall3 proposed VGN-specification candidates for loss-of-function; Tlx3 used alone is an acknowledged limitation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "otic_concurrent_neurogenesis_differentiation_mode",
+    "path": "wiki/features/otic_concurrent_neurogenesis_differentiation_mode.md",
+    "action": "create",
+    "title": "Concurrent CVG Production and VGN/SGN Differentiation (Unlike Delayed Cochlear Hair-Cell Differentiation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Otic neurogenesis produces undifferentiated CVG and differentiating VGN/SGN simultaneously across E9.5–E13.5, unlike cochlear hair cells where differentiation starts after all sensory progenitors are produced; pseudotime places E13.5 undiff-CVG younger than E11.5 differentiating SGN."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "otic_vgn_subtype_emergence_asynchrony",
+    "path": "wiki/features/otic_vgn_subtype_emergence_asynchrony.md",
+    "action": "create",
+    "title": "VGN Subtype Emergence Precedes SGN Subtype Diversification (VGN-1/VGN-2 at E13.5; SGNs unspecialized)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Two VGN subtypes appear at E13.5 (Sall3+ Gata3− VGN-1; Gata3+ Casz1-high VGN-2) while SGNs show no subtypes and only sparse Lypd1; implies SGN subtype diversification occurs shortly after E13.5, consistent with four adult SGN subtypes present at birth."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_geniculate_ganglion_neuron",
+    "path": "wiki/cell_identities/otic_geniculate_ganglion_neuron.md",
+    "action": "create",
+    "title": "Geniculate Ganglion Neuron (Tlx2+ Neurog2+ Phox2a+ Phox2b+ Neurod1+ Myt1+)",
+    "cl_id": "CL:0000100",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "E9.5-8 (269) and E11.5-5-3 (125); placode-derived and occupies the shared CVG/GG cluster at E11.5 (Phox2b+ Tlx3+ Myt1+); distinguished from VGN/SGN by Phox2b/Phox2a/Tlx2/Ngn2."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "smfish",
+    "path": "wiki/assays/smfish.md",
+    "action": "create",
+    "title": "Single-Molecule RNA FISH (smFISH) Validation of Otic Lineage Markers",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Used to validate CVG-enriched candidates (Gadd45g, Tmsb4x, Hes6, Miat, Dll1) co-expressed with Neurod1 at E9.5 and dorsal-OV Sp5/Id3 enrichment; complemented by cRNA in situ hybridization and Myt1-EGFPiCre / Tlx3-Cre / Dll1-CreER / Shox2-3xV5-P2A-Cre / Casz1-3xHA-P2A-Tdtomato fate-mapping knock-ins."
+  }
+]

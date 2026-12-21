@@ -1,0 +1,134 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "tirosh2016_metastatic_melanoma_scrna",
+    "path": "wiki/contexts/tirosh2016_metastatic_melanoma_scrna.md",
+    "action": "create",
+    "title": "Metastatic Melanoma Multicellular Ecosystem scRNA-seq Cohort (Tirosh 2016; 4,645 cells, 19 tumors, CD45+/CD45− FACS)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "19 tumors (10 lymphoid mets [9 LN, 1 spleen], 8 distant [5 SC/intramuscular, 3 GI], 1 primary acral); 17 genotyped (4 BRAF, 5 NRAS, 8 WT); ~150k mapped reads/cell; malignant vs immune via inferred CNV; PC1 technical (detection). Bulk deconvolution of 471 TCGA melanomas; ABSOLUTE purity R~0.8."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "melanoma_malignant_mitf_high_pigmentation_state",
+    "path": "wiki/cell_identities/melanoma_malignant_mitf_high_pigmentation_state.md",
+    "action": "create",
+    "title": "Melanoma Malignant Cell — MITF-high Pigmentation/Differentiation State (TYR+ PMEL+ MLANA+)",
+    "cl_id": "CL:0002071",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "MITF transcriptional program with downstream pigment-lineage targets TYR, PMEL, MLANA. Mutually exclusive with AXL-high state by IF; both coexist in every tumor at single-cell resolution; anti-correlated with AXL program (P<10^-24). Inversely associated with CAF abundance in TCGA deconvolution."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "melanoma_malignant_axl_high_ngfr_low_mitf",
+    "path": "wiki/cell_identities/melanoma_malignant_axl_high_ngfr_low_mitf.md",
+    "action": "create",
+    "title": "Melanoma Malignant Cell — AXL-high / NGFR+ (p75NTR) MITF-low Dedifferentiated State",
+    "cl_id": "CL:0002071",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "AXL, NGFR (p75NTR); negatively correlated with MITF program. Enriched in vemurafenib or dabrafenib+trametinib relapsed biopsies (6/6 pairs, binomial P<0.05; 4/6 individual pairs); PDGFRB co-upregulated; MET-high is a distinct resistant subset. CCLE AXL+ fraction <1%–99% inversely correlating with RAF-inhibitor sensitivity; treatment increases AXL+ fraction in 6/10 lines with rapid pERK loss."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "melanoma_malignant_kdm5b_slow_cycling",
+    "path": "wiki/cell_identities/melanoma_malignant_kdm5b_slow_cycling.md",
+    "action": "create",
+    "title": "Melanoma Malignant Cell — KDM5B (JARID1B)+ Slow-Cycling Drug-Resistant Non-Cycling State",
+    "cl_id": "CL:0002071",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "KDM5B histone H3K4 demethylase, strongest non-cycling marker; mutually exclusive with Ki67 by IF; marks small clusters of slow-cycling, drug-resistant stem-like melanoma. Broad melanocytic cycling context: mean cycling fraction 13.5% ± 13 SD (low 1–3% to high 20–30%); Cyclin D3 induced in cycling cells only of high-cycling tumors."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "melanoma_nfatc1_driver_activation_independent_exhaustion",
+    "path": "wiki/features/melanoma_nfatc1_driver_activation_independent_exhaustion.md",
+    "action": "create",
+    "title": "NFATC1-Associated Activation-Independent Exhaustion Program (Mel75 PCA module; 28-gene core exhaustion signature)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Isolated from Mel75 CD8+ T cells (314 cells): a PCA module containing all five co-inhibitory receptors (PDCD1, TIGIT, HAVCR2, LAG3, CTLA4) WITHOUT cytotoxicity genes. Core exhaustion signature = 28 genes, incl. TIGIT, TNFRSF9 (4-1BB), CD27. Tumor-variable exhaustion genes (272/300 significant in >=1 tumor, P<0.001 permutation) with CTLA4 decoupled in Mel58 (ipilimumab response then resistance). Contrast: activation-dependent exhaustion program (co-inhibitory receptors + cytotoxicity coincident)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "melanoma_region1_immediate_early_mapk_independent_resistance_program",
+    "path": "wiki/features/melanoma_region1_immediate_early_mapk_independent_resistance_program.md",
+    "action": "create",
+    "title": "Mel79 Region-1 Spatial Heterogeneity Program (229 genes FDR<0.05; ATF3/FOS/FOSB/JUN/JUNB, MCL1, EGR1-3, NDRG, HSPA1B, NFKBIZ)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "468 malignant cells from 4 resection regions of treatment-naive Mel79; program also detected in Region-1 T cells indicating multi-cell spatial effect. IHC-confirmed higher NF-kB and JunB in Region 1. Immediate-early/creb-cAMP-regulated stress + MAPK-independent resistance modules."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "caf_complement_c1s_c1r_c3_cfb_serping1_tcell_infiltration_axis",
+    "path": "wiki/features/caf_complement_c1s_c1r_c3_cfb_serping1_tcell_infiltration_axis.md",
+    "action": "create",
+    "title": "CAF-Exclusive Complement Program Correlating with T-Cell Infiltration (C1S, C1R, C3, C4A, CFB, SERPING1)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Complement factors expressed in freshly isolated CAFs (lost in culture), not in macrophages. TMA C3 vs CD8 dual IF (308 cores, 90 samples, R=0.86); R>0.4 in 65% of 26 TCGA cancer types vs 14% of 36 GTEx normal tissues. Correlation only; causality unproven. Shared CAF/macrophage T-cell-infiltration-correlated genes: CXCL12, CCL19, PDCD1LG2."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "melanoma_caf_axl_mitf_bulk_correlation_axis",
+    "path": "wiki/features/melanoma_caf_axl_mitf_bulk_correlation_axis.md",
+    "action": "create",
+    "title": "TCGA CAF Abundance ↔ AXL-high/MITF-low Correlation Axis (Distinct Melanoma-Derived vs CAF-Derived AXL Programs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Inferred CAF abundance in 471 TCGA bulk melanomas correlates with AXL-high/MITF-low program and inverse with MITF-high. Two distinct gene sets: melanoma-derived AXL program vs CAF-derived AXL program; both correlate with CAF abundance (co-association, not shared regulator)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "melanoma_tcr_clonal_expansion_exhausted_enrichment",
+    "path": "wiki/features/melanoma_tcr_clonal_expansion_exhausted_enrichment.md",
+    "action": "create",
+    "title": "TCR Clonal Expansion Enrichment of Exhausted CD8+ T Cells (Mel75; 7 enriched TCR combinations FDR=0.005; P<10^-5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TCR V/J usage inferred from scRNA-seq reads; ~half of Mel75 CD8+ T cells belong to 7 enriched TCR combinations. Expanded clones (>6 cells) are enriched for exhausted cells while low-exhaustion and non-expanded cytotoxic cells remain in 1-4 cell TCR clusters."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "activation_dependent_vs_independent_exhaustion_programs",
+    "path": "wiki/features/activation_dependent_vs_independent_exhaustion_programs.md",
+    "action": "create",
+    "title": "Activation-Dependent vs Activation-Independent Exhaustion Program Dichotomy in Tumor-Infiltrating CD8+ T Cells",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "2,068 T cells from 15 melanomas: CD4+, Treg (CD25+ FOXP3+), CD8+ resolved. Co-inhibitory receptors PDCD1, TIGIT, HAVCR2, LAG3, CTLA4 co-expressed in individual cells (PD-1/TIM-3 by IF) but track with cytotoxicity/activation (activation-dependent exhaustion program). Exhaustion defined as exhaustion-to-cytotoxicity score ratio vs LOWESS fit; activation-independent program isolated in Mel75 with 28-gene core signature."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "inferred_cnv_malignant_cell_classification",
+    "path": "wiki/assays/inferred_cnv_malignant_cell_classification.md",
+    "action": "create",
+    "title": "Inferred Copy-Number-Variation-Based Malignant vs Non-Malignant Cell Classification (t-SNE density clustering)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tirosh 2016 workflow: inferred CNV plus t-SNE density clustering to distinguish malignant from non-malignant cells; non-malignant cells cluster by cell type across tumors, malignant cells cluster per tumor. PC1 identified as technical (gene-detection rate)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "tcr_vj_isoform_usage_from_scrna_reads",
+    "path": "wiki/assays/tcr_vj_isoform_usage_from_scrna_reads.md",
+    "action": "create",
+    "title": "TCR V/J Isoform-Usage Reconstruction from scRNA-seq Reads (enriched-combination clonal expansion test)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "No paired V(D)J library; TCR clonality inferred from scRNA-seq reads. Detected 7 enriched TCR combinations among ~half of Mel75 CD8+ T cells (FDR=0.005) as likely expanded clones; expanded clones (>6 cells) enriched for exhausted cells (P<10^-5)."
+  }
+]

@@ -3,7 +3,13 @@ import { invoke } from "@tauri-apps/api/core";
 // Browser-based smoke tests use an isolated API port; normal development keeps
 // the desktop runtime's documented 8000 default.
 const DEVELOPMENT_PRODUCT_API_ORIGIN =
-  import.meta.env.VITE_PRODUCT_API_ORIGIN || "http://127.0.0.1:8000";
+  import.meta.env.VITE_PRODUCT_API_ORIGIN ||
+  (typeof window !== "undefined" &&
+  window.location?.origin &&
+  window.location.origin.startsWith("http") &&
+  window.location.port !== "5173"
+    ? window.location.origin
+    : "http://127.0.0.1:8000");
 const RUNTIME_CONFIG_RETRY_DELAY_MS = 250;
 const RUNTIME_CONFIG_MAX_ATTEMPTS = 500;
 

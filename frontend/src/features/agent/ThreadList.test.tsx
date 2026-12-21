@@ -38,7 +38,7 @@ function renderThreadList(onSelect: (thread: ThreadSelection) => void = () => un
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
+      <LanguageProvider initialLanguage="zh-CN">
         <ThreadList
           currentThreadId={null}
           onSelect={onSelect}

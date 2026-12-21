@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "baccin2020_bone_marrow_niche_sc_lcm",
+    "path": "wiki/contexts/baccin2020_bone_marrow_niche_sc_lcm.md",
+    "action": "create",
+    "title": "Mouse Femur Bone Marrow Niche — Combined 10x scRNA-seq + LCM-seq + Spatial Deconvolution (Baccin 2020)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "7,497 cells, 32 clusters, 8-12 wk C57BL/6J females; CIBERSORT deconvolution of LCM-seq niches; RNA-Magnet niche prediction; caveats: osteoclast/neuron/mature-megakaryocyte loss, crushed-only myofibroblast/Schwann, Alpl-universal endosteum."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ng2_msc_bone_marrow_pseudotime_apex",
+    "path": "wiki/cell_identities/ng2_msc_bone_marrow_pseudotime_apex.md",
+    "action": "create",
+    "title": "Ng2+ Bone Marrow Mesenchymal Stem Cell (Ng2/Cspg4+ Nes+ Alpl+ Cxcl12-low; CD200-hi CD61-hi; apex of mesenchymal pseudotime hierarchy)",
+    "cl_id": "CL:0002540",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "No single niche assignment; RNA-velocity apex feeding osteoblasts, CAR cells, chondrocytes, fibroblasts; distinct from Nes+ endothelium and smooth muscle."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "adipo_car_cell_perisinusoidal_cxcl12",
+    "path": "wiki/cell_identities/adipo_car_cell_perisinusoidal_cxcl12.md",
+    "action": "create",
+    "title": "Adipo-CAR Cell — Peri-Sinusoidal Cxcl12+ Alpl− Leptin-Receptor-hi Bone Marrow Stromal Cell (VCAM1+ CD200-mid CD61-lo)",
+    "cl_id": "CL:0002506",
+    "cl_hint": null,
+    "parent": "ng2_msc_bone_marrow_pseudotime_apex",
+    "notes": "Main Cxcl12 protein producer; ensheaths Emcn+ sinusoids; transcriptome similar to LepR-Cre cells; professional cytokine-producing cell (Cxcl12, Kitl, Il7, Csf1)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "osteo_car_cell_arteriolar_cxcl12_alpl",
+    "path": "wiki/cell_identities/osteo_car_cell_arteriolar_cxcl12_alpl.md",
+    "action": "create",
+    "title": "Osteo-CAR Cell — Cxcl12+ Alpl+ Sp7-high LepR-low Bone Marrow Stromal Cell (CD200-hi CD61-hi; arteriolar and non-vascular)",
+    "cl_id": "CL:0002506",
+    "cl_hint": null,
+    "parent": "ng2_msc_bone_marrow_pseudotime_apex",
+    "notes": "Reticular morphology; adjacent to/covering Sca1+ arterioles; highest Sp7 (osterix); Alpl+ distinguishes from Adipo-CAR."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endosteal_fibroblast_pdpn_pdgfra_col1a1_low",
+    "path": "wiki/cell_identities/endosteal_fibroblast_pdpn_pdgfra_col1a1_low.md",
+    "action": "create",
+    "title": "Endosteal Fibroblast (Pdpn+ Pdgfra+ Col1a1-low; bone-facing side of endosteal lining, deep to osteoblasts)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Excluded from arteriolar niche; main source of osteoblast-sensed signals (Bmp, PTHrP, FGF)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "arteriolar_fibroblast_pdpn_pdgfra_tunica_externa",
+    "path": "wiki/cell_identities/arteriolar_fibroblast_pdpn_pdgfra_tunica_externa.md",
+    "action": "create",
+    "title": "Arteriolar Fibroblast (Pdpn+ Pdgfra+; envelops Sca1+/CD31+ arterioles; tunica externa collagen source)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Likely overlaps peri-arteriolar Pdpn+ stromal cells; distinct from endosteal fibroblast by niche assignment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "bm_endothelial_arteriolar_sca1_ly6a",
+    "path": "wiki/cell_identities/bm_endothelial_arteriolar_sca1_ly6a.md",
+    "action": "create",
+    "title": "Bone Marrow Arterial Endothelial Cell (Sca-1/Ly6a+ Cdh5+ Pecam1+ Pdpn− CD31+; Alpl+ Cxcl12-low)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Cxcl12/Kitl expressed but orders of magnitude lower than CAR; arteriolar niche component alongside smooth muscle, arteriolar fibroblasts, Osteo-CAR."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "bm_endothelial_sinusoidal_emcn",
+    "path": "wiki/cell_identities/bm_endothelial_sinusoidal_emcn.md",
+    "action": "create",
+    "title": "Bone Marrow Sinusoidal Endothelial Cell (Emcn+; widespread incl. sub-endosteal; sinusoidal niche anchor)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Sinusoidal niche anchor; paired with Adipo-CAR as the principal Cxcl12/Kitl reservoir; used as RNA-Magnet anchor for sinusoidal attraction."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "bone_marrow_niche_four_compartment_spatial_map",
+    "path": "wiki/features/bone_marrow_niche_four_compartment_spatial_map.md",
+    "action": "create",
+    "title": "Bone Marrow Four-Niche Spatial Map — Endosteal, Arteriolar, Sinusoidal, Non-Vascular (LCM-seq + IF)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Endosteal: osteoblasts/chondrocytes/endosteal fibroblasts; Arteriolar: arterial EC/SMC/arteriolar fibroblasts/Osteo-CAR; Sinusoidal: sinusoidal EC/Adipo-CAR; Non-vascular: Osteo-CAR only with significantly lower net cytokine output (p<0.001)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "car_cells_professional_cytokine_producers",
+    "path": "wiki/features/car_cells_professional_cytokine_producers.md",
+    "action": "create",
+    "title": "CAR Cells as 'Professional Cytokine-Producing Cells' — Highest Cytokine Diversity and Highest Fraction of Cytokine mRNA",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sources of Cxcl12, Kitl (Scf), Il7, Csf1; each niche shows distinct cytokine/chemokine/GF production pattern."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "vascular_vs_nonvascular_niche_cytokine_output",
+    "path": "wiki/features/vascular_vs_nonvascular_niche_cytokine_output.md",
+    "action": "create",
+    "title": "Vascular vs Non-Vascular Niche Cytokine Output Asymmetry (arteriolar + sinusoidal > non-vascular, p<0.001; limma/voom + Wilcoxon)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Summed Cxcl12/Kitl pool enriched in arteriolar and sinusoidal niches relative to non-vascular Osteo-CAR-only niche."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hspc_continuum_broadly_distributed_no_niche_enrichment",
+    "path": "wiki/features/hspc_continuum_broadly_distributed_no_niche_enrichment.md",
+    "action": "create",
+    "title": "HSPC Continuum Broadly Distributed Across Niches (no niche enrichment; HSCs at LMPP/megakaryocyte-progenitor interface)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Lin− Kit+ continuum; immune vs non-hematopoietic signaling networks largely disconnected; HSPCs receive mesenchymal signals that shift toward immune niche with commitment."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "osteoblast_sensed_signals_from_endosteal_fibroblasts",
+    "path": "wiki/features/osteoblast_sensed_signals_from_endosteal_fibroblasts.md",
+    "action": "create",
+    "title": "Osteoblast-Sensed Signal Sources — Bmp/PTHrP/FGF Largely Derived from Endosteal Fibroblasts",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Signaling enrichment analysis; reframes osteoblast-to-mesenchyme communication."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "lcm_seq_laser_capture_microdissection_rnaseq",
+    "path": "wiki/assays/lcm_seq_laser_capture_microdissection_rnaseq.md",
+    "action": "create",
+    "title": "Laser-Capture Microdissection RNA-seq (LCM-seq) of Physically-Dissected Bone Marrow Niches",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Niche-specific transcriptomes (endosteal, arteriolar, sinusoidal, non-vascular); CIBERSORT-deconvolved against scRNA-seq for spatial cell-type estimates."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "rna_magnet_niche_attraction_prediction",
+    "path": "wiki/assays/rna_magnet_niche_attraction_prediction.md",
+    "action": "create",
+    "title": "RNA-Magnet — Curated Adhesion Receptor–Ligand + Ligand–Receptor Pair Scoring for Cell Attraction / Niche Destination Prediction",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Predicts Adipo-CAR→sinusoidal, Osteo-CAR→arteriolar; SMC→arterial EC; fibroblast→SMC tunica layering; correlates with LCM-seq niche enrichment; signaling enrichment identifies CAR cells as major ligand source to myeloid/lymphoid progenitors."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "cibersort_deconvolution_of_lcmseq_niches",
+    "path": "wiki/assays/cibersort_deconvolution_of_lcmseq_niches.md",
+    "action": "create",
+    "title": "CIBERSORT Deconvolution of LCM-seq Niche Profiles Using the scRNA-seq Reference",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Spatial mapping method for assigning scRNA-defined populations to anatomically dissected niches; complemented by immunofluorescence."
+  }
+]

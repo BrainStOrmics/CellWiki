@@ -35,7 +35,9 @@ AGENT_GIT_IDENTITY_EMAIL = "cellwiki-agent@cellwiki.local"
 
 # 系统拥有的文件：Agent 不可手写（overview/statistics 系统重建，
 # log/audit_report 系统 append-only）。
-SYSTEM_OWNED_FILES = frozenset({"overview.md", "statistics.md", "log.md", "audit_report.md"})
+SYSTEM_OWNED_FILES = frozenset(
+    {"overview.md", "statistics.md", "log.md", "audit_report.md", "lineage_tree.md", "feature_index.json"}
+)
 
 # 运行时产物与工作区版本库的边界。历史永不改写，所以一次
 # `git add data/runtime/cellwiki.db` 就会把消息正文、工具输出与检查点永久留在
@@ -217,3 +219,36 @@ def workspace_toplevel(root: Path) -> Path:
             f"repository toplevel {toplevel} differs from workspace root {root_resolved}"
         )
     return toplevel
+
+
+_SEED_WIKI_DIR = Path(__file__).resolve().parent.parent / "data" / "seed_wiki"
+
+
+def seed_workspace_knowledge(root: Path, *, overwrite: bool = False) -> list[str]:
+    """Copy bundled v3 assays/, features/, and CL-anchored lineage seed pages into `root/wiki/`."""
+    import shutil
+
+    from cellwiki.services.workspace_maintenance import rebuild_derived_indices
+
+    layout = ensure_workspace(root)
+    written: list[str] = []
+    schema_dst = layout.root / WORKSPACE_SCHEMA_FILE_NAME
+    if overwrite or not schema_dst.exists():
+        schema_dst.write_text(
+            default_schema_template().replace("\r\n", "\n"),
+            encoding="utf-8",
+            newline="\n",
+        )
+        written.append(WORKSPACE_SCHEMA_FILE_NAME)
+    if _SEED_WIKI_DIR.is_dir():
+        for src in sorted(_SEED_WIKI_DIR.rglob("*.md")):
+            if not src.is_file():
+                continue
+            rel = src.relative_to(_SEED_WIKI_DIR)
+            dst = layout.wiki_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if overwrite or not dst.exists():
+                shutil.copyfile(src, dst)
+                written.append(f"wiki/{rel.as_posix()}")
+    rebuild_derived_indices(layout.root)
+    return written

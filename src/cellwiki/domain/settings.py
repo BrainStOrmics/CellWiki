@@ -334,7 +334,7 @@ class ProviderSetting(_SettingsBase):
 class UiSettings(_SettingsBase):
     """Global-only UI & editor preferences."""
 
-    language: str = "zh-CN"
+    language: str = "en"
     theme: str = "auto"
     editor: str = ""
 

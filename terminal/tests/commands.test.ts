@@ -38,6 +38,7 @@ describe("commands", () => {
     expect(isKnownCommand("/edit")).toBe(true);
     expect(isKnownCommand("/jobs")).toBe(true);
     expect(isKnownCommand("/detach")).toBe(true);
+    expect(isKnownCommand("/kb")).toBe(true);
     expect(isKnownCommand("/nope")).toBe(false);
   });
 });

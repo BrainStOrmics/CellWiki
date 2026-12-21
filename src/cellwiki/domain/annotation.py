@@ -1,6 +1,7 @@
 """Strict annotation evidence contracts, independent of model providers."""
 
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -22,6 +23,7 @@ class AnnotationRequest(AnnotationModel):
     species: str = Field(min_length=1, max_length=300)
     tissue: str = Field(min_length=1, max_length=300)
     disease: str | None = Field(default=None, max_length=300)
+    modality: str | None = Field(default=None, max_length=64)
     cluster: AnnotationCluster
     top_markers: list[str] = Field(min_length=1, max_length=50)
     low_or_absent_markers: list[str] = Field(default_factory=list, max_length=30)
@@ -52,7 +54,9 @@ class AnnotationContext(AnnotationModel):
 
 class AnnotationEvidence(AnnotationModel):
     evidence_id: str
-    evidence_tier: int | None = Field(ge=1, le=5)
+    evidence_tier: int | None = Field(default=None, ge=1, le=5)
+    weight: float | None = Field(default=None, ge=0)
+    modality: str | None = None
     claim: str
     paper_id: str
     title: str | None

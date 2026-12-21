@@ -45,7 +45,7 @@ function event(
 
 function renderBubble(message: ChatMessage) {
   return render(
-    <LanguageProvider>
+    <LanguageProvider initialLanguage="zh-CN">
       <AgentTranscriptMessage
         message={message}
         reasoningTitle="Thinking"

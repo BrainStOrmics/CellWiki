@@ -20,6 +20,7 @@ export function StatusBar({
 }) {
   const parts: StatusPart[] = [
     { text: "cellwiki" },
+    ...(state.activeKb ? [{ text: `kb ${state.activeKb}` }] : []),
     { text: `model ${state.modelLabel}` },
   ];
   if (state.threadTitle) {

@@ -1,0 +1,185 @@
+journal	if	aliases
+CA: A Cancer Journal for Clinicians	503.1	CA Cancer J Clin
+The Lancet	98.4	Lancet
+New England Journal of Medicine	96.2	NEJM|N Engl J Med
+BMJ	93.6	British Medical Journal
+Nature Reviews Drug Discovery	122.7	Nat Rev Drug Discov
+Nature Reviews Molecular Cell Biology	81.3	Nat Rev Mol Cell Biol
+Nature Reviews Immunology	67.7	Nat Rev Immunol
+Nature Reviews Cancer	72.5	Nat Rev Cancer
+Nature Reviews Genetics	39.1	Nat Rev Genet
+Nature Reviews Neuroscience	28.7	Nat Rev Neurosci
+Nature Reviews Microbiology	69.2	Nat Rev Microbiol
+Nature Reviews Clinical Oncology	81.1	Nat Rev Clin Oncol
+Nature Reviews Gastroenterology & Hepatology	45.9	Nat Rev Gastroenterol Hepatol
+Nature Reviews Rheumatology	29.4	Nat Rev Rheumatol
+Nature Reviews Nephrology	28.6	Nat Rev Nephrol
+Nature Reviews Cardiology	41.7	Nat Rev Cardiol
+Nature Reviews Bioengineering	37.6	Nat Rev Bioeng
+JAMA	63.1	Journal of the American Medical Association
+Nature Medicine	58.7	Nat Med
+Nature	50.5	Nat
+Cancer Cell	48.8	Cancer Cell
+Cell	45.5	Cell
+Science	44.7	Sci
+Nature Biotechnology	33.1	Nat Biotechnol|Nat Biotech
+Nature Methods	36.1	Nat Methods
+Nature Genetics	31.7	Nat Genet
+Nature Immunology	27.7	Nat Immunol
+Nature Cancer	23.5	Nat Cancer
+Nature Neuroscience	21.2	Nat Neurosci
+Nature Cell Biology	17.3	Nat Cell Biol
+Nature Metabolism	18.9	Nat Metab
+Nature Aging	17	Nat Aging
+Nature Biomedical Engineering	26.8	Nat Biomed Eng
+Nature Chemical Biology	12.9	Nat Chem Biol
+Nature Structural & Molecular Biology	12.5	Nat Struct Mol Biol
+Nature Microbiology	20.5	Nat Microbiol
+Nature Protocols	13.1	Nat Protoc
+Nature Machine Intelligence	18.8	Nat Mach Intell
+Nature Computational Science	12	Nat Comput Sci
+Nature Cardiovascular Research	9.4	Nat Cardiovasc Res
+Nature Communications	14.7	Nat Commun
+Immunity	25.5	Immunity
+Cancer Discovery	29.7	Cancer Discov
+Signal Transduction and Targeted Therapy	40.8	Signal Transduct Target Ther|STTT
+Journal of Clinical Oncology	42.1	J Clin Oncol|JCO
+Annals of Oncology	56.7	Ann Oncol
+Lancet Oncology	41.6	Lancet Oncol|The Lancet Oncology
+JAMA Oncology	22.5	JAMA Oncol
+Gut	23	Gut
+Gastroenterology	25.7	Gastroenterology
+Hepatology	12.9	Hepatology
+Journal of Hepatology	26.8	J Hepatol
+Circulation	35.5	Circulation
+European Heart Journal	37.6	Eur Heart J
+Blood	21	Blood
+Leukemia	12.8	Leukemia
+Journal of Hematology & Oncology	29.5	J Hematol Oncol
+Molecular Cancer	27.7	Mol Cancer
+Cell Metabolism	27.7	Cell Metab
+Cell Stem Cell	19.8	Cell Stem Cell
+Cell Host & Microbe	20.6	Cell Host Microbe
+Cell Genomics	11.1	Cell Genom
+Cell Systems	9	Cell Syst
+Cell Reports Medicine	11.7	Cell Rep Med
+Cell Reports	7.5	Cell Rep
+Cell Reports Methods	4.3	Cell Rep Methods
+Cell Discovery	13	Cell Discov
+Cell Research	28.1	Cell Res
+Molecular Cell	14.5	Mol Cell
+Developmental Cell	10.7	Dev Cell
+Neuron	14.7	Neuron
+Med	12.8	Med
+Science Translational Medicine	15.8	Sci Transl Med
+Science Immunology	17.6	Sci Immunol
+Science Advances	11.7	Sci Adv
+Science Signaling	6.7	Sci Signal
+Annual Review of Immunology	29.7	Annu Rev Immunol
+Annual Review of Biochemistry	16.6	Annu Rev Biochem
+Annual Review of Cell and Developmental Biology	11.5	Annu Rev Cell Dev Biol
+Annual Review of Pathology	22.6	Annu Rev Pathol
+Journal of Experimental Medicine	12.6	J Exp Med|JEM
+Journal of Clinical Investigation	13.3	J Clin Invest|JCI
+JCI Insight	6.3	JCI Insight
+Journal for ImmunoTherapy of Cancer	10.3	J Immunother Cancer|JITC
+Clinical Cancer Research	10	Clin Cancer Res
+Cancer Research	12.5	Cancer Res
+Cancer Immunology Research	8.1	Cancer Immunol Res
+Neuro-Oncology	16.4	Neuro Oncol|Neuro-Oncology
+Acta Neuropathologica	9.3	Acta Neuropathol
+Brain	10.6	Brain
+Annals of Neurology	8.1	Ann Neurol
+Molecular Psychiatry	9.6	Mol Psychiatry
+Biological Psychiatry	9.6	Biol Psychiatry
+Molecular Neurodegeneration	14.9	Mol Neurodegener
+Trends in Immunology	13.1	Trends Immunol
+Trends in Cell Biology	13	Trends Cell Biol
+Trends in Cancer	14.3	Trends Cancer
+Trends in Genetics	13.6	Trends Genet
+Trends in Biotechnology	14.3	Trends Biotechnol
+Trends in Neurosciences	14.6	Trends Neurosci
+Genome Biology	10.1	Genome Biol
+Genome Medicine	10.4	Genome Med
+Genome Research	6.2	Genome Res
+Nucleic Acids Research	16.6	Nucleic Acids Res|NAR
+Briefings in Bioinformatics	6.8	Brief Bioinform
+Bioinformatics	4.4	Bioinformatics
+PLOS Computational Biology	3.8	PLoS Comput Biol|PLOS Comput Biol
+PLOS Biology	7.8	PLoS Biol|PLOS Biol
+PLOS Genetics	4	PLoS Genet|PLOS Genet
+PLOS Medicine	10.5	PLoS Med|PLOS Med
+eLife	6.4	Elife
+EMBO Journal	9.4	EMBO J|The EMBO Journal
+EMBO Molecular Medicine	9	EMBO Mol Med
+EMBO Reports	6.5	EMBO Rep
+Molecular Systems Biology	8	Mol Syst Biol
+Genes & Development	7.5	Genes Dev
+Proceedings of the National Academy of Sciences	9.4	PNAS|Proc Natl Acad Sci U S A
+National Science Review	16.3	Natl Sci Rev|Nat Sci Rev
+Protein & Cell	13.6	Protein Cell
+Cellular & Molecular Immunology	21.8	Cell Mol Immunol
+Mucosal Immunology	7.9	Mucosal Immunol
+Journal of Allergy and Clinical Immunology	11.4	J Allergy Clin Immunol|JACI
+Journal of Immunology	3.6	J Immunol
+European Journal of Immunology	4.5	Eur J Immunol
+Frontiers in Immunology	5.7	Front Immunol
+Frontiers in Molecular Neuroscience	3.5	Front Mol Neurosci
+Frontiers in Oncology	3.5	Front Oncol
+Frontiers in Cell and Developmental Biology	4.6	Front Cell Dev Biol
+Frontiers in Genetics	2.8	Front Genet
+Communications Biology	5.2	Commun Biol
+Communications Medicine	5.4	Commun Med
+npj Precision Oncology	6.8	npj Precis Oncol|NPJ Precis Oncol
+npj Genomic Medicine	4.5	npj Genom Med
+npj Systems Biology and Applications	3.5	npj Syst Biol Appl
+iScience	4.6	iScience
+STAR Protocols	1.3	STAR Protoc
+GigaScience	11.8	Gigascience
+Database	3.4	Database (Oxford)
+Scientific Data	5.8	Sci Data
+Scientific Reports	3.8	Sci Rep
+BMC Genomics	3.5	BMC Genomics
+BMC Bioinformatics	2.9	BMC Bioinformatics
+BMC Biology	4.4	BMC Biol
+BMC Medicine	7	BMC Med
+Journal of Cell Biology	7.4	J Cell Biol|JCB
+Journal of Cell Science	3.3	J Cell Sci
+Molecular Biology of the Cell	3.3	Mol Biol Cell
+Development	3.7	Development
+Stem Cell Reports	5.9	Stem Cell Rep
+Stem Cells	4	Stem Cells
+Oncogene	6.9	Oncogene
+British Journal of Cancer	6.4	Br J Cancer
+International Journal of Cancer	5.7	Int J Cancer
+Cell Death & Differentiation	13.7	Cell Death Differ
+Cell Death & Disease	8.1	Cell Death Dis
+Autophagy	14.6	Autophagy
+Redox Biology	10.7	Redox Biol
+Advanced Science	14.3	Adv Sci
+Journal of Extracellular Vesicles	15.5	J Extracell Vesicles
+Biomaterials	12.8	Biomaterials
+Theranostics	12.4	Theranostics
+Clinical and Translational Medicine	7.9	Clin Transl Med
+Journal of Translational Medicine	6.1	J Transl Med
+American Journal of Respiratory and Critical Care Medicine	19.3	Am J Respir Crit Care Med|AJRCCM
+European Respiratory Journal	16.6	Eur Respir J
+Journal of the American Society of Nephrology	10.3	J Am Soc Nephrol|JASN
+Kidney International	14.8	Kidney Int
+Annals of the Rheumatic Diseases	20.3	Ann Rheum Dis
+Arthritis & Rheumatology	11.4	Arthritis Rheumatol
+Diabetes	6.2	Diabetes
+Diabetologia	8.4	Diabetologia
+Journal of Neuroscience	4.4	J Neurosci
+Glia	5.4	Glia
+Aging Cell	8	Aging Cell
+GeroScience	5.3	GeroScience
+Cell Proliferation	5.9	Cell Prolif
+Matrix Biology	6.8	Matrix Biol
+Journal of Pathology	5.6	J Pathol
+Modern Pathology	7.1	Mod Pathol
+bioRxiv	0	biorxiv
+medRxiv	0	medrxiv
+arXiv	0	arxiv
+Research Square	0	ResearchSquare
+SSRN	0	SSRN

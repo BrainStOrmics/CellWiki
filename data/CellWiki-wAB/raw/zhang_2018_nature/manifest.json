@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "crc_t_cell_lineage_tracking_zhang2018",
+    "path": "wiki/contexts/crc_t_cell_lineage_tracking_zhang2018.md",
+    "action": "create",
+    "title": "Colorectal Cancer T Cell Lineage-Tracking Cohort (Zhang 2018; 12 patients, tumour/normal mucosa/blood, paired scRNA-seq + TCRαβ)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "11,138 FACS-sorted T cells (10,805 post-QC); 4 MSI-H + 8 MSS CRC patients; CD8+, CD4+CD25-/int TH, CD4+CD25hi Treg gates; paired full-length TCRαβ in 91.4%; 7,274 clonotypes, 870 shared; 20 clusters (8 CD8+, 12 CD4+)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "startrac_lineage_indices",
+    "path": "wiki/assays/startrac_lineage_indices.md",
+    "action": "create",
+    "title": "STARTRAC Indices (TCR-Clonotype-Based Lineage Tracking: dist / expa / migr / tran)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "STARTRAC-dist (tissue distribution), -expa (expansion), -migr (cross-site migration), -tran (state transition) inferred from shared clonotypes; paired with Monocle2 pseudotime to reveal CD8 TEM→TEMRA vs TEM→TEX bifurcation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_cxcl13_exhausted_effector",
+    "path": "wiki/cell_identities/cd8_t_cxcl13_exhausted_effector.md",
+    "action": "update",
+    "title": "CXCL13+ Exhausted-Effector CD8+ T Cell (tumour-specific TEX; PDCD1+ HAVCR2+ TOX+ BHLHE40+)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zhang 2018 CD8 TEX: tumour-specific, PDCD1/HAVCR2, TBX21/EOMES, PRDM1/BATF/RBPJ/TOX/BHLHE40; retains high IFNG/GZMB/GZMH/PRF1; highest MKI67 proliferation but proliferation not a state marker (shared clonotypes); tumour-exclusive by STARTRAC-migr."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_temra_cx3cr1",
+    "path": "wiki/cell_identities/cd8_t_temra_cx3cr1.md",
+    "action": "update",
+    "title": "CD8+ TEMRA (S1PR1+ S1PR5+ ITGB7+ PRF1+ GZMB+ GZMH+, PDCD1-/HAVCR2-)",
+    "cl_id": "CL:0000908",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zhang 2018: blood-enriched recently-activated effector; negative for PDCD1/HAVCR2; highest STARTRAC-migr; shares TCRs with tumour TEM (44.35%) but NOT with TEX — mutually exclusive fate decision."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_trm_znf683_cxcr6",
+    "path": "wiki/cell_identities/cd8_t_trm_znf683_cxcr6.md",
+    "action": "update",
+    "title": "Lamina Propria / Intraepithelial CD8+ TRM (CD69+ ITGAE/CD103+; C05-CD6 and C06-CD160 IEL variants)",
+    "cl_id": "CL:0000905",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zhang 2018: CD8_C05-CD6 lamina-propria TRM (CD69+ ITGAE+); CD8_C06-CD160 IEL = CD69+ ITGAE+ NK-marker+ SLC4A10+ MAIT-like, present in normal mucosa and tumour — a CRC-specific population."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "t_cd8_mait_slc4a10",
+    "path": "wiki/cell_identities/t_cd8_mait_slc4a10.md",
+    "action": "update",
+    "title": "CD8+ MAIT Cell (SLC4A10+) — CRC Mucosal Invariant T",
+    "cl_id": "CL:0000911",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zhang 2018 SLC4A10+ CD8 MAIT cluster; IEL-adjacent (CD69/ITGAE, NK markers); CRC-distinctive vs NSCLC/HCC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_cxcl13_th1_tfh_mixed",
+    "path": "wiki/cell_identities/cd4_t_cxcl13_th1_tfh_mixed.md",
+    "action": "update",
+    "title": "CXCL13+ BHLHE40+ Th1-Like CD4+ T Cell (CD4_C09-CXCL13; MSI-selective, IGFLR1+)",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zhang 2018: CXCL13, BHLHE40, IFNG, CXCR3, HAVCR2, PDCD1, ICOS, TIGIT, IGFLR1, TBX21; clonally expanded and proliferative; developmentally connected to GZMK+ TEM; signature enriched in TCGA MSI-H COAD/READ (n=62)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_tfh_ifng_th1",
+    "path": "wiki/cell_identities/cd4_t_tfh_ifng_th1.md",
+    "action": "update",
+    "title": "GZMK+ IFNG+ CD4+ TEM / Th1-Like CD4+ T Cell (CD4_C07-GZMK; EOMES+ RUNX3+ TBX21+)",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zhang 2018 CD4_C07-GZMK: tumour-enriched tumour-TEM/Th1-like distinguished from CXCL13+ BHLHE40+ Th1 by BHLHE40 absence (TBX21 equivalent); potential developmental partner of the CXCL13+ Th1-like state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_treg_il17_rorc",
+    "path": "wiki/cell_identities/cd4_t_treg_il17_rorc.md",
+    "action": "create",
+    "title": "RORγ+ (RORC+) Induced Treg — TH17-Sharing Tumour Treg (FOXP3+ RORC+, SATB1+)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Zhang 2018: tumour Treg sharing TCRs with TH17; elevated RORC/RORγ (FOXP3+RORγ co-expression confirmed by IHC); SATB1 selectively expressed; derived from TH17 via STARTRAC-tran; iTreg signature."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_treg_tnfrsf9",
+    "path": "wiki/cell_identities/cd4_t_treg_tnfrsf9.md",
+    "action": "create",
+    "title": "CD4_C12-CTLA4 Tumour Treg (FOXP3+ CTLA4+; high-expansion subsets TNFRSF9+ TIGIT+)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Zhang 2018: 88% of clonal tumour Treg have private clonotypes (local antigen-driven expansion); most-expanded subsets TNFRSF9+ TIGIT+ (tTreg-like); minor TCR sharing with blood CD4_C10-FOXP3 and mucosal CD4_C11-IL10."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_treg_il10_gut_niche",
+    "path": "wiki/cell_identities/cd4_treg_il10_gut_niche.md",
+    "action": "update",
+    "title": "CD4_C11-IL10 Follicular / Normal-Mucosa Treg (FOXP3+ IL10+)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Zhang 2018: follicular/normal-mucosa-resident Treg; TCR sharing with tumour Treg is minor, supporting predominance of iTreg over recruited mucosal Treg in tumours."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_th17_il23r",
+    "path": "wiki/cell_identities/cd4_t_th17_il23r.md",
+    "action": "create",
+    "title": "IL23R+ TH17 Cell (CD4_C08-IL23R; MSS-tumour-enriched)",
+    "cl_id": "CL:0000899",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zhang 2018 CD4_C08-IL23R: tumour-enriched and MSS-biased; TH17 signature elevated in MSS TCGA COAD/READ (n=286); developmental source of RORγ+ iTreg; also elevated in CRC vs HCC/NSCLC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_temra_gnly",
+    "path": "wiki/cell_identities/cd4_t_temra_gnly.md",
+    "action": "create",
+    "title": "CD4+ TEMRA / GNLY+ Cytotoxic CD4+ T Cell (CD4_C03-GNLY; highest CD4 clonal expansion)",
+    "cl_id": "CL:0000624",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zhang 2018 CD4_C03-GNLY: NKG7, PRF1, GNLY, GZMH; highest clonal expansion among CD4 clusters and migration comparable to CD8 TEMRA; linked to CD4 TEM; cytotoxicity role unresolved (caveat)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "bhlhe40_cxcl13_th1_msi_msi_checkpoint_axis",
+    "path": "wiki/features/bhlhe40_cxcl13_th1_msi_msi_checkpoint_axis.md",
+    "action": "create",
+    "title": "BHLHE40 Axis Distinguishing CXCL13+ Th1-like from GZMK+ TEM (MSI-Selective, ICB-Response Candidate, IL-10 Repression)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Zhang 2018: BHLHE40 separates the two IFNG+ Th1-like CD4 clusters (TBX21 shared); BHLHE40 also represses IL-10; ONLY the CXCL13+BHLHE40+ state is MSI-H-enriched in TCGA COAD/READ, proposed basis for MSI CRC immune-checkpoint responsiveness."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "igflr1_igfl3_costimulatory_axis",
+    "path": "wiki/features/igflr1_igfl3_costimulatory_axis.md",
+    "action": "create",
+    "title": "IGFLR1–IGFL3 Co-Stimulatory Axis (CD25 Induction, IFNγ Secretion, HAVCR2 Synergy in Chronic Stimulation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Zhang 2018: TNFR-family receptor IGFLR1 upregulated in CXCL13+BHLHE40+ Th1-like, CD8 TEX and tumour Treg; IGFL3+IGFLR1 enhanced CD25 and IFNγ only in IGFLR1+ memory CD4 T cells (blocked by anti-IGFLR1); IGFL3 synergized TCR-induced HAVCR2 in TCS CD8 model; IFNγ correlated with IGFLR1+ fraction (n=16 donors)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cd8_tem_fate_bifurcation_tcr_mutual_exclusivity",
+    "path": "wiki/features/cd8_tem_fate_bifurcation_tcr_mutual_exclusivity.md",
+    "action": "create",
+    "title": "CD8 TEM Fate Bifurcation (TEM→TEMRA vs TEM→TEX) with Mutually Exclusive TCR Clonotype Sharing",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Zhang 2018: STARTRAC-tran + Monocle2 show both TEMRA and TEX connect to tumour CD8 TEM; 44.35% of TEMRA-expanded clonotypes link to tumour TEM but only 5.65% to blood TEM; TCR sets linking TEM to TEMRA vs TEX are mutually exclusive → TCR-intrinsic fate decision; TEX tumour-exclusive, TEMRA highest migr."
+  }
+]

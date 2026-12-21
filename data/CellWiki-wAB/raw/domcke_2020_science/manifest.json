@@ -1,0 +1,156 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "domcke2020_human_fetal_chromatin_accessibility_atlas",
+    "path": "wiki/contexts/domcke2020_human_fetal_chromatin_accessibility_atlas.md",
+    "action": "create",
+    "title": "Human Fetal Cell Atlas of Chromatin Accessibility — DESCARTES sci-ATAC-seq3 (Domcke 2020; 15 organs, 790,957 cells, 1.05M master peaks, 54 cell types)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "59 fetal samples, 15 organs, 23 fetuses 89-125 post-conceptual days, 3 batches; companion sci-RNA-seq3 (~5M cells); master peak set 1.05M sites = 532 Mb = 17.1% genome; median 6,042 unique fragments/cell, 49% in peaks, 19% near TSS, collision 1-4%; missing bone marrow/bone/gonads/skin; related to existing context fetal_15_tissue_reprocessed_atac_integration_zhang2021 (Zhang 2021 reprocessed fetal arm)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "sci_atac_seq3_three_level_ligation_indexing",
+    "path": "wiki/assays/sci_atac_seq3_three_level_ligation_indexing.md",
+    "action": "create",
+    "title": "sci-ATAC-seq3 — Three-Level Combinatorial-Indexing ATAC-seq (bulk Tn5 tagmentation; indexing rounds 1 & 2 by successive ligation to each Tn5 end; round 3 by PCR; no barcoded Tn5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Validated on human/mouse mixed suspension cell lines against v1 (2-level) and simultaneous-ligation 2-level using library complexity (estimated unique reads/cell, Picard) and FRiTSS (fraction reads within 500 bp of Gencode TSS); collision rate 1-4%; Distinguished from existing sci_atac_seq_polyploid_nucleus_workflow and sci_atac_frozen_tissue_pan_tissue_workflow_zhang2021."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "nnls_gene_activity_cluster_matching_atac_to_rna",
+    "path": "wiki/assays/nnls_gene_activity_cluster_matching_atac_to_rna.md",
+    "action": "create",
+    "title": "NNLS Gene-Activity Cluster Correspondence (sci-ATAC Louvain clusters → gene-activity scores (gene body + 2 kb upstream TSS) → non-negative least squares match to matched-tissue sci-RNA-seq clusters) + marker-locus manual refinement",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "172 initial clusters → 124 annotations → 54 unique cell-type annotations; worked example: unannotated cluster 8 showed TTR accessibility → merged into cluster 3 hepatoblasts; dependent on reference RNA dataset."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "tf_motif_expression_correlation_activator_repressor_classification",
+    "path": "wiki/assays/tf_motif_expression_correlation_activator_repressor_classification.md",
+    "action": "create",
+    "title": "Motif-Enrichment vs TF-Expression Pearson Correlation for Activator/Repressor Classification (455 TFs; chromVAR-style enrichment × sci-RNA-seq ln(CPM+1))",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Positive R → activating; negative → repressive (GFI1B); NFATc3 predicted repressor in developing T cells; FOXO3 ambiguous (phospho-dependent); REST NOT distinguished from activators (maintains accessible site while repressing); GO-annotated repressors show lower median R; de novo HOMER PWM on 2,000 most specific peaks per cell type, CpG-matched background; caveat: motif enrichment ≠ TF binding."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pou2f1_motif_excitatory_neuron_maturation_dynamics",
+    "path": "wiki/features/pou2f1_motif_excitatory_neuron_maturation_dynamics.md",
+    "action": "create",
+    "title": "POU2F1 Motif — Conserved Excitatory-Neuron Fate Regulator (peak expression early in excitatory pseudotime; 2.2-fold enrichment, q=2.3e-4, in pseudotime-closing peaks)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Highest in fetal-specific migrating excitatory neurons; enriched in CNS excitatory neurons including mouse; proposed conserved inducer/maintainer of excitatory neuron fate; expression dynamic over pseudotime in matching sci-RNA-seq excitatory neurons."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "excitatory_neuron_pseudotime_dynamic_accessibility_3387_sites",
+    "path": "wiki/features/excitatory_neuron_pseudotime_dynamic_accessibility_3387_sites.md",
+    "action": "create",
+    "title": "Excitatory Neuron Pseudotime Dynamic Accessibility (48,733 cells; 7 clusters; migrating → maturing → deep-layer differentiated; 3,387 pseudotime-dependent sites, negative binomial regression p<0.05)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Opening motifs: Rfx-related, Tal-related; closing motifs: paired-related homeodomain + POU factors; logistic regression motif-trend test with BH q<0.05; migrating top peaks: 4 intronic neuronal genes, 4 intronic ncRNAs, 2 distal conserved (one overlapping negative VISTA element); fetal migrating/maturing excitatory states do NOT match adult 10x cortex — match developing cortex GW17-18."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "chromatin_level_globin_switch_beta_gamma_accessible_epsilon_inaccessible",
+    "path": "wiki/features/chromatin_level_globin_switch_beta_gamma_accessible_epsilon_inaccessible.md",
+    "action": "create",
+    "title": "Globin-Switch Chromatin Accessibility — Adult β- and Fetal γ-Globin Promoters Accessible, Embryonic ε-Globin Promoter Inaccessible in Midgestation Erythroblasts",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "LCR–β-globin co-accessibility by Cicero in erythroblasts; complements existing feature fetal_haemoglobin_gower_to_fetal_switch (transcriptional arm); erythroblasts liver > spleen > adrenal."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "erythroblast_subclusters_gata1_tal1_nfe2_klf1_succession",
+    "path": "wiki/features/erythroblast_subclusters_gata1_tal1_nfe2_klf1_succession.md",
+    "action": "create",
+    "title": "Erythroblast Chromatin Subpopulations (5 Louvain clusters): progenitor (GATA1::TAL1) → erythroblast_3 (early) → erythroblast_1 (NFE2/NFE2L2) → erythroblast_2/4 (NFYB/KLF1, GATA-motif absent); late clusters are subpopulations rather than succession",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "GYPA distal upstream regulatory element (malaria parasite receptor) most accessible in erythroblast_1, negligible in megakaryocytes; NFE-2-like motif at GYPA element; extends existing erythroblast_chromatin_atac_beta_globin_cluster13."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "endothelial_tissue_of_origin_chromatin_identity_94023_peaks",
+    "path": "wiki/features/endothelial_tissue_of_origin_chromatin_identity_94023_peaks.md",
+    "action": "create",
+    "title": "Tissue-of-Origin Endothelial Chromatin Identity (13/15 organs; 94,023 merged tissue-specific peaks; FOXF1 lung, CLEC1B liver with GATA-motif element; no single dominant JASPAR motif — combinatorial control)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "27,576 endothelial cells; tissue-specific enhancers corroborated by accessibility in tissue-of-origin track (argues against doublet/ambient-DNA artifacts); CLEC1B accessible in liver EC AND liver megakaryocyte cluster (platelet gene) cross-lineage consistency; relates to existing feature organ_specific_ec_program_retention and endothelial_artery_clu_low_collagen lineage."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "maternal_cell_detection_placenta_y_read_ratio_souporcell",
+    "path": "wiki/features/maternal_cell_detection_placenta_y_read_ratio_souporcell.md",
+    "action": "create",
+    "title": "Maternal Cell Identification in Fetal Placentome — Low Y-Chromosome Read Ratio (male fetuses) + souporcell Genotype Clustering",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Maternal populations: PAEP+ MECOM+ endometrial epithelium; IGFBP1+ DKK1+ decidualized stroma; lymphoid; a myeloid subgroup; unannotated GATA1::TAL1-enriched cluster = erythroblast absent from placental RNA data."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "ccre_site_cluster_promoter_11_ctcf_loop_anchor_1_region_umap",
+    "path": "wiki/features/ccre_site_cluster_promoter_11_ctcf_loop_anchor_1_region_umap.md",
+    "action": "create",
+    "title": "Site-Cluster Functional Taxonomy of 447,879 Accessible Regions (15 Louvain clusters on 88,983-cell subsample): cluster 11 promoters (10,983 sites, 75% within 1 kb TSS, CpG-rich, housekeeping 1.9×), cluster 1 CTCF-only (41,128 sites, looping anchors), cluster 0 narrow/low/no-motif",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CTCF inside looping regions (8,253 GM12878 CTCF peaks overlapping CTCF motifs) vs equal ChIP-score-matched non-looping controls; cluster 0 = possible transient/rare states or noise; de novo PWMs per cluster (HOMER, CpG-matched background); pioneer TF motifs boldfaced."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_chromatin_ldsc_34_trait_celltype_enrichment",
+    "path": "wiki/features/fetal_chromatin_ldsc_34_trait_celltype_enrichment.md",
+    "action": "create",
+    "title": "Fetal cCRE Stratified-LDSC Heritability Enrichment (UKBB 34 phenotypes; 45/54 cell types and 32/34 phenotypes enriched; T2D in islet/acinar/ductal/hepatoblast/goblet; cholesterol in hepatoblasts; menopause in adrenocortical cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Top 10,000 specific sites per cell type; neurological traits in neurons; blood traits in blood lineages; complement to existing assay cell_type_stratified_ldsc_gwas_enrichment; trait-by-neuronal-subtype: bipolar & male number-of-children in inhibitory subtype 2, educational attainment stronger deep-layer excitatory, anorexia maturing excitatory."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "quasar_allelic_imbalance_rs61851769_rs362649",
+    "path": "wiki/features/quasar_allelic_imbalance_rs61851769_rs362649.md",
+    "action": "create",
+    "title": "sci-ATAC Allelic Imbalance (QuASAR; 586 SNPs at 20% FDR, liver & brain, 2 individuals): rs61851769 disrupts TAL1 site upstream of SLC30A1 (mean corpuscular hemoglobin GWAS, erythroblasts); rs362649 in RELN intron (cerebellar vermal lobule volume, excitatory neurons)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Caveats: limited individual number, power differences across cell types; one hepatoblast signal likely contaminating erythroblasts; complements existing feature ad_pd_gwas_non_coding_variant_tier_framework."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "adrenal_fetal_hematopoiesis_chromatin_accessibility",
+    "path": "wiki/features/adrenal_fetal_hematopoiesis_chromatin_accessibility.md",
+    "action": "create",
+    "title": "Fetal Adrenal Hematopoiesis Chromatin Signature — HSC/Progenitor-Specific Peaks Accessible in Fetal but Not Adult Bulk Adrenal DNase",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Adrenal gland is one of three erythroblast sites (liver > spleen > adrenal); supports midgestation adrenal HSC niche; connects to existing fetal_liver_hsc_mpp_central_node and hsc_mpp_gestational_potency_switch_trilineage_decline."
+  }
+]

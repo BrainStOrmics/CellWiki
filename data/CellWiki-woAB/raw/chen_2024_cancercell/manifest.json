@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_exhausted_layn",
+    "path": "wiki/cell_identities/cd8_t_exhausted_layn.md",
+    "action": "create",
+    "title": "Terminally Exhausted CD8+ T Cell (LAYN+/CXCL13+)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "c23_CD8_Tex_LAYN; PDCD1/LAYN/ENTPD1/HAVCR2/TIGIT/LAG3/CXCL13 hi, CCR7/TCF7/LEF1/IL7R lo. Tumor-enriched, negative Ti, top AUC discriminator of CR vs PR; decreases post-treatment in CR, increases in PR."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_precursor_exhausted_texp",
+    "path": "wiki/cell_identities/cd8_t_precursor_exhausted_texp.md",
+    "action": "create",
+    "title": "Precursor Exhausted CD8+ T Cell (Texp, GZMK+/NR4A2+)",
+    "cl_id": "CL:0002056",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Ttr01; GZMK+ NR4A2+; minimal exhaustion, highest Texp score. CR: reinforced post-treatment as Text is depleted; PR: accumulates alongside Text. NSCLC validation of GZMK+NR4A2+ Texp proportion."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_ttr_like_tumor_reactive",
+    "path": "wiki/cell_identities/cd8_t_ttr_like_tumor_reactive.md",
+    "action": "create",
+    "title": "Tumor-Reactive-Like (Ttr-like) CD8+ T Cell Compartment",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Tex-like exhaustion phenotype + CXCL13; 395 TCR clones, 8,116 cells; 6 subtypes (Ttr01 Texp, Ttr02 Text, Ttr03 intermediate, Ttr04 proliferating, Ttr05 ISG-hi, Ttr06 blood-enriched circulating). CellTypist: MANA/neoantigen-specific. Clonal categories: newly emerged/expanded/shrunk/diminished."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_ttr_like_blood_associated",
+    "path": "wiki/cell_identities/cd8_t_ttr_like_blood_associated.md",
+    "action": "create",
+    "title": "Blood-Associated Ttr-like CD8+ T Cell (Peripherally Recruited)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_ttr_like_tumor_reactive",
+    "notes": "Tissue Ttr-like with TCR matching a blood clone; intermediate PDCD1, HI GZMK/GZMH/CCL4/IFNG/MHC-II (HLA-DRA/HLA-DRB1/DQB1/DQA1/CD74), LO ENTPD1/LAYN/LAG3. CR > PR at baseline (P=0.046); IFNG upregulated on blood->tumor entry; definition underestimates abundance."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_treg_tnfrsf9",
+    "path": "wiki/cell_identities/cd4_treg_tnfrsf9.md",
+    "action": "create",
+    "title": "Activated 4-1BB+ Regulatory T Cell (TNFRSF9+ Treg)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "c13_CD4_Treg_TNFRSF9; tumor-enriched, NMF4 tumor-enriched program, negative Ti (decrease linked to good response). Contrast c12_CD4_Treg_KLRB1 (resting/normal-tissue Treg)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_tfh_il6st",
+    "path": "wiki/cell_identities/cd4_tfh_il6st.md",
+    "action": "create",
+    "title": "T Follicular Helper T Cell (Tfh, IL6ST+)",
+    "cl_id": "CL:0002038",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "c08_CD4_Tfh_IL6ST; core NMF2 TLS-like program component; TLS mIF shows CD20+ B follicle with perifollicular CD8 and sparse intrafollicular CD4."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "germinal_center_b_cell",
+    "path": "wiki/cell_identities/germinal_center_b_cell.md",
+    "action": "create",
+    "title": "Germinal Center B Cell (MKI67+ GCB)",
+    "cl_id": "CL:0000844",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "c44_GCB_MKI67; NMF2 TLS-like program; paired with c08_CD4_Tfh_IL6ST, c16_CD8_Tn_SELL, c40_NaiveB_IGHD; TLS area/count increase post-treatment in responders."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "iga_plasma_cell",
+    "path": "wiki/cell_identities/iga_plasma_cell.md",
+    "action": "create",
+    "title": "IgA Plasma Cell (IGHA1+ Plasmablast/ASC)",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "c46_PlasmaB_IGHA1; normal-enriched, positive Ti, NMF5 tissue-reconstruction program (increases in CR, decreases in PR). Contrast c47_PlasmaB_IGHG1 (IgG, NMF3/4 tumor-enriched)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "lamp3_dendritic_cell",
+    "path": "wiki/cell_identities/lamp3_dendritic_cell.md",
+    "action": "create",
+    "title": "LAMP3+ Mature Dendritic Cell (mregDC)",
+    "cl_id": "CL:0001002",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "c60_cDC_LAMP3; recruiter of Tex and Tregs; high PD-L1 ligand; part of NMF4 tumor-enriched program; post-treatment PR-enriched; immunosuppressive niche."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "spp1_macrophage",
+    "path": "wiki/cell_identities/spp1_macrophage.md",
+    "action": "create",
+    "title": "SPP1+ Tumor-Associated Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "c64_Mph_SPP1 (also c45_Mph_SPP1); tumor-enriched, NMF4 tumor-enriched program, negative Ti trend. Contrast c65_Mph_APOE (NMF1), c63_Mph_CCL18."
+  },
+  {
+    "page_type": "context",
+    "page_id": "crc_neoadjuvant_pd1_blockade",
+    "path": "wiki/contexts/crc_neoadjuvant_pd1_blockade.md",
+    "action": "create",
+    "title": "Colorectal Cancer Neoadjuvant Anti-PD-1 Cohort (Chen 2024)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "N=22 (20 CRC + 2 duodenal); CR 12 / PR 7 / SD 3; MSI vs MSS incl. 2 MSS-CR (POLE-mutant P01, low-TMB P09); 169 matched tumor/normal/blood samples; Pre/On/Post longitudinal; paired 10x 3' scRNA+scTCR (975,275 cells, 91 clusters); mIF, flow HLA-DR, mouse MC38-OVA; external NSCLC + HNSCC."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tme_program_tumor_enriched_nmf4",
+    "path": "wiki/features/tme_program_tumor_enriched_nmf4.md",
+    "action": "create",
+    "title": "TME Cellular Program: Tumor-Enriched Program (NMF4)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "High loadings c23_CD8_Tex_LAYN, c70/c71 Endo, c07_Th17, c13_Treg_TNFRSF9, c60_cDC_LAMP3, c47_IgG plasma, c64_SPP1 Mph, c63_Neu_CCL20; decreases in CR, increases in PR (CR vs PR P=0.036, ANOVA P=0.013). Opposes NMF5."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tme_program_tissue_reconstruction_nmf5",
+    "path": "wiki/features/tme_program_tissue_reconstruction_nmf5.md",
+    "action": "create",
+    "title": "TME Cellular Program: Tissue-Reconstruction Program (NMF5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Normal-enriched types: c21_CD8_Trm_XCL1, c18_CD8_Tcm_ANXA1, fibro/endo subsets, c46_PlasmaB_IGHA1; ECM-receptor CellChat enrichment; increases in CR, decreases in PR (ANOVA P=0.0425)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "circulating_cd8_mhc2_predictive_signature",
+    "path": "wiki/features/circulating_cd8_mhc2_predictive_signature.md",
+    "action": "create",
+    "title": "Baseline Circulating CD8+ MHC-II Predictive Signature (HLA-DRA/HLA-DQA1/HLA-DQB1/CD74)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Lasso-reduced 4-gene MHC class II signature; CRC CR vs PR AUC 0.798, HNSCC external AUC 0.743; CR median 0.19 vs PR 0.02 (P=0.022); PR elevates post-treatment (Pre 0.03 -> Post 0.12, P=0.04); validated by flow HLA-DR in CD3+CD8+ (CR MFI 120->145, PR 92->190)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tls_program_nmf2",
+    "path": "wiki/features/tls_program_nmf2.md",
+    "action": "create",
+    "title": "TME Cellular Program: TLS-like Program (NMF2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "c08_CD4_Tfh_IL6ST, c44_GCB_MKI67, c16_CD8_Tn_SELL, c40_NaiveB_IGHD; stronger direct cell-cell contacts (CellChat); increases post-treatment in responders (CR vs SD P=0.018; PR vs SD P=0.05); mIF TLS area CR P=0.018, TLS count CR P=0.016/PR P=0.039."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_10x_3p",
+    "path": "wiki/assays/scrna_10x_3p.md",
+    "action": "update",
+    "title": "10x Genomics 3' scRNA-seq",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Chen 2024: paired 3' scRNA-seq + scTCR-seq across 169 samples, 975,275 high-quality cells, 91 fine clusters; longitudinal Pre/On/Post design; external NSCLC/HNSCC re-analysis."
+  }
+]

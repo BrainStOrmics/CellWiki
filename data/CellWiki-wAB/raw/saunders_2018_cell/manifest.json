@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "mouse_brain_dropseq_atlas_saunders2018",
+    "path": "wiki/contexts/mouse_brain_dropseq_atlas_saunders2018.md",
+    "action": "create",
+    "title": "Adult Mouse Brain Drop-seq Cell Atlas (Saunders 2018; 9 regions, 690,207 cells, 565 subclusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Parent context for all Saunders 2018 cell_identity, assay and feature pages; P60-70 male C57BL/6N, ICA + network clustering, 601 biological ICs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pericyte",
+    "path": "wiki/cell_identities/pericyte.md",
+    "action": "update",
+    "title": "Pericyte",
+    "cl_id": "CL:0000669",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Saunders 2018: mural cells n=4,713; pericyte vs SMA split encoded by IC 13; Vtn strongest pericyte marker, cap: Kcnj8/Abcc9/Art3; Rgs5<->Acta2 is a gradient, not categorical."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "brain_mural_sma_acta2_cell",
+    "path": "wiki/cell_identities/brain_mural_sma_acta2_cell.md",
+    "action": "create",
+    "title": "Vascular Smooth Muscle (SMA) Mural Cell — Adult Mouse Brain (Acta2+ Rgs5-gradient, Aldh1a1+ transitional)",
+    "cl_id": "CL:0000192",
+    "cl_hint": null,
+    "parent": "smooth_muscle_cell",
+    "notes": "Saunders 2018 mural-cell arm of IC 13; Acta2 varies venous vs arterial; cluster 1 co-expresses Rgs5+Acta2, marked by Aldh1a1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "brain_fibroblast_like_transport_slc38a2",
+    "path": "wiki/cell_identities/brain_fibroblast_like_transport_slc38a2.md",
+    "action": "create",
+    "title": "Transport-Type Brain Fibroblast-Like Cell (Slc38a2/Camk2a/Atp1b1-high; cortical/hippocampal)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Saunders 2018 fibroblast subclass 4,5; markers Slc38a2, Slc4a10, Slc26a2, Slc47a1, Fxyd5, Atp1b1; regional skewed to cortex/hippocampus (subcluster 6)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "brain_fibroblast_like_ecm_collagen",
+    "path": "wiki/cell_identities/brain_fibroblast_like_ecm_collagen.md",
+    "action": "create",
+    "title": "ECM-Type Brain Fibroblast-Like Cell (Col4a1/Col4a2/Col15a1; basal-ganglia/thalamic)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Saunders 2018 fibroblast subclass 1-3; subcluster 3 adds Col1a1/Col3a1; regional skew toward basal ganglia/thalamus."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_tm4sf1_slc38a5_a_v_gradient",
+    "path": "wiki/cell_identities/endothelial_tm4sf1_slc38a5_a_v_gradient.md",
+    "action": "create",
+    "title": "Brain Endothelial Cell, Arteriovenous Gradient State (Tm4sf1/Slc38a5; arterial ICs 5,20 vs venous ICs 3,12)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Saunders 2018 endothelial n=16,248, 7 subclusters; continuous reciprocal arteriovenous gradient rather than categorical splitting."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_cytl1_arterial_remodeling",
+    "path": "wiki/cell_identities/endothelial_cytl1_arterial_remodeling.md",
+    "action": "create",
+    "title": "Cytl1+ Arterial Remodeling Endothelial Cell (subcluster 6; Bmx, Mgp, Fbln5, Eln, Igfbp4, Clu)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Saunders 2018 brain EC subcluster 6: Cytl1 exclusive, arterial Bmx, and matrix-remodeling Mgp/Fbln5/Eln/Igfbp4/Clu."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_interferon_antiviral_isg_state",
+    "path": "wiki/cell_identities/endothelial_interferon_antiviral_isg_state.md",
+    "action": "create",
+    "title": "Interferon/Antiviral Brain Endothelial State (IC 10; Ifit1/2/3, Ifitm3, Iigp1, Irgm1, Gbp7, Isg15, Rsad2)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Saunders 2018 IC 10 is a cross-vessel-type IFN/antiviral EC transcriptional state, shared between arterial and venous EC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "striatal_eccentric_span_espn",
+    "path": "wiki/cell_identities/striatal_eccentric_span_espn.md",
+    "action": "create",
+    "title": "Eccentric Striatal Projection Neuron (eSPN; Ppp1r1b+ Adora2a+ Drd1+; cluster 13, ~4.5% of SPNs)",
+    "cl_id": "CL:0000751",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Saunders 2018 cluster 13, n=2,744, 110 DEGs vs dSPN+iSPN (more than dSPN/iSPN separation); spatially intermixed principal neurons; two subgroups Adora2a- vs Drd1-mimicking."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "striatal_spn_dspn",
+    "path": "wiki/cell_identities/striatal_spn_dspn.md",
+    "action": "create",
+    "title": "Direct-Pathway Striatal Projection Neuron (dSPN; cluster 10, n=30,835; Drd1+, 68 DEGs vs iSPN)",
+    "cl_id": "CL:0000751",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Saunders 2018 striatal SPN comparative axis (dSPN vs iSPN 68 DEGs); dSPN-patch marker Necab1; pan-patch Tac1/Pdyn/Tshz1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "striatal_spn_ispn",
+    "path": "wiki/cell_identities/striatal_spn_ispn.md",
+    "action": "create",
+    "title": "Indirect-Pathway Striatal Projection Neuron (iSPN; cluster 11, n=25,305; Adora2a+, 68 DEGs vs dSPN)",
+    "cl_id": "CL:0000751",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Saunders 2018 iSPN; iSPN-patch marker Asic4; contrasts with dSPN across 68 DEGs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "neurofilament_ic_fast_firing_program",
+    "path": "wiki/features/neurofilament_ic_fast_firing_program.md",
+    "action": "create",
+    "title": "Neurofilament IC — Fast-Firing Neurofilament/Presynaptic Module (Nefl/Nefm/Nefh, Syt2, Vamp1, Cplx1, Pvalb, Caln1, Kcnc3)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Saunders 2018 pan-regional shared module; highest in Pvalb+ fast-firing interneurons; validated by smFISH and 28,194-nuclei snRNA; one of three IC co-expression blocks (IEG signature, thalamic program, Neurofilament)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "nachr_subunit_coexpression_blocks",
+    "path": "wiki/features/nachr_subunit_coexpression_blocks.md",
+    "action": "create",
+    "title": "nAChR Subunit Co-Expression Blocks (Chrna3/Chrnb4, Chrna6/Chrnb3, Chrna4/Chrnb2) vs Homomeric-Like Profile (Chrna7/9/10/1/2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Saunders 2018 cross-565-population co-expression analysis; keeps subunit pairing rules usable for cell-type-level interrogations."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "vgkc_vgnc_fast_firing_channel_module",
+    "path": "wiki/features/vgkc_vgnc_fast_firing_channel_module.md",
+    "action": "create",
+    "title": "VGKC/VGNC Fast-Firing Channel Module (Kcnc1/Kcnc2/Kcna1/Scn1a/Scn8a; variable Kcnc4; low Scn2a1) with Hcn2/Slc6a8/Foxj1",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Saunders 2018 71-gene module; fast-firing types are high; Scn2a1 is anti-correlated; co-express with Hcn2, Slc6a8 and Foxj1."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cortical_excitatory_regionalization",
+    "path": "wiki/features/cortical_excitatory_regionalization.md",
+    "action": "create",
+    "title": "Cortical Excitatory Regional Specialization (strongest DEGs/regional ICs in glutamatergic neurons; GABAergic/glia weak)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Saunders 2018 regionalization report; bounded by sampling caveats (0.76 neuron fraction vs 0.51 tissue; GABA:Glu 11:1 vs 5.1:1 ISH; Vip+ over-, Pvalb+/Sst+ under-represented)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "drop_seq_mouse_brain_saunders2018",
+    "path": "wiki/assays/drop_seq_mouse_brain_saunders2018.md",
+    "action": "create",
+    "title": "Drop-seq Single-Cell RNA Sequencing (Adults Mouse Brain 9-Region Atlas; 690,207 cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Assay underlying Saunders 2018; ICA decomposition removed 1,157 technical ICs, retaining 601 biological ICs before network clustering into 565 subclusters."
+  }
+]

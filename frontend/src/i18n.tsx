@@ -1237,8 +1237,14 @@ type LanguageContextValue = {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<AppLanguage>("zh-CN");
+export function LanguageProvider({
+  children,
+  initialLanguage = "en",
+}: {
+  children: ReactNode;
+  initialLanguage?: AppLanguage;
+}) {
+  const [language, setLanguage] = useState<AppLanguage>(initialLanguage);
 
   useEffect(() => {
     let disposed = false;
@@ -1254,7 +1260,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
           loaded = true;
         }
       } catch {
-        // Product API may still be starting; the default Chinese UI remains usable meanwhile.
+        // Product API may still be starting; the default English UI remains usable meanwhile.
       }
     };
     void load();

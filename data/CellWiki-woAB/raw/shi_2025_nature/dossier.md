@@ -1,0 +1,91 @@
+# CellWiki v3 Dossier — Shi et al. 2025 (Nature): Cross-Tissue Multicellular Coordination and Its Rewiring in Cancer
+
+## 1. Scope & Experimental Architecture
+
+Shi et al. construct the largest paired **healthy + pan-cancer single-cell cross-tissue coordination** resource to date:
+
+- **Healthy human atlas**: 2,293,951 cells｜706 samples｜35 tissues｜317 donors；76 non-epithelial subsets (S01–S14 stroma, E01–E05 endothelium, immune B/CD4T/CD8T/NK/M/I clusters) + 26 epithelial cell types.
+- **Pan-cancer atlas**: 3,038,535 cells｜1,062 samples｜29 cancer types｜717 donors；91 non-epithelial subsets, including **15 cancer-associated subsets**.
+- **Inclusion gates** (deliberately restrictive to protect cross-tissue comparability): fresh tissue only (no frozen), 10x **single-cell** RNA-seq only (no snRNA-seq, to avoid nuclear-vs-cytoplasmic composition bias), adult donors only, QC 500–8,000 genes, <20% mitochondrial reads, **Scrublet** heterotypic-doublet removal, and a fixed **21,812-gene shared annotation set**.
+- **Analytic chain**: scIB integration benchmark → **BBKNN** selected → Leiden clustering + **CellTypist** (Immune_All_High/Low) annotation → **CoVarNet** NMF-based multicellular-module construction → cross-tissue/cancer module comparison → spatial + bulk + clinical validation.
+
+## 2. Assays & Validation Spine
+
+| Layer | Method | Purpose |
+|---|---|---|
+| Discovery | 10x 3′ scRNA-seq (7.2M cells total across both atlases) | cross-tissue subset taxonomy |
+| Transfer | **TOSICA** (transformer transfer-learning, prob ≥0.5) | annotate cancer cells with healthy-defined subsets |
+| Bulk | ~12,240 **GTEx** bulk RNA-seq (23 tissues) | recover 12 cross-tissue cellular modules (CMT = dominant CM) |
+| Spatial | **10x Visium** + **cell2location** + **CellCharter** | CM *colocalization* vs *aggregation* scores |
+| Spatial | **Xenium** (intestine), **CODEX** (Peyer's patch) | inductive niche placement (CM05) |
+| Ligand–receptor | CellPhoneDB, CellChat; **Immune Dictionary** cytokine-responsiveness scoring | interaction enrichment within vs across CMs |
+| Regulation | SCENIC-style convergent regulon analysis | ageing shared TF hubs |
+
+Exclusion caveat: epithelial cells, ECM genes and microbiome-derived signals are **not** part of the CM framework; CM construction is **co-occurrence-based** (local + distal), not proximity-only.
+
+## 3. The 12 Cross-Tissue Cellular Modules (CMs)
+
+CoVarNet: NMF factor weights define nodes (cell subsets), correlated subset pairs define edges. 12 CMs; **67/76 subsets** participate in ≥1 CM; **no hub nodes** (17 subsets in multiple CMs) — a deliberately distributed, non-hierarchical architecture.
+
+- **CM01 (universal)**: tissue-resident macrophages (M09) + universal fibroblasts (S03, S05) + lymphatic endothelium (E05) — the pan-tissue structural backbone.
+- **CM02 / CM03 (GI/urinary mucosa effector)**: IgA plasma cells (B12), memory CD4 (CD4T06), Trm (CD8T03/CD8T04), innate I08/I09; **CM03 lamina-propria-enriched**, CM02 broader; **IL7 + IL18** enriched in the C1 niche.
+- **CM04 / CM05 / CM06 / CM09 (immune organs + blood)**: CM05 is the **inductive module** — naive B (B03), naive CD4T (CD4T03), Tfh (CD4T04) with **LTA/LTB**; elevated in Peyer's patch. CM09 is **thymus-enriched** and declines with age.
+- **CM07 / CM12 (reproductive)**: CM12 = breast, built from specialised fibroblasts **S06 / S09 / S10**.
+- **CM08 (barrier/mucosal)**: skin, oral mucosa, tongue, vagina, trachea — epidermis + dermal immune; **TNF-responsive**; **preserved in cSCC** (consistent with immunotherapy response).
+- **CM10 (vascular unit)**: pericytes (S13) + SMC (S14) + endothelial E01/E02; dermis.
+- **CM11 (metabolic)**: lung, kidney, liver, adipose.
+
+Spatial colocalization scores are highest for **lymphocyte-rich** CMs; endothelial/stromal subsets supply the **broadest ligand repertoires**. Cytokine-responsiveness is CM-restricted: **CD8T02 (CD8⁺ Tem)** responds to TNF in CM02/08/09 but **not** CM04/06.
+
+## 4. Cross-Tissue Ageing: Spleen Convergence (CM05/CM06)
+
+- CM05 activity **increases** chronically with age; CM06 **decreases**; **8/10** age-varying splenic subsets are CM05/CM06 components.
+- **17 convergent regulons** increase with age across CM05 subsets; shared TF signature of 20 genes including **NR4A1, NR4A2**; **8 AP-1 hub TFs**: ATF3, FOS, FOSB, JUN, JUNB, JUND, KLF6, NFKB1 → an inflammaging/immune-ageing axis.
+- **NR4A1** is a T-cell dysfunction mediator; accumulation of **NR4A1-high CD4T03** is attributed to combined tolerance induction and thymic involution (CM09 decline).
+
+## 5. Menopausal Trajectory of CM12 in Breast
+
+- DIALOGUE MCP: **pre-menopausal** breast ↑ inflammatory / HLA genes; **post-menopausal** ↑ **SCGB2A2, SCGB1D2** (breast-cancer biomarkers).
+- Post-menopause: **CM12 activity ↓**, **S10 (collagen-rich) ↓ consistently**, **S06 ↓ later**, while **S09 and immune cells are largely unchanged** (ductal colocalization anchor).
+- PHATE pseudotime in an independent breast dataset runs pre→post-menopausal; **fibroblast inflammatory score LOESS-declines** along it.
+- Caveat: activity drop is **less pronounced beyond age 50**, recapitulating menopause biology rather than chronological age; cell–cell interaction causality unresolved.
+
+## 6. Cancer Rewiring: Loss, Convergence, and cCM02
+
+- **Loss of healthy CM architecture**: e.g., CM03 lost in CRC, CM08 lost in HNSC — **but CM08 retained in cSCC**, matching cSCC immunotherapy responsiveness.
+- **Convergence into 4 cancer-associated CMs (cCMs)**: **cCM02 is enriched in most tumour types**, rising **healthy → adjacent non-tumour → tumour**, with markedly increased **co-occurrence** in tumour.
+- cCM02 cytokine milieu: **interferon, IL-18, IL-15**, with CD8⁺ T-cell-derived **IFNγ** emphasized as the organizing signal.
+- cCM02 **multicellular program (MCP)**: **S100A2, S100A9, S100A8** upregulated across constituent subsets; TCGA-validated; **higher in pre-invasive lung lesions that progressed vs regressed** — direct clinical significance.
+- Cancer types profiled with healthy/adjacent/tumour triads: CESC, CRC, cSCC, HCC, HNSC, KIRC, LUAD, OV; TCGA extension to BLCA, BRCA, COAD, ESCA, KICH, KIRP, LIHC, LUSC, PRAD, STAD, THCA, UCEC.
+- **cCMT assignment**: each tumour sample typed by dominant cCM; tissue prevalence quantified by **R_o/e** (observed/expected ratio).
+- Excluded from CM framework: **B09 germinal-centre B, M13/M14 neutrophils, S18 skeletal muscle** (single-tissue specificity / under-representation).
+
+## 7. Key Methodological Concepts Introduced
+
+- **Colocalization vs aggregation score** (Visium): co-occurrence in the same spot vs spatial adjacency — separates "same niche" from "neighbouring niche" claims.
+- **CM activity** (sample-level module score) as a portable, transferable phenotype across bulk and spatial data.
+- **GTEx CMT** framework: module-level (not cell-level) tissue classification; 278/12,240 (2.3%) low-score samples excluded.
+- **Immune Dictionary cytokine responsiveness** as an orthogonal, module-resolved functional layer.
+
+---
+
+```json entity-manifest
+[
+  {"type": "context", "id": "cross_tissue_human_healthy_atlas_shi2025", "action": "create", "title": "Cross-Tissue Human Healthy Cell Atlas (Shi 2025; 2.29M cells, 35 tissues, 706 samples, 317 donors)", "cl_id": null, "parent": null, "notes": "Healthy half of Shi 2025 Nature; 10x 3' scRNA-seq fresh adult tissue only (no snRNA/sn frozen), 500-8,000 genes, <20% mito, Scrublet; 21,812-gene common annotation set; 76 non-epithelial subsets (S01-S14, E01-E05, B/CD4T/CD8T/NK/M/I) + 26 epithelial types; scIB benchmark → BBKNN; Leiden + CellTypist (Immune_All_High/Low); ~12,240 GTEx bulk (23 tissues) recovers 12 CMTs; Visium cell2location/CellCharter, Xenium intestine, CODEX Peyer's patch."},
+  {"type": "context", "id": "pan_cancer_cross_tissue_rewiring_atlas_shi2025", "action": "create", "title": "Pan-Cancer Cross-Tissue Rewiring Atlas (Shi 2025; 3.04M cells, 29 cancer types, 1,062 samples, 717 donors)", "cl_id": null, "parent": null, "notes": "Cancer half of Shi 2025; 91 non-epithelial subsets incl. 15 cancer-associated; TOSICA transfer annotation (prob >=0.5) from healthy subsets; 8 cancer types with healthy/adjacent/tumour triads (CESC, CRC, cSCC, HCC, HNSC, KIRC, LUAD, OV); 4 cancer-associated CMs (cCMs), 15 previously reported CA subsets enriched in cCM02; cCMT per-sample typing by dominant cCM, R_o/e tissue prevalence; TCGA validation across 12+ additional types; pre-invasive lung progression vs regression validation of cCM02 MCP (S100A2/S100A8/S100A9)."},
+  {"type": "assay", "id": "covarnet_multicellular_module_cooccurrence", "action": "create", "title": "CoVarNet — NMF Co-Occurrence Network for Cross-Tissue Multicellular Modules (CMs)", "cl_id": null, "parent": null, "notes": "Shi 2025 methodology: NMF factor weights of cell subsets = graph nodes, correlated subset pairs = edges; yields 12 CMs across 76 healthy subsets (67/76 in >=1 CM, 17 in multiple, no hub nodes); co-occurrence-based (local + distal) rather than proximity-only; excludes epithelial cells, ECM genes, microbiome; extended to 4 cCMs in cancer; module activity scores transferable to bulk (GTEx CMT) and Visium/Xenium spatial data. Related assays: cell2location, CellCharter, CellPhoneDB, CellChat, Immune Dictionary cytokine scoring."},
+  {"type": "feature", "id": "spatial_colocalization_vs_aggregation_score", "action": "create", "title": "Visium Colocalization Score vs Aggregation Score (Same-Spot Co-Occurrence vs Broader Spatial Adjacency)", "cl_id": null, "parent": null, "notes": "Shi 2025 Ext. Data Fig. 6: colocalization = extent two cell subsets co-occur in the same Visium spot; aggregation = broader spatial adjacency (colocalization-inclusive); CMs ranked by median aggregation score across samples; highest colocalization for lymphocyte-rich CMs; used with cell2location deconvolution and CellCharter niche calling."},
+  {"type": "feature", "id": "cm05_inductive_module_ltalb_tfh_niche", "action": "create", "title": "CM05 Inductive Module (Naive B B03 + Naive CD4T CD4T03 + Tfh CD4T04; LTA/LTB/high; Peyer's-Patch-Enriched) + CM09 Thymic Module Ageing Decline", "cl_id": null, "parent": null, "notes": "Shi 2025: CM05 = inductive immune-organ module (lymph-toxin A/B rich), elevated in Peyer's patch, CODEX-validated; CM06 and CM05 together account for 8/10 age-varying splenic subsets (CM05 up, CM06 down with age); CM09 thymus-enriched and declines with age with naive CD8T/CD4T Treg depletion, attributed to thymic involution; 17 convergent age regulons; 8 hub AP-1/inflammaging TFs (ATF3, FOS, FOSB, JUN, JUNB, JUND, KLF6, NFKB1); NR4A1/NR4A2 shared signature TFs, NR4A1-high CD4T03 accumulation."},
+  {"type": "feature", "id": "cm12_breast_menopausal_fibroblast_trajectory", "action": "create", "title": "CM12 Breast Module Menopausal Trajectory (S06/S09/S10 Fibroblasts; S10 Collagen-Rich Decline; SCGB2A2/SCGB1D2 Post-Menopausal Switch)", "cl_id": null, "parent": null, "notes": "Shi 2025 Ext. Data Fig. 9: CM12 built from specialized breast fibroblasts S06 (lobule-associated), S09 (ductal, immune-colocalized, largely unchanged), S10 (collagen-high connective tissue, declines consistently post-menopause); pre-menopausal MCP inflammatory/HLA-high, post-menopausal SCGB2A2/SCGB1D2-high; PHATE pseudotime pre->post-menopausal in independent dataset with LOESS-declining fibroblast inflammatory score; activity drop less pronounced >50 y indicating menopause biology rather than chronological age."},
+  {"type": "feature", "id": "ccm02_pan_cancer_rewiring_module", "action": "create", "title": "cCM02 — Dominant Pan-Cancer Rewiring Module (Healthy→Adjacent→Tumour Rising; IFN/IL-18/IL-15 Milieu; S100A2/S100A8/S100A9 MCP)", "cl_id": null, "parent": null, "notes": "Shi 2025 Ext. Data Fig. 12: 4 cancer-associated CMs identified; cCM02 enriched in most tumour types, progressive increase healthy→adjacent non-tumour→tumour, increased co-occurrence in tumour; cytokine milieu interferon + IL-18 + IL-15 with CD8+ T-cell IFNgamma emphasized; multicellular program S100A2/S100A9/S100A8 upregulated across constituent subsets, TCGA-validated, higher in pre-invasive lung lesions that progressed vs regressed; R_o/e prevalence metric per tissue."},
+  {"type": "feature", "id": "cm_activity_loss_barrier_module_cm08", "action": "create", "title": "Loss vs Retention of Healthy CM Activity in Cancer (CM08 Barrier Module Retained in cSCC; CM03 Lost in CRC; CM08 Lost in HNSC)", "cl_id": null, "parent": null, "notes": "Shi 2025: tumour rewiring includes loss of healthy cross-tissue modules — CM03 lost in CRC, CM08 lost in HNSC, but CM08 (barrier/mucosal, TNF-responsive, epidermis + dermal immune) retained in cSCC, consistent with cSCC immunotherapy responsiveness; supports model where retention of TNF-responsive barrier module predicts immunotherapy-amenable niches."},
+  {"type": "feature", "id": "cm_cytokine_responsiveness_module_specificity", "action": "create", "title": "Module-Restricted Cytokine Responsiveness (CD8T02 Tem TNF-Responsive in CM02/08/09 but Not CM04/06; Immune Dictionary Scoring)", "cl_id": null, "parent": null, "notes": "Shi 2025: cytokine responsiveness scored per subset within each CM via Immune Dictionary stimulations, CM-level FDR = min subset FDR; CD8T02 (CD8 Tem) responds to TNF in CM02/08/09 but not CM04/06 — demonstrating that identical cell subsets display module-context-dependent cytokine sensitivity; endothelial/stromal subsets contribute the broadest ligand repertoires (CellPhoneDB/CellChat)."},
+  {"type": "feature", "id": "gt_ex_gtex_bulk_module_classification_cmt", "action": "create", "title": "GTEx Bulk RNA-seq Cross-Tissue Module (CMT) Classification via Dominant CM (23 Tissues; 2.3% Low-Score Samples Excluded)", "cl_id": null, "parent": null, "notes": "Shi 2025 validation: ~12,240 GTEx bulk RNA-seq samples / 23 tissues scored for CM activity, each tissue assigned a CMT by dominant CM; 12 CMTs recovered; 278/12,240 (2.3%) samples with low module scores excluded; establishes CM activity as portable cross-platform phenotype metric."},
+  {"type": "feature", "id": "spleen_ageing_ap1_regulon_convergence", "action": "create", "title": "Convergent AP-1 Inflammaging Regulon Network (8 Hub TFs: ATF3/FOS/FOSB/JUN/JUNB/JUND/KLF6/NFKB1; 17 Convergent Regulons in Aged Spleen CM05)", "cl_id": null, "parent": null, "notes": "Shi 2025: 17 convergent regulons increase with age across CM05 component subsets; 20 shared signature TF genes incl. NR4A1/NR4A2; 8 hub TFs all AP-1 family plus KLF6/NFKB1 — inflammaging/immune-ageing driver; NR4A1 links to T-cell dysfunction; NR4A1-high CD4T03 accumulation attributed to tolerance + thymic involution; also links to pDC/PRDM1/IRF4 gut Treg-related chronic inflammation contexts noted in literature."},
+  {"type": "feature", "id": "age_associated_b_cell_abc_expansion", "action": "create", "title": "Age-Associated B Cells (ABC, B08; <1% of B Cells; Liver/Bone Marrow/Spleen-Enriched, Also Ureter & Skeletal Muscle)", "cl_id": null, "parent": null, "notes": "Shi 2025: B08 ABC subset <1% of total B cells, enriched in liver, bone marrow, spleen with rare ureter/skeletal-muscle presence; age-group comparisons by Wilcoxon (Ext. Data Fig. 7); links spleen ageing biology (CM05 up, CM06 down)."},
+  {"type": "feature", "id": "excluded_subsets_single_tissue_caveats", "action": "create", "title": "CM-Framework Exclusion Caveat Set (B09 Germinal-Centre B, M13/M14 Neutrophils, S18 Skeletal Muscle; Epithelium/ECM/Microbiome Excluded)", "cl_id": null, "parent": null, "notes": "Shi 2025 methodological caveats: B09 GCB, M13/M14 neutrophils and S18 skeletal muscle excluded from cross-tissue CM construction due to single-tissue specificity/under-representation; epithelial cells, ECM and microbiome excluded from CM framework; co-occurrence-based (local + distal) module inference differs from proximity-only spatial methods; caveat that menopause fibroblast trajectory evidence is associational."},
+  {"type": "cell_identity", "id": "fibroblast_col1a1_high_collagen_cm12_s10", "action": "create", "title": "COL1A1+ COL1A2+ COL3A1+ High-Collagen Connective-Tissue Fibroblast (S10; CM12 Breast Module; Declines Post-Menopause)", "cl_id": "CL:0000057", "parent": "fibroblast", "notes": "Shi 2025 cross-tissue fibroblast subset S10: high collagen (COL1A1, COL1A2, COL3A1) connective-tissue fibroblast; one of S01-S12 UNIVERSAL fibroblast subsets (S01-S04 most universal); CM12 breast component; consistently decreases post-menopause; spatially mapped on breast Visium; partially distinguishes from existing mycaf_lrrc15_terminal and fibroblast_col15a1_progenitor (both universal, but distinct axis)."},
+  {"type": "cell_identity", "id": "fibroblast_breast_lobule_cm12_s06", "action": "create", "title": "Breast Lobule-Associated Fibroblast (S06; CM12 Breast Module)", "cl_id": "CL:0000057", "parent": "fibroblast", "notes": "Shi 2025 cross-tissue fibroblast subset S06: lobule-associated breast fibroblast; CM12 component with S10 (collagen-high) and S09 (ductal, immune-colocalized); S06 decreases later than S10 along the menopausal trajectory; marker dot-plot and Visium spatial mapping in Ext. Data Fig. 9; distinct anatomical/phenotypic niche vs existing fibroblast_col15a1_progenitor and fibroblast_pi16_progenitor."},
+  {"type": "cell_identity", "id": "cd8_t_tem_tnf_responsive_cm_restricted", "action": "create", "title": "CD8T02 — CD8+ Effector Memory T Cell, Module-Restricted TNF-Responsive State (CM02/08/09-Responsive but CM04/06-Refractory)", "cl_id": "CL:0000908", "parent": "cd8_t_cell", "notes": "Shi 2025 healthy atlas CD8T02 subset: CD8 effector memory T cells; Immune Dictionary scoring shows TNF responsiveness specifically within CM02/CM08/CM09 contexts but NOT CM04/CM06 — the canonical example of module-context-dependent cytokine sensitivity; distinct from existing cd8_t_tem_ifng (IFNG+ Tem) and cd8_t_temra_cx3cr1 (CX3CR1+ Temra); used as functional cross-tissue module component in mucosa-effector and barrier modules."}
+]
+```

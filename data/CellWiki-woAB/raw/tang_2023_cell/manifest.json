@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_nk_atlas_tang2023",
+    "path": "wiki/contexts/pan_cancer_nk_atlas_tang2023.md",
+    "action": "create",
+    "title": "Pan-Cancer Human NK Cell Single-Cell Atlas (Tang 2023; 716 patients, 24 cancer types, 160,011 NK cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cohort context for Tang et al. 2023 Cell. 1,223 samples across tumor/adjacent/blood/lymph node plus 60 healthy donors; 11,963 newly generated NK cells (10x 5' v3); BBKNN + two-round Leiden; interactive portal pan-nk.cancer-pku.cn."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "bbknn_batch_integration",
+    "path": "wiki/assays/bbknn_batch_integration.md",
+    "action": "create",
+    "title": "BBKNN Batch-Effect Removal via k-Nearest-Neighbor Graph Construction (batch_key=patient, 40 PCs)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Used by Tang 2023 to integrate 160,011 NK cells across patients before two-round Leiden clustering (res 1.0 then 0.6) and UMAP."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "computational_cell_gating_scrna",
+    "path": "wiki/assays/computational_cell_gating_scrna.md",
+    "action": "create",
+    "title": "Computational Cell-Type Gating in scRNA-seq (marker-based inclusion/exclusion, e.g. CD3- / NCAM1+ or KLRF1+ NK gating, Scrublet doublet filtering)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tang 2023 gates NK cells in silico as CD3- (CD3D/CD3G/CD3E) and NCAM1+ or KLRF1+; removes B/myeloid/epithelial clusters; Scrublet >0.3 discarded. Authors caveat bias across tissue/developmental states is unassessed."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_cd56bright_cd16low",
+    "path": "wiki/cell_identities/nk_cd56bright_cd16low.md",
+    "action": "create",
+    "title": "CD56bright CD16lo Immunoregulatory NK Cell Compartment (NCAM1hi FCGR3Alo; c1-GZMH, c2-IL-7R-RGS1lo, c3-CCL3, c4-IL-7R, c5-CREM)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "Pan-cancer compartment (Tang 2023), 5 subsets. GZMK exclusive to this compartment; IL18 + IL18R1 autocrine loop in c2/c4; XCL1/XCL2 for cDC1 recruitment; high KLRC1/NKG2A. NK precursors KIT-hi IL7R-hi = c4-IL-7R (tumor-enriched) and c2-IL-7R-RGS1lo (blood-enriched)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_cd56dim_cd16hi_cytotoxic",
+    "path": "wiki/cell_identities/nk_cd56dim_cd16hi_cytotoxic.md",
+    "action": "create",
+    "title": "CD56dim CD16hi Cytotoxic NK Cell Compartment (FCGR3Ahi; 9 subsets incl. c1-IL-32, c2-CX3CR1, c4-NFKBIA, c5-MKI67, c6-DNAJB1, c7-NR4A3, c8-KLRC2)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "Dominant cytotoxic NK compartment in Tang 2023; PRF1/GZMB/GZMA/GZMH-high; mature subsets express KIR family, FCGR3A, B3GAT1 (CD57). Strongest myeloid interaction potential (CellPhoneDB)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_cd56bright_cd16hi_transitional",
+    "path": "wiki/cell_identities/nk_cd56bright_cd16hi_transitional.md",
+    "action": "create",
+    "title": "CD56bright CD16hi Hypomature/Transitional NK Cell (NCAM1hi FCGR3Ahi; lowest activating/inhibitory receptor scores)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "Rare pan-cancer intermediate between CD56bright CD16lo and CD56dim CD16hi; intermediate transcriptome, hypothesized analog of mouse CD27+CD11b+ NK; enriched in melanoma and leukemia (esp. AML), where hypomaturation links to worse survival. Authors caution it is rarely detectable by scRNA-seq."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_tank_dnajb1_hsp40",
+    "path": "wiki/cell_identities/nk_tank_dnajb1_hsp40.md",
+    "action": "create",
+    "title": "Tumor-Associated NK (TaNK) Cell — CD56dim CD16hi c6-DNAJB1, DNAJB1+ HSPA1A(HSP40)+ Stress-High, Cytotoxicity-Low",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cd56dim_cd16hi_cytotoxic",
+    "notes": "Terminal RNA-velocity state (Tang 2023); low GZMB/perforin, high CD158a(KIR2DL1)/CD158e(KIR3DL1); KLF6 and EGR3 regulons by SCENIC; NR4A1-high (vs NR4A2/3 in c7-NR4A3); PDCD1/CTLA4 barely expressed (not a direct ICB target). Validated by mIF/flow in liver cancer; high TaNK predicts poorer OS (TCGA) and ICB non-response."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_klrc2_adaptive_mhc2",
+    "path": "wiki/cell_identities/nk_klrc2_adaptive_mhc2.md",
+    "action": "create",
+    "title": "Adaptive NK Cell (KLRC2/NKG2C-hi c8-KLRC2; LAG3+ TIGIT+ MHC-II+)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cd56dim_cd16hi_cytotoxic",
+    "notes": "Enriched in blood of colorectal and gastric cancer (Ro/e >1); uniquely expresses MHC class II genes; elevated functional genes confirmed by flow (HCC); activated state enriched for positive regulation of immune effector process."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_proliferative_mki67",
+    "path": "wiki/cell_identities/nk_proliferative_mki67.md",
+    "action": "create",
+    "title": "Proliferative NK Cell (c5-MKI67; MKI67+ STMN1+ CD56dim CD16hi)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cd56dim_cd16hi_cytotoxic",
+    "notes": "Cycling CD56dim CD16hi NK subset in Tang 2023 pan-cancer atlas; MKI67 and STMN1 high."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_cx3cr1_tissue_enriched",
+    "path": "wiki/cell_identities/nk_cx3cr1_tissue_enriched.md",
+    "action": "create",
+    "title": "CX3CR1+ CD56dim CD16hi NK Cell (c2-CX3CR1; Pancreatic/Breast/Melanoma-Enriched)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cd56dim_cd16hi_cytotoxic",
+    "notes": "Tumor-type-biased subset enriched in pancreatic, breast, and melanoma in Tang 2023."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_nr4a3_adjacent_cytotoxic",
+    "path": "wiki/cell_identities/nk_nr4a3_adjacent_cytotoxic.md",
+    "action": "create",
+    "title": "NR4A3+ Highly Cytotoxic NK Cell (c7-NR4A3; Adjacent-Non-Tumor-Enriched, NR4A2/NR4A3-high)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cd56dim_cd16hi_cytotoxic",
+    "notes": "Tang 2023 subset enriched in adjacent non-tumor tissue; high NR4A2/NR4A3 and highest cytotoxicity; frequencies decline from HNSCC/thyroid toward esophageal/nasopharyngeal. Reference comparator for TaNK NR4A1 expression."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_nfkbia_inflammatory",
+    "path": "wiki/cell_identities/nk_nfkbia_inflammatory.md",
+    "action": "create",
+    "title": "NFKBIA+ Inflammatory NK Cell (c4-NFKBIA; Highest Inflammatory Score, CCL3/CCL4/CCL4L2-high)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cd56dim_cd16hi_cytotoxic",
+    "notes": "Tang 2023 subset with highest inflammatory signature score among NK subsets; frequency declines from HNSCC/thyroid to esophageal/nasopharyngeal."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_crem_xcl1_cdc1_recruiter",
+    "path": "wiki/cell_identities/nk_crem_xcl1_cdc1_recruiter.md",
+    "action": "create",
+    "title": "CREM+ NK Cell Subset (c5-CREM; XCL1/XCL2-high cDC1-recruiting; abundant in UCEC/BCC/ESCA)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cd56bright_cd16low",
+    "notes": "Tang 2023 subset defining a cancer-type cluster (uterine corpus endometrial carcinoma, basal cell carcinoma, esophageal cancer). XCL1/XCL2 reduced in tumors of most cancers, implying attenuated cDC1 recruitment."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "rgs1_tissue_infiltrating_nk_marker",
+    "path": "wiki/features/rgs1_tissue_infiltrating_nk_marker.md",
+    "action": "create",
+    "title": "RGS1 as Pan-Cancer Tissue-Infiltrating NK Marker (anti-correlated with KLF2/SELL; RGS1+CD69 highest AUC blood-vs-non-blood)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "RGS1 exclusive to tumor/adjacent NK, barely in blood; outperforms ITGA1, ITGAE, CXCR6 (poorly detected in scRNA-seq) and CD69 (blood-expressed). Whether RGS1 marks all tissue-entering or only resident NK is unresolved; chemotaxis-attenuation mechanism inferred."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "lamp3_dc_il15_nectin2_nk_support_axis",
+    "path": "wiki/features/lamp3_dc_il15_nectin2_nk_support_axis.md",
+    "action": "create",
+    "title": "LAMP3+ DC (mregDC)–NK IL-15/IL15R & NECTIN2–TIGIT Support Axis (Tumor-Associated IL-15 Loss)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tang 2023: LAMP3+ DCs are the strongest CellPhoneDB interactors of CD56dim CD16hi NK and express the highest IL15, PVRL2, PVR among immune cells; co-localize by mIF and correlate in TCGA. Tumor LAMP3+ DCs express less IL15 than adjacent; NK near LAMP3+ DCs show lower granzyme B (19 near vs 26 far)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "anxa1_nk_myeloid_suppression_axis",
+    "path": "wiki/features/anxa1_nk_myeloid_suppression_axis.md",
+    "action": "create",
+    "title": "ANXA1+ NK → Myeloid ANXA1–FPR Axis (Macrophage CD86-low, TGFB-high)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tang 2023: ANXA1+ NK cells (enriched in TaNK) predicted to signal to myeloid cells; adjacent macrophages show lower CD86 and higher TGFbeta by mIF in HCC and lung cancer — putative suppression of pro-inflammatory macrophages."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tank_survival_icb_nonresponse_axis",
+    "path": "wiki/features/tank_survival_icb_nonresponse_axis.md",
+    "action": "create",
+    "title": "TaNK (c6-DNAJB1) Abundance as Prognostic & Immunotherapy-Response Axis (poorer OS; enriched in ICB non-responders)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tang 2023: high TaNK signal = poorer overall survival (TCGA deep-learning deconvolution); higher TaNK proportions in ICB non-responders (breast, melanoma scRNA; bulk melanoma, lung, metastatic urothelial carcinoma). Caveat: not conditioned on other immune cell types."
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "halpern2017_mouse_liver_zonation_spatial_reconstruction",
+    "path": "wiki/contexts/halpern2017_mouse_liver_zonation_spatial_reconstruction.md",
+    "action": "create",
+    "title": "Mouse Liver Lobule Spatial Reconstruction — smFISH + MARS-seq Zonation Atlas (Halpern 2017; 9-layer porto-central axis, >1,500 cells, 3 populations)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fasted mouse liver; 6 smFISH landmarks (Glul, Cyp2e1, Ass1, Asl, Alb, Cyp2f2); 9 layers; MARS-seq >1,500 cells; Kupffer/endothelial/hepatocyte populations; 50% (3,496/7,277) of expressed genes zonated."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte",
+    "path": "wiki/cell_identities/hepatocyte.md",
+    "action": "update",
+    "title": "Hepatocyte (ALB+ PCK1+; 41% of expressed genes zonated)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Halpern 2017 refines: ~50% (3,496/7,277) of expressed hepatocyte genes zonated along 9-layer porto-central axis; 25/186 KEGG pathways enriched; pericentral Glul/Cyp2e1, periportal Ass1/Asl/Alb/Cyp2f2; non-monotonic mid-lobule Hamp/Igfbp2/Cyp8b1; zonation graded, not binary."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_cell",
+    "path": "wiki/cell_identities/endothelial_cell.md",
+    "action": "update",
+    "title": "Endothelial Cell",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Halpern 2017: pericentral endothelial cells identified as source of Wnt morphogens establishing the pericentral zonation field in mouse liver; recovered among the three MARS-seq liver populations."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kupffer_cell_cd163_vsig4",
+    "path": "wiki/cell_identities/kupffer_cell_cd163_vsig4.md",
+    "action": "update",
+    "title": "Kupffer Cell (CD163+ VSIG4+; heterogeneous)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Halpern 2017: one of three liver cell populations recovered by MARS-seq spatial reconstruction; serves as periportal/pericentral spatial reference context."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hepatocyte_lsec_cozonation_scavenger_module",
+    "path": "wiki/features/hepatocyte_lsec_cozonation_scavenger_module.md",
+    "action": "update",
+    "title": "Hepatocyte–LSEC Co-Zonation Axis (41% hepatocyte / 67% LSEC genes zonated; co-zonated scavenger-uptake module)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Halpern 2017 seed finding: 50% of all expressed liver genes (3,496/7,277) are zonated across a 9-layer porto-central lobule axis, graded rather than binary; ~10x prior estimates."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_zonation_gene_set_wnt_hypoxia_ras_pituitary",
+    "path": "wiki/features/liver_zonation_gene_set_wnt_hypoxia_ras_pituitary.md",
+    "action": "create",
+    "title": "Hepatic Zonation Regulatory Axes — Pericentral Wnt (EC-derived) vs Hypoxia, Ras, Pituitary Hormones; ~2/3 Unexplained",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "APC-KO up genes pericentral (810/3,496, median layer 1), down genes periportal (193/3,496, layer 6; p<10^-31); chronic-hypoxia up pericentral (p=0.022); Ha-ras up periportal (p=0.0001); hypopituitary hormone up pericentral (p=0.0054); 2,314/3,496 genes unexplained by known cues."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_pathway_level_zonation_kegg",
+    "path": "wiki/features/liver_pathway_level_zonation_kegg.md",
+    "action": "create",
+    "title": "Pathway-Level Zonation (25/186 KEGG pathways) — Periportal OxPhos/Coagulation vs Pericentral Xenobiotic/Glutathione/Proteasome",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Hypergeometric enrichment q<0.1; periportal: oxidative phosphorylation, complement/coagulation cascades, gluconeogenesis/ureagenesis; pericentral: xenobiotic metabolism, glutathione, bile-acid biosynthesis, proteasome; ~20% liver O2 dedicated to periportal plasma protein production."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_nonmonotonic_midlobule_zonation_program",
+    "path": "wiki/features/liver_nonmonotonic_midlobule_zonation_program.md",
+    "action": "create",
+    "title": "Non-Monotonic Mid-Lobule Zonation Class — Hamp/Hamp2, Igfbp2, Mup3, Cyp8b1 (peak at intermediate layers)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "New profile class peaking at mid-lobule layers, no significant GO annotation, not explained by polyploidy; Igf1 (periportal) → Igfbp2 (mid) → Igfbp1 (pericentral) endocrine feedback axis."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_bile_acid_spatial_enzyme_cascade",
+    "path": "wiki/features/liver_bile_acid_spatial_enzyme_cascade.md",
+    "action": "create",
+    "title": "Spatial Ordering of Bile-Acid Biosynthesis — Cyp7a1/Hsd3b7 (layer 1) → Cyp8b1 (layers 2-3); Baat Depleted in Layer 1; Discordant KEGG Enzyme Pairs",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Neutral pathway sequenced along lobule coordinates; IHC validation anti-Cyp8b1 (sc-23515, 1:50, FFPE, citrate pH 6); enantiomer/discordant sequential-enzyme pairs resource (Table S6) suggesting inter-layer intermediate transfer."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_pericentral_wnt_morphogen_field_ec_source",
+    "path": "wiki/features/liver_pericentral_wnt_morphogen_field_ec_source.md",
+    "action": "create",
+    "title": "Pericentral Wnt Morphogen Field (Central-Vein/Pericentral Endothelial Cell Source) — Inverse Polarizing Axis of the Lobule",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Blood-flow-aligned gradients (O2, nutrients, hormones) plus centrally secreted Wnt define 9-layer coordinate system; APC-KO Wnt-activated genes peak at layer 1; lowly expressed pericentral Axin2 confirms Wnt target zonation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "liver_metabolic_division_of_labour_multilayer_grading",
+    "path": "wiki/features/liver_metabolic_division_of_labour_multilayer_grading.md",
+    "action": "create",
+    "title": "Metabolic Division of Labour via Graded Multi-Layer Zonation (non-binary hepatocyte classification)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Challenges binary periportal/pericentral hepatocyte view; ~50% genes graded across 9 layers; intermediate-layer functions (bile-acid sequencing, hepcidin, Igfbp2) imply layer-compensation plasticity and combinatorial morphogen regulation."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "mars_seq_single_cell_rnaseq",
+    "path": "wiki/assays/mars_seq_single_cell_rnaseq.md",
+    "action": "create",
+    "title": "MARS-seq (Massively Parallel RNA Single-Cell Sequencing; barcoded poly(T) RT, T7 IVT, UMI-corrected counts)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Halpern 2017 liver: SORP-FACSAriaII 130 μm nozzle, PI dead-cell exclusion, pulse-width doublet removal, FSC-A 25k-250k, ND filter enrichment for hepatocytes (3 mice) vs non-parenchymal cells (1 mouse); mm9 HISAT mapping, multi-mappers excluded."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "smfish_single_molecule_rna_fish_landmarks",
+    "path": "wiki/assays/smfish_single_molecule_rna_fish_landmarks.md",
+    "action": "create",
+    "title": "smFISH Lobule Landmark Mapping (6 landmarks: Glul, Cyp2e1 pericentral; Ass1, Asl, Alb, Cyp2f2 periportal) — 9-Layer Positional Inference",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Spatial coordinate inference via probabilistic layer-likelihood per cell; reconstruction accuracy saturates at 6 landmarks; validated on 20 spatially resolved smFISH genes; reliability depends on landmark zonation extent, weakly on intra-layer variability; codon assignment also used for Cyp8b1 IHC validation."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "mfphosphor_landmark_positional_registration_scrnaseq_smfish",
+    "path": "wiki/assays/mfphosphor_landmark_positional_registration_scrnaseq_smfish.md",
+    "action": "create",
+    "title": "scRNA-seq–to–smFISH Spatial Registration (Porto-Central Coordinate Fusion; 9 Layers)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Algorithm: P(layer | landmark expression) → assign coordinates to MARS-seq cells → genome-wide zonation profiles; Ass1/Glul single-cell exclusivity used as dissociation purity check; caveat: fasted-state measurement, dissociation context loss."
+  }
+]

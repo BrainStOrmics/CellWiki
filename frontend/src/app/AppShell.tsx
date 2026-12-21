@@ -314,7 +314,8 @@ export function AppShell() {
   const [workspaceFileInitialEdit, setWorkspaceFileInitialEdit] = useState(false);
   const [diffPanelOpen, setDiffPanelOpen] = useState(false);
   const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
-  const backgroundJobs = useBackgroundJobs();
+  const [workspaceSwitchGeneration, setWorkspaceSwitchGeneration] = useState(0);
+  const backgroundJobs = useBackgroundJobs({ reconnectKey: workspaceSwitchGeneration });
   const liveJobsById = useMemo(
     () => new Map<string, BackgroundJob>(backgroundJobs.jobs.map((job) => [job.job_id, job])),
     [backgroundJobs.jobs],
@@ -499,6 +500,38 @@ export function AppShell() {
     }
   }
 
+  function handleWorkspaceSwitched() {
+    streamGenerationRef.current += 1;
+    agentEventSourceRef.current?.close();
+    agentEventSourceRef.current = null;
+    agentChatScheduler.flush();
+    pendingChatEventsRef.current = [];
+    processedAgentEventsRef.current.clear();
+    agentEventSequenceRef.current = 0;
+    threadStateCacheRef.current.clear();
+    threadReplayRef.current.clear();
+    renderedThreadIdRef.current = null;
+    agentThreadIdRef.current = null;
+    setPages([]);
+    setSelectedId("");
+    setDetail(emptyPageDetail);
+    setWorkspaceFile(null);
+    setWorkspaceFileInitialEdit(false);
+    setDiffPanelOpen(false);
+    setMessages([initialAgentMessage]);
+    setDraft("");
+    setAgentBusy(false);
+    setActiveAgentRunId(null);
+    setRetryableAgentRunId(null);
+    setResumableAgentRunId(null);
+    setAgentActivity("");
+    replaceAttachmentRecords([]);
+    setPendingDiffCount(0);
+    setTreeRefreshSignal((current) => current + 1);
+    setWorkspaceSwitchGeneration((current) => current + 1);
+    void loadPendingDiffCount();
+  }
+
   async function refreshWorkspaceState() {
     setRefreshing(true);
     try {
@@ -631,7 +664,7 @@ export function AppShell() {
 
   const selectedPage = pages.find((page) => page.page_id === selectedId);
   const selectedTitle = String(detail.frontmatter.display_name ?? selectedPage?.title ?? selectedId.replaceAll("_", " "));
-  const selectedPath = selectedPage?.path ?? (selectedId ? `wiki/cell_types/${selectedId}.md` : "cellwiki");
+  const selectedPath = selectedPage?.path ?? (selectedId ? `wiki/cell_identities/${selectedId}.md` : "cellwiki");
   // 阅读页只保留一个大标题：正文自带不同的 H1 时，页头不再重复渲染文件名标题。
   const bodyHeading = leadingHeading(detail.markdown);
   const bodyOwnsTitle = Boolean(bodyHeading) && !sameHeadingText(bodyHeading ?? "", selectedTitle);
@@ -1873,7 +1906,7 @@ export function AppShell() {
 
         {activeView === "settings" ? (
           <Suspense fallback={<div className="feature-state">{t("workspace.loading")}</div>}>
-            <SettingsView onClose={() => setActiveView("wiki")} />
+            <SettingsView onClose={() => setActiveView("wiki")} onWorkspaceSwitched={handleWorkspaceSwitched} />
           </Suspense>
         ) : (
         <div className="workbench" ref={workbenchRef}>

@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "mouse_inner_ear_aging_snrna_xia2025",
+    "path": "wiki/contexts/mouse_inner_ear_aging_snrna_xia2025.md",
+    "action": "create",
+    "title": "Mouse Inner Ear Aging snRNA-seq Atlas (Cochlea & Utricle; 3/12/24 mo, C57BL/6J, Xia 2025)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "10x 3' v3.1 snRNA-seq of male C57BL/6J cochlea (12,355 nuclei, 21 cell types, apical+middle turns only) and utricle (14,398 nuclei) at 3/12/24 months, n=20 mice/age; paired bulk RNA-seq (3/11/20 mo), RNAscope, IF (MYO7A/PVALB/SOX2/F-actin/IBA1/TNFα/RBM25/LUC7L3/RPL13), RBM25 RIP-seq, and inner-ear organoid shRNA knockdown. Carries Cdh23 753A ARHL allele."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cochlear_inner_hair_cell",
+    "path": "wiki/cell_identities/cochlear_inner_hair_cell.md",
+    "action": "create",
+    "title": "Cochlear Inner Hair Cell (IHC; ATP2A3+ CHRM3+ NRXN1+ DNM1+ RIPOR3+, MYO7A+)",
+    "cl_id": "CL:0000602",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Cochlea IHC: 339 IHC-enriched genes ≥1.5x vs OHC; newly validated ATP2A3, CHRM3, NRXN1 (base/lateral membrane, PVALB co-stain), DNM1 (punctate, synaptic vesicle). Shared HC markers Ptprq, Otof, Tmc1, Ap3b2, Ankfn1. 378 aging DEGs (most of any cochlear HC); progressive down of stereocilium/synaptic vesicle/glutamatergic synapse modules; cochlear-specific RIPOR3 absent in utricle; RBM25-bound aging axis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cochlear_outer_hair_cell",
+    "path": "wiki/cell_identities/cochlear_outer_hair_cell.md",
+    "action": "create",
+    "title": "Cochlear Outer Hair Cell (OHC; SLC26A5+ DNM3+ CHRNA10+ OCM+ ATP2B2+)",
+    "cl_id": "CL:0000605",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Cochlea OHC: 40 OHC-enriched genes (Slc26a5/prestin, Dnm3, Magi3, Strip2, Sorbs2, Lpin2, Plce1, Sh3gl3, Chrna10, Fam57b, Ocm, Atp8b1, Atp2b2, Fam155a). DNM3 localizes to stereociliary bundles at base of F-actin bundle. Very few age DEGs vs IHC; IHC/OHC top-20 DEGs remain subtype-specific at all ages; loss aggravated base-to-apex."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricular_type_i_hair_cell_agbl1",
+    "path": "wiki/cell_identities/utricular_type_i_hair_cell_agbl1.md",
+    "action": "create",
+    "title": "Utricular Type I Hair Cell HC1 (Agbl1+ Magt4c+; Extrastriolar, MYO7A+)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "Extrastriolar type I utricular HC, most abundant of four molecular HC subtypes; AGBL1 also positive in ampulla (pan-vestibular marker). Distinct from utricle striolar Type I HC2 (Kcnj16+). Part of Xia 2025 redefinition of classical Type I/II into four molecular subtypes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricular_type_i_hair_cell_kcnj16",
+    "path": "wiki/cell_identities/utricular_type_i_hair_cell_kcnj16.md",
+    "action": "create",
+    "title": "Utricular Type I Hair Cell HC2 (Kcnj16+ Kcnj6+; Striolar, Ion-Channel-Rich)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "Striolar type I utricular HC; ion-channel rich (Kcnq1qt1, Kcnma1, Kcnj3, Kcnj16) with cholinergic subunits Chrna10/Chrm3 enriched; Kcnj16 also abundant in ampulla. Shows increased transcriptional heterogeneity at 24 mo in Xia 2025."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricular_type_ii_hair_cell_sox2",
+    "path": "wiki/cell_identities/utricular_type_ii_hair_cell_sox2.md",
+    "action": "create",
+    "title": "Utricular Type II Hair Cell HC1 (Bmp6+ Sox2+ Gpc5+; Extrastriolar, Supporting-Cell-Like Intermediate)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "Extrastriolar type II HC; SOX2+ with Gpc5 co-labeling SOX2 and PTPRQ/MYO7A, proposed transitional/supporting-cell-like state; Nalcn (Na+ channel) enriched. Highest aging DEG burden of all inner-ear HC types (1,116 DEGs at 24 vs 3 mo) with abruptly rising continuous ribosome/RNA-splicing/protein-folding module (401 genes, p=6.35e-70) and declining glutamatergic-synapse/stereocilium module."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricular_type_ii_hair_cell_cdk15",
+    "path": "wiki/cell_identities/utricular_type_ii_hair_cell_cdk15.md",
+    "action": "create",
+    "title": "Utricular Type II Hair Cell HC2 (Cdk15+ Thsd7b+ Kcnh7+; Extrastriolar)",
+    "cl_id": "CL:0000424",
+    "cl_hint": null,
+    "parent": "avian_sensory_hair_cell",
+    "notes": "Extrastriolar type II utricular HC subset; Kcnh7, Kcnh8, Kcnhd3, Kcnb2 highly expressed and fade with aging. MAPT+ cells co-label extrastriolar MYO7A+ type II HCs and are absent from the striola."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricular_roof_epithelial_cell",
+    "path": "wiki/cell_identities/utricular_roof_epithelial_cell.md",
+    "action": "create",
+    "title": "Utricular Roof / Transitional Epithelial Cell (REC1 Nell1+; REC2 Esrrb+; REC3 Vcan+ Ntn1+; TEC Rspo2+)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Three molecularly discrete utricular roof subtypes (REC1 Nell1+/Rspo2+/Itgb1+/Slc26a4+; REC2 Esrrb+/Rufy4+/Kcne1+/Lrfn5+/Padi1+ at mid-roof and utricle-ampulla transition; REC3 Vcan+/Ntn1+/Zfpm2+/Bmp6+ spanning utricle and ampulla roof) plus Rspo2+ Kcnj16+ transitional epithelial cells. Putative REC4 re-assigned to saccular domain via Frem2/Slc26a7 colocalization; REC1 has high aging DEG burden."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "utricular_supporting_cell_esc_ssc",
+    "path": "wiki/cell_identities/utricular_supporting_cell_esc_ssc.md",
+    "action": "create",
+    "title": "Utricular Supporting Cell (ESC Tectb+ Cyp26b1+ / SSC Isl1+; Bmp6-Extrastriolar)",
+    "cl_id": "CL:0002169",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Extrastriolar SCs (Tectb, Cyp26b1, Olfr1511, Dync1i1, Luzp2; Bmp6 mRNA restricted to extrastriolar region) vs striolar SCs (ISL1 protein-validated, concentrates in striola). ESC prominent in utricular aging DEGs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cochlear_pillar_deiters_cell",
+    "path": "wiki/cell_identities/cochlear_pillar_deiters_cell.md",
+    "action": "create",
+    "title": "Cochlear Pillar Cell (Liph+ Fgfr3+) & Deiters' Cell (Klhl14+ Gpc2+)",
+    "cl_id": "CL:0002169",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Pillar cells: Liph-specific, Fgfr3+, Bmp6-negative (the only nonsensory epithelial type lacking Bmp6). Deiters' cells: Klhl14-specific, Fgfr3+, Gpc2+, Bmp6-negative. Fgfr3 shared PC/DC marker."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cochlear_hensen_phalangeal_sulcus_cell",
+    "path": "wiki/cell_identities/cochlear_hensen_phalangeal_sulcus_cell.md",
+    "action": "create",
+    "title": "Cochlear Nonsensory Epithelium: Hensen's (Lockd+), Inner Phalangeal/Border (Gpc2+ Cpa6+), Sulcus (Itg9+ Cd44+), Boettcher/Claudius (Rspo2+ Slc26a4+), Reissner's Membrane & Tympanic Border",
+    "cl_id": "CL:0002169",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Hensen's: Lockd (primary), Dpysl4, Cobl, Gpc2, Bmp6+. Inner phalangeal/inner border: Gpc2/Cpa6 (Lockd-, Klhl14-), Bmp6+. Inner/outer sulcus: Itg9, Eypc, Cd44, Bmp6+. Boettcher's/Claudius: Rspo2, Otoa, Slc26a4 (age-stable, RNAscope-validated). RMEC1/RMEC2 and TBC1/TBC2 all Bmp6+; RMEC1 has the largest aging DEG scale in cochlea and TBCs also prominent. Bmp6 is a pan-nonsensory epithelial marker absent in MYO7A+ hair cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "inner_ear_macrophage_iba1",
+    "path": "wiki/cell_identities/inner_ear_macrophage_iba1.md",
+    "action": "create",
+    "title": "Inner Ear Resident Macrophage (IBA1+; Stromal, Age-Expanded Proliferative TNFα+ Population)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Xia 2025 snRNA-seq + IF: IBA1+ macrophages increase with age (cochlea mean 2.2 vs 1.0 at 3 mo; utricle 3.3 vs 1.1), predominantly stromal and increasingly epithelial with mature branching morphology; EdU+/IBA1+ cells indicate in-situ proliferation/migration. Age pseudotime up-genes: Il6st, Tnfaip6, Fgf13, Tnfsf8, Il27, Vegfc, Tnfsf13os, Ifnk, Fgf11 (cochlea), Fgf13/Traf3ip3/Tnfsf8/Tnf/Ccl5/Il27 (utricle). TNFα is the principal macrophage cytokine proposed to drive hair cell degeneration; shared pathways = DNA damage response, ribosome biogenesis, NF-kB, cytokine production, ROS response, chemotaxis."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "rbm25_splicing_hair_cell_aging_axis",
+    "path": "wiki/features/rbm25_splicing_hair_cell_aging_axis.md",
+    "action": "create",
+    "title": "RBM25 RNA-Splicing Axis of Hair Cell Aging (U-rich CDS Binding; 15-Gene Shared Cochlear IHC / Utricular Type II HC1 Signature)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "RBM25 (spliceosome factor, with Luc7l3/Prpf4b/Srrm1 enriched in 12-mo cochlear IHCs) accumulates with age in HCs (IF intensity cochlea 25->56->47; utricle 24->38->46). RIP-seq: binding predominantly mRNA CDS 59.6%, 3'UTR 13.7%, 5'UTR 13.2%, stop 9.3%, start 4.1%; U-rich consensus motifs; exon-level binding validated at Ptgds and Rgs11. Venn: 304 RBM25-bound genes ∩ 198 cochlear IHC DEGs ∩ 908 utricular Type II HC1 DEGs = 15 shared genes (Ptgds, Mybpc1, Cntfr, Srsf5, Calm1, Igf2bp2, Brd9, Rgs11, Apoe, Eef2, Rpl37a, Ncl, Clu, Rpl18a, Fau). Organoid shRNA KD ranked rescue of TNFα-induced SA-beta-gal: Rbm25 (~22) > Luc7l3 (~35) > Prpf4b (~60) > Srrm1 (~65) vs shNC+TNFα (~75); shRbm25 also lowers γ-H2AX, MitoSOX, cleaved caspase-3. LPS elevates RBM25. Candidate therapeutic target for ARHL; no in vivo validation yet."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "inner_ear_hair_cell_aging_gene_modules",
+    "path": "wiki/features/inner_ear_hair_cell_aging_gene_modules.md",
+    "action": "create",
+    "title": "Hair Cell Aging Gene Modules (Ribosome/Splicing Rise-vs-Continuous; Stereocilium/Synapse Decline; Ion-Homeostasis Up)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cochlear 4 modules: (1) constantly up = intracellular Na+ homeostasis, Ca2+ signaling, L-glutamate transport, sarcoplasmic reticulum (abnormal ion channels); (2) up at 12 mo then down = cytosolic ribosome (p=1.77e-43), RNA splicing, mRNA/rRNA processing, translational elongation; (3) progressively down in IHC = stereocilium, synaptic vesicle, glutamatergic synapse, focal adhesion, inner-ear HC differentiation; (4) dendrite extension/neurotrophin-TRK/Rac/CaM-kinase. Utricular Type II HC1 modules: continuous ribosome/RNA splicing/protein folding (401 genes, p=6.35e-70) vs transient (133 genes) vs declining glutamatergic synapse/postsynaptic density/stereocilium (p=2.33e-15) vs cilium assembly. Key organ difference: splicing/ribosome module rises continuously in vestibular HC but is short-lived in cochlear HC. Only Otos is up in all six HC types; Apod only in early aging; shared down >=3 types: Ucam, Slc26a5, Ocm, Cdh23, Atp2a3."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "inner_ear_inflammaging_shared_signature",
+    "path": "wiki/features/inner_ear_inflammaging_shared_signature.md",
+    "action": "create",
+    "title": "Inner Ear Inflammaging Signature (Shared Cochlea/Utricle; TNFα-Cytokine Macrophage Module, Shared Aging Up/Down Gene Sets)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Whole inner-ear bulk RNA-seq: 542 up / 141 down persistent aging DEGs (HC markers Cdh23/Ocm/Atp2a3 down; Hspb1/Hsp1a1 + immune genes up; GO immune system process, phagocytosis/engulfment, IL-6/TNF production, IFN-beta/gamma response). Shared cochlea-utricle up at 12 mo (15 genes: Ptgds, Apoe, Atp1a2, Otos, Apod, Rplp1, Hsp90aa1/ab1, Rpl13, Tcf25, Tpt1); down at 24 mo (26 genes incl. Gpc6, Cdh18, Lsamp, Msi2, Rora, Grip1, Foxp1, Syn3, Ptprt, Txnip); up at 24 mo (12 genes incl. Atp1a2, Slc1a3, Camk1d, Ddx60, Cdk8, Cntfr, Gabra2). Shared up across >=3 cell types: Tnfsf8, Ly86, Il33, Il2rb, Hspb1, Hsp1a1, H2aa, Cxcl13, Cxcr1, Cd74, Ccl5, C1qa. Macrophage aging shift: up = positive regulation of cytokine production and mitotic cell-cycle phase transition; down = response to peptide, negative regulation of endocytosis. Apod/Apoe/Ptgds rise then fall; Hsp90aa1 rises-then-falls in cochlea but rises monotonically in utricle."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "rbm25_rip_seq",
+    "path": "wiki/assays/rbm25_rip_seq.md",
+    "action": "create",
+    "title": "RBM25 RNA Immunoprecipitation Sequencing (RIP-seq) with Exon-Level Binding Validation",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "RBM25 RIP-seq in inner-ear context (Xia 2025): binding predominantly mRNA CDS (59.6%), 3'UTR (13.7%), 5'UTR (13.2%), stop codon (9.3%), start codon (4.1%); U-rich consensus motif enrichment (p=7.5e-6, 8.2e-6); 304 bound genes enriched for ECM organization, mRNA processing, RNA splicing, apoptosis regulation, protein phosphorylation, spliceosome subcomplexes. Direct binding peaks validated at Ptgds exons 2-4 and Rgs11 exons 5-7."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "inner_ear_organoid_shrna_perturbation",
+    "path": "wiki/assays/inner_ear_organoid_shrna_perturbation.md",
+    "action": "create",
+    "title": "Inner Ear Organoid Lentiviral shRNA Knockdown Assay (Rbm25/Luc7l3/Prpf4b/Srrm1; TNFα/LPS Challenge with SA-beta-gal, γH2AX, MitoSOX, Cleaved Caspase-3 Readouts)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Xia 2025 vestibular-like inner-ear organoid model transcriptomically concordant with in vivo inner ear; lentiviral shRNA KD of Rbm25, Luc7l3, Prpf4b, Srrm1 under TNFα challenge. Readouts: SA-beta-gal (senescence), γ-H2AX (DNA damage), MitoSOX (oxidative stress), cleaved caspase-3 (apoptosis), MYO7A (HC identity). shRbm25 gave strongest rescue (median ~22 vs shNC+TNFα ~75). LPS also elevates RBM25 in cochlear HCs. In vitro only — no in vivo Rbm25 or causal macrophage perturbation performed."
+  }
+]

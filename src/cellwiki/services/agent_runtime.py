@@ -124,6 +124,7 @@ from cellwiki.services.pdf2md_worker import Pdf2MdConfig
 from cellwiki.services.quality import inspect_projection
 from cellwiki.services.schema_contract import (
     SchemaContractError,
+    load_workspace_schema,
     workspace_schema_hash,
 )
 from cellwiki.services.runtime_store import (
@@ -2549,17 +2550,20 @@ class AgentRuntimeManager:
 
     def _workspace_schema_metadata(self) -> tuple[int, str]:
         try:
-            return 2, workspace_schema_hash(self.project_root)
+            schema = load_workspace_schema(self.project_root)
+            return schema.schema_version, workspace_schema_hash(self.project_root)
         except (SchemaContractError, OSError):
-            return 2, "unavailable"
+            return 3, "unavailable"
 
-    def _cache_prefix_hash(self, schema_contract_hash: str) -> str:
+    def _cache_prefix_hash(
+        self, schema_contract_hash: str, schema_version: int = 3
+    ) -> str:
         include_memory = self._cfg.agent_memory_enabled
         include_research = bool(self._cfg.enable_external_research)
         digest = hashlib.sha256()
         digest.update(
             stable_system_prompt_text(
-                2,
+                schema_version,
                 schema_contract_hash,
                 include_memory=include_memory,
                 include_research=include_research,
@@ -2800,7 +2804,7 @@ class AgentRuntimeManager:
             message_key="run_context",
         )
         schema_version, schema_hash = self._workspace_schema_metadata()
-        cache_prefix_hash = self._cache_prefix_hash(schema_hash)
+        cache_prefix_hash = self._cache_prefix_hash(schema_hash, schema_version)
         epoch = self.store.current_transcript_epoch(run.thread_id)
         self.store.update_run_cache_metadata(
             run.run_id,

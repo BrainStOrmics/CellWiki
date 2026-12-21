@@ -11,9 +11,11 @@ from fastapi.routing import APIRoute
 
 from cellwiki.domain.annotation import AnnotationRequest, AnnotationResponse
 from cellwiki.services.annotation_support import AnnotationSupportService, AnnotationUnavailable
+from cellwiki.services.kb_registry import KnowledgeBaseError
 
 logger = logging.getLogger(__name__)
 ANNOTATION_PATH = "/api/v1/annotation-support"
+KB_HEADER = "x-cellwiki-kb"
 
 
 def error_response(request_id: str | None, code: str, status: int) -> JSONResponse:
@@ -23,6 +25,7 @@ def error_response(request_id: str | None, code: str, status: int) -> JSONRespon
         "SERVICE_DISABLED": "Annotation service token is not configured.",
         "KNOWLEDGE_BUSY": "Knowledge is being updated or awaits approval.",
         "KNOWLEDGE_UNAVAILABLE": "Committed knowledge cannot be reliably queried.",
+        "KB_NOT_FOUND": "Requested knowledge base is not registered.",
         "INTERNAL_ERROR": "Annotation service failed.",
     }
     return JSONResponse(
@@ -34,7 +37,12 @@ def error_response(request_id: str | None, code: str, status: int) -> JSONRespon
     )
 
 
-def create_annotation_router(service: AnnotationSupportService, token: str) -> APIRouter:
+def create_annotation_router(
+    service: AnnotationSupportService,
+    token: str,
+    *,
+    service_resolver: Callable[[str | None], AnnotationSupportService] | None = None,
+) -> APIRouter:
     class AnnotationRoute(APIRoute):
         def get_route_handler(self) -> Callable:
             handler = super().get_route_handler()
@@ -59,6 +67,8 @@ def create_annotation_router(service: AnnotationSupportService, token: str) -> A
                     response = await handler(request)
                     logger.info("annotation query completed request_id=%r", request_id)
                     return response
+                except KnowledgeBaseError:
+                    return error_response(request_id, "KB_NOT_FOUND", 404)
                 except (RequestValidationError, ValueError):
                     return error_response(request_id, "INVALID_REQUEST", 400)
                 except AnnotationUnavailable as error:
@@ -72,7 +82,9 @@ def create_annotation_router(service: AnnotationSupportService, token: str) -> A
     router = APIRouter(route_class=AnnotationRoute)
 
     @router.post(ANNOTATION_PATH, response_model=AnnotationResponse)
-    def annotation_support(payload: AnnotationRequest) -> AnnotationResponse:
-        return service.query(payload)
+    def annotation_support(payload: AnnotationRequest, request: Request) -> AnnotationResponse:
+        kb_header = (request.headers.get(KB_HEADER) or "").strip() or None
+        target_service = service_resolver(kb_header) if service_resolver is not None else service
+        return target_service.query(payload)
 
     return router

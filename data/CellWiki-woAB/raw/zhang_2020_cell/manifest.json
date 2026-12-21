@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "crc_myeloid_targeted_therapy_zhang2020",
+    "path": "wiki/contexts/crc_myeloid_targeted_therapy_zhang2020.md",
+    "action": "create",
+    "title": "Human CRC Dual-Platform Myeloid scRNA-seq + Anti-CD40 / Anti-CSF1R Mouse Pharmacology Cohort (Zhang 2020; 18 patients, 10,468 Smart-seq2 + 43,817 10x human cells, MC38 anti-CD40 119,698 cells, Renca anti-CSF1R 8,578 cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NEW context. Treatment-naive CRC T/N/P FACS-sorted CD45+/CD45- Smart-seq2 + 10x; mouse MC38 anti-CD40 (10x 5' + VDJ, D2/D10) and Renca anti-CSF1R (10x 3'). Neutrophils under-sampled."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_tam_c1qc_complement_phagocytic",
+    "path": "wiki/cell_identities/crc_tam_c1qc_complement_phagocytic.md",
+    "action": "create",
+    "title": "C1QC+ Tumor-Associated Macrophage (hM12; C1QA/B/C+ TREM2+ MERTK+ CD80+ MS4A4A+; MAF/MAFB/ATF3; complement activation + antigen presentation; HLA-DR-high; higher proliferation; present in healthy/UC mucosa; CD68+CD80+MAF+ IHC-validated)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "NEW. Tissue-resident-like TAM branch reached via IL1B+ RTM-like route; predicted CXCL10-CXCR3 T-cell recruitment; low signature = better OS in TCGA COAD/READ."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_tam_spp1_marco_angiogenic",
+    "path": "wiki/cell_identities/crc_tam_spp1_marco_angiogenic.md",
+    "action": "create",
+    "title": "SPP1+ MARCO+ VEGFA+ Tumor-Associated Macrophage (hM13; CEBPB/ZEB2; GPNMB+ IL1RN+ CXCL2+; angiogenesis + ECM receptor interaction + tumor-vasculature; HLA-DR-low; tumor-restricted; CD68+MARCO+VEGFA+ IHC-validated)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "NEW. Equivalent to existing spp1_macrophage lineage but this is the CRC-specific hM13 entity; predicted SDC2-MMP2 / SPP1-ITGAV / FN1-ITGA5 to CAF & endothelium; high signature = worse OS; anti-CSF1R-resistant homologous cluster mM15_Macro-Vegfa."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_activated_cdc1_lamp3_ccr7_ccl22",
+    "path": "wiki/cell_identities/crc_activated_cdc1_lamp3_ccr7_ccl22.md",
+    "action": "create",
+    "title": "Activated / Mature cDC1 state (human hM04 sub-cluster LAMP3+ CCR7+ CD40+; mouse mM07_Ccl22 Ccl5+ Il15+ Ccr7+ Cd40+; Relb/Etv3/Batf3/Nfkb2; selectively expanded & activated by anti-CD40 with CD80/CD86 and IL-12 induction)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "NEW. Maps to existing lamp3_dendritic_cell/migDC concept but is the cDC1-lineage activated state; anti-CD40 pharmacodynamic target."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_rtm_nlrp3_il1b",
+    "path": "wiki/cell_identities/crc_rtm_nlrp3_il1b.md",
+    "action": "create",
+    "title": "NLRP3+ IL1B-high Resident Tissue Macrophage (hM08; NLRP3+ AQP9+ METRNL+ PTGS2+ VEGFA+; NFKB2 TF; CD68+CD163+MRC1+ HLA-DR-low; tumor/normal enriched; small fraction persists in tumor)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "NEW. Candidate precursor route to SPP1+ TAM; homologous to existing macro_nlrp3_il1b but this is the human CRC colonic RTM entity."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_rtm_pltp_lyve1_il10",
+    "path": "wiki/cell_identities/crc_rtm_pltp_lyve1_il10.md",
+    "action": "create",
+    "title": "PLTP+ LYVE1+ IL10+ Perivascular Resident Tissue Macrophage (hM09; STAB1+ SEPP1+ MARCO+ CXCL3+; KLF2/KLF4/EGR1/HIF1A; MHC-II-lo anti-inflammatory; normal-mucosa-enriched)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "NEW. Resembles Lyve1-hi MHCII-lo perivascular monocyte-derived RTM; gut anti-inflammatory/anti-fibrotic niche candidate."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_monolike_fcn1_tam_precursor",
+    "path": "wiki/cell_identities/crc_monolike_fcn1_tam_precursor.md",
+    "action": "create",
+    "title": "Tumor-Infiltrating Monocyte-Like FCN1+ Precursor (hM11; FCN1+ HLA-DQA1/DQB1+ CXCR4+ FCGR2A/3A+ HSPA1A/B+; hybrid CD14-monocyte/TAM signature; CEBPD/MAFB; tumor-enriched)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "NEW. Proposed blood-monocyte -> TAM intermediate connecting CD14+ monocytes to C1QC+ and SPP1+ TAM branches (PAGA/URD)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_rtm_il1b_c1q_hladr",
+    "path": "wiki/cell_identities/crc_rtm_il1b_c1q_hladr.md",
+    "action": "create",
+    "title": "IL1B+ C1Q+ HLA-DR+ Resident Tissue Macrophage (hM10; IL1B+ C1QA/B/C+ CCL3L3+ HLA-DQA1/2+ DQB1+ GPR183+ CD83+ MRC1+; HES1/REL/BTG2; APOE/APOC1 lower than C1QC+ TAM)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "NEW. Partial functional resemblance to C1QC+ TAM; proposed IL1B+ RTM-like route to C1QC+ TAM."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_bhlhe40_th1_like_cd4_tcell",
+    "path": "wiki/cell_identities/crc_bhlhe40_th1_like_cd4_tcell.md",
+    "action": "create",
+    "title": "BHLHE40+ Th1-like CD4+ T Cell (IFNG-high, Ki67+, CD40LG-induced; selectively and clonally expanded by anti-CD40 at day 2 and day 10; enriched in MSI CRC)",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "NEW. Mouse clonal expansion + human MSI enrichment (IHC/indirect IL-12R/IL-27R); Bhlhe40 induced by mature DC + suboptimal antigen in vitro."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_ccl5_tem_effector_cd8_t_cell",
+    "path": "wiki/cell_identities/crc_ccl5_tem_effector_cd8_t_cell.md",
+    "action": "create",
+    "title": "Ccl5+ Effector-Memory CD8+ T Cell (mouse mT; highest STARTRAC migration index; TCR shared between tumor and tdLN; increased by anti-CD40; source of Cxcr6+ Trm transition)",
+    "cl_id": "CL:0000908",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "NEW. Anti-CD40-expanded effector population; exhausted Lag3+ Tex and Mki67+ Tex counterparts contract with Ctla4/Tigit then Pdcd1/Lag3 downregulation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "crc_tam_c1qc_vs_spp1_prognostic_axis",
+    "path": "wiki/features/crc_tam_c1qc_vs_spp1_prognostic_axis.md",
+    "action": "create",
+    "title": "C1QC+ TAM vs SPP1+ TAM Signature Axis — Low-C1QC / High-SPP1 Associated with Worse Overall Survival in TCGA COAD/READ (multivariate Cox)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NEW feature. Complement/antigen-presentation macrophage signature (favorable) vs angiogenic SPP1+ signature (adverse)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "crc_tam_dichotomy_not_m1_m2_spectrum",
+    "path": "wiki/features/crc_tam_dichotomy_not_m1_m2_spectrum.md",
+    "action": "create",
+    "title": "CRC TAM Dichotomy (C1QC+ vs SPP1+) Is a Discrete Two-Fate Split, Not an M1/M2 Polarization Spectrum",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NEW feature. Both TAM states express proinflammatory IL1B and C1Q-family genes; annotation by complement/angiogenesis gene programs rather than polarization axis. Related to existing m1_m2_coexpression_caveat."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "anti_csf1r_differential_tam_subset_sensitivity",
+    "path": "wiki/features/anti_csf1r_differential_tam_subset_sensitivity.md",
+    "action": "create",
+    "title": "Anti-CSF1R Differential Macrophage-Subset Sensitivity — Proliferative (Mki67hi) Maf+/Mgl2+ TAM Clusters Depleted; Quiescent Vegfa+ PD-L1+ Arg1+ Perivascular TAMs Spared (Partial Depletion)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NEW feature. Resistant TAMs high Vegfa/Cd274/Arg1, perivascular by IF; human C1QC+ TAMs proliferation-high vs SPP1+ TAMs — proposed monotherapy resistance mechanism."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "anti_cd40_ccl22_cdc1_expansion_il12_axis",
+    "path": "wiki/features/anti_cd40_ccl22_cdc1_expansion_il12_axis.md",
+    "action": "create",
+    "title": "Anti-CD40 → Selective Ccl22+ (mM07) cDC1 Activation Axis — CD80/CD86 Up, IL-12 Protein Induced, Downstream Ccl5+ Tem Expansion, Tex Contraction, Bhlhe40+ Th1 Expansion, Synergy with Anti-PD1",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NEW feature. Pharmacodynamic mechanism of CD40 agonist in MC38; CD40 highest on cDC1; CD40LG on multiple CD4 clusters; human MSI-H cDC1 enrichment."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "crc_myeloid_monocyte_to_tam_trajectory_dual_rtm_route",
+    "path": "wiki/features/crc_myeloid_monocyte_to_tam_trajectory_dual_rtm_route.md",
+    "action": "create",
+    "title": "CD14+ Blood Monocyte → FCN1+ Tumor-Infiltrating Precursor → C1QC+ TAM (via IL1B+ RTM route) or SPP1+ TAM (via NLRP3+ RTM route) — RNA Velocity / URD / PAGA Dual-Branch Trajectory",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NEW feature. In vitro hypoxia + IL-1β/VEGF upregulates MARCO on CD14+ monocytes; computational inference only — no in vivo lineage tracing."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "elastic_net_cross_dataset_cluster_similarity_logit_averaging",
+    "path": "wiki/assays/elastic_net_cross_dataset_cluster_similarity_logit_averaging.md",
+    "action": "create",
+    "title": "Elastic-Net Binomial Logistic Regression Cross-Dataset Cluster Similarity Model (glmnet alpha=0.99, 10-fold CV, one model per training cluster, offset log(f/(1-f)), logit averaging across comparisons)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "NEW assay. Used for human-mouse myeloid cluster mapping and blending human 10x vs mouse anti-CD40/anti-CSF1R comparisons."
+  }
+]

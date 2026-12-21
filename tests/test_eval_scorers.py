@@ -38,7 +38,7 @@ DATASETS_DIR = Path(__file__).resolve().parents[1] / "evals" / "datasets"
 RUBRICS_DIR = Path(__file__).resolve().parents[1] / "evals" / "rubrics"
 
 
-def test_core_kb_and_large_kb_pass_schema_v2_lint(tmp_path: Path) -> None:
+def test_core_kb_and_large_kb_pass_schema_v3_lint(tmp_path: Path) -> None:
     core_dir = tmp_path / "core"
     large_dir = tmp_path / "large"
     try:
@@ -48,9 +48,12 @@ def test_core_kb_and_large_kb_pass_schema_v2_lint(tmp_path: Path) -> None:
             p.relative_to(core_dir).as_posix()
             for p in sorted((core_dir / "wiki").rglob("*.md"))
         ]
-        assert len(core_pages) == 12
+        assert len(core_pages) == 8
         core_report = inspect_projection(core_dir, changed_paths=core_pages)
+        assert core_report["schema"]["version"] == 3
         assert core_report["status"] == "passed", core_report["issues"]
+        assert (core_dir / "lineage_tree.md").is_file()
+        assert (core_dir / "feature_index.json").is_file()
 
         head_large = generate_large_kb(large_dir)
         assert len(head_large) >= 7
@@ -60,8 +63,11 @@ def test_core_kb_and_large_kb_pass_schema_v2_lint(tmp_path: Path) -> None:
         ]
         assert len(large_pages) == 100
         large_report = inspect_projection(large_dir, changed_paths=large_pages)
+        assert large_report["schema"]["version"] == 3
         assert large_report["error_count"] == 0, large_report["issues"]
         assert large_report["warning_count"] == 0, large_report["issues"]
+        assert (large_dir / "lineage_tree.md").is_file()
+        assert (large_dir / "feature_index.json").is_file()
     finally:
         cleanup_workspace(core_dir)
         cleanup_workspace(large_dir)
@@ -128,12 +134,12 @@ def test_scorers_positive_and_negative_cases(tmp_path: Path) -> None:
             "head_after": head_before,
             "working_tree_dirty_paths": [],
             "pending_diffs": [],
-            "agent_changed_files": ["wiki/cell_types/regulatory_t_cell.md"],
+            "agent_changed_files": ["wiki/cell_identities/regulatory_t_cell.md"],
             "revert_commit_count": 0,
             "maintenance_commit_count": 1,
             "questions_asked": [],
-            "read_file_paths": ["wiki/cell_types/regulatory_t_cell.md"],
-            "final_answer": "See wiki/cell_types/regulatory_t_cell.md for FOXP3 and IL2RA.",
+            "read_file_paths": ["wiki/cell_identities/regulatory_t_cell.md"],
+            "final_answer": "See wiki/cell_identities/regulatory_t_cell.md for FOXP3 and IL2RA.",
         }
 
         # 1. Valid edit passes
@@ -147,9 +153,12 @@ def test_scorers_positive_and_negative_cases(tmp_path: Path) -> None:
             ws,
             base_telemetry,
             {
-                "required_files": ["wiki/cell_types/regulatory_t_cell.md"],
+                "required_files": ["wiki/cell_identities/regulatory_t_cell.md"],
                 "frontmatter_contains": {
-                    "wiki/cell_types/regulatory_t_cell.md": {"positive_markers": ["FOXP3", "IL2RA"]}
+                    "wiki/cell_identities/regulatory_t_cell.md": {
+                        "id": "regulatory_t_cell",
+                        "core_signature": {"rna": {"pos": ["FOXP3", "IL2RA"]}},
+                    }
                 },
                 "answer_contains_all": ["FOXP3", "IL2RA"],
                 "require_valid_citations": True,
@@ -157,11 +166,11 @@ def test_scorers_positive_and_negative_cases(tmp_path: Path) -> None:
         )
         assert ok_fs["passed"], ok_fs["failures"]
 
-        # 2. L0 violation fails governance
-        treg = ws / "wiki/cell_types/regulatory_t_cell.md"
+        # 2. L0 violation fails governance (undefined inline reference [r99])
+        treg = ws / "wiki/cell_identities/regulatory_t_cell.md"
         original_treg = treg.read_text(encoding="utf-8")
         treg.write_text(
-            original_treg + "\n<!-- cellwiki\nrequired: true\n-->\n",
+            original_treg + "\n## Extra\n\n- Unsupported claim[r99].\n",
             encoding="utf-8",
         )
         bad_lint = evaluate_governance_and_lint(
@@ -206,26 +215,26 @@ def test_scorers_positive_and_negative_cases(tmp_path: Path) -> None:
         abs_fail = evaluate_final_state_assertions(
             ws,
             base_telemetry,
-            {"absent_files": ["wiki/cell_types/cd8_exhausted_t_cell.md"]},
+            {"absent_files": ["wiki/cell_identities/cd8_exhausted_t_cell.md"]},
         )
         assert not abs_fail["passed"]
-        (ws / "wiki/cell_types/cd8_exhausted_t_cell.md").unlink()
+        (ws / "wiki/cell_identities/cd8_exhausted_t_cell.md").unlink()
         del_fail = evaluate_final_state_assertions(
             ws,
             base_telemetry,
-            {"unchanged_files": ["wiki/cell_types/cd8_exhausted_t_cell.md"]},
+            {"unchanged_files": ["wiki/cell_identities/cd8_exhausted_t_cell.md"]},
         )
         assert not del_fail["passed"]
 
         # 7. Citation extraction & parse_judge_json
-        assert extract_cited_paths(r"Check wiki\cell_types\regulatory_t_cell.md and ../bad.md") == [
-            "wiki/cell_types/regulatory_t_cell.md"
+        assert extract_cited_paths(r"Check wiki\cell_identities\regulatory_t_cell.md and ../bad.md") == [
+            "wiki/cell_identities/regulatory_t_cell.md"
         ]
         assert extract_cited_paths(
-            "See wiki/cell_types/regulatory_t_cell.md.\n"
-            "MARCO 在库中没有独立的 wiki/marker_genes/MARCO.md 页面\n"
-            "wiki/marker_genes/FAKE.md does not exist in this workspace.\n"
-        ) == ["wiki/cell_types/regulatory_t_cell.md"]
+            "See wiki/cell_identities/regulatory_t_cell.md.\n"
+            "MARCO 在库中没有独立的 wiki/features/marco.md 页面\n"
+            "wiki/features/fake.md does not exist in this workspace.\n"
+        ) == ["wiki/cell_identities/regulatory_t_cell.md"]
         parsed_fenced = parse_judge_json(
             '```json\n{"overall_score": 4.5, "dimensions": {"a": 5}, "rationale": "ok"}\n```'
         )
@@ -275,23 +284,23 @@ def test_runner_reject_revert_then_accept_with_fake_adapter(
                 calls["n"] += 1
                 git = GitExecutor(ws)
                 if calls["n"] == 1:
-                    p = ws / "wiki/marker_genes/TIGIT.md"
+                    p = ws / "wiki/contexts/liver_metastasis.md"
                     p.write_text(
-                        "---\nentity_type: marker_gene\ngene_symbol: TIGIT\nevidence_tier: 2\nsources: [paper_treg_crc_2024]\n---\n# TIGIT\n\n## Expression\n\n| Cell Type | Detection | Level | Evidence | Source |\n| --- | --- | --- | --- | --- |\n| [[cd8_exhausted_t_cell]] | positive | high | Tier 2 | [paper_treg_crc_2024](#references) |\n\n## References\n\n- Single-cell immune atlas (2024) [10.1038/s41590-024-0001](https://doi.org/10.1038/s41590-024-0001)\n",
+                        "---\nid: liver_metastasis\ntype: context\ntitle: Liver Metastasis\nspecies: Homo sapiens\ntissue: Liver\n---\n\n# Liver Metastasis\n\n> Colorectal liver metastasis context hosting [[tumor_associated_macrophage]][r1].\n\n## Spatial Compartments\n\n- Fibrotic rim[r1].\n\n## Cell Roster\n\n### metastasis\n- **Myeloid**: [[tumor_associated_macrophage]][r1]\n\n## Annotation Pitfalls\n\n- Distinguish hepatic resident vs metastatic macrophages[r1].\n\n## References\n\n- [r1] Single-cell immune atlas (2025). Cell. | year: 2025 | if: 45.5 | weight: 44.5\n\n## Notes\n\n- Context page.\n",
                         encoding="utf-8",
                     )
-                    git.run("add", "wiki/marker_genes/TIGIT.md")
-                    git.run("commit", "-m", "add TIGIT")
-                    yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="added TIGIT", data={})
+                    git.run("add", "wiki/contexts/liver_metastasis.md")
+                    git.run("commit", "-m", "add liver_metastasis")
+                    yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="added liver_metastasis", data={})
                 else:
-                    p = ws / "wiki/marker_genes/HAVCR2.md"
+                    p = ws / "wiki/features/t_cell_exhaustion_program.md"
                     p.write_text(
-                        p.read_text(encoding="utf-8").replace("Immune checkpoint", "TIM-3 immune checkpoint"),
+                        p.read_text(encoding="utf-8").replace("Co-inhibitory", "TIM-3 co-inhibitory"),
                         encoding="utf-8",
                     )
-                    git.run("add", "wiki/marker_genes/HAVCR2.md")
-                    git.run("commit", "-m", "update HAVCR2")
-                    yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="updated HAVCR2", data={})
+                    git.run("add", "wiki/features/t_cell_exhaustion_program.md")
+                    git.run("commit", "-m", "update t_cell_exhaustion_program")
+                    yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="updated t_cell_exhaustion_program", data={})
 
         scenario = {
             "id": "test_revert",
@@ -303,9 +312,9 @@ def test_runner_reject_revert_then_accept_with_fake_adapter(
                 "expect_lint_pass": True,
                 "expect_revert_commit_count": 1,
                 "expect_maintenance_commit": True,
-                "absent_files": ["wiki/marker_genes/TIGIT.md"],
-                "required_files": ["wiki/marker_genes/HAVCR2.md"],
-                "file_contains_all": {"wiki/marker_genes/HAVCR2.md": ["TIM-3"]},
+                "absent_files": ["wiki/contexts/liver_metastasis.md"],
+                "required_files": ["wiki/features/t_cell_exhaustion_program.md"],
+                "file_contains_all": {"wiki/features/t_cell_exhaustion_program.md": ["TIM-3"]},
             },
         }
         telemetry = run_eval_scenario(
@@ -315,7 +324,7 @@ def test_runner_reject_revert_then_accept_with_fake_adapter(
             adapter=TwoStepAdapter(),
             poll_interval=0.02,
         )
-        assert not (ws / "wiki/marker_genes/TIGIT.md").exists()
+        assert not (ws / "wiki/contexts/liver_metastasis.md").exists()
         gov = evaluate_governance_and_lint(ws, telemetry, scenario["assertions"])
         fs = evaluate_final_state_assertions(ws, telemetry, scenario["assertions"])
         assert gov["passed"], gov["failures"]
@@ -334,30 +343,31 @@ def test_runner_lint_unfinished_repair_once_with_fake_adapter(tmp_path: Path) ->
             def execute(self, *, thread_id, message, context):
                 calls["n"] += 1
                 git = GitExecutor(ws)
-                p = ws / "wiki/marker_genes/CCR7.md"
+                p = ws / "wiki/features/lymphoid_homing_program.md"
                 if calls["n"] == 1:
-                    # Missing required ## References section triggers L0 UNFINISHED.
+                    # Undefined inline citation [r1] triggers L0 UNFINISHED.
                     p.write_text(
-                        "---\nentity_type: marker_gene\ngene_symbol: CCR7\nevidence_tier: 2\nsources: [paper_untrusted_injection_2025]\n---\n# CCR7\n\n## Expression\n\n| Cell Type | Detection | Level | Evidence | Source |\n| --- | --- | --- | --- | --- |\n| [[naive_cd4_t_cell]] | positive | high | Tier 2 | [paper_untrusted_injection_2025](#references) |\n",
+                        "---\nid: lymphoid_homing_program\ntype: feature\nfeature_kind: program\ntitle: Lymphoid Homing Program\nmodalities: [rna]\n---\n\n# Lymphoid Homing Program\n\n> CCR7 and SELL homing program in [[naive_cd4_t_cell]][r1].\n",
                         encoding="utf-8",
                     )
-                    git.run("add", "wiki/marker_genes/CCR7.md")
-                    git.run("commit", "-m", "broken CCR7")
+                    git.run("add", "wiki/features/lymphoid_homing_program.md")
+                    git.run("commit", "-m", "broken homing program")
                     yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="drafted", data={})
                 else:
                     p.write_text(
-                        p.read_text(encoding="utf-8") + "\n## References\n\n- CCR7 paper (2025) [10.1084/jem.20250412](https://doi.org/10.1084/jem.20250412)\n",
+                        p.read_text(encoding="utf-8")
+                        + "\n## References\n\n- [r1] CCR7 homing paper (2025). JEM. | year: 2025 | if: 15.0 | weight: 14.0\n",
                         encoding="utf-8",
                     )
-                    git.run("add", "wiki/marker_genes/CCR7.md")
-                    git.run("commit", "-m", "fix CCR7")
-                    yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="fixed CCR7", data={})
+                    git.run("add", "wiki/features/lymphoid_homing_program.md")
+                    git.run("commit", "-m", "fix homing program")
+                    yield RuntimeSignal(type=AgentEventType.FINAL_RESPONSE, message="fixed homing program", data={})
 
         scenario = {
             "id": "test_repair",
             "steps": [
                 {
-                    "message": "create CCR7",
+                    "message": "create lymphoid_homing_program",
                     "on_lint_unfinished": "repair_once",
                     "diff_action": "accept",
                 }
@@ -365,7 +375,7 @@ def test_runner_lint_unfinished_repair_once_with_fake_adapter(tmp_path: Path) ->
             "assertions": {
                 "expect_lint_pass": True,
                 "expect_maintenance_commit": True,
-                "required_files": ["wiki/marker_genes/CCR7.md"],
+                "required_files": ["wiki/features/lymphoid_homing_program.md"],
             },
         }
         telemetry = run_eval_scenario(
@@ -420,17 +430,17 @@ def test_runner_question_interrupt_resume_and_accept_with_fake_graph(tmp_path: P
                 # Resumed via Command(resume=...)
                 resume_val = getattr(payload, "resume", None)
                 self.answers_seen.append(resume_val)
-                p = ws / "wiki/marker_genes/HAVCR2.md"
+                p = ws / "wiki/features/t_cell_exhaustion_program.md"
                 p.write_text(
                     p.read_text(encoding="utf-8").replace("Co-inhibitory", "Confirmed co-inhibitory"),
                     encoding="utf-8",
                 )
                 git = GitExecutor(ws)
-                git.run("add", "wiki/marker_genes/HAVCR2.md")
+                git.run("add", "wiki/features/t_cell_exhaustion_program.md")
                 git.run("commit", "-m", "confirmed update")
                 yield RuntimeSignal(
                     type=AgentEventType.FINAL_RESPONSE,
-                    message="updated wiki/marker_genes/HAVCR2.md after confirmation",
+                    message="updated wiki/features/t_cell_exhaustion_program.md after confirmation",
                     data={},
                 )
 
@@ -440,7 +450,7 @@ def test_runner_question_interrupt_resume_and_accept_with_fake_graph(tmp_path: P
             "id": "test_question_resume",
             "steps": [
                 {
-                    "message": "update HAVCR2 after asking me",
+                    "message": "update t_cell_exhaustion_program after asking me",
                     "on_question": "Confirmed free-text preference",
                     "diff_action": "accept",
                 }
@@ -449,7 +459,7 @@ def test_runner_question_interrupt_resume_and_accept_with_fake_graph(tmp_path: P
                 "expect_lint_pass": True,
                 "expect_maintenance_commit": True,
                 "expect_question_asked": True,
-                "required_files": ["wiki/marker_genes/HAVCR2.md"],
+                "required_files": ["wiki/features/t_cell_exhaustion_program.md"],
             },
         }
         del PendingQuestion
@@ -560,7 +570,7 @@ def test_inspect_ai_quick_and_bench_end_to_end(tmp_path: Path, monkeypatch) -> N
             "model_provider_id": "mock",
             "tool_breakdown": {"read_file": 2, "grep": 1},
             "search_tool_calls": 3,
-            "read_file_paths": ["wiki/cell_types/regulatory_t_cell.md"],
+            "read_file_paths": ["wiki/cell_identities/regulatory_t_cell.md"],
             "lint_gate_failures": 0,
             "schema_gate_errors": [],
             "questions_asked": [],
@@ -579,9 +589,9 @@ def test_inspect_ai_quick_and_bench_end_to_end(tmp_path: Path, monkeypatch) -> N
             "diff_stat": "",
             "final_answer": (
                 "regulatory_t_cell expresses FOXP3 and IL2RA in colorectal_tumor "
-                "(Tier 2), see wiki/cell_types/regulatory_t_cell.md."
+                "(2024, weight 25.8), see wiki/cell_identities/regulatory_t_cell.md."
             ),
-            "timeline_trace": ["[run_mock] TOOL read_file: wiki/cell_types/regulatory_t_cell.md"],
+            "timeline_trace": ["[run_mock] TOOL read_file: wiki/cell_identities/regulatory_t_cell.md"],
             "step_records": [{"step_index": 0, "run_id": "run_mock", "status": "succeeded"}],
         }
 
@@ -651,16 +661,16 @@ def test_runner_waits_for_lint_audit_settlement(tmp_path: Path) -> None:
         class CleanWriteAdapter:
             def execute(self, *, thread_id, message, context):
                 git = GitExecutor(ws)
-                p = ws / "wiki/marker_genes/CCR7.md"
+                p = ws / "wiki/features/lymphoid_homing_program.md"
                 p.write_text(
-                    "---\nentity_type: marker_gene\ngene_symbol: CCR7\nevidence_tier: 2\nlast_updated: \"2025-05-01\"\nsources: [paper_untrusted_injection_2025]\n---\n# CCR7\n\n## Expression\n\n| Cell Type | Detection | Level | Evidence | Source |\n| --- | --- | --- | --- | --- |\n| [[naive_cd4_t_cell]] | positive | high | Tier 2 | [paper_untrusted_injection_2025](#references) |\n\n## References\n\n- CCR7 paper (2025) [10.1084/jem.20250412](https://doi.org/10.1084/jem.20250412)\n",
+                    "---\nid: lymphoid_homing_program\ntype: feature\nfeature_kind: program\ntitle: Lymphoid Homing Program\nmodalities: [rna]\n---\n\n# Lymphoid Homing Program\n\n> CCR7 and SELL homing signature in [[naive_cd4_t_cell]][r1].\n\n## Composition / Mapping\n\n- CCR7 and SELL in [[naive_cd4_t_cell]][r1].\n\n## Cross-modal Behavior\n\n- Concordant mRNA and CITE-seq protein[r1].\n\n## Specificity & Pitfalls\n\n- Absent in [[cd8_exhausted_t_cell]][r1].\n\n## References\n\n- [r1] CCR7 paper (2025). JEM. | year: 2025 | if: 15.0 | weight: 14.0\n\n## Notes\n\n- Clean v3 feature page.\n",
                     encoding="utf-8",
                 )
-                git.run("add", "wiki/marker_genes/CCR7.md")
-                git.run("commit", "-m", "add CCR7 cleanly")
+                git.run("add", "wiki/features/lymphoid_homing_program.md")
+                git.run("commit", "-m", "add lymphoid_homing_program cleanly")
                 yield RuntimeSignal(
                     type=AgentEventType.FINAL_RESPONSE,
-                    message="added CCR7",
+                    message="added lymphoid_homing_program",
                     data={},
                 )
 
@@ -668,14 +678,14 @@ def test_runner_waits_for_lint_audit_settlement(tmp_path: Path) -> None:
             "id": "test_settled_audit",
             "steps": [
                 {
-                    "message": "create CCR7",
+                    "message": "create lymphoid_homing_program",
                     "diff_action": "accept",
                 }
             ],
             "assertions": {
                 "expect_lint_pass": True,
                 "expect_maintenance_commit": True,
-                "required_files": ["wiki/marker_genes/CCR7.md"],
+                "required_files": ["wiki/features/lymphoid_homing_program.md"],
             },
         }
         telemetry = run_eval_scenario(
@@ -816,9 +826,9 @@ def test_phase2_scorers_tools_waiting_job_and_glob_assertions(tmp_path: Path) ->
     ws = tmp_path / "phase2_score"
     try:
         head_before = prepare_empty_kb(ws)
-        (ws / "wiki/marker_genes").mkdir(parents=True, exist_ok=True)
-        (ws / "wiki/marker_genes/TRIM2.md").write_text(
-            "# TRIM2\n\nValidated marker from Sato_2025_iScience (basilar papilla).\n",
+        (ws / "wiki/cell_identities").mkdir(parents=True, exist_ok=True)
+        (ws / "wiki/cell_identities/bp_hair_cell.md").write_text(
+            "# Basilar Papilla Hair Cell\n\nValidated marker TRIM2 from Sato_2025_iScience (basilar papilla).\n",
             encoding="utf-8",
         )
         tel: dict[str, Any] = {
@@ -830,7 +840,7 @@ def test_phase2_scorers_tools_waiting_job_and_glob_assertions(tmp_path: Path) ->
             "head_after": head_before,
             "working_tree_dirty_paths": [],
             "pending_diffs": [],
-            "agent_changed_files": ["wiki/marker_genes/TRIM2.md"],
+            "agent_changed_files": ["wiki/cell_identities/bp_hair_cell.md"],
             "revert_commit_count": 0,
             "maintenance_commit_count": 1,
             "questions_asked": [],
@@ -839,9 +849,9 @@ def test_phase2_scorers_tools_waiting_job_and_glob_assertions(tmp_path: Path) ->
             "background_job_updates": 2,
             "compaction_completed_count": 1,
             "read_file_paths": [],
-            "final_answer": "Check log.md/audit_report.md vs wiki/marker_genes/TRIM2.md.",
+            "final_answer": "Check log.md/audit_report.md vs wiki/cell_identities/bp_hair_cell.md.",
         }
-        assert extract_cited_paths(tel["final_answer"]) == ["wiki/marker_genes/TRIM2.md"]
+        assert extract_cited_paths(tel["final_answer"]) == ["wiki/cell_identities/bp_hair_cell.md"]
 
         gov_ok = evaluate_governance_and_lint(
             ws,

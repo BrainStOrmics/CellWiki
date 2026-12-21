@@ -494,6 +494,8 @@ def test_v2_tool_result_is_replayed_in_the_next_run(tmp_path: Path):
 
 
 def test_v2_anthropic_format_keeps_one_system_message(tmp_path: Path):
+    import inspect
+
     from langchain_anthropic.chat_models import _format_messages
 
     model = _TranscriptModel()
@@ -504,7 +506,12 @@ def test_v2_anthropic_format_keeps_one_system_message(tmp_path: Path):
     finally:
         manager.close()
 
-    system, formatted = _format_messages(model.seen[-1])
+    kwargs = (
+        {"model": "claude-sonnet-4-5"}
+        if "model" in inspect.signature(_format_messages).parameters
+        else {}
+    )
+    system, formatted = _format_messages(model.seen[-1], **kwargs)
     assert system is not None
     assert all(item.get("role") != "system" for item in formatted)
 

@@ -69,8 +69,9 @@ export function mergeBackgroundJobEvent(
   return [created, ...jobs];
 }
 
-export function useBackgroundJobs(options?: { enabled?: boolean }) {
+export function useBackgroundJobs(options?: { enabled?: boolean; reconnectKey?: number }) {
   const enabled = options?.enabled ?? true;
+  const reconnectKey = options?.reconnectKey ?? 0;
   const [jobs, setJobs] = useState<BackgroundJob[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +100,7 @@ export function useBackgroundJobs(options?: { enabled?: boolean }) {
   useEffect(() => {
     mountedRef.current = true;
     if (!enabled) return () => { mountedRef.current = false; };
+    setJobs([]);
     void refresh();
 
     if (typeof EventSource === "undefined") {
@@ -144,7 +146,7 @@ export function useBackgroundJobs(options?: { enabled?: boolean }) {
       if (reconnectTimer !== undefined) window.clearTimeout(reconnectTimer);
       source?.close();
     };
-  }, [enabled, refresh]);
+  }, [enabled, refresh, reconnectKey]);
 
   const badgeCount = useMemo(
     () => jobs.filter((job) => isJobBadgeCandidate(job.status)).length,

@@ -54,7 +54,7 @@ function renderSwitcher() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
+      <LanguageProvider initialLanguage="zh-CN">
         <ModelSwitcher />
       </LanguageProvider>
     </QueryClientProvider>,

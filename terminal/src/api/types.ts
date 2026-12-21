@@ -418,3 +418,32 @@ export interface MemoryViewContent {
 export interface MemoryEntryDetail extends MemoryEntryRecord {
   body: string;
 }
+
+export interface KnowledgeBaseInfo {
+  name: string;
+  path: string;
+  description: string;
+  is_active: boolean;
+  is_current: boolean;
+  exists: boolean;
+  git_ready: boolean;
+  schema_present: boolean;
+  git_head: string | null;
+  page_counts: Record<string, number>;
+  total_pages: number;
+}
+
+export interface KnowledgeBaseListResponse {
+  registry_path: string;
+  active: string | null;
+  current_workspace: string | null;
+  databases: KnowledgeBaseInfo[];
+}
+
+export interface KnowledgeBaseSwitchResponse {
+  status: string;
+  requires_restart: boolean;
+  active: string | null;
+  path: string;
+  wiki_page_count: number;
+}

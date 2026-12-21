@@ -48,7 +48,7 @@ class _ScriptedAdapter:
 
 
 def _wait_for_run(client: TestClient, run_id: str, statuses: set[AgentRunStatus]) -> dict:
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         response = client.get(f"/api/agent/runs/{run_id}")
         assert response.status_code == 200

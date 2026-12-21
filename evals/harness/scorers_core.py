@@ -193,21 +193,30 @@ def _check_frontmatter_match(
     actual: dict[str, Any],
     expected_map: dict[str, Any],
     rel_path: str,
+    prefix: str = "",
 ) -> list[str]:
     errs: list[str] = []
     for field, expected in expected_map.items():
+        key_label = f"{prefix}.{field}" if prefix else field
         val = actual.get(field)
-        if isinstance(expected, list):
+        if isinstance(expected, dict):
+            if not isinstance(val, dict):
+                errs.append(
+                    f"{rel_path}: frontmatter[{key_label!r}] expected mapping, got {val!r}."
+                )
+            else:
+                errs.extend(_check_frontmatter_match(val, expected, rel_path, prefix=key_label))
+        elif isinstance(expected, list):
             actual_list = [str(x).lower() for x in (val if isinstance(val, list) else [])]
             for item in expected:
                 if str(item).lower() not in actual_list:
                     errs.append(
-                        f"{rel_path}: frontmatter[{field!r}] missing {item!r} (got {val!r})."
+                        f"{rel_path}: frontmatter[{key_label!r}] missing {item!r} (got {val!r})."
                     )
         else:
             if str(val).lower() != str(expected).lower():
                 errs.append(
-                    f"{rel_path}: frontmatter[{field!r}] expected {expected!r}, got {val!r}."
+                    f"{rel_path}: frontmatter[{key_label!r}] expected {expected!r}, got {val!r}."
                 )
     return errs
 

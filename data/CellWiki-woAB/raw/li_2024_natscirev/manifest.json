@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_tec_atlas_li2024",
+    "path": "wiki/contexts/pan_cancer_tec_atlas_li2024.md",
+    "action": "create",
+    "title": "Pan-Cancer Tumor Endothelial Cell (TEC) Atlas (Li 2024; 19 Cancers, 149,854 ECs, 723 T/NT Samples)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Unbiased pan-cancer EC compendium (no prior cell sorting); two-round clustering; AUCell functional axes (angiogenesis/collagen/adhesion); Cytosig; MERFISH spatial; TCGA deconvolution; portal http://pan-endo.cancer-pku.cn/. Registry for all E01-E18 TEC subset identities and E02/E06 clinical axes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_tip_cxcr4_angiogenic",
+    "path": "wiki/cell_identities/endothelial_tip_cxcr4_angiogenic.md",
+    "action": "create",
+    "title": "CXCR4+ Tip Cell (E02-tip-CXCR4; Angiogenic Pole)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Highest angiogenesis potential (AUCell 0.098, conserved); CXCR4/ACKR3/KDR/ESM1/COL4A1; tumor-enriched (residual +28); malignant-adjacent spatial niche; rises early->late stage; poor OS pan-cancer HR 1.45 (1.18-1.77); AAT-ORR positive R=0.72; ICB-ORR negative trend R=-0.54. Distinct from existing endothelial_esm1_tumor_angiogenic (ESM1hi angiogenic EC) whose anchor is ESM1, not CXCR4/ACKR3 tip-state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_vein_sele_proinflammatory",
+    "path": "wiki/cell_identities/endothelial_vein_sele_proinflammatory.md",
+    "action": "create",
+    "title": "SELE+ Proinflammatory Venous EC (E06-veins-SELE)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Proinflammatory venous pole; SELE/ICAM1/VCAM1/CCL2; MHC-II high; top leukocyte-adhesion score (0.43); NT-enriched (residual -23); T-cell-adjacent spatial niche; strongest T-cell correlation (TCGA R 0.45-0.62); favorable OS pooled HR 0.75 for E06:E02 ratio; ICB-ORR positive R=0.72; AAT-ORR negative R=-0.63. Distinct from endothelial_ackr1_hev_like (ACKR1+ HEV-like, lymph-node context absent here; E06 is tumor vein state, not HEV)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_hypoxia_mt1x_stress",
+    "path": "wiki/cell_identities/endothelial_hypoxia_mt1x_stress.md",
+    "action": "create",
+    "title": "Hypoxia/Oxidative-Stress EC (E17-hypoxia-MT1X)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "MT1X/MT1E/MT2A metallothionein-high; UNC5B/ROBO3; lowest angiogenesis (~0.058); enriched PRAD and RCC; depleted tumor vs NT; hypoxia state may reflect cancer/organ-associated factors (caveat)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_capillary_tmem100_scavenging",
+    "path": "wiki/cell_identities/endothelial_capillary_tmem100_scavenging.md",
+    "action": "create",
+    "title": "TMEM100+ Scavenging Capillary EC (E11-capillaries-TMEM100)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "TMEM100/HPGD; lung scavenging-capillary-like; complement genes + MHC-I high (MHC-II modest); depleted in tumor (residual -12); NT-enriched. Capillaries show largest NT->T drop and sharpest cross-cancer transcriptome divergence."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_artery_col1a1_activated",
+    "path": "wiki/cell_identities/endothelial_artery_col1a1_activated.md",
+    "action": "create",
+    "title": "COL1A1+ Collagen-High Artery EC (E16-arteries-COL1A1)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Collagen-high arterial state (COL1A1); tumor-enriched; opposite collagen polarity to E15-arteries-CLU (collage-low). Arteries broadly depleted NT->T; conserved arterial morphogenesis markers JAG1, EFNB2, HEY1, HES1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_artery_clu_low_collagen",
+    "path": "wiki/cell_identities/endothelial_artery_clu_low_collagen.md",
+    "action": "create",
+    "title": "CLU+ Collagen-Low Artery EC (E15-arteries-CLU)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "CLU-high, collagen-low; lowest angiogenesis scores; NT-enriched; opposite collagen polarity to E16-arteries-COL1A1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_vein_fabp4_mhc2",
+    "path": "wiki/cell_identities/endothelial_vein_fabp4_mhc2.md",
+    "action": "create",
+    "title": "FABP4+ MHC-II-High Venous EC (E08-veins-FABP4)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "FABP4-high; MHC-II high; NT-enriched; enriched in BRCA. Parallels E12-capillaries-FABP4 (tumor-enriched capillary) — FABP4 marks both a vein NT-state and capillary tumor-state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_vein_igfbp5_ephb4",
+    "path": "wiki/cell_identities/endothelial_vein_igfbp5_ephb4.md",
+    "action": "create",
+    "title": "EPHB4+ Venous EC (E10-veins-IGFBP5)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "EPHB4-high (venous morphogenesis); collagen-high; tumor-enriched; IGFBP5 marker."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pan_cancer_tec_signature",
+    "path": "wiki/features/pan_cancer_tec_signature.md",
+    "action": "create",
+    "title": "Pan-Cancer Tumor Endothelial Cell (TEC) Signature (22 genes; 7-gene conserved core)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Tumor-upregulated in all 4 blood vascular compartments; core 7: COL18A1, LAMA4, LAMB1, MARCKSL1, MMP2, NID1, RAB13 (AUC 0.81 TEC vs NEC); COL4A1 highest mean rank; also COL4A2, IGFBP7, SPARC, HTRA1, COL15A1, LAMC1, PLXND1, VWA1; enriched laminin interactions/blood vessel development; heightened collagen formation conserved in tumor."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "e06_ratio_therapeutic_selection_axis",
+    "path": "wiki/features/e06_ratio_therapeutic_selection_axis.md",
+    "action": "create",
+    "title": "E02-tip-CXCR4 : E06-veins-SELE Ratio as AAT vs ICB Selection Biomarker",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Proposed cellular biomarker balance: high E02/E06 -> AAT benefit (AAT-ORR R=0.72, E02; E06 AAT negative R=-0.63); low E02/high E06 -> ICB benefit (R=0.72, p=0.0051). E06:E02 ratio favorable OS pooled HR 0.75 (0.59-0.96). Compartment-level tip/vein signatures show NO clinical association — subset resolution required; E06 positioned as AAT-ICB crossroad; HEV unresolved (no lymph node samples)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "angiogenesis_collagen_formation_coupling",
+    "path": "wiki/features/angiogenesis_collagen_formation_coupling.md",
+    "action": "create",
+    "title": "Angiogenesis–Collagen Formation Coupling (Coupled EC State Transitions)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "AUCell angiogenesis positively correlated with collagen formation across all ECs (R=0.49, p<2.2e-16) and across cancer types (R=0.6, p=0.007) despite minimal gene-set overlap; tip cells = highest angiogenesis + high collagen; veins = highest adhesion. Motivates collagen-targeting as alternative anti-angiogenic strategy."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_lyve1_lymphatic",
+    "path": "wiki/cell_identities/endothelial_lyve1_lymphatic.md",
+    "action": "update",
+    "title": "LYVE1+ Lymphatic Endothelial Cell (Endo-LYVE1 / E18-lymphatics-PROX1)",
+    "cl_id": "CL:0002138",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Existing page reused. Update with pan-cancer TEC atlas alias E18-lymphatics-PROX1; markers PROX1/LYVE1/CCL21, FLT4/NRP2/TIE1-hi, NT5E/CCL2, low angiogenesis; enriched in lymph-rich organs HNSC & cSCC; depleted tumor vs NT."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_esm1_tumor_angiogenic",
+    "path": "wiki/cell_identities/endothelial_esm1_tumor_angiogenic.md",
+    "action": "update",
+    "title": "ESM1+ Tumor-Specific Angiogenic Endothelial Cell",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Existing page reused. Note cross-atlas relation to newly created E02-tip-CXCR4 (ESM1 is a shared tip marker); keep distinct because E02 anchor is CXCR4/ACKR3/KDR tip-state with the strongest clinical AAT/ICB associations."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "organ_specific_ec_program_retention",
+    "path": "wiki/features/organ_specific_ec_program_retention.md",
+    "action": "create",
+    "title": "Organ-Specific EC Identity Programs (Retained, Diminished in Tumor)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Organ identity retained but diminished vs NT: glioma BBB transporters (SLC2A1/SLC7A1/SLC7A5/SLC19A3/SLC1A1/SLC38A3; FOXQ1/FOXF2/ZIC1-3); BRCA FABP4; CHOL/LIHC OIT3/GATA4; LUAD TMEM100/FOXF1; CRC/STAD/PAAD NKX2-3; TGCT NR2F1/2; THCA RXRA/FOXC2/NR2F2; PRAD ELF3; cSCC RFX8. Captures convergence-with-retention model of tumor vascular reprogramming."
+  }
+]

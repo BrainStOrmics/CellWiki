@@ -60,7 +60,7 @@ const base: AgentDiagnostics = {
 
 function renderDiagnostics(usageSegments?: AgentUsageSegment[]) {
   return render(
-    <LanguageProvider>
+    <LanguageProvider initialLanguage="zh-CN">
       <AgentRunDiagnostics runId="run_1" usageSegments={usageSegments} />
     </LanguageProvider>,
   );

@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "popescu2019_human_fetal_liver_haematopoiesis",
+    "path": "wiki/contexts/popescu2019_human_fetal_liver_haematopoiesis.md",
+    "action": "create",
+    "title": "Human Fetal Liver Haematopoiesis Atlas (Popescu 2019; 6–17 PCW, 14 livers, 10x 3' v2 + Smart-seq2, skin/kidney/yolk sac comparators)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "New context: 113,063–138,575 QC-passed liver cells, 27 major cell states, Harmony across 4 gestational windows; Hyperion IMC, IHC, light-sheet, CellPhoneDB, PAGA/FDG, MS5 clonal assay; comparators skin n=7, kidney n=3, yolk sac n=3, decidua/placenta."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_liver_hsc_mpp_central_node",
+    "path": "wiki/cell_identities/fetal_liver_hsc_mpp_central_node.md",
+    "action": "create",
+    "title": "Fetal Liver HSC/MPP Central Node (CLEC9A+ HLA-DRA+ MLLT3-high; erythroid/myeloid/lymphoid primed subclusters)",
+    "cl_id": "CL:0000034",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "LDG/FDG base = LT-HSC-like (CLEC9A, HLA-DRA, highest MLLT3); subclusters LT-HSC, lymphoid-primed ST-HSC-like, erythroid-biased Mmp2-like, myeloid-biased Mmp3-like; ↑HSPA1A, ↓HLA-B vs CB/adult BM; G0 fraction rises with age."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "memp_megakaryocyte_erythroid_mast_progenitor",
+    "path": "wiki/cell_identities/memp_megakaryocyte_erythroid_mast_progenitor.md",
+    "action": "create",
+    "title": "MEMP — Megakaryocyte-Erythroid-Mast Progenitor (downstream of HSC/MPP; present in liver, skin, kidney, yolk sac)",
+    "cl_id": "CL:0001060",
+    "cl_hint": null,
+    "parent": "fetal_liver_hsc_mpp_central_node",
+    "notes": "Shared progenitor resolved by PAGA from HSC/MPP; specification modules: erythroid TAL1/KLF1, megakaryocyte F11R/PBX1/MEIS1, mast HES1; NLT MEMP express MYL4, MKI67, early erythroid genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "erythroblast_fetal_haemoglobin_switch",
+    "path": "wiki/cell_identities/erythroblast_fetal_haemoglobin_switch.md",
+    "action": "create",
+    "title": "Fetal Liver Erythroblast Series (early/mid/late; Gower 1/2 HBZ+HBE1 → fetal HBA1+HBG2 switch)",
+    "cl_id": "CL:0000765",
+    "cl_hint": null,
+    "parent": "memp_megakaryocyte_erythroid_mast_progenitor",
+    "notes": "Early/mid/late erythroblasts; embryonic globins dominant in yolk sac, fetal HBA1/HBG2 in liver; GYPA+; interact with VCAM1+ EI macrophages via ITGA4 (CD49d)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "vcam1_erythroblastic_island_macrophage",
+    "path": "wiki/cell_identities/vcam1_erythroblastic_island_macrophage.md",
+    "action": "create",
+    "title": "VCAM1+ Erythroblastic Island Macrophage (CD68+ sinusoidal; Kupffer-cell-related; F13A1−)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "kupffer_cell_cd163_vsig4",
+    "notes": "Distinct state validated by Smart-seq2 and mini-bulk; VCAM1–ITGA4/ITGB1/SIGLEC1/ICAM4/SPN interactions with early/mid erythroblasts (14 samples, CellPhoneDB); IHC VCAM1+ macrophages adjacent to CD49d+GYPA+ cells at 8 PCW; ImageStream GYPA+CD68+ doublets; liver VCAM1 vs skin F13A1 macrophage contrast."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_b_lineage_continuum_preprob_to_b",
+    "path": "wiki/cell_identities/fetal_b_lineage_continuum_preprob_to_b.md",
+    "action": "create",
+    "title": "Fetal Liver B-Lineage Continuum (pre pro-B CD34+SPINK2+IGLL1+ → pro-B/pre-B MS4A1+CD79B+DNTT+ → mature B)",
+    "cl_id": "CL:0000236",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Pre-B detectable 7–8 PCW; mature B only after 9 PCW; frequency rises across gestation (flow p<0.0001); HSC/MPP→B transition genes SPIB, SP100, CTSS; niche axis Kupffer TNFSF13B (BAFF) up / HSC NFKBIA down (p=0.0245); NLT has pro-B/pre-B/B but no HSC/MPP or pre pro-B."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_nk_ilc_precursor",
+    "path": "wiki/cell_identities/fetal_nk_ilc_precursor.md",
+    "action": "create",
+    "title": "Fetal NK/ILC Precursor (KIT+ KLRB1+ IL7R+ RORC+; NCAM1+ CD7+ IL2RB+; shared with NK)",
+    "cl_id": "CL:0001069",
+    "cl_hint": null,
+    "parent": "immune_cell",
+    "notes": "Shared NK/ILC origin via PAGA and diffusion maps; lacks full ILC1/2/3 TF markers; NLT seeds acquire XCL1, CXCL8, GNLY maturation program (skin, kidney); TXNIP differs liver vs kidney."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "early_lymphoid_t_lymphocyte_gata3",
+    "path": "wiki/cell_identities/early_lymphoid_t_lymphocyte_gata3.md",
+    "action": "create",
+    "title": "Early Lymphoid / T Lymphocyte (GATA3+ KLRB1+ CD3D+ CD7+ JCHAIN+ pre-thymic; TRDC→TRAC switch)",
+    "cl_id": "CL:0000827",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "7–8 PCW GATA3/KLRB1/CD3D/CD7/JCHAIN (pre-thymic, may include early thymocyte progenitors); 12–14 PCW TRDC/TRAC without GZMB/PRF1 (immature); TRDC absent by 15–17 PCW = γδ→αβ sequential thymic seeding; highest density of IUIS PID gene expression."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_pdc_precursor_mixed_origin",
+    "path": "wiki/cell_identities/fetal_pdc_precursor_mixed_origin.md",
+    "action": "create",
+    "title": "Fetal pDC Precursor (mixed lymphoid/myeloid origin; branches from early myeloid precursor and pre pro-B)",
+    "cl_id": "CL:0000784",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Dual origin resolved by trajectory/PAGA; tissue pDC transcriptomes not significantly different across liver/skin/kidney."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_neutrophil_myeloid_progenitor",
+    "path": "wiki/cell_identities/fetal_neutrophil_myeloid_progenitor.md",
+    "action": "create",
+    "title": "Fetal Neutrophil-Myeloid Progenitor (CD34+ SPINK2+ AZU1+ PRTN3+ ELANE+ MPO+ LYZ+)",
+    "cl_id": "CL:0000837",
+    "cl_hint": null,
+    "parent": "fetal_liver_hsc_mpp_central_node",
+    "notes": "One of three HSC/MPP intermediates (with monocyte and DC precursors); granulocyte lineages absent as mature cells from fetal liver, consistent with later BM granulopoiesis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fetal_dc1_dc2_clec9a_aoah",
+    "path": "wiki/cell_identities/fetal_dc1_dc2_clec9a_aoah.md",
+    "action": "create",
+    "title": "Fetal Liver DC1 (CLEC9A+) and DC2 (AOAH+) (DC module CLEC11A/BATF3/ID2; sterile-environment tolerance)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Present from 7 PCW in liver and NLT; tissue DC differences: skin DC1 S100A4, liver DC2 AOAH, kidney DC2 CLEC10A, skin DC2 CD1C/S100B/FCER1A/CD83 (all p<0.0001); activation in sterile fetal environment interpreted as tolerance role."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hsc_mpp_gestational_potency_switch_trilineage_decline",
+    "path": "wiki/features/hsc_mpp_gestational_potency_switch_trilineage_decline.md",
+    "action": "create",
+    "title": "Gestational HSC/MPP Potency Switch — Trilineage & Erythroid Colony Decline, B/NK Gain, Progressive G0 Quiescence (<9 PCW = no B output)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "MS5 clonal assays: trilineage colonies decline 7–8 vs 12–14 (p=0.0041) and 15–17 (p=0.0027); erythroid colonies decline across stages (p<0.001); NK-/B-forming colonies rise; <9 PCW HSC/MPP largely B-incompetent; G0 fraction rises (p=0.0136); FL/yolk sac MKI67+ vs CB/adult BM (p<0.0001)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_haemoglobin_gower_to_fetal_switch",
+    "path": "wiki/features/fetal_haemoglobin_gower_to_fetal_switch.md",
+    "action": "create",
+    "title": "Haemoglobin Chain Temporal Switch — Gower 1/2 (HBZ, HBE1) Yolk Sac → Fetal HBA1/HBG2 in Liver",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Globin dot plots across liver, skin, yolk sac erythroid lineages; used as developmental clock for erythroblast staging."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "extramedullary_erythropoiesis_fetal_skin",
+    "path": "wiki/features/extramedullary_erythropoiesis_fetal_skin.md",
+    "action": "create",
+    "title": "Extramedullary Erythropoiesis in Fetal Skin (intra- and extra-vascular GYPA+ nucleated erythroid cells; skin MEMP MYL4+ MKI67+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "IHC sequential sections at 8 PCW (CD34 vessels, GYPA, scale 100 μm) plus light-sheet of 5 PCW hand skin (extravascular GYPA+ cells); kidney lacks erythroid cells entirely."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_liver_granulocyte_absence_caveat",
+    "path": "wiki/features/fetal_liver_granulocyte_absence_caveat.md",
+    "action": "create",
+    "title": "Absence of Mature Granulocyte Lineages in Fetal Liver scRNA-seq (neutrophils/basophils/eosinophils emerge later in fetal BM) — plus hepatocyte under-representation caveat",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sampling/technical caveats: hepatocytes fragile and MT-high, under-represented in droplet data (documented as scRNA-vs-Hyperion IMC mismatch); granulocyte absence is biological, hepatocyte deficit technical."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "hyperion_imaging_mass_cytometry_fetal_liver",
+    "path": "wiki/assays/hyperion_imaging_mass_cytometry_fetal_liver.md",
+    "action": "create",
+    "title": "Hyperion Imaging Mass Cytometry of Fetal Liver (8 and 15 PCW; 1 μm/pixel, 5x/20x insets; bile ducts marked)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Spatial protein validation of VCAM1+ EI macrophages, sinusoidal CD68+ macrophages surrounded by GYPA+ erythroids, CD1c+ DCs, CD79a+/CD20+ B-lineage; haematopoietic islands in sinusoids and around hepatocyte aggregates."
+  }
+]

@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pdac_neural_invasion_cohort",
+    "path": "wiki/contexts/pdac_neural_invasion_cohort.md",
+    "action": "create",
+    "title": "PDAC Neural Invasion Cohort (Chen 2025; high-NI vs low-NI)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Chen et al. Cancer Cell 2025: 25 treatment-naive PDAC patients stratified by perineural invasion score (8 low-NI, 17 high-NI) across 62 samples; scRNA/scTCR-seq, snRNA-seq, Visium. Grounds all NI-associated states."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ductal_ceacam6_basal_like",
+    "path": "wiki/cell_identities/ductal_ceacam6_basal_like.md",
+    "action": "create",
+    "title": "Basal-Like Malignant Ductal Cell (CEACAM6+, D09_Ductal-CEACAM6)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Chen 2025 D09: highest EMT/WNT, CTSA/CTSB ECM proteases, ameboidal migration; strongly enriched at 1-spot juxta-neural position around invaded nerves."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ductal_gabrp_ni_intermediate",
+    "path": "wiki/cell_identities/ductal_gabrp_ni_intermediate.md",
+    "action": "create",
+    "title": "Intermediate Neural-Invasive Malignant Ductal Cell (GABRP+ KCNN4+)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "D04_Ductal-GABRP; highest curated NI-related gene score; GABRP co-expressed with KCNN4 by mIHC; no GABAergic neurons detected → GABA-independent KCNN4-synergistic mechanism."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ductal_apoa2_neuroendocrine_like",
+    "path": "wiki/cell_identities/ductal_apoa2_neuroendocrine_like.md",
+    "action": "create",
+    "title": "Neuroendocrine-Like Ductal Cell (APOA2+ APOA1+ ALB+, Low EMT)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "D02_Ductal-APOA2; eosinophilic round-nuclei morphology; lipoprotein/cholesterol/steroid metabolism; low EMT and neural-input program; exclusively enriched in low-NI tumors and N10 niche."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_abca8_myelinating",
+    "path": "wiki/cell_identities/schwann_abca8_myelinating.md",
+    "action": "create",
+    "title": "Myelinating Schwann Cell (ABCA8+ EGR2+ MPZ+ MBP+)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "S01_Schwann-ABCA8; decreases with proximity to malignant ductal niche; radial gradient positively correlates with tumor distance."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_tgfbi_transforming",
+    "path": "wiki/cell_identities/schwann_tgfbi_transforming.md",
+    "action": "create",
+    "title": "Transforming Schwann Cell (TGFBI+ FN1+; TGFβ-Induced)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "S02_Schwann-TGFBI; leading edge of neural invasion; TGFβ1-SMAD/TFAP2A/RUNX1 regulons; TGFBI/FN1 induced and ABCA8 repressed by TGFβ1 (SB505124-blockable); sNF96.2 line matches; high signature → worse TCGA-PDAC OS; secreted factors boost PDAC migration."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "schwann_serpina3_repair_like",
+    "path": "wiki/cell_identities/schwann_serpina3_repair_like.md",
+    "action": "create",
+    "title": "Repair-Like Schwann Cell (SERPINA3+ GFAP+ AP-1-high, Büngner-like)",
+    "cl_id": "CL:0002573",
+    "cl_hint": null,
+    "parent": "schwann_cell",
+    "notes": "S03_Schwann-SERPINA3; JUNB/JUND/FOS/CCL2; low EGR2/MBP/MPZ; significantly increased in invaded vs non-invaded nerve spots (p<0.0001); distinct TGFβ-TF–driven route vs canonical c-Jun repair."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibroblast_nrp2_endoneurial",
+    "path": "wiki/cell_identities/fibroblast_nrp2_endoneurial.md",
+    "action": "create",
+    "title": "Endoneurial / Perineural Fibroblast (NRP2+ NGFR+ APOD+ LUM+ CD34+)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "F07_Fibro-NRP2; intraneural LUM/DCN/APOD-hi fibroblast adjacent to Schwann cells (MISTy); secretes CXCL12 recruiting CXCR4+ B cells; axonogenesis/vasculogenesis/fatty-acid response programs; APOD+LUM+ confirmed in nerves by mIHC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_lyve1_resident",
+    "path": "wiki/cell_identities/macro_lyve1_resident.md",
+    "action": "create",
+    "title": "LYVE1+ FOLR2+ Tissue-Resident Nerve Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "M08_Macro-LYVE1; ~85% of macrophage compartment in non-invaded nerve spots, ~60% in invaded; CD68+ LYVE1+ SPP1− by mIHC; low-NI-enriched; predicted source state of LYVE1→SPP1 transition."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_nlrp3_il1b",
+    "path": "wiki/cell_identities/macro_nlrp3_il1b.md",
+    "action": "create",
+    "title": "NLRP3+ IL1B-High Perineural Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "M07_Macro-NLRP3; high IL1B, inflammatory-response program; highest TGFB1 level among macrophages (~60% of cells); enriched around invaded nerves; co-occurs with Th17-like CCR6+ CD4 T cells; low-NI ~0% → invaded ~3% in nerve spots."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_apoc1",
+    "path": "wiki/cell_identities/macro_apoc1.md",
+    "action": "create",
+    "title": "APOC1+ Perineural Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "M09_Macro-APOC1; minor TGFB1 contributor; enriched around invaded nerves (~1% → ~6% of nerve-associated myeloid compartment); high-NI-enriched."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mycaf_mmp11_tgfb_source",
+    "path": "wiki/cell_identities/mycaf_mmp11_tgfb_source.md",
+    "action": "create",
+    "title": "MMP11+ Myofibroblastic CAF (TGFβ1-High, CD138+ FAP^hi)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "F01_myCAF-MMP11; major TGFB1 source by proportion (~25%, 40% of cells expressing); MMP/collagen/adhesion-migration genes; CD138+FAP^high by mIHC; enriched around invaded nerves with N05_CAF-enriched niche."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_temra_cx3cr1",
+    "path": "wiki/cell_identities/cd8_temra_cx3cr1.md",
+    "action": "create",
+    "title": "CX3CR1+ CD8+ Temra Cell (TLS-Associated, Clonally Expanded)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "T14_CD8_Temra-CX3CR1; highest clonal expansion and blood→tumor migration (STARTRAC) in low-NI; localizes to N01_TLS/N03/N04 and TLS periphery (CD8+CX3CR1+NKG7+ mIHC); reduced expansion/migration in high-NI."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_th17_like_ccr6",
+    "path": "wiki/cell_identities/cd4_th17_like_ccr6.md",
+    "action": "create",
+    "title": "Th17-Like CD4+ T Cell (CCR6+, T11_CD4)",
+    "cl_id": "CL:0000899",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "T11_CD4_Th17-like-CCR6; high-NI-enriched; co-occurs with M07_Macro-NLRP3 (Spearman >0.6) in activated-T/macrophage co-occurrence module."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "nerve_tls_structure_nts",
+    "path": "wiki/features/nerve_tls_structure_nts.md",
+    "action": "create",
+    "title": "Nerve-TLS Structure (NTS; TLS within 100 µm of Nerve)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "90/141 non-invaded nerves in 9 tumor samples lie within 100 µm of a TLS; ~50% of tumor TLSs have a nearby nerve; rare around invaded nerves; absent/weaker for adjacent-normal nerves — defines the immune-permissive juxta-neural niche."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "rctd_deconvolution",
+    "path": "wiki/assays/rctd_deconvolution.md",
+    "action": "create",
+    "title": "RCTD Spatial Deconvolution / MISTy & COMMOT Spatial Modeling",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Spatial-analysis toolchain integrated with Visium in Chen 2025: RCTD deconvolution, COMMOT/CellChat communication, MISTy spatial vicinity, miloR neighborhood abundance, STARTRAC TCR dynamics; used for nerve-spot and radial-gradient niche analyses."
+  }
+]

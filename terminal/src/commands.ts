@@ -19,6 +19,7 @@ export const COMMANDS = [
   "/diff",
   "/jobs",
   "/model",
+  "/kb",
   "/context",
   "/memory",
   "/settings",

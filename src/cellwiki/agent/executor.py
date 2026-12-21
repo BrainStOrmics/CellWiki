@@ -24,6 +24,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 from pathlib import Path
 from typing import Any, Literal
 
@@ -51,8 +52,10 @@ MAX_GREP_RESULTS = 200
 MAX_TOOL_OUTPUT = 60_000          # 工具返回给模型的输出上限
 MAX_ATTACHMENT_READ_BYTES = MAX_READ_BYTES  # 附件读取沿用同一字节上限
 
-_EVIDENCE_TIER_PATTERN = re.compile(r"\bTier\s+([1-5])\b")
-_WIKI_PAGE_KINDS = frozenset({"cell_types", "marker_genes", "tissues", "diseases"})
+_WIKI_PAGE_KINDS = frozenset({"cell_identities", "contexts", "features", "assays"})
+_INLINE_REF_GROUP_RE = re.compile(r"\[(r\d+(?:\s*,\s*r\d+)*)\](?!\()")
+_REF_DEF_RE = re.compile(r"^\s*-\s*\[(r\d+)\]\s+")
+_FENCE_RE = re.compile(r"^\s*```")
 _RUNTIME_SQLITE_NAMES = frozenset(
     {
         "cellwiki.db",
@@ -354,7 +357,14 @@ def _atomic_write_bytes(target: Path, data: bytes) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, target)
+        for attempt in range(5):
+            try:
+                os.replace(tmp, target)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.01 * (2**attempt))
     finally:
         if tmp.exists():
             try:
@@ -467,51 +477,43 @@ def _wiki_page_warnings(root: Path, target: Path, text: str) -> list[str]:
     body = text[closing + 4 :]
     warnings: list[str] = []
 
-    tiers = [int(match.group(1)) for match in _EVIDENCE_TIER_PATTERN.finditer(body)]
-    declared_tier = frontmatter.get("evidence_tier")
-    if (
-        tiers
-        and isinstance(declared_tier, int)
-        and not isinstance(declared_tier, bool)
-        and declared_tier != max(tiers)
-    ):
+    declared_id = frontmatter.get("id")
+    if isinstance(declared_id, str) and declared_id.strip() and declared_id.strip() != target.stem:
         warnings.append(
-            f"evidence_tier is {declared_tier} but body claims include "
-            f"Tier {max(tiers)}; set evidence_tier: {max(tiers)}"
+            f"frontmatter id {declared_id.strip()!r} does not match filename stem {target.stem!r}"
         )
 
-    declared_count = frontmatter.get("source_count")
-    if (
-        isinstance(declared_count, int)
-        and not isinstance(declared_count, bool)
-        and ("references" in frontmatter or "sources" in frontmatter)
-    ):
-        source_ids: set[str] = set()
-        references = frontmatter.get("references")
-        if isinstance(references, list):
-            for reference in references:
-                source_id = (
-                    reference.get("paper_id")
-                    if isinstance(reference, dict)
-                    else reference
-                )
-                if source_id:
-                    source_ids.add(str(source_id))
-        sources = frontmatter.get("sources")
-        if isinstance(sources, list):
-            for source in sources:
-                source_id = (
-                    source.get("paper_id") or source.get("source_id")
-                    if isinstance(source, dict)
-                    else source
-                )
-                if source_id:
-                    source_ids.add(str(source_id))
-        if declared_count != len(source_ids):
-            warnings.append(
-                f"source_count is {declared_count} but declares "
-                f"{len(source_ids)} distinct sources"
-            )
+    defined_refs: set[str] = set()
+    used_refs: list[str] = []
+    seen_used: set[str] = set()
+    in_fence = False
+    in_references = False
+    for line in body.splitlines():
+        if _FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if line.startswith("## "):
+            in_references = line[3:].strip().casefold() == "references"
+            continue
+        if in_references:
+            ref_def = _REF_DEF_RE.match(line)
+            if ref_def:
+                defined_refs.add(ref_def.group(1))
+        else:
+            for match in _INLINE_REF_GROUP_RE.finditer(line):
+                for token in match.group(1).split(","):
+                    ref_id = token.strip()
+                    if ref_id and ref_id not in seen_used:
+                        seen_used.add(ref_id)
+                        used_refs.append(ref_id)
+
+    missing_refs = [ref_id for ref_id in used_refs if ref_id not in defined_refs]
+    if missing_refs:
+        warnings.append(
+            f"undefined inline reference(s): {', '.join(missing_refs)}; define them under ## References"
+        )
     return warnings
 
 

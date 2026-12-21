@@ -199,13 +199,21 @@ def _vendor_anthropic_assistant(thinking_text: str | None) -> AIMessage:
     )
 
 
+def _call_anthropic_format(messages):
+    import inspect
+
+    if "model" in inspect.signature(_format_anthropic_messages).parameters:
+        return _format_anthropic_messages(messages, model="claude-sonnet-4-5")
+    return _format_anthropic_messages(messages)
+
+
 def test_anthropic_drops_signature_only_thinking_blocks() -> None:
     """退化 thinking 块（只有签名）会被 DeepSeek 拒绝回放，必须在发出前丢掉。"""
 
     message = _vendor_anthropic_assistant(None)
     (filtered,) = _filter(_anthropic_model(), [message])
     assert [block["type"] for block in filtered.content] == ["tool_use"]
-    _system, wire = _format_anthropic_messages([filtered])
+    _system, wire = _call_anthropic_format([filtered])
     assert [block["type"] for block in wire[0]["content"]] == ["tool_use"]
 
 
@@ -223,7 +231,7 @@ def test_anthropic_thinking_only_message_falls_back_to_empty_text() -> None:
     message = AIMessage(content=[{"type": "thinking", "index": 0, "signature": "sig"}])
     (filtered,) = _filter(_anthropic_model(), [message])
     assert filtered.content == ""
-    _system, wire = _format_anthropic_messages([filtered])
+    _system, wire = _call_anthropic_format([filtered])
     assert wire[0]["content"] == ""
 
 
@@ -236,7 +244,7 @@ def test_anthropic_wire_never_carries_textless_thinking_blocks() -> None:
         _rebuilt_assistant("plain", TOOL_CALLS),
     ]
     filtered = _filter(_anthropic_model(), messages)
-    _system, wire = _format_anthropic_messages(filtered)
+    _system, wire = _call_anthropic_format(filtered)
     for message in wire:
         content = message.get("content")
         if not isinstance(content, list):

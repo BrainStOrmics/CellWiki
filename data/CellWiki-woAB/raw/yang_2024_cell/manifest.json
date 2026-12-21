@@ -1,0 +1,200 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_b_cell_atlas_yang2024",
+    "path": "wiki/contexts/pan_cancer_b_cell_atlas_yang2024.md",
+    "action": "create",
+    "title": "Pan-Cancer B Cell Single-Cell Atlas (Yang 2024; 511,847 B cells, 649 patients, 19 cancer types)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "511,847 B cells / 948 samples / 649 patients / 19 cancer types (54 published + 92 new samples, 52 patients). Tumor/ANT/blood; TRUST4 BCR on 59,592 cells; mIHC 12 tumors, IHC 80 FFPE (9 cancers), CODEX (STAD), scATAC-seq (BRCA); companion SMART-seq2 B atlas (5,995 cells) and non-cancer B atlas (370,451 cells, 390 donors). Web: pan-b.cancer-pku.cn."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "taab_b_abc_fcrl4",
+    "path": "wiki/cell_identities/taab_b_abc_fcrl4.md",
+    "action": "create",
+    "title": "Tumor-Associated Atypical B Cell (TAAB; c08_ABC_FCRL4; FCRL4+ ITGAX/TBX21+ CR2-low)",
+    "cl_id": "CL:0000788",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "ABC signature high (FCRL5, ITGAX, TBX21), CR2-low, FCRL4-high, ~10% PDCD1+; tumor-enriched, clonally expanded, proliferative (52.6% of cycling Bm). Activation CD80/CD86/FAS; TFs BHLHE40/SPIB; MHC-II high; IFNGR1, CXCR3 (retains CXCR5), CCR1. Terminal state in velocity/CellRank (c04/c07 → c08); highest IL-21 signaling among Bm; conjugates within ~10 µm of CD4+ T cells (CD69-high); IL21 from CXCL13+ CD4 T; CD86-CD28/CD99-ADGRE5-ICAM costimulation; IgG1-biased clone-sharing ASCs. Induced in vitro by CEA + CpG + anti-CD40. Favorable pan-cancer prognosis; higher in immunotherapy responders."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_memory_abc_fgr",
+    "path": "wiki/cell_identities/b_memory_abc_fgr.md",
+    "action": "create",
+    "title": "ABC Signature–Positive FCRL4-Low Memory B Cell (c09_ABC_FGR; Blood-Enriched)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c09_ABC_FGR. FGR+ with ABC signature but FCRL4-low/marginal; blood-enriched (not tumor-enriched); SHM below Bgc level, low class-switch recombination. Non-TAAB atypical comparator; c08 vs c09 FCRL4 comparison per cancer type (≥5 TAABs) underpins the FCRL4 context-dependence claim."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_memory_pre_gc",
+    "path": "wiki/cell_identities/b_memory_pre_gc.md",
+    "action": "create",
+    "title": "Pre-Germinal Center Memory B Cell (c11_pre-GC; Myc Pathway–High, CSR-Linked)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c11_pre-GC. Pre-GC signature with elevated Myc pathway activity and high class-switch-linked gene expression; intermediate between Bm and Bgc."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_memory_tcl1a_transitional",
+    "path": "wiki/cell_identities/b_memory_tcl1a_transitional.md",
+    "action": "create",
+    "title": "TCL1A+ Transitional Memory B Cell (c10_Bm_TCL1A; Bn↔Bm Transition)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c10_Bm_TCL1A. Bridging state between naive B (Bn) and memory B (Bm); TCL1A-positive; blood-enriched."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_memory_stress_response_hsp",
+    "path": "wiki/cell_identities/b_memory_stress_response_hsp.md",
+    "action": "create",
+    "title": "Heat-Shock Stress-Response Memory B Cell (c06_Bm_stress-response; HSPA1A/HSPA1B/DNAJB1+)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c06_Bm_stress-response. HSPA1A/HSPA1B/DNAJB1-high, BCR-signaling genes downregulated, tumor-enriched; signature associated with POOR pan-cancer survival (ESCA, LUSC, PAAD)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_memory_ifn_response",
+    "path": "wiki/cell_identities/b_memory_ifn_response.md",
+    "action": "create",
+    "title": "Interferon-Response Memory B Cell (c07_Bm_IFN-response; ISG-High, Tumor-Enriched)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c07_Bm_IFN-response. ISG-high state, tumor-enriched; inferred precursor partner of TAABs together with c04_classical-Bm_TXNIP in STARTRAC pTrans, RNA velocity and CellRank analyses."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_memory_classical_txnip",
+    "path": "wiki/cell_identities/b_memory_classical_txnip.md",
+    "action": "create",
+    "title": "Classical TXNIP+ Memory B Cell (c04_classical-Bm_TXNIP; TAAB Precursor)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c04_classical-Bm_TXNIP. Blood/transition partner of TAABs; one of the two inferred precursor states (with c07_Bm_IFN-response) feeding c08_ABC_FCRL4."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "germinal_center_b_lz_dz",
+    "path": "wiki/cell_identities/germinal_center_b_lz_dz.md",
+    "action": "create",
+    "title": "Germinal Center B Cell (c12_Bgc_LZ-like / c13_Bgc_DZ-like; LZ↔DZ Iterative Cycling with SHM Accumulation)",
+    "cl_id": "CL:0000844",
+    "cl_hint": null,
+    "parent": "germinal_center_b_cell",
+    "notes": "Pan-cancer B atlas (Yang 2024) resolves GCBs into c12_Bgc_LZ-like (T-cell activation regulation, antigen processing/presentation) and c13_Bgc_DZ-like (proliferation); correlated abundance, shared BCR clones, iterative LZ↔DZ transitions with SHM accumulation (buildPhylipLineage phylogenies). Bgc <5% of TIBs, located in TLS center; CD4 Tfh abundance correlates most strongly with Bgc frequency; Bn/Bm higher in Bgc-containing tumors."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasma_cell_ighg_mature",
+    "path": "wiki/cell_identities/b_plasma_cell_ighg_mature.md",
+    "action": "create",
+    "title": "Mature IgG Plasma Cell (c16_PC_IGHG; MHC-II-Low, Tumor-Enriched, Clonally Expanded)",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c16_PC_IGHG. Isotype assigned from BCR (CellTypist-assisted); MHC-II-low; tumor-enriched; tumor IgG ASCs more clonally expanded than ANT IgG ASCs. Tumors show IgG1 dominance with CCR10-low profile and IgG3→IgG1 switching; FcγRs present on NK cells and multiple macrophage subsets."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasma_cell_igha_mature",
+    "path": "wiki/cell_identities/b_plasma_cell_igha_mature.md",
+    "action": "create",
+    "title": "Mature IgA Plasma Cell (c17_PC_IGHA; CCR10-High, ANT/Mucosa-Enriched)",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) c17_PC_IGHA. Adjacent-non-tumor/mucosal enriched; CCR10-high (mucosal homing); IGHA1/A2 decreased in tumors; in CRC IgA+ cells aggregate in mucosa adjacent to tumor whereas IgG+ cells lie within tumor. Distinct from existing iga_plasma_cell (c46_PlasmaB_IGHA1, IGHA1/IGHA2/JCHAIN); reconcile at curation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasmablast_early_mhc2_ms4a1_ltb",
+    "path": "wiki/cell_identities/b_plasmablast_early_mhc2_ms4a1_ltb.md",
+    "action": "create",
+    "title": "Early Plasma Cell / Plasmablast Compartment (c18_early-PC_MS4A1-low, c19_early-PC_LTB, c20_early-PC_RGS13)",
+    "cl_id": "CL:0000980",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "Tumor-infiltrating B cell atlas (Yang 2024) early-PC states c18/c19/c20: retain MHC-II; c19 and c20 retain moderate MS4A1; c20 shares BCR clones with Bgc, supporting GC origin. c18 is blood-enriched. Extends existing b_plasmablast_mki67 (cycling ASC, c15_cycling_ASC, MKI67/STMN1/TOP2A, IgG-skewed)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "abc_signature_fcrl4_fcrl5_itgax_tbx21",
+    "path": "wiki/features/abc_signature_fcrl4_fcrl5_itgax_tbx21.md",
+    "action": "create",
+    "title": "Atypical B Cell Signature (FCRL4/FCRL5/ITGAX/TBX21/CR2-low) and FCRL4 Context-Dependence",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "ABC module used to define TAABs (c08) vs blood-enriched c09_ABC_FGR; FCRL4 is dominant only in tumors and marginal in non-cancer ABCs (SLE/RA/HIV/malaria/vaccination comparator atlas, Seurat FoldChange avg logFC). FCRL4+ chromatin accessibility shown by scATAC (gene body ±2 kb). TAAB signature associates with favorable pan-cancer survival and immunotherapy response."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "il21_cxcl13_cd4_t_taab_axis",
+    "path": "wiki/features/il21_cxcl13_cd4_t_taab_axis.md",
+    "action": "create",
+    "title": "IL-21 / CXCL13+ CD4 T Cell ↔ TAAB Niche Axis (CD86-CD28, CD99, ADGRE5-CD55, ICAM1/2; HLA-DR Junctions)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TAABs receive the highest IL-21 signaling among Bm subsets; IL21 derives exclusively from CXCL13+ CD4 T cells (Tfh-like/tumor-reactive/exhausted). Spatial: TAAB–CD4 T median ~10 µm (vs ~25 µm for CD8 T and CD68 macrophages); CD4 T <20 µm show higher CD69; HLA-DR enriched at junctions. CellChat (CellChatDB.human, aggregated chemokine pathway) predicts CD86-CD28, CD99-CD99, ADGRE5-CD55, ICAM1/ICAM2. ASCs sharing BCR clones with TAABs are IGHG1-biased."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tib_bcr_isotype_switching_shm_program",
+    "path": "wiki/features/tib_bcr_isotype_switching_shm_program.md",
+    "action": "create",
+    "title": "TRUST4 BCR Reconstruction Framework — CDR3 Cloning (findThreshold 0.144), SHM Tiers (<1%/1–5%/>5%), 5′→3′ CSR Ordering",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TRUST4 in silico BCR on 59,592 cells; AssignGenes.py/IgBLAST; findThreshold gamma-mixture 0.144; DefineClones.py per patient; CreateGermlines.py; msaConsensusSequence + buildPhylipLineage (Alakazam) trees for Bgc-containing clones; SHM restricted to 10x 5′ cells (3′ assemblies too short). CSR frequency = downstream sharing of upstream isotypes ordered by genomic coordinates; tumor IgG1 dominance, IgA1/A2 loss, IgG3→IgG1 switching; FcγR on NK/macrophage vs restricted FcαR."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "b_cell_subset_transcriptional_heterogeneity_metric",
+    "path": "wiki/features/b_cell_subset_transcriptional_heterogeneity_metric.md",
+    "action": "create",
+    "title": "Cross-Cancer Transcriptional Heterogeneity Metric (H = 1 − r on Cancer-Type Mean Expression, Ig Genes Excluded)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Per subset S and cancer type Ti: mean expression over all genes (X_All) or Ig-excluded (X_NoIg); Pearson correlation across cancer-type pairs; heterogeneity H = 1 − r averaged over all pairs. Quantifies composition vs state divergence across the 19 cancer types; CRC/STAD cluster together; TIB fraction of CD45+ ranges ~0% (UM) to 29.5% (NPC)."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "trust4_bcr_reconstruction",
+    "path": "wiki/assays/trust4_bcr_reconstruction.md",
+    "action": "create",
+    "title": "TRUST4 In Silico BCR Reconstruction from scRNA-seq (IgBLAST Annotation, SHM, Phylogenetic Lineage Trees, CSR)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TRUST4 + AssignGenes.py + IgBLAST (productive only) + SHazaM findThreshold + DefineClones.py + CreateGermlines.py + Alakazam buildPhylipLineage; CSR by genomic isotype ordering; STARTRAC pTrans for developmental transitions. Applies only to 10x 5′ cells for SHM accuracy. Complements existing tcr_bcr_repertoire / tcr_clonotype_tracing_shared_clonotypes."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scvelo_velocyto_cellrank_trajectory",
+    "path": "wiki/assays/scvelo_velocyto_cellrank_trajectory.md",
+    "action": "create",
+    "title": "RNA Velocity + Diffusion Pseudotime + CellRank CFLARE (Scanpy/velocyto/scVelo, GAM Driver Genes)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "velocyto spliced/unspliced; top 200 variable genes; kNN k=30 on top 30 PCs; scv.pp.moments (30 NN) → scv.tl.velocity ('dynamical') → scvelo.tl.velocity_graph; CellRank CFLARE initial/terminal states; root = max first diffusion component; scanpy.tl.dpt converted to percentile rank; driver genes via GAM. Used to establish c04/c07 → c08_ABC_FCRL4 terminal TAAB state and c12/c13 LZ↔DZ iteration."
+  }
+]

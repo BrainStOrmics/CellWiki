@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "mouse_embryonic_brain_development_lamanno2021",
+    "path": "wiki/contexts/mouse_embryonic_brain_development_lamanno2021.md",
+    "action": "create",
+    "title": "Mouse Embryonic Brain Developmental scRNA-seq Atlas (La Manno 2021; E7-E18, 292,495 cells, 942 clusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Droplet scRNA-seq (10x Chromium v1) of 96 samples across E7-E18 CD-1 mouse brain; HybISS 119-gene in-situ sequencing at E10.5; Voxhunt mapping to Allen Developing Mouse Brain ISH (E11/E13); Cytograph trinarization auto-annotation; modified DoubletFinder QC. Includes 5 GBM + 1 anaplastic astrocytoma comparison."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neuroepithelial_early_embryo",
+    "path": "wiki/cell_identities/neuroepithelial_early_embryo.md",
+    "action": "create",
+    "title": "Early Embryonic Neuroepithelial Cell (12-cluster NEpit family; Fez1+ Sox3+ Pax6+ Pdzph1+, E7-E9)",
+    "cl_id": "CL:0002320",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Twelve regionally distinct clusters NEpitA1-3 (forebrain/ANR/eye field), NEpitMd (midbrain), NEpitMH (midbrain-hindbrain), NEpitH (hindbrain), NEpitC (spinal cord), NEpitML (midline), NEpitB (neural fold). Shared stem module (Fez1/Sox3/Pax6/Pdzph1) with divergent spatial patterning genes. Plus primitive streak (Pou5f1+ T+) and non-neural lineage-restricted (Foxa2+ Krt8+) progenitors."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neuromesodermal_progenitor",
+    "path": "wiki/cell_identities/neuromesodermal_progenitor.md",
+    "action": "create",
+    "title": "Neuromesodermal Progenitor (NMP; Cdx1+ Cdx4+ caudal Hox+, posterior growth engine)",
+    "cl_id": "CL:0002321",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "E7-E8 posteriorly positioned bipotent progenitor expressing Cdx4, Cdx1 and caudal Hox genes. Distinct from neuroepithelial clusters and from mesoderm-derived tissue."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "early_neuroblast_nhlh",
+    "path": "wiki/cell_identities/early_neuroblast_nhlh.md",
+    "action": "create",
+    "title": "Early Embryonic Neuroblast (ENbl; Nhlh1+ Nhlh2+, post-mitotic, posterior-first)",
+    "cl_id": "CL:0000233",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "E8-E10 heterogeneous early neuroblast population; enriched midbrain/hindbrain signature, low telencephalic genes -> first-born neurons appear posteriorly. Shared module across all lineages: Nhlh1, Nhlh2, Ebf1-3."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "secondary_organizer_shh_ventral",
+    "path": "wiki/cell_identities/secondary_organizer_shh_ventral.md",
+    "action": "create",
+    "title": "Shh+ Ventralizing Secondary Organizer (ZLI, hypothalamic floor plate, mesencephalic floor plate; E9-E11)",
+    "cl_id": "CL:0002320",
+    "cl_hint": null,
+    "parent": "neuroepithelial_early_embryo",
+    "notes": "Radial-glia-like morphogen-secreting organizers. Hypothalamic floor plate Shh+ Dlk1+ Spon1- Ntn1-; ZLI Wnt5a+ Wnt5b+ Lrtm1+ Pappa+; mesencephalic floor plate shares Wnt5a/Wnt5b/Lrtm1 + Dkk2+."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "secondary_organizer_wnt_bmp_dorsal",
+    "path": "wiki/cell_identities/secondary_organizer_wnt_bmp_dorsal.md",
+    "action": "create",
+    "title": "Wnt/Bmp+ Dorsalizing Secondary Organizer (cortical hem, roof plate, mesencephalic/rhombencephalic roof plate)",
+    "cl_id": "CL:0002320",
+    "cl_hint": null,
+    "parent": "neuroepithelial_early_embryo",
+    "notes": "Shared module Wnt9a/Wnt3a/Rspo1/Rspo3/Bmp6. Cortical hem Wnt7b+ Rspo2+; roof plate Wnt3+ Fzd10+; mesencephalic roof plate Ntf3+; rhombencephalic roof plate Sost+. Accompanied by 3 Fgf boundary-inducer clusters and 2 later Neuregulin antihem organizers."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "radial_glia_neurogenic",
+    "path": "wiki/cell_identities/radial_glia_neurogenic.md",
+    "action": "create",
+    "title": "Neurogenic Radial Glia (Neurog2+ Dlx2+; regionally retained, ~89% cell-cycle genes enriched)",
+    "cl_id": "CL:0000082",
+    "cl_hint": null,
+    "parent": "neuroepithelial_early_embryo",
+    "notes": "E12-E16 neurogenic radial glia; regionally split into distinct clusters retaining positional identity (contrast: OPC lineage loses regional identity). Enriched for ~89% of 600+ cell-cycle genes. Forebrain GABAergic lineage descends from Dlx2+ radial glia."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "glioblast",
+    "path": "wiki/cell_identities/glioblast.md",
+    "action": "create",
+    "title": "Glioblast (glial-committed progenitor; Tnc+ Egfr+ Olig1+ Olig2+ Aqp4+ Stat3+, ~6,000 genes enriched vs radial glia)",
+    "cl_id": "CL:0002086",
+    "cl_hint": null,
+    "parent": "radial_glia_neurogenic",
+    "notes": "E12-E16 glial-committed progenitors carrying glutamate and GABA receptor genes. Telencephalic-biased glioblasts support astrocyte lineage; non-telencephalic glioblasts/OPCs mixed forebrain/midbrain/hindbrain origin. ~6,000 genes differ from neurogenic radial glia - the largest transition in embryonic brain."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pre_opc_early_gliogenic",
+    "path": "wiki/cell_identities/pre_opc_early_gliogenic.md",
+    "action": "create",
+    "title": "Pre-OPC (Earliest Gliogenic Progenitor; Egfr+ Dll1+ Dll3+ Dll4+ Olig1+ Olig2+ Crlf1+)",
+    "cl_id": "CL:0002086",
+    "cl_hint": null,
+    "parent": "glioblast",
+    "notes": "E12-E13 earliest gliogenic state; Notch-ligand-high (Dll1/3/4) and Crlf1+ (soluble Cntfr pathway); closely related to OPCs. Marks the onset of oligodendrocyte-lineage commitment and the loss of regional identity in the OPC lineage."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "forebrain_gabaergic_lineage",
+    "path": "wiki/cell_identities/forebrain_gabaergic_lineage.md",
+    "action": "create",
+    "title": "Forebrain GABAergic Neuronal Lineage (Dlx2+ radial-glia precursor; Nhlh1-negative)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Derived from Dlx2-positive radial glia; notable exception to the pan-neuronal neuroblast program: lacks Nhlh1 (low Nhlh2), whereas Ebf1-3/HPF remain shared. Distinguished from the transcriptionally separate forebrain excitatory clade."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_pseudolineage",
+    "path": "wiki/cell_identities/cortical_excitatory_pseudolineage.md",
+    "action": "create",
+    "title": "Cortical Excitatory Neuron Pseudolineage (Emx1 -> Eomes -> Tbr1 -> Satb2; E11-E18 ordered program)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "Temporal transcription-factor cascade Emx1 -> Eomes -> Tbr1 -> Satb2; timing validated by Allen Developing Mouse Brain ISH. Forebrain excitatory neurons form a clade transcriptionally separate from all other neurons, matching the adult Zeisel 2018 separation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "meningeal_vlmc_neural_crest",
+    "path": "wiki/cell_identities/meningeal_vlmc_neural_crest.md",
+    "action": "create",
+    "title": "Meningeal VLMC / Brain Fibroblast-Like Lineage (cranial neural crest-derived; pia and arachnoid, E8-E16)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "vlmc_meningeal_fibroblast",
+    "notes": "Neural crest origin E8-E10, differentiating E10-E16, forming the two meningeal layers (pia and arachnoid). RNN geodesic pseudolineage rooted in early neuroepithelium recovers pia/arachnoid descent from cranial neural crest."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "neuroepithelial_octant_spatial_divergence",
+    "path": "wiki/features/neuroepithelial_octant_spatial_divergence.md",
+    "action": "create",
+    "title": "Neuroepithelial Octant Spatial-Patterning Divergence (shared Fez1/Sox3/Pax6/Pdzph1 stem module + octant-specific repertoire)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Twelve NEpit clusters share a canonical neuroepithelial stem program while diverging across forebrain/midbrain/hindbrain/spinal-cord/midline/neural-fold positional genes; spatial ground truth from HybISS 119-gene E10.5 in-situ sequencing (40 embryonic territories)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "secondary_organizer_morphogen_repertoire",
+    "path": "wiki/features/secondary_organizer_morphogen_repertoire.md",
+    "action": "create",
+    "title": "Secondary Organizer Morphogen Repertoire Taxonomy (Shh-ventral vs Wnt/Bmp-dorsal; Fgf boundary inducers; Neuregulin antihems)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Transcriptional classification of morphogen-secreting radial-glia-like organizers: 4 ventralizing Shh+ (hypothalamic floor plate, ZLI, mesencephalic floor plate), 4 dorsalizing Wnt/Bmp+ (cortical hem, roof plate, mesencephalic roof plate, rhombencephalic roof plate), 3 Fgf boundary inducers, 2 later Neuregulin antihem organizers."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "glioblast_radial_glia_transition_program",
+    "path": "wiki/features/glioblast_radial_glia_transition_program.md",
+    "action": "create",
+    "title": "Radial Glia -> Glioblast Transition Program (~6,000 genes; Tnc/Egfr/Olig1/Olig2/Aqp4/Stat3) with Regional-Identity Loss in OPC",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Largest transcriptional transition in embryonic brain; neurogenic radial glia retain regional clusters while the OPC/oligodendrocyte lineage loses regional identity (region-defining genes attenuated, not erased; TF region classifier still recovers low-level signals). Pre-OPC (Egfr+/Dll1,3,4+/Olig1,2+/Crlf1+) marks earliest gliogenicity."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "hybiss_in_situ_sequencing",
+    "path": "wiki/assays/hybiss_in_situ_sequencing.md",
+    "action": "create",
+    "title": "HybISS Targeted In-Situ Sequencing (119-gene spatial panel, E10.5 mouse brain)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Padlock-probe ISS variant used for spatial validation of the embryonic atlas; 119 genes resolved across 40 embryonic territories at E10.5, mapped against the Allen Developing Mouse Brain ISH Atlas via Voxhunt."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "aneuploid_embryonic_euploid_adult_tumor_reference_mapping",
+    "path": "wiki/features/aneuploid_embryonic_euploid_adult_tumor_reference_mapping.md",
+    "action": "create",
+    "title": "Glioblastoma Embryonic-State Mapping (aneuploid tumor cells -> radial glia/neuroblasts/astrocytes; euploid stroma -> adult; embryonic vasculature)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Reference-mapping of 5 GBM + 1 anaplastic astrocytoma against 942 developmental + 265 adolescent clusters: aneuploid tumor cells match embryonic progenitors (proliferating progenitors present in every tumor); euploid immune/oligodendrocyte cells match adult; euploid vascular cells match embryonic vascular type, indicating ongoing angiogenesis. Anaplastic astrocytoma uniquely shows B/T-cell response; SF11215 nearly immune-devoid; SF11159 uniquely matches an adult neural type."
+  }
+]

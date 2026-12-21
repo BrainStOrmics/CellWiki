@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider } from "../i18n";
+import { useUiStore } from "../stores/ui-store";
 import { SettingsView } from "./SettingsView";
 
 const { productFetch } = vi.hoisted(() => ({
@@ -184,6 +185,24 @@ const { productFetch } = vi.hoisted(() => ({
         json: async () => ({ path: "D:\\KB\\current", git_ready: true, wiki_page_count: 3 }),
       });
     }
+    if (path === "/api/kbs") {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          active: "CellWiki-woAB",
+          databases: [
+            { name: "CellWiki-woAB", path: "D:\\KB\\current", description: "", is_current: true, total_pages: 3 },
+            { name: "CellWiki-wAB", path: "D:\\KB\\next", description: "", is_current: false, total_pages: 12 },
+          ],
+        }),
+      });
+    }
+    if (path === "/api/kbs/switch") {
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ status: "switched", requires_restart: false, active: "CellWiki-wAB", path: "D:\\KB\\next", wiki_page_count: 12 }),
+      });
+    }
     if (path === "/api/workspace/select") {
       return Promise.resolve({
         ok: true,
@@ -203,13 +222,18 @@ vi.mock("../runtime", () => ({
   runtimeConfig: () => ({ productApiOrigin: "http://127.0.0.1:8000", mode: "development", logsDir: "logs", ready: true }),
 }));
 
-function renderSettings() {
+function renderSettings(options?: { onWorkspaceSwitched?: () => void }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <LanguageProvider><SettingsView onClose={vi.fn()} /></LanguageProvider>
-    </QueryClientProvider>,
-  );
+  return {
+    queryClient,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider initialLanguage="zh-CN">
+          <SettingsView onClose={vi.fn()} onWorkspaceSwitched={options?.onWorkspaceSwitched} />
+        </LanguageProvider>
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 afterEach(cleanup);
@@ -387,5 +411,38 @@ describe("SettingsView workspace", () => {
       "/api/converters/pdf2md/uninstall",
       expect.objectContaining({ method: "POST" }),
     ));
+  });
+
+  it("refreshes settings, invalidates queries, clears UI store, and notifies AppShell on KB hot-switch", async () => {
+    const onWorkspaceSwitched = vi.fn();
+    useUiStore.setState({
+      activeThreadId: "thread_old",
+      composerPageRef: { page_id: "old_cell", title: "Old Cell" },
+      activeAttachmentIds: ["att_1"],
+      selectedText: "stale quote",
+    });
+    const { queryClient } = renderSettings({ onWorkspaceSwitched });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    fireEvent.click(screen.getByTestId("settings-workspace-nav"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Switch" })).toBeInTheDocument());
+    productFetch.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch" }));
+
+    await waitFor(() => expect(onWorkspaceSwitched).toHaveBeenCalledTimes(1));
+    expect(productFetch).toHaveBeenCalledWith(
+      "/api/kbs/switch",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "CellWiki-wAB" }) }),
+    );
+    expect(productFetch).toHaveBeenCalledWith("/api/settings");
+    expect(productFetch).toHaveBeenCalledWith("/api/workspace");
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["workspace"] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["agent-threads"] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["settings"] });
+    expect(useUiStore.getState().activeThreadId).toBeNull();
+    expect(useUiStore.getState().composerPageRef).toBeNull();
+    expect(useUiStore.getState().activeAttachmentIds).toEqual([]);
+    expect(useUiStore.getState().selectedText).toBe("");
   });
 });

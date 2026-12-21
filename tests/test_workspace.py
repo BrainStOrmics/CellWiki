@@ -69,7 +69,7 @@ def test_directory_under_another_repo_becomes_its_own_workspace_repo(tmp_path: P
 
 
 def test_system_owned_files_are_system_scope(tmp_path: Path):
-    assert SYSTEM_OWNED_FILES == {"overview.md", "statistics.md", "log.md", "audit_report.md"}
+    assert SYSTEM_OWNED_FILES == {"overview.md", "statistics.md", "log.md", "audit_report.md", "lineage_tree.md", "feature_index.json"}
 
 
 def test_ensure_workspace_creates_runtime_ignore_boundary(tmp_path: Path):
@@ -131,9 +131,9 @@ def test_ensure_workspace_seeds_valid_default_schema_for_new_workspace(tmp_path:
     schema_path = root / WORKSPACE_SCHEMA_FILE_NAME
     assert schema_path.is_file()
     schema = load_workspace_schema(root)
-    assert schema.schema_version == 2
-    assert "cell_type" in schema.pages
-    assert "method" in schema.pages
+    assert schema.schema_version == 3
+    assert "cell_identity" in schema.pages
+    assert "assay" in schema.pages
 
 
 def test_ensure_workspace_preserves_custom_schema_and_respects_user_deletion(tmp_path: Path):

@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     # The desktop settings service persists the interface language in .env.
     # Keep it in the shared settings contract so that a saved UI preference
     # cannot make backend startup fail with an unexpected environment field.
-    app_language: str = "zh-CN"
+    app_language: str = "en"
 
     # ---- 导入（Ingest）设置 ----
     # 每个分块的超时时间，防止传输超时被结构化输出重试循环放大

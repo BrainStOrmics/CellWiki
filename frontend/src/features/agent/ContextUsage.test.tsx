@@ -65,7 +65,7 @@ function renderUsage(threadId: string | null = "thread_1") {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
+      <LanguageProvider initialLanguage="zh-CN">
         <ContextUsage threadId={threadId} />
       </LanguageProvider>
     </QueryClientProvider>,

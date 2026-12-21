@@ -58,7 +58,7 @@ function renderMessage(
   anchorIndex?: number,
 ) {
   return render(
-    <LanguageProvider>
+    <LanguageProvider initialLanguage="zh-CN">
       <AgentTranscriptMessage
         {...labels}
         message={message}

@@ -21,6 +21,8 @@ if (!cli) {
 
 process.env.PATH = `${dirname(cli)}${delimiter}${process.env.PATH ?? ""}`;
 const workspace = mkdtempSync(join(tmpdir(), "cellwiki-tui-smoke-"));
+const configDir = mkdtempSync(join(tmpdir(), "cellwiki-tui-smoke-cfg-"));
+process.env.CELLWIKI_CONFIG_DIR = configDir;
 writeFileSync(
   join(workspace, ".env"),
   [

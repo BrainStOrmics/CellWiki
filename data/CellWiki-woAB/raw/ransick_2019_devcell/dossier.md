@@ -1,0 +1,95 @@
+# Dossier: Ransick et al. (2019) — Single-Cell Profiling Reveals Sex, Lineage, and Regional Diversity in the Mouse Kidney
+
+## 1. Overview & Experimental Design
+Ransick et al. (2019) present an anatomy-guided single-cell RNA sequencing (scRNA-seq) atlas of the adult mouse kidney, dissecting transcriptional heterogeneity across nephron segments, the collecting system, and podocytes. The study profiled **31,265 cells** from four C57BL/6J mice (2 male, 2 female; 8–10 weeks old) using the **10x Genomics Chromium** platform (Illumina HiSeq). A critical methodological advance was the use of a modified psychrophilic-protease dissociation protocol (varying temperature and time) to minimize enzymatic stress signatures, though inherent biases persisted (e.g., severe underrepresentation of podocytes due to strong cell-cell junctions, and ~90% loss of male S3 proximal tubule cells due to ischemia-induced death during isolation). 
+
+The authors integrated droplet scRNA-seq with orthogonal validation via **RNAscope multiplex in situ hybridization**, immunofluorescence, qPCR, and an extensive suite of genetic lineage tracers to map spatial zones and definitively resolve developmental origins. All data is accessible via the Kidney Cell Explorer metacell resource.
+
+## 2. Nephron Lineage: Proximal Tubule (PT) Segmentation & Sex Dimorphism
+The PT is resolved into S1, S1-S2, S2, and S3 segments, revealing the highest sexual disparity among all nephron compartments.
+*   **S1 Segment:** Defined by `Spp2` and `Slc5a2` (sex-shared).
+*   **S1–S2 Segment:** Defined by `Slc34a1` (sex-shared).
+*   **S2 Segment:** `Slc34a1+`. Exhibits striking sex-restricted metabolic enzyme expression: `Cyp2e1` (male-only) and `Cyp4a14` (female-only). Male-restricted `Acsm3` and female-restricted `Prlr` extend into S2 at lower levels.
+*   **S3 Segment:** Defined by `Aqp1` and `Slc22a7`. This segment exhibits the most profound sexual dimorphism in the kidney.
+    *   *Female S3 (Cluster 9):* Enriched for `Slc7a12`, `Prlr`, `Dio1`, `Ttr`, `Akr1c18`, `Gm4450`, `Spp1`, `Rdh16`, `Lrp2`, `Cubn`. Transcription factor profiling shows higher `Ar` and `Ghr`, but lower `Esr1` compared to males. Distinct `Ace`/`Ace2` stoichiometry is noted.
+    *   *Male S3 (Cluster 9m):* Defined by `Cyp7b1`. Notably, male S3 cells are markedly underrepresented in the scRNA-seq output (~10% of expected frequency), a phenomenon attributed to their extreme susceptibility to stress-induced cell death during tissue dissociation.
+*   **Broad PT Sex-Biased Programs:** Organic anion transport (`Slc22a6`, `Slc22a8`), amino acid transport (`Slc7a12`, `Slc7a13`), drug metabolism (`Fmo5`, `Cyp4a14`), cholesterol handling (`Cyp7b1`), and hormone regulation (`Agt`, `Hsd17b2`).
+
+## 3. Loop of Henle (LoH): Juxtamedullary vs. Cortical Architectures
+Using temporal genetic lineage tracing, the authors bifurcate LoH architecture based on the timing of nephron specification. There is zero overlap between early-formed juxtamedullary loops and late-formed cortical loops.
+
+### 3.1 Juxtamedullary Nephrons (Early-Formed; Wnt4-CRE E15.5 tdT+)
+These nephrons feature long, deep, multi-state loops traversing the outer stripe, inner stripe, and inner medulla.
+*   **Outer Stripe S3:** `Aqp1+`, `Slc7a13+`.
+*   **Inner Stripe Thin Descending Limb (tDL):** `Aqp1+`, `Fst+` (Cluster 17).
+*   **Outer-to-Inner Medulla tDL Transition:** Progresses through distinct transcriptional states: Cluster 12 (`Aqp1+`, `Slc39a8`-high) → Cluster 6 (`Aqp1+`, `Slc39a8`-low) → Clusters 4 & 14 (descending-to-ascending transition zone; `Aqp1−`, `Sptssb+`; contains both `Clcnka−` and `Clcnka+` cells).
+*   **Thin Ascending Limb (tAL):** `Clcnka+`, `Sptssb+`, `Crlf1+` (Cluster 15), extending to the outer medullary border.
+
+### 3.2 Cortical Nephrons (Late-Formed; Wnt4-CRE P2 or Gdf15-CRE tdT+)
+These nephrons possess short peripheral loops.
+*   **Outer Stripe S3:** `Aqp1+`, `Slc7a13+`.
+*   **Short Loop tDL (Cluster 13):** Lacks `Aqp1` and `Fst`. Instead, defined by `Gdf15+` and `Corin+` (a serine peptidase linked to blood pressure/volume regulation). Enriched for TFs `Id1`, `Id3`, `Foxc1`, `E2f2` and signaling ligands/inhibitors `Jag1`, `Spry1`, `Fstl1`.
+*   **Inner Stripe Transition:** Characterized by `Slc14a2+` expression before connecting to the thick ascending limb.
+
+## 4. Distal Convoluted Tubule (DCT) & Connecting Segment
+*   **General DCT:** `Slc12a3+`, `Calb1+` (Cluster 12).
+*   **Novel DCT Subset:** Identified as `Ckb+`, `Slc12a3+`.
+*   **Connecting Segment / Junction Region:** `Calb1+`, `Hsd11b2+`, `Aqp2+` (Cluster 20). Though annotated to the Ureteric Epithelium (UE) lineage, this region serves as the physical site of **lineage convergence**.
+
+## 5. Lineage Convergence: Nephron vs. Ureteric Dual Origin
+A central discovery of this paper is the definitive proof—via intersectional lineage tracing (`Six2-tdT` for pan-nephron progenitor; `tgHoxb7-Venus` for pan-ureteric epithelium)—that the connecting segment and collecting duct principal/intercalated cells derive from *both* mesenchymal (nephron) and epithelial (ureteric) lineages. During the S-shape body stage, distal nephron precursors physically connect to the UE and progressively adopt UE-like transcriptional signatures (including `Tfcp2l1` activation) to specify intercalated fates, representing a form of *in vivo* reprogramming. Fate determinants like `Jag1` (IC-B restricted) and `Tfcp2l1` (broad ICs) operate identically regardless of embryonic origin.
+
+*   **Principal-like Cells (PLCs):** 
+    *   Nephron-derived: `Aqp2+`, `Hoxd10+`, tdT+ (Cluster 2).
+    *   Ureteric-derived: `Aqp2+`, `Hoxd10−`, Venus+ (Cluster 1).
+*   **Intercalated Cells Type A (IC-A, `Slc4a1+`):** Distributed along the entire cortico-medullary axis.
+    *   Cortical Nephron-derived: `Hoxd10+` (Cluster 5).
+    *   Cortical Ureteric-derived: `Hoxd10−`.
+    *   Medullary IC-A forms a distinct cluster (Cluster 6).
+*   **Intercalated Cells Type B (IC-B, `Slc26a4+`):** Exclusively cortical.
+    *   Nephron-derived: `Hoxd10+`, tdT+ (Cluster 3). Differentiated from ureteric IC-B by `Rhbg` expression.
+    *   Ureteric-derived: `Hoxd10−`, Venus+ (Cluster 7).
+*   **NonA-nonB Intercalated Cells:** Exclusively nephrogenic lineage origin (tdT+). Markers: `Slc26a4+`, `Rhbg+`. Approximately 20% of `Slc26a4+`/tdT+ cells are `Rhbg−`, indicating that nephron progenitors generate both standard IC-B and NonA-nonB ICs.
+
+## 6. Collecting System & Ureteric Hox Codes
+The collecting system exhibits marked regional diversity and a distinct spatial Hox code separating posterior/nephron-associated from anterior/ureteric progenitors.
+*   **Cortical PLCs (Clusters 9, 6):** `Kcne1+`, `Atp4a+`. These clusters express `Hox10` paralogs, indicating independent specification from posterior progenitors.
+*   **Medullary PCs (Clusters 2, 5, 12, 0, 3, 4, 1):** `Aqp2+`, `Aqp3+`, `Aqp4+`. Transcriptionally distinct from cortical PLCs.
+*   **Inner Medullary Collecting Duct PLCs (Clusters 13, 10):** `Lamb3+`, `Plat+`.
+*   **Sex Bias in PCs:** Pronounced sex differences exist among PC clusters. Female biological replicates showed high divergence, attributed to estrus cycle variability rather than technical artifacts.
+*   **Hox Code Signatures:** Only cortical IC-A (Cluster 11), IC-B (Cluster 8), and PLC (Cluster 9) express `Hox10` paralogs.
+
+## 7. Anatomical Spatial Zoning
+The transcriptomic clusters map precisely onto three radial anatomical zones:
+*   **Zone 1 (Cortex):** PT (S1-S3), DCT, Cortical CD, Cortical IC-A, IC-B, Cortical PLCs, Connecting Segment.
+*   **Zone 2 (Outer Medulla):** Outer/inner stripe transitions. Juxtamedullary S3 (`Aqp1+`/`Slc7a13+`) → tDL (`Aqp1+`/`Fst+`). Cortical S3 → `Gdf15+` short loops. Ascending thin limbs (`Clcnka+`/`Sptssb+`/`Crlf1+`).
+*   **Zone 3 (Inner Medulla):** Long thin LoH (`Aqp1+`/`Slc39a8`-high → `Aqp1+`/`Slc39a8`-low → `Aqp1−`/`Sptssb+`), Inner Medullary CD (`Lamb3+`/`Plat+` PLCs), Medullary IC-A.
+
+## 8. Disease Relevance & Caveats
+*   **Ischemia/AKI:** The severe vulnerability of male S3 PT cells to isolation stress mirrors their known susceptibility to ischemic and ER-stress renal injury, explaining why female mice/humans often show greater resistance to these insults.
+*   **Hypertension/Preeclampsia:** Human GWAS variants in *Corin* map specifically to the late-forming cortical nephron LoH (Cluster 13).
+*   **CKD:** Low nephron endowment preferentially impacts later-arising cortical nephrons.
+*   **Nephrotic Syndrome:** While classically mapped to podocytes, scRNA-seq reveals disease gene impacts across multiple other tubular types.
+*   **Technical Caveats:** Podocytes are severely underrepresented due to dissociation resistance. Non-epithelial cell recovery is inherently biased by the epithelial-optimized protocol. <0.5% of PC/IC transitional doublets were excluded as dissociation artifacts.
+
+```json entity-manifest
+[
+  {"type": "cell_identity", "id": "kidney_proximal_tubule_s1_s2_s3", "action": "update", "title": "Kidney Proximal Tubule Cell (S1/S2/S3; Slc17a3+ Slc51a+ Slc16a9+ Slc34a1+; CKD & plasma-metabolite GWAS)", "cl_id": "CL:0000236", "parent": "kidney_tubule_epithelial_cell", "notes": "Updated with Ransick 2019 segment markers: S1 (Spp2+, Slc5a2+), S1-S2 (Slc34a1+), S2 (Slc34a1+), S3 (Aqp1+, Slc22a7+). Added sex-biased genes: Cyp2e1 (male S2), Cyp4a14 (female S2), Slc7a12, Prlr, Dio1, Ttr, Akr1c18, Gm4450, Spp1, Rdh16, Lrp2, Cubn (female S3); Cyp7b1 (male S3). Broad sex-biased programs include Slc22a6, Slc22a8, Fmo5, Agt, Hsd17b2."},
+  {"type": "cell_identity", "id": "kidney_loop_of_henle_slc12a1", "action": "update", "title": "Ascending Loop of Henle Cell (Slc12a1+ Na/K/2Cl cotransporter; Bartter type 1)", "cl_id": "CL:0002306", "parent": "kidney_tubule_epithelial_cell", "notes": "Updated with Ransick 2019 juxtamedullary vs cortical architecture. Juxtamedullary (Wnt4-CRE E15.5): outer stripe S3 (Aqp1+, Slc7a13+), inner stripe tDL (Aqp1+, Fst+ clust 17), transition (Slc39a8-high clust 12 -> Slc39a8-low clust 6 -> Aqp1-/Sptssb+ clust 4/14), tAL (Clcnka+, Sptssb+, Crlf1+ clust 15). Cortical (Wnt4 P2/Gdf15): short loop tDL (Aqp1-, Gdf15+, Corin+ clust 13; Id1, Id3, Foxc1, E2f2, Jag1, Spry1, Fstl1), inner stripe transition (Slc14a2+)."},
+  {"type": "cell_identity", "id": "kidney_dct_slc12a3_wnk", "action": "update", "title": "Distal Convoluted Tubule Cell (Slc12a3+ Wnk4+ Wnk1+ Klhl3+; Mendelian BP genes)", "cl_id": "CL:0002305", "parent": "kidney_tubule_epithelial_cell", "notes": "Updated with Ransick 2019 markers: General DCT is Slc12a3+, Calb1+ (Cluster 12). Novel subset identified as Ckb+, Slc12a3+."},
+  {"type": "cell_identity", "id": "kidney_collecting_duct_cell", "action": "update", "title": "Kidney Collecting-Duct Cell (ureteric-bud-derived, clusters 6–8; parent of PC, IC, and CD-Trans)", "cl_id": "CL:0002071", "parent": "kidney_tubule_epithelial_cell", "notes": "Updated with Ransick 2019 dual-lineage convergence (nephron + ureteric) proven by Six2-tdT/tgHoxb7-Venus. Connecting segment: Calb1+/Hsd11b2+/Aqp2+ (Cluster 20). Cortical PLCs: Kcne1+, Atp4a+ (Clusters 9, 6). Medullary PCs: Aqp2+, Aqp3+, Aqp4+ (Clusters 2, 5, 12, 0, 3, 4, 1). Inner medullary CD PLCs: Lamb3+, Plat+ (Clusters 13, 10). Hox10 paralogs mark posterior-derived cortical IC-A (Clust 11), IC-B (Clust 8), PLC (Clust 9)."},
+  {"type": "cell_identity", "id": "kidney_principal_cell_aqp2", "action": "update", "title": "Collecting-Duct Principal Cell (Aqp2+ Aqp3+ Hsd11b2+ Nr3c2+ Scnn1b/g; Notch2+ Hes1+ Notch-receiving)", "cl_id": "CL:0002072", "parent": "kidney_collecting_duct_cell", "notes": "Updated with Ransick 2019 lineage resolution: Nephron-derived PLCs (Aqp2+, Hoxd10+, Six2-tdT+, Cluster 2) vs Ureteric-derived PLCs (Aqp2+, Hoxd10-, tgHoxb7-Venus+, Cluster 1). High sex bias observed; female replicates diverge due to estrus cycle variation. <0.5% PC/IC transitional cells excluded as doublets."},
+  {"type": "cell_identity", "id": "kidney_intercalated_cell_atp6v1b1", "action": "update", "title": "Collecting-Duct Intercalated Cell (Atp6v1g3+ Atp6v1b1+ Adgrf5+; Jag1+ Notch-sending; A-IC vs B-IC)", "cl_id": "CL:0002074", "parent": "kidney_collecting_duct_cell", "notes": "Updated with Ransick 2019 lineage convergence data. IC-A (Slc4a1+): distributed entire axis, cortical nephron-derived (Hoxd10+, Clust 5), cortical ureteric (Hoxd10-), medullary (Clust 6). IC-B (Slc26a4+): exclusively cortical, nephron-derived (Hoxd10+, tdT+, Rhbg+, Clust 3) vs ureteric-derived (Hoxd10-, Venus+, Rhbg-differentiating, Clust 7). NonA-nonB ICs: exclusively nephrogenic (Slc26a4+, Rhbg+, tdT+); 20% of Slc26a4+/tdT+ are Rhbg-. Fate determinants Jag1 (IC-B) and Tfcp2l1 (broad IC) are lineage-independent."},
+  {"type": "cell_identity", "id": "kidney_podocyte_nphs1_nphs2", "action": "update", "title": "Kidney Podocyte (Nphs1+ Nphs2+; novel Cdkn1c+ Bcam+; 21/29 monogenic proteinuria genes restricted)", "cl_id": "CL:0000653", "parent": "epithelial_cell", "notes": "Updated with Ransick 2019 caveat: severely underrepresented in scRNA-seq due to strong cell-cell interactions resisting enzymatic dissociation. Notable high Pth1r expression observed."},
+  {"type": "context", "id": "ransick2019_mouse_kidney_scrna_anatomy_guided", "action": "create", "title": "Anatomy-Guided Adult Mouse Kidney scRNA-seq Atlas (Ransick 2019; 31,265 cells, 10x Chromium, RNAscope, Genetic Lineage Tracing)", "cl_id": null, "parent": null, "notes": "Context for Ransick et al. 2019 Dev Cell. 4 mice (2M, 2F, 8-10wk C57BL/6J). Psychrophilic-protease dissociation. Lineage tracers: Wnt4-CRE-ERTM x R26-tdTomato (E15.5 juxtamedullary, P2 cortical), Six2-GFP-CRE x R26-tdTomato (pan-nephron), tgHoxb7-Venus (pan-ureteric), Gdf15-CRE-ERTM x R26-tdTomato (cortical short-loop). Resource: Kidney Cell Explorer (cello.shinyapps.io/kidneycellexplorer/)."},
+  {"type": "feature", "id": "kidney_pt_sexual_dimorphism_metabolic_transport", "action": "create", "title": "Proximal Tubule Sexual Dimorphism — S3 Highest Disparity; Sex-Restricted Metabolic/Transport Genes (Cyp2e1/Cyp4a14/Cyp7b1/Slc7a12/Prlr)", "cl_id": null, "parent": null, "notes": "Ransick 2019: S3 PT has the highest sexual disparity of all segments. Male S2: Cyp2e1+. Female S2: Cyp4a14+. Male S3: Cyp7b1+. Female S3: Slc7a12+, Prlr+, Dio1+, Ttr+, Akr1c18+, Gm4450+, Spp1+, Rdh16+ (higher Ar, Ghr; lower Esr1). Shared sex-biased genes: Slc22a6/8, Slc7a12/13, Fmo5, Agt, Hsd17b2."},
+  {"type": "feature", "id": "kidney_loh_juxtamedullary_vs_cortical_temporal_specification", "action": "create", "title": "Loop of Henle Temporal Specification — Early Juxtamedullary (Long/Fst+) vs Late Cortical (Short/Gdf15+/Corin+) Nephrons", "cl_id": null, "parent": null, "notes": "Ransick 2019: Zero overlap between juxtamedullary (Wnt4 E15.5) and cortical (Wnt4 P2 / Gdf15) LoH. Juxtamedullary features long multi-state loops (outer stripe S3 -> inner stripe tDL Fst+ -> medullary transition Slc39a8-high/low -> Aqp1-/Sptssb+ transition -> tAL Clcnka+/Crlf1+). Cortical features short loops (Gdf15+, Corin+, Id1/3, Foxc1, E2f2, Jag1, Spry1, Fstl1, Slc14a2+)."},
+  {"type": "feature", "id": "kidney_lineage_convergence_nephron_ureteric_dual_origin", "action": "create", "title": "Kidney Lineage Convergence — Nephron (Six2+) and Ureteric (Hoxb7+) Dual Origin of Principal and Intercalated Cells", "cl_id": null, "parent": null, "notes": "Ransick 2019: In vivo reprogramming where distal nephron precursors connect to UE during S-shape body stage, adopting UE signatures (Tfcp2l1) to specify ICs. Both lineages produce morphologically/functionally identical PLCs, IC-A, and IC-B. Nephron-derived: Hoxd10+, Six2-tdT+. Ureteric-derived: Hoxd10-, tgHoxb7-Venus+. Fate determinants Jag1/Tfcp2l1 operate identically across lineages."},
+  {"type": "feature", "id": "kidney_ureteric_hox_code_posterior_anterior", "action": "create", "title": "Ureteric Epithelium Hox Code — Hox10 Paralogs Mark Posterior/Nephron-Associated Cortical IC-A, IC-B, and PLCs", "cl_id": null, "parent": null, "notes": "Ransick 2019: Two distinct Hox profiles in UE. Only cortical IC-A (Cluster 11), IC-B (Cluster 8), and PLC (Cluster 9) express Hox10 paralogs, reflecting independent specification from posterior (Hox10+) vs anterior (Hox10-) progenitors."},
+  {"type": "feature", "id": "kidney_male_s3_ischemia_stress_vulnerability", "action": "create", "title": "Male S3 Proximal Tubule Vulnerability — Ischemia/Stress-Induced Death Causes ~90% scRNA-seq Underrepresentation", "cl_id": null, "parent": null, "notes": "Ransick 2019: Male S3 cells (Cluster 9m, Cyp7b1+) are severely underrepresented (~10% of expected) in scRNA-seq due to extreme susceptibility to stress-induced cell death during isolation. Explains why females are more resistant to ischemic/ER-stress renal injury."},
+  {"type": "feature", "id": "kidney_corin_cortical_loh_hypertension_link", "action": "create", "title": "Corin Expression Restricted to Late-Forming Cortical LoH (Linked to Hypertension/Preeclampsia GWAS)", "cl_id": null, "parent": null, "notes": "Ransick 2019: Corin (serine peptidase for BP/volume) is specifically enriched in late-forming cortical nephron short-loop tDL (Cluster 13, Gdf15+). Human variants in Corin are linked to hypertension, cardiac hypertrophy, and pre-eclampsia."},
+  {"type": "feature", "id": "kidney_ic_rhbg_differentiating_marker", "action": "create", "title": "Rhbg as a Differentiating Marker Between Nephron-Derived and Ureteric-Derived Type B Intercalated Cells", "cl_id": null, "parent": null, "notes": "Ransick 2019: Among Slc26a4+ IC-B cells, Rhbg expression distinguishes nephron-derived (Rhbg+, tdT+, Hoxd10+) from ureteric-derived (Rhbg-differentiating pattern, Venus+, Hoxd10-). ~20% of Slc26a4+/tdT+ cells are Rhbg-."},
+  {"type": "assay", "id": "genetic_lineage_tracing_cre_reporter_kidney", "action": "create", "title": "Temporal Genetic Lineage Tracing (Wnt4-CRE-ERTM, Six2-GFP-CRE, tgHoxb7-Venus, Gdf15-CRE-ERTM with tdTomato/Venus reporters)", "cl_id": null, "parent": null, "notes": "Ransick 2019: Used to resolve juxtamedullary (Wnt4 E15.5) vs cortical (Wnt4 P2 / Gdf15) LoH, and to prove dual nephron (Six2-tdT) vs ureteric (tgHoxb7-Venus) origins of collecting duct cells. tgHoxb7-Venus had weak vascular/distal leakiness early on but was unambiguous in adult junctions."},
+  {"type": "assay", "id": "psychrophilic_protease_dissociation_protocol", "action": "create", "title": "Psychrophilic-Protease Tissue Dissociation Protocol (Modified Cold-Active Protease varying temp/time to minimize stress signatures)", "cl_id": null, "parent": null, "notes": "Ransick 2019: Modified dissociation protocol optimized for kidney epithelia to reduce enzymatic stress signatures. However, it introduced biases: non-epithelial cells poorly recovered, and male S3 PT cells suffered ~90% loss due to intrinsic ischemia/stress vulnerability."}
+]
+```

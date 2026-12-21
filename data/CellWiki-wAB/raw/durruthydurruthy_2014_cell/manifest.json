@@ -1,0 +1,145 @@
+[
+  {
+    "page_type": "cell_identity",
+    "page_id": "otocyst_cell",
+    "path": "wiki/cell_identities/otocyst_cell.md",
+    "action": "create",
+    "title": "Mouse Otocyst Epithelial Cell (Pax2+ Inner Ear Anlage)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "mEGFP(+) Pax2-lineage otic epithelium of E10.5 mouse otocyst (biclusters A2/B2-B6); core: Pax2, Sox2, Lfng, Otol1, Ap1m2, Fbxo2; 3D sphere-reconstruction maps dorsal/ventral/medial identity axes; downstream precursor of prosensory, dorsal-otic and endolymphatic lineages."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_neuroblast_early",
+    "path": "wiki/cell_identities/otic_neuroblast_early.md",
+    "action": "create",
+    "title": "Early Delaminating Otic Neuroblast (Neurog1-High, B1)",
+    "cl_id": "CL:0000151",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "B1 bicluster, 50 cells, 93.3% Neurog1+, high Fgf3/Fgf8/Fgf10/Hes5/Notch1/Six1/Acvr2a; delaminates from ventro-anterior otocyst; network community C1 (pure early); gives rise to maturing neuroblasts."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_neuroblast_late",
+    "path": "wiki/cell_identities/otic_neuroblast_late.md",
+    "action": "create",
+    "title": "Late Migrating Otic Neuroblast (Neurod1+ Isl1+, B3)",
+    "cl_id": "CL:0000151",
+    "cl_hint": null,
+    "parent": "neuron",
+    "notes": "B3 bicluster, 65 cells, high Neurod1/Isl1 (Isl1 20-fold vs C1)/Eya2/Neurog2/Fzd10/Jag2; Neurod1 mutually exclusive with Oc90; network community C3; loss of Shh (Smo/Ptc2/Gli3) and Wnt (Fzd/Axin2) competence; precursor of cochleo-vestibular ganglion neurons."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_prosensory_precursor",
+    "path": "wiki/cell_identities/otic_prosensory_precursor.md",
+    "action": "create",
+    "title": "Pre-Prosensory Otocyst Cell (Ventro-Anterior, Lfng+ Sox2+, B2a)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "otocyst_cell",
+    "notes": "B2a subpopulation (22 cells) inside B2 ventro-medial otocyst; enriched for Notch (Hey1/Hey2/Hes1/Hes5/Dll1/Jag1/Notch2), Shh transducers (Gli2/Gli3/Smo), Fgf3/Fgf10 with Spry1/Spry2; Neurog1 downregulated; spatially ventro-anterior (59.1% ventro-latero-anterior); proposed precursor of hair cells and supporting cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_ventromedial_prosensory_b2",
+    "path": "wiki/cell_identities/otic_ventromedial_prosensory_b2.md",
+    "action": "create",
+    "title": "Ventro-Medial Otocyst Prosensory Domain (Lfng+ Sox2+ Pax2+, B2)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "otocyst_cell",
+    "notes": "B2 bicluster, 93 cells, ~59% Lfng+, high Sox2, Pax2, Gli1, Hes1, Hey2, Otx1/2, Ptc2, Trpm3, Otol1, Fbxo2, Fzd8, Ntf3; low Oc90/Dlx5; contains pre-prosensory B2a subpopulation; ventral-most in 3D sphere projection."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_dorsal_b4",
+    "path": "wiki/cell_identities/otic_dorsal_b4.md",
+    "action": "create",
+    "title": "Dorsal Otocyst Cell (Bmp4+ Dlx5+ Gata2+ Oc90+, B4)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "otocyst_cell",
+    "notes": "B4 bicluster, 70 cells, high Bmp4/Dlx5/Gata2/Oc90/Fgfr3; Gata2 mutually exclusive with Neurod1; Oc90+ cells largely Lfng-; dorsal identity axis (Oc90 9.8-fold, Dlx5 3.9-fold vs ventral)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "otic_endolymphatic_duct_wnt",
+    "path": "wiki/cell_identities/otic_endolymphatic_duct_wnt.md",
+    "action": "create",
+    "title": "Wnt-Active Endolymphatic Duct-Like Otocyst Cell (Wnt2b+ Wnt7a+ Emx2+, B6)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "otocyst_cell",
+    "notes": "B6 bicluster, 38 cells; Wnt2b/Wnt7a/Wnt7b/Emx2/Gbx2/Fst/Inhba plus dorsal Oc90/Dlx5; Wnt2b coexpressed with Wnt7a not Wnt7b; maps dorso-medio-posterior endolymphatic duct out-pocketing; Emx2 previously undetected in otocyst by in situ."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "otic_microarray_candidate_panel",
+    "path": "wiki/features/otic_microarray_candidate_panel.md",
+    "action": "create",
+    "title": "Microarray-Derived Otic-Enriched Candidate Panel (Ap1m2, Brip1, Fbxo2, Myo7a, Otol1, Trpm3)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Six novel otic-enriched transcripts from whole-transcriptome E9.5 otocyst profiling, validated at single-cell resolution; Ap1m2 ubiquitous in otocyst (medio-anterior bias, declines with neuroblast maturation), Fbxo2 highest medio-anterior (prosensory B2), Otol1 ventro-medio-anterior."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "otic_octant_spatial_signaling_map",
+    "path": "wiki/features/otic_octant_spatial_signaling_map.md",
+    "action": "create",
+    "title": "Otocyst Octant Spatial Signaling Map (Notch/Shh/Fgf/Tgfβ/Wnt Domains)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "3D sphere-projected domain assignments (267 cells, axes anchored by dorsal Oc90 and medial Gbx2): Notch2 receiving dorso-anterior; Notch ligands ventro-medio-anterior; Ptc2/Gli3 ventral, Gli1 dorso-medial, Gli2 anterior; Fgf3/10 ventro-latero-anterior with Spry1 medial; Bmp4 dorso-latero-anterior, Follistatin dorso-medio-posterior, Chordin latero-posterior; Fzd1/6/7/10+Axin2 dorso-medio-anterior (hindbrain Wnt-receiving), Wnt2b/Wnt7a dorso-medio-posterior."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "neuroblast_maturation_competence_shutoff",
+    "path": "wiki/features/neuroblast_maturation_competence_shutoff.md",
+    "action": "create",
+    "title": "Neuroblast Maturation Program: Progression & Loss of Shh/Wnt/Fgf/Notch Competence",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Single-cell 1D maturation vector (PC1, 22.28% variance; communities C1→C2→C3) spanning early (Neurog1-high, Fgf8/10, Hes5, Bdnf/Ntf3) to late (Neurod1, Isl1 20-fold, Fzd10, Jag2) neuroblasts; progressive shutoff of Shh transduction (Smo/Ptc2/Gli3), Wnt responsiveness (Fzd/Axin2), Notch receptors/effectors, and Fgf signaling (Spry2 rise, Fgfr1 decline); Noggin collapse and Bmpr2 rise in Tgfβ; possible Foxg1/Jag2 vestibular vs spiral ganglion divergence (speculative)."
+  },
+  {
+    "page_type": "context",
+    "page_id": "mouse_e10_5_otocyst_development",
+    "path": "wiki/contexts/mouse_e10_5_otocyst_development.md",
+    "action": "create",
+    "title": "E10.5 Mouse Otocyst & Delaminating Neuroblast Developmental Window (Pax2-Cre mEGFP Reporter)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Embryonic E10.5 mouse inner ear; Pax2Cre/+;Gt(ROSA)26Sor(mtdTomato,mEGFP) FACS-isolated mEGFP(+)/mTomato(-) otic cells from otocyst plus adjacent neuroblast region; 382 cells x 96-gene panel; delamination E9.5-E11; comparison landmark for E12 vestibular vs spiral ganglion split."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_high_throughput_qrtpcr",
+    "path": "wiki/assays/scrna_high_throughput_qrtpcr.md",
+    "action": "create",
+    "title": "Single-Cell High-Throughput qRT-PCR (Microfluidic Array, 96-Gene Panel)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Microfluidic single-cell multiplex qRT-PCR (96 genes x 382 individual cells, ~36,800 measurements); Log2Ex values; QC via Actb/Gapdh/Egfp reference genes and Pax6 non-otic negative control; undetected transcripts floored to zero for correlation analysis; advantage: high-plex quantitation per cell; caveat: dissociation destroys spatial information."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "biclustering_bipartite_spectral",
+    "path": "wiki/assays/biclustering_bipartite_spectral.md",
+    "action": "create",
+    "title": "Biclustering via Bipartite Spectral Graph Partitioning (Cheng-Church / Dhillon) on Single-Cell Correlations",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Pairwise Pearson correlations of 92-gene Log2Ex values clustered by bipartite spectral graph partitioning with single-linkage hierarchy; derives biclusters A1/A2 and B1-B6; combined with Girvan-Newman coexpression network communities and PCA (PC1 maturation vector, 3D sphere projection) without spatial input."
+  }
+]

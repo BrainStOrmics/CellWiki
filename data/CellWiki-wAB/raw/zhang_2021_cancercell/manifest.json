@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "tnbc_pd_l1_paclitaxel_zhang2021",
+    "path": "wiki/contexts/tnbc_pd_l1_paclitaxel_zhang2021.md",
+    "action": "create",
+    "title": "Advanced TNBC Anti-PD-L1 (Atezolizumab) + Paclitaxel Longitudinal Single-Cell Cohort (Zhang 2021)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "22 advanced TNBC patients randomized to paclitaxel +/- atezolizumab; 78 tumor biopsies + blood at baseline/4wk/progression; 10x 5' scRNA+TCR, scATAC (30,758 cells), WES; 489,490 immune cells; Pi (predictive) and Ti (therapeutic) indices; granulocytes excluded."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_cxcl13_exhausted_effector",
+    "path": "wiki/cell_identities/cd8_t_cxcl13_exhausted_effector.md",
+    "action": "create",
+    "title": "CXCL13+ Exhausted-Effector CD8+ T Cell (tumor-reactive; resolves to effector-memory on anti-PD-L1)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Tumor-infiltrating (absent in blood); CXCL13hi PDCD1 TIGIT CTLA4 LAG3 HAVCR2 TOX GZMK ICOS; distinct from Tem by retained CTLA4/LAYN/LAG3; unique ATAC OCRs at CXCL13/CTLA4/LAYN; CD8A+PD-1+ IF stain p=4.8e-06 in responders; CXCL13 signature AUC 0.80; HLA-I/II high."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_cxcl13_th1_tfh_mixed",
+    "path": "wiki/cell_identities/cd4_t_cxcl13_th1_tfh_mixed.md",
+    "action": "create",
+    "title": "CXCL13+ CD4+ T Cell (mixed Th1/Tfh, TOX2+ BHLHE40+ CXCR5+)",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "CXCL13hi TIGIT ICOS CTLA4 TOX2 BHLHE40 CXCR5 PDCD1; clonally expanded; r=0.82 with cDC1 and r=0.67 with mDC in TCGA BRCA via CD40LG-CD40; CXCR3-CXCL9/10/11 axis; co-expands with Bfoc and LTi after combination therapy."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_cell_bfoc_germinal_center_like",
+    "path": "wiki/cell_identities/b_cell_bfoc_germinal_center_like.md",
+    "action": "create",
+    "title": "Follicular / Germinal-Center-Like B Cell (Bfoc; MEF2B+ BCL6+ RGS13+ NEIL1+ CXCR5-hi)",
+    "cl_id": "CL:0000844",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "Most significant favorable-prognosis B-cell subtype in TCGA BRCA (HR 0.65-0.8, multivariate Cox DFI); baseline-high in responders; upregulated after atezolizumab+paclitaxel but down after paclitaxel alone; colocalizes with CXCL13+ T cells in TLS-like aggregates; highest CXCR5; CD40LG-CD40, IL21-IL21R, IL6ST-EBI3, CXCL13-CXCR5 links; co-expands with ILC3-IL7R LTi."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ilc3_il7r_lti_like",
+    "path": "wiki/cell_identities/ilc3_il7r_lti_like.md",
+    "action": "create",
+    "title": "ILC3-IL7R LTi-like Innate Lymphoid Cell (CCR7+ IL7R+ GPR183+ LTB+ IL23R+)",
+    "cl_id": "CL:0001069",
+    "cl_hint": null,
+    "parent": "immune_cell",
+    "notes": "TLS/lymphoid-tissue-organizer ILC3; correlates and co-expands with Bfoc after combination therapy (not chemo); predicts favorable response to both regimens; other ILC clusters: ILC1-CD160, ILC1-ZNF683, ILC1-FGFBP2/IL32, ILC2-CNOT2, ILC3-AREG."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_cxcl9_mmp9_proinflammatory",
+    "path": "wiki/cell_identities/macro_cxcl9_mmp9_proinflammatory.md",
+    "action": "create",
+    "title": "Proinflammatory Mφ-MMP9 / Mφ-CCL2 TAM (CXCL9+ CXCL10+ PLA2G2D+ MMP9+)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Correlates with CD8-CXCL13 (R~0.9) and CD4-CXCL13 (R=0.78); favorable baseline Pi for combination; NicheNet links CXCL9/CXCL10 to IFNG/TNF; paclitaxel selectively depletes these in responders; MMP9 signature AUC 0.60; CD68+MMP9+ IF p=9e-04."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_spp1_trem2_suppressive_tnbc",
+    "path": "wiki/cell_identities/macro_spp1_trem2_suppressive_tnbc.md",
+    "action": "create",
+    "title": "SPP1+ TREM2+ FN1+ C3+ Suppressive TAM (combination non-responder enriched)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Elevated at baseline in combination nonresponders; correlates with Tregs; unfavorable Pi; Mφ-MKI67, Mφ-SLC40A1, Mφ-MGP and Mφ-CX3CR1/TUBA1B/FOLR2 also suppressive; paclitaxel increases suppressive TAMs in responders."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc1_cross_presenting_tnbc",
+    "path": "wiki/cell_identities/cdc1_cross_presenting_tnbc.md",
+    "action": "create",
+    "title": "cDC1 (Conventional Type 1 Dendritic Cell; CLEC9A+ XCR1+)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Detected in tumor only (absent in blood); baseline abundance predicts paclitaxel monotherapy response (Pi) but NOT combination; transits to mDC by RNA velocity; post-combination expansion; correlates with CD4-CXCL13 in TCGA BRCA (r=0.82); CD40LG-CD40 link."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cdc2_clec10a_proinflammatory_tnbc",
+    "path": "wiki/cell_identities/cdc2_clec10a_proinflammatory_tnbc.md",
+    "action": "create",
+    "title": "Proinflammatory cDC2-CLEC10A (versus anti-inflammatory cDC2-FCGR2B and cDC2-CD207 [LC])",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Three cDC2 subsets in TNBC: cDC2-CD207 (LC-like), cDC2-CLEC10A (proinflammatory), cDC2-FCGR2B (anti-inflammatory); proinflammatory cDC2 transits to mDC (RNA velocity); cDC2 increased in blood after combination therapy in responders."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdc_tnbc_cxcl13_niche",
+    "path": "wiki/cell_identities/pdc_tnbc_cxcl13_niche.md",
+    "action": "create",
+    "title": "Plasmacytoid Dendritic Cell (pDC) in TNBC Anti-PD-L1 Response",
+    "cl_id": "CL:0000784",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Baseline pDC predicts paclitaxel monotherapy response (Pi) but not combination; expands post-combination in responders; post-treatment cDC1/mDC/pDC higher in combination responders vs chemo; Ti favorable for combination only."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "pi_ti_response_index_axis",
+    "path": "wiki/features/pi_ti_response_index_axis.md",
+    "action": "create",
+    "title": "Predictive (Pi) and Therapeutic (Ti) Index Correlation Framework (Baseline vs Dynamic Response)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Pi = correlation of baseline cell proportion with tumor size change (positive = predicts favorable response). Ti = correlation of on-treatment cell-proportion dynamics with tumor size change (positive = mediates favorable response). Baseline CXCL13+ T cells high Pi; cDC1/pDC favorable Pi for chemo only; proinflammatory Mφ-MMP9/CCL2 high Pi for combination."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cxcl13_t_bcell_tam_tls_circuit",
+    "path": "wiki/features/cxcl13_t_bcell_tam_tls_circuit.md",
+    "action": "create",
+    "title": "CXCL13+ T cell / Bfoc / LTi-like ILC3 / Proinflammatory TAM TLS-like Circuit Predicting Anti-PD-L1 Response",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Concerted expansion of LTi (ILC3-IL7R), Bfoc, CD8-/CD4-CXCL13, cDC1 in combination responders; TLS-like aggregates; proposed circuit B cells -> CD4-CXCL13 priming -> cDC1 -> CD8-CXCL13; CXCR5 reporter; B cells express antigen presentation + IFN-gamma response."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "paclitaxel_immunosuppressive_tam_shift",
+    "path": "wiki/features/paclitaxel_immunosuppressive_tam_shift.md",
+    "action": "create",
+    "title": "Paclitaxel-Driven Immunosuppressive TAM Shift (Proinflammatory Depletion, Suppressive Enrichment)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "In responders, paclitaxel monotherapy reduces proinflammatory Mφ-CCL2/MMP9 and increases suppressive SPP1/TREM2 TAMs; atezolizumab has little effect on macrophages; proposed mechanism for IMpassion130 vs 131 discordance."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "paired_scrna_scatac_sc_tcr_tnbc",
+    "path": "wiki/assays/paired_scrna_scatac_sc_tcr_tnbc.md",
+    "action": "create",
+    "title": "Paired 10x 5' scRNA-seq + scATAC-seq + scTCR-seq (Immune Multi-Omic Profiling)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "30,758 immune cells / 19,615 T cells scATAC across 5 samples including paired pre/post; scRNA+TCR (TCR-seq matched); 489,490 high-quality immune cells; scATAC OCR analysis: CD8-CXCL13 unique peaks at CXCL13/CTLA4/LAYN, TFBM CREM/RBPJ pre vs TBX21/EOMES/PRDM1 post."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "epigenetic_effector_resolution_tcr_tracing",
+    "path": "wiki/features/epigenetic_effector_resolution_tcr_tracing.md",
+    "action": "create",
+    "title": "Epigenetic Exhaustion-to-Effector Resolution & Clonal Expansion + Clonal Revival (TCR Tracing)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CD8-CXCL13 post-treatment exhaustion score down (0.70->0.55, p<2.2e-16) and effector-memory score up (1.00->1.35, p<2.2e-16); exhaustion TFs down, effector TFs (TBX21/EOMES/PRDM1) up; TCR tracing shows expansion of both pre-existing and newly infiltrated clones (clonal revival); CD8-CXCL13, CD4-CXCL13 and Treg clonally expanded."
+  }
+]

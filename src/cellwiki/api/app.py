@@ -33,13 +33,22 @@ from fastapi import (
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from cellwiki.config import Settings, settings
 from cellwiki.api.reader import WikiReader
 from cellwiki.api.annotation import create_annotation_router
 from cellwiki.services.annotation_support import AnnotationSupportService
+from cellwiki.services.kb_registry import (
+    KnowledgeBaseError,
+    KnowledgeBaseNotFoundError,
+    find_database_by_path,
+    list_databases,
+    register_database,
+    resolve_database_workspace,
+    set_active_database,
+)
 from cellwiki.api.errors import create_error_router
 from cellwiki.api.retention import create_retention_router
 from cellwiki.api.security import DesktopTokenMiddleware
@@ -301,6 +310,23 @@ class WorkspaceSelectRequest(BaseModel):
     path: str = Field(min_length=1, max_length=4096)
 
 
+class KnowledgeBaseRegisterRequest(BaseModel):
+    """注册命名知识库工作区。"""
+
+    name: str = Field(min_length=1, max_length=64)
+    path: str = Field(min_length=1, max_length=4096)
+    description: str = Field(default="", max_length=500)
+    set_active: bool = False
+    initialize: bool = False
+
+
+class KnowledgeBaseSwitchRequest(BaseModel):
+    """热切换知识库（按注册名或绝对路径，免重启生效）。"""
+
+    name: str | None = Field(default=None, max_length=64)
+    path: str | None = Field(default=None, max_length=4096)
+
+
 class AgentRunRequest(BaseModel):
     """Natural-language Product API input; routing stays inside the Agent."""
 
@@ -338,6 +364,7 @@ def create_app(
     local_token: str | None = None,
     annotation_token: str | None = None,
     shutdown_callback: Callable[[], None] | None = None,
+    static_dir: Path | None = None,
 ) -> FastAPI:
     """构造产品 API 应用：路由、桌面令牌中间件与延迟加载的 Agent 运行时。
 
@@ -419,9 +446,17 @@ def create_app(
         finally:
             runtime_lock.release()
 
+    def _resolve_annotation_service(kb_name: str | None) -> AnnotationSupportService:
+        if kb_name:
+            target = resolve_database_workspace(kb=kb_name, fallback_to_active=False)
+            guard = annotation_guard if target == root else None
+            return AnnotationSupportService(target, maintenance_guard=guard)
+        return AnnotationSupportService(root, maintenance_guard=annotation_guard)
+
     app.include_router(create_annotation_router(
         AnnotationSupportService(root, maintenance_guard=annotation_guard),
         annotation_token if annotation_token is not None else os.getenv("CELLWIKI_ANNOTATION_API_TOKEN", settings.cellwiki_annotation_api_token),
+        service_resolver=_resolve_annotation_service,
     ))
     effective_desktop_token = (
         local_token if local_token is not None else os.getenv("CELLWIKI_DESKTOP_TOKEN", "")
@@ -1080,6 +1115,124 @@ def create_app(
             return {"path": str(root), "status": "unchanged", "requires_restart": False}
         settings_store.set_last_workspace(str(resolved))
         return {"path": str(resolved), "status": "saved", "requires_restart": True}
+
+    # ==================== 命名知识库与免重启无缝切换 ====================
+    @app.get("/api/kbs")
+    def get_knowledge_bases() -> dict:
+        """列出已注册知识库、实时页数统计与当前激活库。"""
+        return list_databases(current_workspace=root)
+
+    @app.post("/api/kbs/register")
+    def register_knowledge_base(request: KnowledgeBaseRegisterRequest) -> dict:
+        """注册或更新一个命名知识库。"""
+        try:
+            return register_database(
+                request.name,
+                request.path,
+                description=request.description,
+                set_active=request.set_active,
+                initialize=request.initialize,
+            )
+        except KnowledgeBaseError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+    @app.post("/api/kbs/switch")
+    def switch_knowledge_base(request: KnowledgeBaseSwitchRequest) -> dict:
+        """热切换当前后端服务的知识库（零重启，若存在活跃 Run、未判定 Diff 或活跃后台任务则拒绝）。"""
+        nonlocal root, reader, runtime, attachment_files, settings_store, model_catalog, environment
+        from cellwiki.services.workspace import ensure_workspace, WorkspaceNotInitializedError
+
+        target_name = (request.name or "").strip() or None
+        target_path = (request.path or "").strip() or None
+        if not target_name and not target_path:
+            raise HTTPException(status_code=422, detail="either 'name' or 'path' is required")
+        try:
+            resolved = resolve_database_workspace(
+                kb=target_name,
+                workspace=Path(target_path) if target_path else None,
+                fallback_to_active=False,
+            )
+        except KnowledgeBaseNotFoundError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from None
+        except KnowledgeBaseError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+
+        if not resolved.is_dir():
+            raise HTTPException(status_code=404, detail=f"workspace directory not found: {resolved}")
+
+        matched = find_database_by_path(resolved)
+        if resolved == root:
+            if matched is not None:
+                set_active_database(matched.name)
+            return {
+                "status": "unchanged",
+                "requires_restart": False,
+                "active": matched.name if matched else target_name,
+                "path": str(root),
+                "wiki_page_count": len(reader.tree()),
+            }
+
+        with runtime_lock:
+            if runtime is not None:
+                blocking_statuses = {
+                    AgentRunStatus.QUEUED,
+                    AgentRunStatus.RUNNING,
+                    AgentRunStatus.WAITING_CONFIRMATION,
+                    AgentRunStatus.WAITING_JOB,
+                    AgentRunStatus.WAITING_APPROVAL,
+                    AgentRunStatus.APPLYING,
+                    AgentRunStatus.VERIFYING,
+                    AgentRunStatus.RETRYING,
+                    AgentRunStatus.CANCELLING,
+                }
+                active_runs = [
+                    r for r in runtime.store.list_runs(limit=20)
+                    if getattr(r, "status", None) in blocking_statuses
+                ]
+                open_diffs = [
+                    d for d in runtime.store.list_pending_diffs(limit=20)
+                    if str(getattr(d, "status", "")) in {"pending", "PendingDiffStatus.PENDING"}
+                ]
+                active_job = runtime.job_manager.has_active_job()
+                if active_runs or open_diffs or active_job is not None:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Cannot switch knowledge base while a run, background job, or pending diff is active.",
+                    )
+            try:
+                ensure_workspace(resolved)
+            except (WorkspaceNotInitializedError, OSError) as error:
+                raise HTTPException(status_code=409, detail=str(error)) from None
+
+            if owns_runtime and runtime is not None:
+                runtime.close()
+                runtime = None
+            root = resolved
+            reader = WikiReader(root)
+            attachment_files = AttachmentFileStore(root)
+            settings_store = SettingsStore(
+                workspace_root=root,
+                config_dir=config_dir,
+                legacy_roots=[root],
+            )
+            model_catalog = ModelCatalogService(settings_store=settings_store)
+            environment = EnvironmentSettingsService(root)
+
+        if matched is not None:
+            set_active_database(matched.name)
+        elif target_name is not None:
+            set_active_database(target_name)
+        try:
+            settings_store.set_last_workspace(str(resolved))
+        except Exception:
+            pass
+        return {
+            "status": "switched",
+            "requires_restart": False,
+            "active": matched.name if matched else target_name,
+            "path": str(root),
+            "wiki_page_count": len(reader.tree()),
+        }
 
     # ---- 工作区文件浏览器（Obsidian 式文件树 / 只读 / 受控编辑）----
     _workflow_tree_excludes = frozenset({".git", ".cellwiki", "data", "node_modules", ".venv", "build"})
@@ -1769,6 +1922,24 @@ def create_app(
     # 功能路由保持独立，不扩展主应用组装
     app.include_router(create_error_router(root))
     app.include_router(create_retention_router(root))
+
+    if static_dir is not None:
+        static_root = static_dir.expanduser().resolve()
+        index_html = static_root / "index.html"
+        if index_html.is_file():
+            reserved = {"api", "health", "docs", "redoc", "openapi.json"}
+
+            @app.get("/{full_path:path}", include_in_schema=False)
+            def serve_web_spa(full_path: str) -> Response:
+                normalized = full_path.lstrip("/")
+                if normalized in reserved or normalized.startswith("api/"):
+                    raise HTTPException(status_code=404, detail="Not Found")
+                if normalized:
+                    candidate = (static_root / normalized).resolve()
+                    if candidate.is_relative_to(static_root) and candidate.is_file():
+                        return FileResponse(candidate)
+                return FileResponse(index_html)
+
     return app
 
 

@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "stewart2019_human_kidney_immune_zonation",
+    "path": "wiki/contexts/stewart2019_human_kidney_immune_zonation.md",
+    "action": "create",
+    "title": "Adult + Fetal Human Kidney Immune Zonation Atlas (Stewart 2019; 10x scRNA-seq 14 adult / 6 fetal kidneys + mass cytometry)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Adult 40,268 QC'd cells from 14 kidneys; fetal 27,203 QC'd cells from 6 kidneys (7-16 PCW); pseudodepth spatial axis; mass cytometry on flushed kidneys (n=3) to exclude intravascular contamination."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kidney_cortico_pelvic_pseudodepth_immune_zonation",
+    "path": "wiki/features/kidney_cortico_pelvic_pseudodepth_immune_zonation.md",
+    "action": "create",
+    "title": "Cortico-Pelvic Pseudodepth Immune Zonation Axis (lymphoid cortical-biased; myeloid medulla/pelvis-enriched; inferred from sampling depth)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "B cells almost exclusively cortical; MNPs deepen toward medulla/pelvis; MNPd rare in medulla/pelvis vs cortex. Pseudodepth is inferred from biopsy sampling depth, not a measured physical coordinate."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_mononuclear_phagocyte_cd14_classical_monocyte_like",
+    "path": "wiki/cell_identities/kidney_mononuclear_phagocyte_cd14_classical_monocyte_like.md",
+    "action": "create",
+    "title": "Kidney MNPa — CD14+ HLA-DR+ CD36+ CX3CR1+ Classical-Monocyte-Like Phagocyte (S100A8/A9, IL1B, LYZ; avid UPEC phagocytosis)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "S100A8, S100A9, IL1B, LYZ; neutrophil-degranulation/antibacterial GO terms; avid phagocytosis of FITC-UPEC vs MNPd (p<0.05); CX3CR1+ (CX3CL1-responsive)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_mononuclear_phagocyte_fcgr3a_nonclassical_monocyte_like",
+    "path": "wiki/cell_identities/kidney_mononuclear_phagocyte_fcgr3a_nonclassical_monocyte_like.md",
+    "action": "create",
+    "title": "Kidney MNPb — FCGR3A (CD16)+ CX3CR1+ Non-Classical-Monocyte-Like Phagocyte",
+    "cl_id": "CL:0000850",
+    "cl_hint": null,
+    "parent": "nonclassical_monocyte_cx3cr1_homing",
+    "notes": "Defense-response gene programme; CX3CR1+; distinct from MNPa by CD16 and by lack of CD14."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_mononuclear_phagocyte_mnpd_cd163_m2_macrophage",
+    "path": "wiki/cell_identities/kidney_mononuclear_phagocyte_mnpd_cd163_m2_macrophage.md",
+    "action": "create",
+    "title": "Kidney MNPd — CD14+ HLA-DR+ CD206/CD163+ M2-Skewed Macrophage (C1QC, MRC1, MAF, RUNX1hi; CX3CR1-low; poor UPEC phagocytosis)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Transcriptionally similar to fetal MPhage1 (yolk-sac-macrophage-like); cortex-enriched, rare in medulla/pelvis; low/absent CX3CR1; poor FITC-UPEC phagocytosis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_cdc_thbd_xcr1_clec9a_cdc1_cd1c_cdc2",
+    "path": "wiki/cell_identities/kidney_cdc_thbd_xcr1_clec9a_cdc1_cd1c_cdc2.md",
+    "action": "create",
+    "title": "Kidney MNPc — CD14− CD11c+ HLA-DRhi Dendritic Cell (cDC1-like THBD/CD141+ XCR1+ CLEC9A+; cDC2-like CD1C+)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Highest MHC-II of all MNP clusters; GO antigen processing/presentation and T-cell co-stimulation; CX3CR1+ (CX3CL1-responsive)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_pelvic_epithelium_antimicrobial_sentinel",
+    "path": "wiki/cell_identities/kidney_pelvic_epithelium_antimicrobial_sentinel.md",
+    "action": "create",
+    "title": "Kidney Pelvic Epithelium (PE) — Antimicrobial Sentinel Epithelium (TLR5+ MYD88+ SAA1+ LCN2+ CXCL1/2/3/5/6/8+ CX3CL1+; KRT17+)",
+    "cl_id": "CL:0000066",
+    "cl_hint": null,
+    "parent": "kidney_collecting_duct_cell",
+    "notes": "Strongest innate-immune/antimicrobial GO enrichment of all kidney epithelium; KRT17+ pelvic/medullary epithelial cells co-express CXCL8 and LCN2; LCN2/SAA1 elevated in medulla/pelvis and after UPEC challenge; fetal PE lacks these genes."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kidney_cx3cl1_cx3cr1_phagocyte_positioning_axis",
+    "path": "wiki/features/kidney_cx3cl1_cx3cr1_phagocyte_positioning_axis.md",
+    "action": "create",
+    "title": "Renal CX3CL1 (CNT + pelvic epithelium) → CX3CR1 (MNPa, MNPb, cDCs) Positioning Axis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CX3CL1 protein highest in pelvis (CX3CL1 reporter mouse); positions phagocytic macrophages at the ascending-UPEC entry site; MNPd is CX3CR1-negative and therefore excluded."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kidney_cxcl8_cxcr1_2_pelvic_neutrophil_recruitment_axis",
+    "path": "wiki/features/kidney_cxcl8_cxcr1_2_pelvic_neutrophil_recruitment_axis.md",
+    "action": "create",
+    "title": "Pelvic Epithelium CXCL1-3/5-6/8 → CXCR1/2 Neutrophil Recruitment Axis (UPEC-inducible)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Some CXCL2/CXCL3 also from principal cells; CXCL8 baseline higher in medulla/pelvis and rises with UPEC; murine Cxcl1/Cxcl2 rise after UPEC; LysM-GFP/CD11b+ neutrophils accumulate in PE; absent in fetal distal nephron/PE."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_kidney_immune_emergence_clock",
+    "path": "wiki/features/fetal_kidney_immune_emergence_clock.md",
+    "action": "create",
+    "title": "Fetal Kidney Immune Emergence Clock (macrophages/DCs 7-8 PCW → monocytes/T/NK 9 PCW → B cells 12 PCW; CD4>CD8)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "MPhage1 (F4/80hi, yolk-sac-like, M2-skewed) dominates 7-10 PCW; MPhage2 (pro-inflammatory) increases later; cDC2>cDC1; proliferating subsets of MPhage1, cDC2, monocytes, B and NK detected."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "fetal_immune_functional_immaturity_kidney",
+    "path": "wiki/features/fetal_immune_functional_immaturity_kidney.md",
+    "action": "create",
+    "title": "Fetal Kidney Immune Functional Immaturity (unswitched B cells; low GZMH/reduced TCR signalling in CD8 T; low NK cytotoxicity; low monocyte M1 score; low DC HLA-DRA)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fetal epithelium also lacks antimicrobial/innate-immune genes — the renal antimicrobial barrier and AMP programme are post-natally acquired."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kidney_cd4_t_absent_polarization_program_caveat",
+    "path": "wiki/features/kidney_cd4_t_absent_polarization_program_caveat.md",
+    "action": "create",
+    "title": "Caveat — No Defined CD4+ T-Cell Polarization Programme in Kidney (Th1/Th2/Th17 taxonomy does not transfer from gut/lung)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Negative result: adult kidney CD4 T cells show no clear cytokine/transcription-factor polarization module; constrains cross-organ T-cell subset transfer."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "kidney_tissue_resident_lymphoid_hobit_blimp1_program",
+    "path": "wiki/features/kidney_tissue_resident_lymphoid_hobit_blimp1_program.md",
+    "action": "create",
+    "title": "Kidney Tissue-Resident Lymphocyte Signature (Hobit/ZNF683 + Blimp1/PRDM1-associated; shared across T, NK/NKT, B)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Indicates genuine tissue residency rather than blood contamination; mass cytometry on flushed kidneys used to exclude intravascular cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kidney_nk_nkt_gd_t_mait_like_compartment",
+    "path": "wiki/cell_identities/kidney_nk_nkt_gd_t_mait_like_compartment.md",
+    "action": "create",
+    "title": "Kidney NK/NKT Cluster with γδ TCR+ and MAIT-Like Cells (unconventional T/NK admixed compartment)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "Includes γδ TCR+ cells and MAIT-like markers (KLRB1/SLC4A10-type); express tissue-residency program."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "pseudodepth_spatial_inference_kidney_biopsy",
+    "path": "wiki/assays/pseudodepth_spatial_inference_kidney_biopsy.md",
+    "action": "create",
+    "title": "Pseudodepth Spatial Inference from Kidney Biopsy Sampling Depth (cortex → medulla → pelvis proxy) + Flushed-Kidney Mass Cytometry Validation",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Pseudodepth is inferred, not physically measured; mass cytometry on flushed adult kidneys (n=3) minimises intravascular contamination and confirms scRNA-seq clusters at protein level."
+  }
+]

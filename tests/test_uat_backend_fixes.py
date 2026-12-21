@@ -457,37 +457,40 @@ def test_p2_1_l1_skips_frontmatter_fences_and_metadata_lines_with_real_line_numb
     tmp_path: Path,
 ) -> None:
     root = _init_repo(tmp_path)
-    schema_text = Path(r"D:\GitHub\CellWiki\schema.md").read_text(encoding="utf-8")
+    schema_text = (Path(__file__).resolve().parents[1] / "schema.md").read_text(encoding="utf-8")
     (root / "schema.md").write_text(schema_text, encoding="utf-8", newline="\n")
-    marker_dir = root / "wiki" / "marker_genes"
-    marker_dir.mkdir(parents=True, exist_ok=True)
-    (marker_dir / "VEGFA.md").write_text(
-        "---\nentity_type: marker_gene\ngene_symbol: VEGFA\ngene_name: vascular endothelial growth factor A\n"
-        "evidence_tier: 1\nsources: [s1]\nspecificity: VEGFA tumor --- marker\nsource_count: 1\n---\n\n"
-        "# VEGFA\n\n> Summary.\n\n## References\n\n- s1\n",
+    ci_dir = root / "wiki" / "cell_identities"
+    ci_dir.mkdir(parents=True, exist_ok=True)
+    page_path = ci_dir / "s100b_glial.md"
+    page_path.write_text(
+        "---\nid: s100b_glial\ntype: cell_identity\ngranularity: cell_type\n"
+        "title: S100B Glial Cell\naliases: [\"S100B --- calcium binding\"]\n"
+        "core_signature:\n  rna: { pos: [S100B] }\n---\n\n"
+        "# S100B Glial Cell\n\n"
+        "> Summary with +S100B[r1].\n\n"
+        "```yaml\nignored_link: [[ignored_in_fence]]\n```\n\n"
+        "## Contexts\n\n"
+        "### Homo sapiens · Nerve (normal)\n"
+        "- **RNA**: +S100B[r1]\n\n"
+        "## Distinguishing\n\n"
+        "- Distinct from [[uncreated_neighbor]][r1].\n\n"
+        "## References\n\n"
+        "- [r1] Author (2025). Title. Cell. | year: 2025 | if: 40.0 | weight: 39.0\n\n"
+        "## Notes\n\n"
+        "- Regression check for frontmatter delimiter, code fences, and real file line numbers.\n",
         encoding="utf-8",
         newline="\n",
     )
-    (marker_dir / "S100B.md").write_text(
-        "---\nentity_type: marker_gene\ngene_symbol: S100B\ngene_name: S100B --- calcium binding\n"
-        "evidence_tier: 1\nsources: [s1]\nspecificity: VEGFA schwann\nsource_count: 1\n---\n\n"
-        "# S100B\n\n> Summary mentioning VEGFA.\n\n"
-        "```yaml\npositive_markers: [VEGFA]\n```\n\n"
-        "specificity: VEGFA bare metadata\n\n"
-        "Prose mentioning VEGFA plainly.\n\n"
-        "## References\n\n- s1\n",
-        encoding="utf-8",
-        newline="\n",
-    )
-    report = inspect_projection(root, changed_paths=["wiki/marker_genes/S100B.md"])
-    l1 = [i for i in report["issues"] if i.get("type") == "missing_wikilink"]
-    assert len(l1) == 1
+    report = inspect_projection(root, changed_paths=["wiki/cell_identities/s100b_glial.md"])
+    assert report["error_count"] == 0, report["issues"]
+    l1 = [i for i in report["issues"] if i.get("type") == "broken_wikilink"]
+    assert len(l1) == 1, l1
     expected_line = next(
         idx
-        for idx, ln in enumerate((marker_dir / "S100B.md").read_text(encoding="utf-8").splitlines(), start=1)
-        if "Prose mentioning VEGFA plainly." in ln
+        for idx, ln in enumerate(page_path.read_text(encoding="utf-8").splitlines(), start=1)
+        if "[[uncreated_neighbor]]" in ln
     )
-    assert l1[0]["locator"] == f"wiki/marker_genes/S100B.md:{expected_line}"
+    assert l1[0]["locator"] == f"wiki/cell_identities/s100b_glial.md:{expected_line}"
 
 
 def test_p2_3_and_p2_4_live_usage_and_multiturn_paragraph_breaks(tmp_path: Path) -> None:

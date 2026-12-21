@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "cell_identity",
+    "page_id": "intestinal_stem_cell_lgr5",
+    "path": "wiki/cell_identities/intestinal_stem_cell_lgr5.md",
+    "action": "update",
+    "title": "Intestinal Stem Cell (Lgr5+) — resolved into ISC-I (MHCII-lo quiescent stem-like), ISC-II (MHCII+ proliferative intermediate) and ISC-III (MHCII+ proliferative, most differentiated); non-conventional MHCII+ APCs",
+    "cl_id": "CL:0002250",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Biton 2018: all subsets Lgr5+ Olfm4+; ISC-I MHCII-lo/Ki67-low, expands with IL-10/Tregs and in nude/TCRb-KO; ISC-II/III MHCII+ (CD74, H2-Ab1, H2-Aa, Sectm1a/b), present DQ-Ova antigen, activate OTII Th (IL-2 ~3x EpCAM+GFP-; proliferation 65.8% vs 89.5% DC); ISC-III lost in MHCIIΔgut. Distribution equal across duodenum/jejunum/ileum."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "isc_mhcii_pos_proliferative_isc2_isc3",
+    "path": "wiki/cell_identities/isc_mhcii_pos_proliferative_isc2_isc3.md",
+    "action": "create",
+    "title": "MHCII+ Proliferative Lgr5+ ISC State (ISC-II / ISC-III; CD74+ H2-Ab1+ H2-Aa+ Sectm1a+ Sectm1b+) — Epithelial Non-Conventional Antigen-Presenting Stem Cell",
+    "cl_id": "CL:0002250",
+    "cl_hint": null,
+    "parent": "intestinal_stem_cell_lgr5",
+    "notes": "Biton 2018: the MHCII+ Lgr5+ ISC compartment. ISC-II intermediate on pseudotime, expanded in MHCIIΔgut and Foxp3-DTR; ISC-III most differentiated, significantly reduced in MHCIIΔgut, increased in Foxp3-DTR and in Salmonella/H. polygyrus infection. Functional APC: ~10% of EpCAM+ DQ-Ova+ (vs ~40% DC), DQ-Ova+ cells stem-signature enriched; OTII co-culture IL-2 ~3-fold EpCAM+GFP-, proliferation 65.8%; MHCII-dependent (absent in MHCIIΔISC)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "isc_mhcii_neg_quiescent_isc1",
+    "path": "wiki/cell_identities/isc_mhcii_neg_quiescent_isc1.md",
+    "action": "create",
+    "title": "MHCII-lo/− Quiescent Stem-Like ISC (ISC-I; Ki67-low, earliest on stem→differentiation pseudotime)",
+    "cl_id": "CL:0002250",
+    "cl_hint": null,
+    "parent": "intestinal_stem_cell_lgr5",
+    "notes": "Biton 2018: poorly proliferative, most stem-like by Haghverdi diffusion-map pseudotime; expands in IL-10-treated organoids and T-cell-deficient mice (B6 nude +52.5% ISC fraction; TCRb KO +35.0%); reduced in Foxp3-DTR and in Salmonella/H. polygyrus infection."
+  },
+  {
+    "page_type": "context",
+    "page_id": "biton2018_th_cytokine_isc_organoid_coculture",
+    "path": "wiki/contexts/biton2018_th_cytokine_isc_organoid_coculture.md",
+    "action": "create",
+    "title": "Biton 2018 Mouse Small-Intestinal IEC/ISC & LP-CD45 scRNA-seq + Th-Cytokine Organoid Co-Culture System (EPCAM+ FACS sort, 1,522 IECs; LP CD45+ 24,649 cells; OTII coculture; DQ-Ova; MHCIIΔgut/MHCIIΔISC/Foxp3-DTR/nude/TCRb-KO)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Assays: Seurat scRNA-seq on FACS-sorted EpCAM+ IECs and LP CD45+ cells; polarized Th1/Th2/Th17/Treg co-culture and recombinant IL-10/IL-22/IL-13/IL-17A/IFNγ on organoids; OTII Th co-culture IL-2 + proliferation; DQ-Ova processing; organoid clonogenicity day-3; IFA/RNA in situ Lgr5/Olfm4/MHCII/Ki67; intravital imaging."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "isc_mhcii_antigen_presentation_th_activation",
+    "path": "wiki/features/isc_mhcii_antigen_presentation_th_activation.md",
+    "action": "create",
+    "title": "Epithelial MHCII Antigen Presentation on Lgr5+ ISCs Mediates Th-Cell Activation (MHCII-dependent OTII IL-2 ~3-fold, proliferation 65.8% vs 89.5% DC vs 32.6% EpCAM+GFP−; DQ-Ova processed antigen)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: Lgr5-GFP+ ISCs co-cultured with Ova peptide + naive OTII Th cells; requires MHCII, abolished in MHCIIΔISC. Caveat: DQ-Ova assay used EpCAM+ (not Lgr5-GFP+) due to GFP/fluorophore overlap; Lgr5-GFP mosaic; ex vivo Th polarization imperfect (Th2 <20% IL-4/IL-13+)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "isc_mhcii_axis_hpolygyrus_tuft_remodeling_clearance",
+    "path": "wiki/features/isc_mhcii_axis_hpolygyrus_tuft_remodeling_clearance.md",
+    "action": "create",
+    "title": "Epithelial MHCII–H. polygyrus Axis: MHCII required for helminth-driven tuft-cell expansion and worm clearance (MHCIIgut−/−/MHCIIΔISC → little/no tuft expansion, ↑Lgr5, worm burden 66±12.46 vs 16.17±5.94, p<0.005)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018; also α-MHCII blockade (vs α-IgG) ↓tuft proportion, ↑ISC proportion; MHCIIgut−/− post-infection: +61.6% DCs (not baseline), only DCs/macrophages affected among immune subsets. Caveat: α-MHCII antibody cannot exclude indirect APC effects."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "treg_il10_isc_selfrenewal_feedback_axis",
+    "path": "wiki/features/treg_il10_isc_selfrenewal_feedback_axis.md",
+    "action": "create",
+    "title": "Treg–IL-10 ISC Self-Renewal Feedback Axis (Tregs = major LP IL-10 source; IL-10 → ISC expansion, stem-like pseudotime, ↑clonogenicity)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: LP scRNA-seq identifies Tregs as the dominant IL-10 source; IL-10-treated organoids expand ISCs and ↑clonogenicity. Opposed by Th1/Th2/Th17 cytokines (IFNγ, IL-13, IL-17A) which ↓ISC pool and ↑TA/differentiated pseudotime; IL-22 separately ↑enterocytes and organoid growth."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "th_cytokine_isc_differentiation_lineage_skew",
+    "path": "wiki/features/th_cytokine_isc_differentiation_lineage_skew.md",
+    "action": "create",
+    "title": "Th Cytokine-Driven ISC Differentiation & Lineage Skewing (Th1/IFNγ → ↑Paneth genes + IEC MHCII; Th2/IL-13 → ↑tuft, ↓Paneth/goblet, ↓clonogenicity; IL-17A → ↓ISC, ↑TA)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: IEC/ISC express receptors for IFNγ, IL-13, IL-4, IL-17A, IL-10rb, IL-22 (IL-10ra low, bulk qPCR only); low-dose IFNγ (0.5 U/mL) alone insufficient for IEC MHCII up-regulation. Model: ISC–Th/MHCII axis titrates luminal inflammatory signal with Treg negative feedback."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "foxp3_dtr_treg_depletion_aberrant_iec_differentiation",
+    "path": "wiki/features/foxp3_dtr_treg_depletion_aberrant_iec_differentiation.md",
+    "action": "create",
+    "title": "Treg Depletion (Foxp3-DTR, DT 4–7 d) → ↓ISC pool (−66.3% by clustering), ↓Lgr5 in situ, ↑ISC-II/III, ↑TA/enterocyte progenitors, ↑tuft, ↑goblet, ↓mature enterocytes; no major gut inflammation",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: ↑proliferation incl. ISCs and Ki67+ ISCs; ↑Th cells in MLN, LP and near crypt Lgr5+ ISCs; ↑MHCII+ ISC-II/III and ↓MHCII− ISC-I."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tcell_deficiency_isc_expansion_nude_tcrb_ko",
+    "path": "wiki/features/tcell_deficiency_isc_expansion_nude_tcrb_ko.md",
+    "action": "create",
+    "title": "T-Cell Deficiency Expands the Lgr5+ ISC Pool (B6 nude +52.5% ISC fraction, n=2, 2,967 IECs; TCRβ KO +35.0% ISC pool, n=2, 9,488 IEC profiles; ISC markers 56/1,804 upregulated)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: also ↑TA and ↑enteroendocrine (nude), ↑goblet and ↑Lgr5 mRNA in situ (TCRb KO), ↓enterocyte progenitors in both."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "mhcii_gut_ablation_isc_expansion_model",
+    "path": "wiki/features/mhcii_gut_ablation_isc_expansion_model.md",
+    "action": "create",
+    "title": "Epithelial MHCII Ablation Models — MHCIIΔgut (H2-Ab1fl/fl × Villin-Cre-ERT2, 10 d Tam): +17.6% ISC proportion, +30.3% Lgr5+ cells, ↓crypt LP CD4+ T cells, ↑ISC-II/↓ISC-III; MHCIIΔISC (Lgr5-GFP-CreERT2): ↑Lgr5-GFP+ ISCs, LP CD11c+ retain MHCII",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: validated by Lgr5/Olfm4 in situ (MHCIIΔgut) and FACS/IFA (MHCIIΔISC); no OTII activation in MHCIIΔISC co-culture; ΔISC crosses mosaic — immune profiling not performed."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "salmonella_hpolygyrus_isc_state_shift",
+    "path": "wiki/features/salmonella_hpolygyrus_isc_state_shift.md",
+    "action": "create",
+    "title": "Infection-Induced ISC State Shift — Salmonella (Th1) and H. polygyrus (Th2, 200 L3): ↓ISC-I program, ↑ISC-II/ISC-III, ↑MHCII, mild ↓pan-stem; Salmonella ↑Paneth, H. polygyrus ↑tuft",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: S. Typhimurium SL1344 (10^8 cells) vs H. polygyrus; both shift the same stem state axis; H. polygyrus + α-MHCII blockade ↓tuft proportion and ↑ISC proportion."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "epithelial_dq_ova_antigen_processing_flow",
+    "path": "wiki/assays/epithelial_dq_ova_antigen_processing_flow.md",
+    "action": "create",
+    "title": "DQ-Ova Antigen-Processing Flow Assay on EpCAM+ IECs (~10% DQ-Ova+ vs ~40% of DCs; DQ-Ova+ cells enriched for stem signature)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018. Caveat: performed on EpCAM+ (not Lgr5-GFP+) due to GFP/DQ-Ova fluorescence overlap."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "otii_th_coculture_il2_proliferation",
+    "path": "wiki/assays/otii_th_coculture_il2_proliferation.md",
+    "action": "create",
+    "title": "Naïve OTII Th-Cell Co-Culture with Lgr5-GFP+ ISCs (Ova peptide; IL-2 secretion and T-cell proliferation readout; MHCII-dependent)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: IL-2 ~3-fold higher than EpCAM+GFP- (DCs ~21-fold); proliferation 65.8% (ISC) vs 89.5% (DC) vs 32.6% (EpCAM+GFP−); abolished in MHCIIΔISC ISCs."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "organoid_cytokine_clonogenicity_assay",
+    "path": "wiki/assays/organoid_cytokine_clonogenicity_assay.md",
+    "action": "create",
+    "title": "Intestinal Organoid Cytokine/T-Cell Co-Culture + Clonogenicity Assay (day-3 post-reseed, n=6/group; IL-10, IL-22, IL-13, IL-17A, IFNγ, polarized Th1/Th2/Th17/Treg)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: IL-10 ↑clonogenicity and stem-like pseudotime; IL-13 ↓clonogenicity and ↑tuft; IL-22 ↑enterocyte numbers and organoid growth; caveat: organoids do not fully diverge goblet/Paneth lineages."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "isc_pseudotime_isc1_isc2_isc3_diffusion_map",
+    "path": "wiki/features/isc_pseudotime_isc1_isc2_isc3_diffusion_map.md",
+    "action": "create",
+    "title": "ISC Stem→Differentiation Pseudotime Axis (Haghverdi diffusion maps) ordering MHCII-lo ISC-I → MHCII+ ISC-II → MHCII+ ISC-III",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: pseudotime position is the axis along which IL-10/Treg (stem-like) vs Th1/Th2/Th17 cytokines (differentiated) act; integrates with IFA, FACS and in situ Lgr5/Olfm4."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "isc_sectm1a_sectm1b_noncanonical_costimulation",
+    "path": "wiki/features/isc_sectm1a_sectm1b_noncanonical_costimulation.md",
+    "action": "create",
+    "title": "Non-Canonical Co-Stimulatory Ligands on MHCII+ ISCs (Sectm1a / Sectm1b) alongside canonical MHCII machinery (CD74, H2-Ab1, H2-Aa)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Biton 2018: present in WT mouse ISCs by FACS/IFA, absent in constitutive MHCII-KO; proposed to support epithelial Th-cell activation in the absence of classical B7 costimulation."
+  }
+]

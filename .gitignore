@@ -74,8 +74,8 @@ output/playwright/
 
 
 
-# Agent design and doc files
-docs/
+# Private local design and architecture repos (public docs/ is tracked in root)
+internal-docs/
 design/
 HANDOFF.md
 
@@ -87,3 +87,51 @@ data/ingest/
 
 # Agent evaluation run logs (local Inspect AI .eval artifacts)
 evals/logs/
+
+# In-project knowledge store (IPKS) - agent-facing docs, never committed
+.in-project-knowledge-store/
+
+# Additional AI agent scratch dirs (upstream already covers .claude/, .zcode/,
+# .superpowers, .workbuddy/, .dsh-vision-toolkit/)
+.dsh/
+.codex/
+.cursor/
+.gemini/
+.aider*
+.continue/
+.openhands/
+.windsurf/
+
+# CellWiki v3 corpora, raw data, logs, ontology raw source, and audit artifacts
+data/cell_ontology/
+data/audit_*/
+data/eMDs/*
+!data/eMDs/Angelidis_2019_NatCommun/
+!data/raw/
+data/raw/*
+!data/raw/pdfs/
+data/raw/pdfs/*
+!data/raw/pdfs/Angelidis_2019_NatCommun.pdf
+!data/raw/web/
+data/raw/web/*
+!data/raw/web/Angelidis_2019_NatCommun.xml
+data/raw/AllenBrain/
+!data/raw/references_list.csv
+data/*.log
+data/*.pid
+data/*_ingest_log.jsonl
+logs/
+*.log
+
+# Private/project-specific batch ingestion & audit scripts (kept local-only)
+scripts/batch_ingest_woab.py
+scripts/build_emds.py
+scripts/ingest_allen_brain.py
+scripts/synonym_merge_audit.py
+
+# Tracked clean snapshots of audited CellWiki-woAB & CellWiki-wAB knowledge bases
+# (re-included explicitly because global `wiki/` and `raw/` rules match at any depth)
+!data/CellWiki-woAB/wiki/
+!data/CellWiki-woAB/raw/
+!data/CellWiki-wAB/wiki/
+!data/CellWiki-wAB/raw/

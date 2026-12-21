@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_t_cell_atlas_zheng2021",
+    "path": "wiki/contexts/pan_cancer_t_cell_atlas_zheng2021.md",
+    "action": "create",
+    "title": "Pan-Cancer Tumor-Infiltrating T Cell Atlas (Zheng 2021; 397,810 T cells, 316 donors, 21 cancer types; tumor/normal/blood; 17 CD8 + 24 CD4 metaclusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Integrates 46.4% newly sequenced with published scRNA-seq; minicluster + Harmony; paired TCR for 168,901 cells / 92,533 clonotypes / 87 donors / 15 cancers (53.9% clonal, 14,631 expanded); STARTRAC, Monocle3, RNA velocity, diffusion maps, SCENIC, NicheNet; BCC scATAC reanalysis. Treatment-naive composition: CD8 blood n=46/normal n=82/tumor n=197; CD4 blood n=15/normal n=51/tumor n=163."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_terminal_tex_entpd1_tox",
+    "path": "wiki/cell_identities/cd8_t_terminal_tex_entpd1_tox.md",
+    "action": "create",
+    "title": "Terminal Exhausted CD8+ T Cell (TOX+ TIGIT+ CTLA4+ TNFRSF9+ ENTPD1+, effector IFNG/GZMB retained)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2021 CD8.c12 terminal Tex; ~0.04 pan-cancer CD8 frequency; highest in ESCA (median 26.64% of CD8), barely detectable in MM (0.15%), ANOVA P=0.00072, PVE 13.1%; IFNG/GZMB effector potential retained; MYO1E/MYO7A; cancer-preferential IL26/IL17A/RORC; FOXP3 or KIR2DL3/TXK variants in ovarian cancer sharing TCRs with CXCL13+ Tex; most tumor-enriched Tex endpoint."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_gzmk_tex_transitional",
+    "path": "wiki/cell_identities/cd8_t_gzmk_tex_transitional.md",
+    "action": "create",
+    "title": "GZMK+ Transitional Exhausted CD8+ T Cell (GZMK+ Tex, dominant bridge to terminal Tex)",
+    "cl_id": "CL:0002056",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2021 CD8.c11; ~0.02 pan-cancer frequency; strongest pTrans to terminal Tex (0.32) vs 0.15 ZNF683+CXCR6+ Trm, 0.09 GZMK+ early Tem, 0.08 OXPHOS- Tex, 0.055 TCF7+ Tex; connects P1 (GZMK) and terminal Tex; tumor-enriched; ancestry of pTRT clonotypes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_oxphos_low_tex",
+    "path": "wiki/cell_identities/cd8_t_oxphos_low_tex.md",
+    "action": "create",
+    "title": "OXPHOS-Low Exhausted CD8+ T Cell (OXPHOS- Tex, metabolic-dysfunction Tex state)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2021 CD8.c13; ~0.02 pan-cancer frequency; tumor-preferring; moderate proliferation with low expansion; low transition to terminal Tex (0.08); distinct metabolic axis of exhaustion."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_tcf7_stem_like_tex",
+    "path": "wiki/cell_identities/cd8_t_tcf7_stem_like_tex.md",
+    "action": "create",
+    "title": "TCF7+ Stem-Like Exhausted CD8+ T Cell (TCF7-high, HAVCR2/LAG3-low, CCR7/SELL+ lymph-node homing)",
+    "cl_id": "CL:0002056",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2021 rare TCF7+ Tex (~0.02); high TCF7, lower HAVCR2/LAG3; CD200, GNG4, IGFBP4, IGFL2, CCR7, SELL; higher TOX/PDCD1/TIGIT/CTLA4 than CXCR5+/TCF7+ GZMK+ early Tem (committed stem-like); strong transition with NME1+ T; pTrans 0.055 to terminal Tex."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_tc17_mait_tcr",
+    "path": "wiki/cell_identities/cd8_t_tc17_mait_tcr.md",
+    "action": "create",
+    "title": "Tc17 CD8+ T Cell (IL17A+ RORC+; ~half semivariant MAIT TCR-alpha, pan-cancer 0.08)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2021 CD8.c16; ~half MAIT TCR-alpha, both MAIT and non-MAIT Tc17 express type-17 genes; MAIT-TCR-alpha+ Tex shows exhaustion + partial Tc17 signature (Tc17-derived); liver enriched for Tc17; Tc17/Th17 module enriched in C4 type (BCC, HCC); CD8 Tc17 co-modular with CD4 Th17; pretreatment Tc17 higher in melanoma ICB responders."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_nme1_hyperproliferative",
+    "path": "wiki/cell_identities/cd8_t_nme1_hyperproliferative.md",
+    "action": "create",
+    "title": "NME1+ Hyper-Proliferative T Cell (extreme proliferation index ~0.48, moderate expansion)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Zheng 2021 NME1+ T (~0.02 CD8 and CD4); unusually high proliferation index (~0.48) despite moderate expansion; strong transition with TCF7+ Tex; possible TCF7-independent exhaustion route; CD4 counterparts NME1+CCR4+ T and NME1+CCR4- T."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_treg_tnfrsf9_activated_hivep1",
+    "path": "wiki/cell_identities/cd4_t_treg_tnfrsf9_activated_hivep1.md",
+    "action": "create",
+    "title": "Activated TNFRSF9+ Regulatory T Cell (Zheng pan-cancer; HIVEP1 late-phase TF, CAMK1+ IGF2R+ IL15RA+, most abundant tumor CD4 state)",
+    "cl_id": "CL:0000815",
+    "cl_hint": null,
+    "parent": "cd4_treg",
+    "notes": "Zheng 2021 CD4.c20; most abundant CD4 population in tumors, significantly lower in blood/normal (P<0.01); signature CAMK1, IGF2R, IL15RA, IFNAR2, TOP1, TGIF2, HIVEP1 plus SELL, BCL3, TNFRSF4, TNFRSF9, ID3, IL21R, VDR; HIVEP1 master TF of 143 targets in late activation (FOXP3/BATF early); top regulons SOX4(+) 0.63, HIVEP1(+) 0.58, IRF4(+) 0.55; FAT1 mutation positively associated (est 14.0, CI 2.2-25.7, adj R2=0.26, P=0.02); pTRT-enriched; C1/C2-defining."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd4_t_tfh_ifng_th1",
+    "path": "wiki/cell_identities/cd4_t_tfh_ifng_th1.md",
+    "action": "create",
+    "title": "IFNG+ Tfh/Th1 CD4+ T Cell (CD4.c17; CXCR5+ pre-Tfh -> IL21+ Tfh -> IFNG+ Tfh/Th1; RUNX3/TP73 regulons)",
+    "cl_id": "CL:0000545",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "Zheng 2021 CD4.c17; transition raises IFNG/GZMB/PRF1 (FDR<0.01 GAM); RUNX3 rises at density peak, TP73 earlier in pseudotime, TP73 regulon specific; only metacluster strongly correlated with TMB (FDR<0.001, PVE>26.3%, TCGA-validated); IL21+ Tfh associated with BMI (PVE>20%); tumor-enriched; pTRT state; shares 18-TF/325-gene module with terminal Tex and TNFRSF9+ Treg."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_trm_znf683_cxcr6",
+    "path": "wiki/cell_identities/cd8_t_trm_znf683_cxcr6.md",
+    "action": "create",
+    "title": "Tissue-Resident Memory CD8+ T Cell (Trm, ZNF683+/CXCR6+/ITGAE+)",
+    "cl_id": "CL:0000905",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Reuse existing ID. Zheng 2021 resolves ZNF683+CXCR6+ Trm (CD8.c10, pan-cancer 0.15) as P2 exhaustion origin vs ZNF683+CXCR6- Tm (0.06); negatively correlated with terminal Tex; Trm-high types C3-C8 have better survival (pan-cancer HR 0.66); enriched in ICB responders (Fisher P=0.025)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_isg15",
+    "path": "wiki/cell_identities/cd8_t_isg15.md",
+    "action": "update",
+    "title": "ISG15+ Interferon-Stimulated CD8+ T Cell (CD8T_ISG15)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "Reuse existing ID. Zheng 2021 CD8.c15: not an independent lineage but a mixture of Tem/Trm and other states in an IFN-responsive activation state; ~0.05 pan-cancer; sits between non-exhausted and exhausted (pTrans ~0.10 with terminal Tex); clonotypes shared with ZNF683+CXCR6+ Trm/GZMK+ Tex and terminal Tex; tumor-enriched; part of three-ISG-metacluster correlated module; type I IFN ligand axis top NicheNet signal."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cd8_exhaustion_two_path_trajectory",
+    "path": "wiki/features/cd8_exhaustion_two_path_trajectory.md",
+    "action": "create",
+    "title": "CD8+ Exhaustion Two-Path Trajectory (P1 GZMK route vs P2 ZNF683+ Trm route to terminal Tex; ISG+ as pre-exhaustion bridge)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "P1: Tn -> IL7R+ Tm -> GZMK+ early Tem -> GZMK+ Tem -> GZMK+ Tex -> terminal Tex. P2: Tn -> IL7R+ Tm -> ZNF683+CXCR6+ Trm -> terminal Tex. Both co-occur within individual tumors but with cancer-type preference in path usage; 11/12 strongly TCR-sharing cancer types show terminal Tex pTrans with P1/P2 members; ISG+ state lies between (pTrans ~0.10); non-canonical transitions: terminal Tex <-> KIR+TXK+ NK-like (pancreatic), terminal Tex <-> Tc17 (breast), KIR2DL3+ -> CXCL13+ (ovarian). Path-distinct TFs: BHLHE40/ZBTB32 late P1; STAT1/IKZF3 late P2; shared TOX/RBPJ/ETV1."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "exhaustion_shared_module_tf_igf_niche",
+    "path": "wiki/features/exhaustion_shared_module_tf_igf_niche.md",
+    "action": "create",
+    "title": "Exhaustion-Brutal Shared 18-TF Module (TOX/RBPJ/PRDM1/VDR) & Niche Ligands TGFB1 / IFNB1 / IL23A / IL15",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "18 TFs shared among terminal Tex, TFH/Th1, and TNFRSF9+ Treg: CREM, CTNNB1, ETV7, EZH2, HIVEP1, HNRNPK, IFI16, KDM5B, PRDM1, PTTG1, RBPJ, SUB1, TOX, TOX2, TRPS1, VDR, ZBED2, ZNF282 (325 shared genes). Top universal Tex TFs: RBPJ 0.82, TOX 0.78, ZBED2 0.75, TOX2 0.65, VDR 0.60, BATF 0.52, IKZF4 0.48, PRDM1 0.48, STAT3 0.42, IFI16 0.35; TOX significant in all cancers. Terminal Tex regulons: NR5A2 0.49, SOX4 0.47, ETV1 0.44, IRF5 0.41, GATA3 0.39, RXRA 0.36, ARID5B 0.34, TRPS1 0.31, FOXP3 0.28, MYB 0.26. SOX4 downstream of TGF-beta, likely drives ENTPD1; FOXP3 regulon significant in 47% of cancers. NicheNet: type I IFN top for ISG+ metaclusters; TGFB1 shared Tex/TFH-Th1 inducer; IFNB1 shared Treg/Tex/TFH-Th1; IL23A/IL15 induce RORC/type-17 in Th17 and Tc17. Correlated modules: three ISG+ metaclusters; four Tex + TFH/Th1 + TNFRSF9+ Treg."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "t_cell_immunotype_c1_c8_tex_trm_axis",
+    "path": "wiki/features/t_cell_immunotype_c1_c8_tex_trm_axis.md",
+    "action": "create",
+    "title": "Pan-Cancer T Cell Immune Typing (C1-C8; Tex^hi Trm^lo vs Tex^lo Trm^hi) — Survival HR 0.66 & ICB Response Axis",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Eight composition types collapsing to two axes. C1 high terminal Tex + highest TNFRSF9+ Treg (nearly half of ESCA and NPC tumors); C2 high terminal Tex, lower TNFRSF9+ Treg (>half of melanomas); C3-C8 Trm-high with C7 naive, C8 naive-enriched, C6 Temra-enriched, C4 Tc17/Th17-enriched (BCC, HCC), C5 low TNFRSF9+ Treg (THCA/UCEC enriched C3). Survival (Cox age/gender/stage-adjusted): pan-cancer HR=0.66 (0.49-0.88) p=0.0048 FDR<0.05 for Tex^lo Trm^hi; favorable KIRP 0.18, KIRC 0.25, ACC 0.3, LIHC 0.3, SKCM 0.45, MESO 0.6, LUAD 0.65; unfavorable STAD 1.5, LUSC 1.3, CRC 1.2. Melanoma anti-PD-1: responders lower terminal Tex, higher naive T, enriched Tex^lo Trm^hi (Fisher P=0.025); two significant state contrasts p=0.0092 and p=0.037. Cancer type dominates composition PVE~13%; age/gender/stage not tightly associated."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "tmb_bmi_fat1_tcell_composition_correlates",
+    "path": "wiki/features/tmb_bmi_fat1_tcell_composition_correlates.md",
+    "action": "create",
+    "title": "Tumor-Intrinsic & Systemic Correlates of T Cell Composition (TMB~TFH/Th1, BMI~IL21+ Tfh, FAT1~TNFRSF9+ Treg)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TFH/Th1 frequency is the only metacluster strongly correlated with TMB (FDR<0.001, PVE>26.3%), validated in TCGA bulk. IL21+ Tfh frequency associates with BMI (PVE>20%). FAT1 mutation positively associates with TNFRSF9+ Treg frequency (estimate 14.0, CI 2.2-25.7, adjusted R2=0.26, P=0.02), hypothesized mediation via FAT1-Hippo-YAP1 pathway dysfunction. For FAT1 mutation see 'FAT1' (disease)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "potentially_tumor_reactive_t_cell_ptrt_definition",
+    "path": "wiki/features/potentially_tumor_reactive_t_cell_ptrt_definition.md",
+    "action": "create",
+    "title": "Potentially Tumor-Reactive T Cell (pTRT) Definition & Compartmentalization (TCR-sharing with expanded TILs; Tex/Treg-dominant in tumor, Temra-dominant in blood)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Defined as clonotype-sharing cells with expanded TILs showing high TCR signaling or proliferation. Most frequent pTRT states: CD8+ terminal Tex and CD4+ TNFRSF9+ Treg, plus GZMK+ Tex and ISG+ states; ancestry from ZNF683+ Trm/GZMK+ Tex clonotypes. Temra may harbor tumor-specific TCRs and dominate blood pTRTs (systemic response) with low proliferation; cancer patients have more blood CD8+ Temra than healthy donors; Temra highest STARTRAC migration index. FAT1 mutation axis noted in immunotype feature."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "harmony_minicluster_batch_integration",
+    "path": "wiki/assays/harmony_minicluster_batch_integration.md",
+    "action": "create",
+    "title": "Minicluster + Harmony Batch Integration & STARTRAC/Monocle3/NicheNet Pan-Cancer T Cell Pipeline",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Overclustering into 'miniclusters' followed by Harmony batch correction yields 17 CD8+ and 24 CD4+ metaclusters shared by >=80% of cancer types. Downstream: STARTRAC (expansion, migration, pTrans indices), Monocle3, RNA velocity, diffusion maps, SCENIC regulon specificity, NicheNet ligand inference, BCC scATAC reanalysis. Treatment-naive composition comparisons via two-sided Wilcoxon; cancer-type effects PVE~13%."
+  }
+]

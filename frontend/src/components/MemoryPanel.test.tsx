@@ -74,7 +74,7 @@ function payload(overrides: Record<string, unknown> = {}) {
 
 function renderPanel() {
   return render(
-    <LanguageProvider>
+    <LanguageProvider initialLanguage="zh-CN">
       <MemoryPanel />
     </LanguageProvider>,
   );

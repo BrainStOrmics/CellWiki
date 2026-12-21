@@ -6,7 +6,7 @@ from importlib import resources
 
 
 def default_schema_template() -> str:
-    """Return the canonical default v2 ``schema.md`` template for new workspaces."""
+    """Return the canonical default v3 ``schema.md`` template for new workspaces."""
     return (
         resources.files("cellwiki.templates")
         .joinpath("default_schema.md")

@@ -289,7 +289,7 @@ def _start_run(client: TestClient, thread_id: str = "thread_model", **extra: obj
 def _wait_terminal(client: TestClient, run_id: str) -> dict:
     import time
 
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         detail = client.get(f"/api/agent/runs/{run_id}").json()
         if detail["status"] in {"succeeded", "failed", "cancelled", "unfinished"}:

@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "macparland2018_human_liver_scrna_atlas",
+    "path": "wiki/contexts/macparland2018_human_liver_scrna_atlas.md",
+    "action": "create",
+    "title": "Healthy Human Liver scRNA-seq Atlas — Total Liver Homogenate, 5 NDD Donors, 10x 3' v2 (MacParland 2018; 8,444 cells, 20 clusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Caudate-lobe, in-situ HTK-flushed, unsorted total liver homogenate; 10x 3' v2; QC >=1500 UMI and hepatocyte-tolerant <=50% mito cutoff; no doublet filtering (binucleated hepatocytes, trafficking plasmablasts). Cross-species zonation correlation to Halpern 2017 + CD32B/MARCO IHC. Caveats: NDD grafts mildly inflamed; dissociation-sensitive lineages under-captured; cluster sizes != in-situ frequencies; T/NK sub-resolution."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte_periportal_zone1_scd_hmgcs1_cp",
+    "path": "wiki/cell_identities/hepatocyte_periportal_zone1_scd_hmgcs1_cp.md",
+    "action": "create",
+    "title": "Periportal (Zone 1) Hepatocyte — SCD+ HMGCS1+ CP+ CRP+ A2M+ CHI3L1+ HAL+; PCK1/CPS1/ARG1 Urea-Cycle High (MacParland cluster 5)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "hepatocyte",
+    "notes": "Most periportal hepatocyte cluster, assigned by strongest correlation to the mouse most-periportal sinusoid layer. Cholesterol/sterol biosynthesis (SCD, HMGCS1, MSMO1, ACAT2, TM7SF2, TMEM97), beta-oxidation/gluconeogenesis, active immune pathways. Zone-1 signature A2M/CHI3L1/HAL; LEPR+, ALB+, BCHE+. Zonation inferred by mouse correlation only, not confirmed by smFISH/IHC."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte_midzonal_hamp_hsd11b1_apom",
+    "path": "wiki/cell_identities/hepatocyte_midzonal_hamp_hsd11b1_apom.md",
+    "action": "create",
+    "title": "Midzonal / Interzonal Hepatocyte — HAMP-high HSD11B1+ GHR+ APOM+ APOC4-APOC2+ G6PC+ AQP9+ (MacParland cluster 1)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "hepatocyte",
+    "notes": "HAMP (hepcidin) is the hallmark midzonal mouse gene; correlates to mouse sinusoid layers 2-3 (more periportal than cluster 3). Additional markers TKFC, G0S2, PON3, C1orf53, TTC36, GOLT1A, RCAN1, FST, MCC, PLIN1, BCHE. Less proliferative than immune clusters by cell-cycle prediction."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte_central_venous_zone3_bche_aldh6a1",
+    "path": "wiki/cell_identities/hepatocyte_central_venous_zone3_bche_aldh6a1.md",
+    "action": "create",
+    "title": "Central-Venous (Zone 3) Hepatocyte — BCHE-high G6PC+ GHR+ ALDH6A1+ AR+ LINC00261+; P450 / Drug Metabolism / Wnt / Hypoxia Program (MacParland cluster 3)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "hepatocyte",
+    "notes": "Most central-venous hepatocyte cluster by strongest correlation with the mouse central-venous sinusoid layer. P450/drug metabolism, Wnt activation, hypoxia, amino-acid biosynthesis, glycolysis. Markers PLIN1, RP4-710M16.2, RP11-390F4.3, ALB+. Zonation inferred by mouse correlation only."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte_interzonal_cyp3a4_adirf_hpr",
+    "path": "wiki/cell_identities/hepatocyte_interzonal_cyp3a4_adirf_hpr.md",
+    "action": "create",
+    "title": "Putative Interzonal Hepatocyte — CYP3A4+ ADIRF+ HPR+ GSTA2+ MASP2+ NNT+ TTR+; Smallest Hepatocyte Library (MacParland cluster 15)",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "hepatocyte",
+    "notes": "Correlates to mouse sinusoid layer 4; smallest hepatocyte library size (2,707 UMI/cell). CYP3A4 and ADIRF are mouse zone-3 LCM genes. Additional markers AKR1C1, SAA4, MRPS18C, OCIAD1, APOA5. Origin and role explicitly unresolved."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "hepatocyte_afp_pos_progenitor_il6_il7_signaling",
+    "path": "wiki/cell_identities/hepatocyte_afp_pos_progenitor_il6_il7_signaling.md",
+    "action": "create",
+    "title": "AFP+ Hepatocyte — Candidate Hepatic Stem/Progenitor State, Enriched for Cell Division and IL-6/IL-7 Signaling; NOT a Discrete Cluster",
+    "cl_id": "CL:0000182",
+    "cl_hint": null,
+    "parent": "hepatocyte",
+    "notes": "AFP is expressed in every hepatocyte cluster except cluster 14, so AFP+ cells do not form a discrete progenitor cluster. AFP+ vs AFP- hepatocyte DE genes (Supp Data 5) enrich for cellular division and IL-6/IL-7 signaling. Interpretation: candidate stem/progenitor cells that are heterogeneous and LESS spatially restricted than the canal-of-Hering niche model. Useful negative result against a strict anatomic stem-cell niche."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "lsec_periportal_zone1_calcrl_ramp2_f8_cldn5",
+    "path": "wiki/cell_identities/lsec_periportal_zone1_calcrl_ramp2_f8_cldn5.md",
+    "action": "create",
+    "title": "Periportal (Zone 1) LSEC — CALCRL+ RAMP2+ F8+ PECAM1+ VWF+ CLDN5+ SOX18+ CLEC14A+ MGP+ SPARCL1+ AQP1+ (MacParland cluster 11)",
+    "cl_id": "CL:0000180",
+    "cl_hint": null,
+    "parent": "lssec_clec4g_lyve1",
+    "notes": "Most abundant endothelial cluster. Adrenomedullin-sensitive (CALCRL/RAMP2). Program: vessel development, cell-cycle arrest, cell junction, apoptosis, translation/ER targeting, TNF activation. CD32B-LOW, LYVE1-LOW, STAB2-LOW, CD14-little. Also CAV1, TM4SF1, ID1/ID3, IGFBP7, ADIRF, CTGF, CD9, C7, SRPX, GNG11, HSPG2, EMP1, PCAT-enriched genes absent. Less proliferative than immune cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "lsec_central_venous_cd32b_fcgr2b_stab2_clec4g_tolerogenic",
+    "path": "wiki/cell_identities/lsec_central_venous_cd32b_fcgr2b_stab2_clec4g_tolerogenic.md",
+    "action": "create",
+    "title": "Central-Venous (Zone 2/3) Tolerogenic Scavenger LSEC — FCGR2B (CD32B)+ LYVE1+ STAB1+ STAB2+ CLEC1B+ CLEC4G+ FCN2+ FCN3+ CCL14+ CCL23+ (MacParland cluster 12)",
+    "cl_id": "CL:0000180",
+    "cl_hint": null,
+    "parent": "lssec_clec4g_lyve1",
+    "notes": "Second most abundant endothelial cluster; VWF-low. IHC for CD32B protein confirms central-venous enrichment and limited periportal staining — the paper's strongest experimental validation of a zonated endothelial state. Innate immunity, phagocytosis, leukocyte activation, antibacterial defence. Also CRHBP, S100A13, GNG11, IFI27, OIT3, RAMP3, SGK1, DNASE1L3, LIFR, SPARC, ADGRL4, EGFL7, PCAT19, CDKN1C, RELN (zone-3 gene). CCL14/CCL23 chemokine output is a human-specific macrophage-localization axis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_non_sinusoidal_central_vein_eng_ptgds_timp3",
+    "path": "wiki/cell_identities/endothelial_non_sinusoidal_central_vein_eng_ptgds_timp3.md",
+    "action": "create",
+    "title": "Non-Sinusoidal Hepatic Endothelium (Central Vein / Portal Artery-Vein, inferred) — ENG (CD105)+ PECAM1+ VWF+ RAMP3+ INMT+ PTGDS+ TIMP3+ RNASE1+ PTPRB+ (MacParland cluster 13)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Least abundant endothelial cluster; LYVE1, STAB2 and CD32B low/absent, and zone-1-associated genes (C7, MGP, ID1, LDB2, CD9, AQP1, SOX18) depleted. Shares the cluster-11 program (translation, ER targeting, TNF activation). Anatomic assignment (central vein vs portal vessel) is inferred, not directly validated."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "kupffer_cell_marco_cd5l_vsig4_klf4_maf_tolerogenic",
+    "path": "wiki/cell_identities/kupffer_cell_marco_cd5l_vsig4_klf4_maf_tolerogenic.md",
+    "action": "create",
+    "title": "Non-Inflammatory Immunoregulatory Kupffer Cell — MARCO+ CD5L+ VSIG4+ KLF4+ MAF+ HMOX1+; Periportal (Zone 1) Enriched by IHC; Low TNF-alpha After LPS/IFN-gamma (MacParland cluster 10)",
+    "cl_id": "CL:0000863",
+    "cl_hint": null,
+    "parent": "kupffer_cell_cd163_vsig4",
+    "notes": "Long-lived sessile liver-resident macrophage; tolerogenic. MARCO is unique to this subset; MRC1 (CD206) is the mouse analogue. Markers also CPVL, CD163, CCDC88A, C5AR1, LIPA, LILRB5, CTSB, MS4A7, VMO1, RAB31, SLC31A2, TTYH3, VCAM1, AIF1L, TMIGD3. MARCO+ fraction quantified across lobule Zones 1-3 (>=7 replicates, one-way ANOVA) with periportal concentration by IHC. VSIG4 = co-inhibitory ligand maintaining intrahepatic tolerance; HMOX1 anti-inflammatory. FUNCTIONAL POINT: CD163 is relatively LOWER here than in the inflammatory macrophage population, so CD163 is a poor residency discriminator in human liver."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "intrahepatic_macrophage_inflammatory_plbd1_s100a8_s100a12",
+    "path": "wiki/cell_identities/intrahepatic_macrophage_inflammatory_plbd1_s100a8_s100a12.md",
+    "action": "create",
+    "title": "Inflammatory Intrahepatic CD68+ Macrophage — PLBD1-high MARCO-negative CD163-low; S100A8/A9/A12+ VCAN+ CXCL8+ HLA-DR/DP/DQ-high; High TNF-alpha After LPS/IFN-gamma (MacParland cluster 4)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Transcriptionally resembles recently recruited inflammatory macrophages (PLBD1-hi, CD163-lo, MARCO-negative); present in all five livers. Markers LYZ, CSTA, CD74, S100A6, HLA-DPB1/DPA1/DRA/DRB1/DRB5/DQA1, EVI2A, MNDA, TYROBP, FCN1, IL18, C1QC. Enriched inflammatory pathways; produces MORE TNF-alpha than MARCO+ Kupffer cells after the same LPS (1 ug/ml) + IFN-gamma (25 ng/ml) stimulus — the direct functional discriminator between the two intrahepatic macrophage populations."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cd8_t_trm_like_cd69_s1pr1_neg_klrb1_mait_nested",
+    "path": "wiki/cell_identities/cd8_t_trm_like_cd69_s1pr1_neg_klrb1_mait_nested.md",
+    "action": "create",
+    "title": "Putative Liver Tissue-Resident Memory CD8+ alpha-beta T Cell — CD69+ CD8A+ GZMK+ CCL5+ IL7R+; S1PR1/CD38/IL2RA NOT Enriched, 52% KLRB1+ (MAIT Likely Nested) (MacParland cluster 2)",
+    "cl_id": "CL:0000905",
+    "cl_hint": null,
+    "parent": "cd8_t_trm_znf683",
+    "notes": "Predominant T-cell population in the liver. CD2, CD3D/E, TRAC, TRBC1/2, CD52, CCL4L2, GZMK, GZMA, PYHIN1, JUNB, DUSP2, IFNG, LTB, IL32. Absence of S1PR1/CD38/IL2RA enrichment is the argument against a newly-activated non-memory state; CD69 antagonises S1PR1, licensing retention. 52% KLRB1 (CD161)+ indicates MAIT cells are nested inside this cluster and cannot be split without TCR clonotyping (10x 3' v2 has no V(D)J)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gd_t_cell_liver_tbx21_fcgr3a_nkg7",
+    "path": "wiki/cell_identities/gd_t_cell_liver_tbx21_fcgr3a_nkg7.md",
+    "action": "create",
+    "title": "Hepatic Unconventional gamma-delta T Cell — TRDC+ TRGC1+ TBX21 (T-bet)+ FCGR3A (CD16)+ KLRB1+ NKG7+ GNLY+ GZMB+ PRF1+ FGFBP2+ (MacParland cluster 9)",
+    "cl_id": "CL:0000798",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "CD3D+ unconventional T cell expressing gamma-delta TCR chains. Also KLRD1, KLRF1, CST7, CTSW, S100B, HOPX, SPON2, IFITM1, GZMA, CD247, CLIC3, CD7, ADGRG1, CCL5, PTGDS. Combines innate-lymphocyte cytotoxic machinery (GNLY/PRF1/NKG7/KLRF1) with NK-type FcR (FCGR3A) and T-bet, i.e. an innate-like, cytolytic gamma-delta state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gd_t_proliferating_stmn1_phosphoantigen_reactive",
+    "path": "wiki/cell_identities/gd_t_proliferating_stmn1_phosphoantigen_reactive.md",
+    "action": "create",
+    "title": "Proliferating Hepatic gamma-delta T Cell (79% G2/M) — STMN1-highest MKI67+ TOP2A+ CCNB1+; Signature Shared with PBMC Phosphoantigen-Reactive gamma-delta T Cells (MacParland cluster 18)",
+    "cl_id": "CL:0000798",
+    "cl_hint": null,
+    "parent": "gd_t_cell_liver_tbx21_fcgr3a_nkg7",
+    "notes": "CD3+, CD4-lo, CD8-lo, TRDC+. STMN1 is the top DE gene; also HMGB2, TYMS, KIAA0101, UBE2C, TUBA1B, ASPM, CENPA, TOP2A, PCNA, AURKB, BIRC5, NUSAP1, TROAP, TUBB, H2AFX, CENPF, H2AFZ, GNLY, NKG2A. Identity assigned by transcriptional overlap with peripheral-blood phosphoantigen-reactive gamma-delta cells; a rare dividing intrahepatic lymphocyte state."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nk_like_lymphocyte_cd16neg_cd49a_neg_eomes_gzmk_xcl1",
+    "path": "wiki/cell_identities/nk_like_lymphocyte_cd16neg_cd49a_neg_eomes_gzmk_xcl1.md",
+    "action": "create",
+    "title": "Liver NK-Like Innate Lymphocyte — FCGR3A (CD16)-negative and ITGA1 (CD49a)-negative, EOMES+ GZMK+ KLRD1+ NCR1-low NCAM1-low; Putative Long-Lived / Cytokine-Producing NK (MacParland cluster 8)",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "CD16-negative and CD49a-negative with only 23% NCR1 (NKp46)+ and 18% NCAM1 (CD56)+. Markers CD7, KLRD1 (CD94), GZMK, KLRC1, KLRB1, KLRF1, IL2RB, CD160, CCL3, CCL4, NKG7, TXK, ALOX5AP, TRDC, CD69, TMIGD2, CLIC3, XCL1, XCL2, MATK, IFITM1, CD247. EOMES+ and CD69+ with XCL1/XCL2 chemokine output; may parallel long-lived liver NK cells. T/NK sub-clustering of clusters 2/8/9/18 yielded 9 populations (Supp Data 6, Supp Fig 19) — surface resolution stops short of a definitive liver NK taxonomy."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "scrnaseq_doublet_filter_as_cellbiology_filter_binucleate_plasmablast",
+    "path": "wiki/features/scrnaseq_doublet_filter_as_cellbiology_filter_binucleate_plasmablast.md",
+    "action": "create",
+    "title": "Doublet Filtering as a Cell-Biology Filter — 99.9%-UMI Cutoff Selectively Removes Binucleate Hepatocytes (cluster 14) and Trafficking Plasmablasts (part of cluster 7)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "MacParland 2018 deferred doublet filtering both because liver contains binucleated hepatocytes and because tissue-trafficking plasma cells hypertranscribe immunoglobulin; the diagnostic was that the 99.9% library-size filter preferentially deleted the AFP-negative hepatocyte cluster (#14) and part of the plasma-cell cluster (#7). Generalizable caveat: a 'doublet' filter can behave as a cell-type filter for polyploid or immunoglobulin-saturated populations. Companion methodology in the same study: hepatocyte-tolerant <=50% mitochondrial cutoff (vs standard 10%), because strict mito filtering would delete the parenchymal majority."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hepatocyte_zonation_cross_species_correlation_only_no_insitu_validation",
+    "path": "wiki/features/hepatocyte_zonation_cross_species_correlation_only_no_insitu_validation.md",
+    "action": "create",
+    "title": "Hepatocyte Zonation by Cross-Species Mouse-Layer Correlation Only — Pathway-Based and Correlation-Based Zonal Assignment Can Disagree (clusters 6 and 14 periportal-like yet no significant correlation)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "MacParland 2018 assigned hepatocyte zonal position by rank correlation to the Halpern 2017 mouse lobule sinusoid layers (9 layers), with NO smFISH or IHC confirmation of hepatocyte zonal markers in human tissue. Clusters 6 and 14 show periportal-type pathway signatures (fibrinolysis / complement activation / immune activation) yet no significant mouse-layer correlation, and cluster 15 differs by only one layer — demonstrating that pathway-based and correlation-based zonal calls can disagree. Combined with the hepatocyte under-capture caveat, human hepatocyte zonal atlases should be treated as partial and tiered."
+  }
+]

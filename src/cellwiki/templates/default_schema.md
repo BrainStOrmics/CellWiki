@@ -1,758 +1,314 @@
-# CellWiki 页面提取契约
+# CellWiki Page Contract (v3)
 
-> 本文件只定义页面提取契约。Agent 在 ingest 前读取本文件；lint 解析其中的
-> `yaml cellwiki-schema` 块和 `markdown cellwiki-template` 模板块。
-> 块外的普通说明不参与机械校验。该文件是用户拥有的契约，Agent 不得静默修改。
+> This file is the workspace's single page contract and template specification (user-owned, agent read-only).
+> `lint` parses only the `yaml cellwiki-schema` block below and enforces minimal L0 gates on frontmatter, path/ID consistency, and `[rN]` citation integrity.
+> Body templates are WYSIWYG examples (**no hidden HTML/XML directive comments**): custom sections (e.g. `## Annotation Pitfalls`) and soft `[[wikilink]]` references (unresolved targets emit L1 warnings only) are allowed.
 >
-> CellWiki 初始化新知识库工作区时会自动在根目录生成本默认契约（已有 `schema.md` 时
-> 不覆盖）；你可按需自定义。缺少或删除它时 schema 门禁会拦截新页面的发布，只读查询不受影响。
->
-> 模板中的 `<!-- cellwiki ... -->` 指令块只供 lint 与工具读取，不属于页面内容；
-> 用模板生成页面时必须删除这些注释，页面里残留指令注释会被 lint 报 L0。
+> To enable this contract in a new KB directory, copy this file to its root as `schema.md` (or run `cellwiki kb seed`). If missing or invalid, the gate blocks new page publication while read-only queries keep working.
 
 ```yaml cellwiki-schema
-schema_version: 2
+schema_version: 3
 pages:
-  cell_type:
-    path: wiki/cell_types/{id}.md
-    identity: standard_name
-    source_field: references
-    source_id_field: paper_id
+  cell_identity:
+    path: wiki/cell_identities/{id}.md
+    identity: id
+    recommended_sections: [Contexts, Distinguishing, References, Notes]
     frontmatter:
       required:
-        standard_name:
+        id:
           type: string
           pattern: '^[a-z0-9_]+$'
-        display_name:
+        type:
           type: string
+          const: cell_identity
+        granularity:
+          type: string
+          enum: [lineage, cell_type, cell_state]
+        title:
+          type: string
+      optional:
         aliases:
           type: list
         cl_id:
           type: string
           nullable: true
-        parent_type:
+        parent:
           type: string
           nullable: true
-        references:
+        confused_with:
           type: list
-          items:
-            paper_id:
-              type: string
-        evidence_tier:
-          type: integer
-          enum: [1, 2, 3, 4, 5]
-        source_count:
-          type: integer
-        positive_markers:
-          type: list
-        negative_markers:
-          type: list
-        tissues:
-          type: list
+        core_signature:
+          type: mapping
+
+  context:
+    path: wiki/contexts/{id}.md
+    identity: id
+    recommended_sections: [Spatial Compartments, Cell Roster, Annotation Pitfalls, References, Notes]
+    frontmatter:
+      required:
+        id:
+          type: string
+          pattern: '^[a-z0-9_]+$'
+        type:
+          type: string
+          const: context
+        title:
+          type: string
         species:
+          type: string
+        tissue:
+          type: string
+      optional:
+        uberon_id:
+          type: string
+          nullable: true
+        aliases:
           type: list
-        conflicts:
+        conditions:
           type: list
-      optional: {}
 
-  marker_gene:
-    path: wiki/marker_genes/{id}.md
-    identity: gene_symbol
-    source_field: sources
+  feature:
+    path: wiki/features/{id}.md
+    identity: id
+    recommended_sections: [Composition / Mapping, Cross-modal Behavior, Specificity & Pitfalls, References, Notes]
     frontmatter:
       required:
-        entity_type:
+        id:
           type: string
-          const: marker_gene
-        gene_symbol:
+          pattern: '^[a-z0-9_]+$'
+        type:
           type: string
-          pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]*$'
-        evidence_tier:
-          type: integer
-          enum: [1, 2, 3, 4, 5]
-        sources:
+          const: feature
+        feature_kind:
+          type: string
+          enum: [gene, protein, motif_region, program, spatial_niche]
+        title:
+          type: string
+        modalities:
           type: list
+          min_length: 1
       optional:
-        gene_name:
-          type: string
-        gene_id_ensembl:
-          type: string
-        specificity:
-          type: string
-        source_count:
-          type: integer
-        last_updated:
-          type: string
+        aliases:
+          type: list
+        key_cells:
+          type: list
 
-  tissue:
-    path: wiki/tissues/{id}.md
-    identity: name
-    source_field: sources
+  assay:
+    path: wiki/assays/{id}.md
+    identity: id
+    recommended_sections: [Detection Biases, QC & Artifact Signals, Cross-modal Alignment, References, Notes]
     frontmatter:
       required:
-        entity_type:
+        id:
           type: string
-          const: tissue
-        name:
+          pattern: '^[a-z0-9_]+$'
+        type:
           type: string
-        display_name:
+          const: assay
+        title:
           type: string
-        evidence_tier:
-          type: integer
-          enum: [1, 2, 3, 4, 5]
-        sources:
-          type: list
+        modality:
+          type: string
+          enum: [rna, protein, chromatin, spatial, multiome, repertoire]
       optional:
-        source_count:
-          type: integer
-        last_updated:
-          type: string
-
-  disease:
-    path: wiki/diseases/{id}.md
-    identity: name
-    source_field: sources
-    frontmatter:
-      required:
-        entity_type:
-          type: string
-          const: disease
-        name:
-          type: string
-        display_name:
-          type: string
-        evidence_tier:
-          type: integer
-          enum: [1, 2, 3, 4, 5]
-        sources:
+        aliases:
           type: list
-      optional:
-        source_count:
-          type: integer
-        last_updated:
-          type: string
-
-  method:
-    path: wiki/methods/{id}.md
-    identity: name
-    source_field: sources
-    frontmatter:
-      required:
-        entity_type:
-          type: string
-          const: method
-        name:
-          type: string
-        display_name:
-          type: string
-        evidence_tier:
-          type: integer
-          enum: [1, 2, 3, 4, 5]
-        sources:
-          type: list
-      optional:
-        description:
-          type: string
-        category:
-          type: string
-        source_count:
-          type: integer
-        last_updated:
-          type: string
-
-  trajectory:
-    path: wiki/trajectories/{id}.md
-    identity: name
-    source_field: sources
-    frontmatter:
-      required:
-        entity_type:
-          type: string
-          const: trajectory
-        name:
-          type: string
-        display_name:
-          type: string
-        start_state:
-          type: string
-        end_state:
-          type: string
-        evidence_tier:
-          type: integer
-          enum: [1, 2, 3, 4, 5]
-        sources:
-          type: list
-      optional:
-        description:
-          type: string
-        intermediate_states:
-          type: list
-        source_count:
-          type: integer
-        last_updated:
-          type: string
 ```
 
-```markdown cellwiki-template cell_type
+## Shared Rules (All Four Page Types)
+
+1. **Single Source of Truth & Page Creation Rules**
+   - `cell_identity`: Canonical source for cell identities, multi-omics signatures, and distinguishing logic. Lineages hold shared gates + subtype indices; specialized subtypes/states get separate pages. `id` must be a cross-paper biological slug (strip paper-specific cluster prefixes such as `s02_`/`m08_`/`t14_`; store original cluster labels in `aliases`).
+   - `context`: Integrated at `{species}_{tissue}` granularity across physiological/disease/developmental states; record spatial compartments, prior `Cell Roster`, and population deltas only — **never copy single-cell marker tables**. Cell entities inside `## Cell Roster` and `## Spatial Compartments` use `[[cell_identity_id]]` links.
+   - `feature`: **Create on demand only** for (a) multi-gene/multi-feature programs or spatial niches, or (b) molecules with cross-modal decoupling, isoform/antibody mapping, or frequent annotation pitfalls. Do not create pages for ordinary single-gene markers.
+   - `assay`: Reusable platform handbooks capturing detection biases, QC artifacts, and cross-modal alignment rules (~10–15 pages per KB).
+2. **`core_signature` Grounding & Ordering**: Include 3–8 core gates only — **subtype/state-specific markers first, broad lineage markers last**. Every entry must be supported by citations in `## Contexts` (ungrounded entries trigger L1 `ungrounded_core_signature` warnings).
+3. **Inline Feature Micro-Syntax**:
+   - Polarity prefixes: `+` (positive), `-` (negative exclusion), `hi:` (high), `lo:` (low).
+   - Non-gene prefixes (plain genes/proteins take no prefix): `motif:`, `open:`, `prog:`, `niche:`, `near:` (e.g. `near:[[cell_id]]`), `tcr:` / `bcr:`.
+   - Species casing: follow standard casing inside each `### Species · Tissue (Condition)` section (e.g. human `FOXP3`, mouse `Foxp3`). Substates use `Primary / Substate` (e.g. `PDAC / high-NI`).
+   - Single-hop inheritance: derived contexts may use `*inherits <baseline>*` plus deltas (**strictly max 1 hop**).
+4. **`## References` & Three-Source Weighting** (in-page IDs `r1, r2...` are **append-only**, never reordered; cite inline as `[r1]` or `[r1,r3]`):
+   - **Journal articles (APA)**: `- [r1] Author, A., & Author, B. (YYYY). Full title. Journal, Vol(Issue), Pages. | year: YYYY | if: XX | weight: YY`
+     Formula: `weight = max(alpha * if - beta * (current_year - year), 0)` (preprints / unindexed journals: `if: na | weight: 1`).
+   - **Authoritative web URLs**: `- [r2] https://... | year: na | if: na | weight: 20`
+   - **Local primary notes/files**: `- [r3] /abs/path/to/file.ext | year: na | if: na | weight: 40`
+
+## Incremental Merge & Conflict Rules
+
+1. **Deduplicate before creating**: Reuse existing `id` for biologically equivalent entities (record paper-specific labels in `aliases`).
+2. **Append-only `[rN]`**: Never delete, modify, or renumber existing `[r1]..[rK]`; append new sources as `[r(K+1)]`.
+3. **Strict context slot separation**: Slot 2 in `### Species · Tissue (Condition)` holds **anatomical tissue/organ only**; put disease/substate inside parentheses using `Primary / Substate`.
+4. **Closed `parent` lineage**: `cell_identity.parent` must reference another `cell_identity` or `null`, never a `context`.
+5. **Non-destructive conflict retention**: Keep **both** conflicting statements with their `[rN]` citations and log them in root `contradictions.md`.
+6. **Page size & splitting**: Keep pages under ~220 lines where practical; split out `cell_state` subpages linked via `parent` when >4 major substates accumulate.
+
+## Page Template Examples
+
+```markdown cellwiki-template cell_identity
 ---
-standard_name: {{ standard_name }}
-display_name: {{ display_name }}
-aliases: []
-cl_id: null
-parent_type: null
-references:
-  - paper_id: {{ paper_id }}
-evidence_tier: {{ evidence_tier }}
-source_count: 1
-positive_markers: [{{ marker }}]
-negative_markers: []
-tissues: [{{ tissue_id }}]
-species: [Homo sapiens]
-conflicts: []
+id: cd4_treg
+type: cell_identity
+granularity: cell_type
+title: CD4+ Regulatory T Cell
+aliases: [Treg, CD4+ Treg, Regulatory T cell]
+cl_id: CL:0000815
+parent: cd4_t_cell
+confused_with: [cd4_tconv_activated, tr1_cell]
+core_signature:
+  rna:       { pos: [CD3D, CD3E, CD4, FOXP3, IL2RA, IKZF2], lo: [IL7R], neg: [CD8A, CD8B] }
+  protein:   { pos: [CD45, CD3, CD4, CD25], lo: [CD127] }
+  chromatin: { motifs: [FOXP3, RUNX1], open: [FOXP3_CNS2] }
 ---
 
-<!-- cellwiki
-title_field: display_name
-required_any: []
--->
-# {{ display_name }}
+# CD4+ Regulatory T Cell
 
-> {{ summary }}
+> Immunosuppressive CD4+ T cell subset; core gate: `CD3+ CD4+ FOXP3+ IL2RA(CD25)hi IL7R(CD127)lo`.
 
-<!-- cellwiki
-required: true
-block: table
-min: 1
-columns: [Marker, Type, Evidence, Source]
-column_rules:
-  Marker:
-    wikilink: marker_gene
-  Type:
-    enum: [positive, negative, transcript]
-citation: per-item
-source: raw
--->
-## Markers
-
-| Marker | Type | Evidence | Source |
-| --- | --- | --- | --- |
-| {{ marker }} | {{ marker_type }} | {{ evidence_tier }} | [{{ paper_id }}](#references) |
-
-<!-- cellwiki
-required: false
-block: bullets
-min: 1
-citation: per-item
-source: raw
-evidence_items: true
--->
-## Functional Characteristics
-
-- **{{ function }}** ({{ pathway }})
-  - Evidence: Tier 2
-  - Source: [{{ paper_id }}](#references)
-
-<!-- cellwiki
-required: false
-block: mixed
-children: allowed
-citation: optional
-source: none
-line_rules:
-  - label: "**Tissues:**"
-    wikilink: tissue
-    separator: ","
-  - label: "**Diseases:**"
-    wikilink: disease
-    separator: ","
-  - label: "**Evidence:**"
-    evidence_line: true
-  - label: "**Source:**"
-    source_line: true
--->
 ## Contexts
 
-### {{ species }}
+### Homo sapiens · PBMC (normal)
+- **RNA** (`scRNA`): +CD3D[r1], +CD3E[r1], +CD4[r1], +FOXP3[r1], +IL2RA[r1], +IKZF2[r1], +CTLA4[r2], lo:IL7R[r1], -CD8A[r2], -CD8B[r2]
+- **Protein** (`CITE-seq`): +CD45[r2], +CD3[r2], +CD4[r2], hi:CD25[r2], lo:CD127[r2]
+- **Chromatin** (`scATAC`): motif:FOXP3[r3], motif:RUNX1[r3], open:FOXP3_CNS2[r3]
 
-**Tissues:** [[{{ tissue_id }}]]
+### Homo sapiens · Lung (normal)
+- **RNA** (`scRNA`): *inherits PBMC (normal)* + +CCR8[r4], +BATF[r4]
+- **RNA** (`snRNA` diff): Nuclear FOXP3 drops out easily; prioritize +IKZF2[r4], +IL2RA[r4]
+- **Spatial** (`Xenium/Visium`): niche:bronchus_associated_lymphoid_tissue[r4]
 
-**Diseases:** [[{{ disease_id }}]]
+### Homo sapiens · Lung (LUAD)
+- **RNA** (`scRNA`): *inherits Lung (normal)* + +TNFRSF9[r1], +LAYN[r1], hi:TIGIT[r1]
 
-**Evidence:** Tier 2
+## Distinguishing
 
-**Source:** [{{ paper_id }}](#references)
+- **vs [[cd4_tconv_activated]]**: Activated human conventional CD4+ T cells can transiently upregulate `FOXP3`/`IL2RA`; prefer `scATAC` `open:FOXP3_CNS2`[r3] or sustained `lo:IL7R/CD127` + `+IKZF2`[r1].
+- **vs [[tr1_cell]]**: Tr1 is `-FOXP3`, `+IL10`, `+LAG3`, `+ITGA2`[r1].
 
-<!-- cellwiki
-required: false
-block: bullets
-item_rules:
-  - wikilink: cell_type
--->
-## Subpopulations
-
-- [[{{ cell_type_id }}]]
-
-<!-- cellwiki
-required: false
-block: bullets
-item_rules:
-  - wikilink: cell_type
-    allow_prefixes: ["Parent:"]
--->
-## Related Cell Types
-
-- Parent: [[{{ parent_type }}]]
-- [[{{ related_cell_type_id }}]]
-
-<!-- cellwiki
-required: true
-block: bullets
-min: 1
--->
 ## References
 
-- {{ title }} ({{ year }}) [{{ doi }}](https://doi.org/{{ doi }})
+- [r1] Zheng, L., Qin, S., Si, W., Wang, A., Xing, B., Gao, R., ... & Zhang, Z. (2021). Pan-cancer single-cell landscape of tumor-infiltrating T cells. Science, 374(6574), abe6474. | year: 2021 | if: 44.7 | weight: 40.7
+- [r2] https://www.proteinatlas.org/ENSG00000049768-FOXP3 | year: na | if: na | weight: 20
+- [r3] /path/to/notes/lung_treg_gating_2026.md | year: na | if: na | weight: 40
+- [r4] Author, A. (2025). Example preprint title. bioRxiv. | year: 2025 | if: na | weight: 1
+
+## Notes
+
+- **Cross-modal decoupling**: `CD4` suffers high dropout in 10x 3' scRNA-seq, while surface protein signal is robust.
 ```
 
-```markdown cellwiki-template marker_gene
+```markdown cellwiki-template context
 ---
-entity_type: marker_gene
-gene_symbol: {{ gene_symbol }}
-evidence_tier: {{ evidence_tier }}
-sources:
-  - {{ paper_id }}
+id: human_lung
+type: context
+title: Human Lung
+species: Homo sapiens
+tissue: Lung
+uberon_id: UBERON:0002048
+aliases: [HLCA]
+conditions: [normal, luad]
 ---
 
-<!-- cellwiki
-title_field: gene_symbol
-required_any: [Expression, Negative Evidence, Co-expression]
--->
-# {{ gene_symbol }}
+# Human Lung
 
-> {{ summary }}
+> Multi-omics cell-identity prior roster for human lung in homeostasis and lung adenocarcinoma (LUAD).
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Cell Type, Detection, Level, Evidence, Source]
-column_rules:
-  Cell Type:
-    wikilink: cell_type
-  Detection:
-    enum: [positive, negative, unknown]
-  Level:
-    enum: [high, medium, low, unknown]
-citation: per-item
-source: raw
--->
-## Expression
+## Spatial Compartments
 
-| Cell Type | Detection | Level | Evidence | Source |
-| --- | --- | --- | --- | --- |
-| [[{{ cell_type_id }}]] | positive | high | Tier 2 | [{{ paper_id }}](#references) |
+- **Alveolar parenchyma**: [[at1_cell]], [[at2_cell]], [[alveolar_macrophage]] [r1]
+- **BALT / Peribronchial niche**: [[cd4_treg]], [[b_cell]], [[plasma_cell]] [r1]
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Cell Type, Evidence, Source]
-column_rules:
-  Cell Type:
-    wikilink: cell_type
-citation: per-item
-source: raw
--->
-## Negative Evidence
+## Cell Roster
 
-| Cell Type | Evidence | Source |
-| --- | --- | --- |
-| [[{{ cell_type_id }}]] | Tier 2 | [{{ paper_id }}](#references) |
+### normal
+- **Epithelial**: [[at1_cell]] (fragile in scRNA), [[at2_cell]], [[basal_cell]], [[ionocyte]] (rare) [r1]
+- **Immune**: [[alveolar_macrophage]], [[cd4_t_cell]], [[cd4_treg]], [[cd8_t_cell]], [[nk_cell]] [r1]
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Gene, Cell Type, Direction, Correlation, Evidence, Source]
-column_rules:
-  Gene:
-    wikilink: marker_gene
-  Cell Type:
-    wikilink: cell_type
-  Direction:
-    enum: [positive, negative, none, unknown]
-  Correlation:
-    number:
-      min: -1
-      max: 1
-    allow_unknown: true
-citation: per-item
-source: raw
--->
-## Co-expression
+### LUAD
+- **Expanded / Emergent**: [[spp1_macrophage]], [[cd8_exhausted_t]], [[cd4_treg]] (TNFRSF9+) [r1]
+- **Depleted / Remodeled**: [[at1_cell]] reduced; [[alveolar_macrophage]] reprogrammed toward [[tumor_associated_macrophage]] [r1]
 
-| Gene | Cell Type | Direction | Correlation | Evidence | Source |
-| --- | --- | --- | --- | --- | --- |
-| [[{{ gene_symbol }}]] | [[{{ cell_type_id }}]] | positive | 0.75 | Tier 2 | [{{ paper_id }}](#references) |
+## Annotation Pitfalls
 
-<!-- cellwiki
-required: false
-block: bullets
-item_rules:
-  - wikilink: cell_type
--->
-## Related Cell Types
+- **AT1 capture bias**: [[at1_cell]] is large and fragile, frequently depleted in enzymatic scRNA-seq but preserved in snRNA-seq (see [[snrna_seq]])[r1].
 
-- [[{{ cell_type_id }}]]
-
-<!-- cellwiki
-required: true
-block: bullets
-min: 1
--->
 ## References
 
-- {{ title }} ({{ year }}) [{{ doi }}](https://doi.org/{{ doi }})
+- [r1] Sikkema, L., Ramírez-Suástegui, C., Strobl, D. C., Gillett, T. E., Zappia, L., Madissoon, E., ... & Theis, F. J. (2023). An integrated cell atlas of the lung in health and disease. Nature Medicine, 29(6), 1563-1577. | year: 2023 | if: 58.7 | weight: 56.7
+
+## Notes
+
+- Fetal lung not yet ingested.
 ```
 
-```markdown cellwiki-template tissue
+```markdown cellwiki-template feature
 ---
-entity_type: tissue
-name: {{ name }}
-display_name: {{ display_name }}
-evidence_tier: {{ evidence_tier }}
-sources:
-  - {{ paper_id }}
+id: cd45_isoforms
+type: feature
+feature_kind: protein
+title: CD45 Isoforms (CD45RA / CD45RO)
+aliases: [PTPRC, CD45, CD45RA, CD45RO]
+modalities: [rna, protein]
+key_cells: [cd4_naive_t, cd4_memory_t, cd8_temra]
 ---
 
-<!-- cellwiki
-title_field: display_name
-required_any: [Cell Types, Diseases, Markers]
--->
-# {{ display_name }}
+# CD45 Isoforms (CD45RA / CD45RO)
 
-> {{ summary }}
+> Core surface protein isoforms distinguishing naive from memory T cells; classic RNA–protein decoupling feature.
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Cell Type, Status, Evidence, Source]
-column_rules:
-  Cell Type:
-    wikilink: cell_type
-  Status:
-    enum: [confirmed, predicted, conflicting, unknown]
-citation: per-item
-source: raw
--->
-## Cell Types
+## Composition / Mapping
 
-| Cell Type | Status | Evidence | Source |
-| --- | --- | --- | --- |
-| [[{{ cell_type_id }}]] | confirmed | Tier 2 | [{{ paper_id }}](#references) |
+- Both `CD45RA` and `CD45RO` arise from alternative splicing of `PTPRC`[r1].
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Disease, Evidence, Source]
-column_rules:
-  Disease:
-    wikilink: disease
-citation: per-item
-source: raw
--->
-## Diseases
+## Cross-modal Behavior
 
-| Disease | Evidence | Source |
-| --- | --- | --- |
-| [[{{ disease_id }}]] | Tier 2 | [{{ paper_id }}](#references) |
+- **RNA (`10x 3' / 5' scRNA`)**: Standard short-read quantification measures total `PTPRC` only and cannot resolve isoforms[r1].
+- **Protein (`CITE-seq / FACS`)**: Epitope antibodies reliably separate `CD45RA` from `CD45RO`[r1].
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Marker, Type, Evidence, Source]
-column_rules:
-  Marker:
-    wikilink: marker_gene
-  Type:
-    enum: [positive, negative, transcript]
-citation: per-item
-source: raw
--->
-## Markers
+## Specificity & Pitfalls
 
-| Marker | Type | Evidence | Source |
-| --- | --- | --- | --- |
-| [[{{ gene_symbol }}]] | positive | Tier 2 | [{{ paper_id }}](#references) |
+- **TEMRA trap**: [[cd8_temra]] re-expresses `CD45RA+`; never label `CD45RA+` alone as naive T without checking `-CCR7`, `-SELL`, `+GZMB`[r1].
 
-<!-- cellwiki
-required: true
-block: bullets
-min: 1
--->
 ## References
 
-- {{ title }} ({{ year }}) [{{ doi }}](https://doi.org/{{ doi }})
+- [r1] Hao, Y., Hao, S., Andersen-Nissen, E., Mauck, W. M., Zheng, S., Butler, A., ... & Satija, R. (2021). Integrated analysis of multimodal single-cell data. Cell, 184(13), 3573-3587. | year: 2021 | if: 45.5 | weight: 41.5
+
+## Notes
+
+- In pure 10x 3' scRNA-seq, substitute `CCR7/SELL/TCF7` vs `S100A4/ANXA1/IL7R`.
 ```
 
-```markdown cellwiki-template disease
+```markdown cellwiki-template assay
 ---
-entity_type: disease
-name: {{ name }}
-display_name: {{ display_name }}
-evidence_tier: {{ evidence_tier }}
-sources:
-  - {{ paper_id }}
+id: snrna_seq
+type: assay
+title: Single-nucleus RNA-seq (snRNA-seq)
+modality: rna
+aliases: [snRNA, Single-nucleus RNA sequencing]
 ---
 
-<!-- cellwiki
-title_field: display_name
-required_any: [Associated Cell Types, Tissues, Markers]
--->
-# {{ display_name }}
+# Single-nucleus RNA-seq (snRNA-seq)
 
-> {{ summary }}
+> Profiles nuclear pre-mRNA and nuclear RNA; suited to frozen tissues and large/fragile cell types.
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Cell Type, Evidence, Source]
-column_rules:
-  Cell Type:
-    wikilink: cell_type
-citation: per-item
-source: raw
--->
-## Associated Cell Types
+## Detection Biases
 
-| Cell Type | Evidence | Source |
-| --- | --- | --- |
-| [[{{ cell_type_id }}]] | Tier 2 | [{{ paper_id }}](#references) |
+- **Nuclear enrichment**: Enriches long non-coding RNAs (`MALAT1`, `NEAT1`) and intronic genes; enable include-introns during alignment[r1].
+- **Cytoplasmic depletion**: Mitochondrial, ribosomal, and short-lived cytoplasmic immune transcripts are lower than in scRNA-seq[r1].
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Tissue, Evidence, Source]
-column_rules:
-  Tissue:
-    wikilink: tissue
-citation: per-item
-source: raw
--->
-## Tissues
+## QC & Artifact Signals
 
-| Tissue | Evidence | Source |
-| --- | --- | --- |
-| [[{{ tissue_id }}]] | Tier 2 | [{{ paper_id }}](#references) |
+- **Stricter mitochondrial cutoff**: Normal nuclei typically show very low mitochondrial fraction (<1%–5%)[r1].
 
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Marker, Type, Evidence, Source]
-column_rules:
-  Marker:
-    wikilink: marker_gene
-  Type:
-    enum: [positive, negative, transcript]
-citation: per-item
-source: raw
--->
-## Markers
+## Cross-modal Alignment
 
-| Marker | Type | Evidence | Source |
-| --- | --- | --- | --- |
-| [[{{ gene_symbol }}]] | positive | Tier 2 | [{{ paper_id }}](#references) |
+- When transferring scRNA-seq markers to snRNA-seq, do not treat absent cytoplasmic markers as negative exclusions without checking the page's `snRNA diff` section[r1].
 
-<!-- cellwiki
-required: true
-block: bullets
-min: 1
--->
 ## References
 
-- {{ title }} ({{ year }}) [{{ doi }}](https://doi.org/{{ doi }})
-```
+- [r1] Slyper, M., Porter, C. B. M., Ashenberg, O., Waldman, J., Drokhlyansky, E., Wakiro, I., ... & Regev, A. (2020). A single-cell and single-nucleus RNA-Seq toolbox for fresh and frozen human tumors. Nature Medicine, 26(5), 792-802. | year: 2020 | if: 58.7 | weight: 53.7
 
-```markdown cellwiki-template method
----
-entity_type: method
-name: {{ name }}
-display_name: {{ display_name }}
-evidence_tier: {{ evidence_tier }}
-sources:
-  - {{ paper_id }}
----
+## Notes
 
-<!-- cellwiki
-title_field: display_name
-required_any: [Inputs, Outputs, Workflow, Assumptions]
--->
-# {{ display_name }}
-
-> {{ summary }}
-
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Input, Type, Description, Evidence, Source]
-column_rules:
-  Type:
-    enum: [fastq, bam, matrix, h5ad, metadata, annotation, table, image, model, embedding, other]
-citation: per-item
-source: raw
--->
-## Inputs
-
-| Input | Type | Description | Evidence | Source |
-| --- | --- | --- | --- | --- |
-| {{ input }} | fastq | {{ description }} | Tier 2 | [{{ paper_id }}](#references) |
-
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Output, Type, Description, Evidence, Source]
-column_rules:
-  Type:
-    enum: [fastq, bam, matrix, h5ad, metadata, annotation, table, image, model, embedding, other]
-citation: per-item
-source: raw
--->
-## Outputs
-
-| Output | Type | Description | Evidence | Source |
-| --- | --- | --- | --- | --- |
-| {{ output }} | matrix | {{ description }} | Tier 2 | [{{ paper_id }}](#references) |
-
-<!-- cellwiki
-required: false
-block: bullets
-min: 1
-citation: per-item
-source: raw
-evidence_items: true
--->
-## Workflow
-
-1. {{ step }}
-   - Evidence: Tier 2
-   - Source: [{{ paper_id }}](#references)
-
-<!-- cellwiki
-required: false
-block: bullets
-min: 1
-citation: per-item
-source: raw
-evidence_items: true
--->
-## Assumptions
-
-- {{ assumption }}
-  - Evidence: Tier 2
-  - Source: [{{ paper_id }}](#references)
-
-<!-- cellwiki
-required: false
-block: bullets
-item_rules:
-  - wikilink: method
--->
-## Related Methods
-
-- [[{{ method_id }}]]
-
-<!-- cellwiki
-required: true
-block: bullets
-min: 1
--->
-## References
-
-- {{ title }} ({{ year }}) [{{ doi }}](https://doi.org/{{ doi }})
-```
-
-```markdown cellwiki-template trajectory
----
-entity_type: trajectory
-name: {{ name }}
-display_name: {{ display_name }}
-start_state: {{ start_state }}  # cell_type page id
-end_state: {{ end_state }}  # cell_type page id
-evidence_tier: {{ evidence_tier }}
-sources:
-  - {{ paper_id }}
----
-
-<!-- cellwiki
-title_field: display_name
-required_any: [States, Transitions]
--->
-# {{ display_name }}
-
-> {{ summary }}
-
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [Order, State, Role, Description, Evidence, Source]
-column_rules:
-  State:
-    wikilink: cell_type
-  Role:
-    enum: [start, intermediate, end]
-citation: per-item
-source: raw
--->
-## States
-
-| Order | State | Role | Description | Evidence | Source |
-| --- | --- | --- | --- | --- | --- |
-| 1 | [[{{ start_state }}]] | start | {{ description }} | Tier 2 | [{{ paper_id }}](#references) |
-
-<!-- cellwiki
-required: false
-block: table
-min: 1
-columns: [From, To, Evidence, Source]
-column_rules:
-  From:
-    wikilink: cell_type
-  To:
-    wikilink: cell_type
-citation: per-item
-source: raw
--->
-## Transitions
-
-| From | To | Evidence | Source |
-| --- | --- | --- | --- |
-| [[{{ from_state }}]] | [[{{ to_state }}]] | Tier 2 | [{{ paper_id }}](#references) |
-
-<!-- cellwiki
-required: false
-block: bullets
-item_rules:
-  - wikilink: cell_type
--->
-## Related Cell Types
-
-- [[{{ cell_type_id }}]]
-
-<!-- cellwiki
-required: true
-block: bullets
-min: 1
--->
-## References
-
-- {{ title }} ({{ year }}) [{{ doi }}](https://doi.org/{{ doi }})
+- Shares these bias patterns with the RNA modality of `10x Multiome`.
 ```

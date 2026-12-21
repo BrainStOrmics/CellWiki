@@ -77,7 +77,7 @@ type SettingsDraft = {
 
 const emptyDraft: SettingsDraft = {
   log_level: "INFO",
-  app_language: "zh-CN",
+  app_language: "en",
   ui_theme: "auto",
   enable_external_research: false,
   agent_memory_enabled: false,
@@ -247,7 +247,13 @@ function draftFromSettings(settings: AppSettings, scope: SettingsScope): Setting
   };
 }
 
-export function SettingsView({ onClose }: { onClose: () => void }) {
+export function SettingsView({
+  onClose,
+  onWorkspaceSwitched,
+}: {
+  onClose: () => void;
+  onWorkspaceSwitched?: () => void;
+}) {
   const { setLanguage, t } = useI18n();
   const queryClient = useQueryClient();
   const setThemeOverride = useUiStore((state) => state.setThemeOverride);
@@ -272,6 +278,8 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
   const [envInstalling, setEnvInstalling] = useState(false);
   const [envUninstalling, setEnvUninstalling] = useState(false);
   const [envActionError, setEnvActionError] = useState<string | null>(null);
+  const [kbList, setKbList] = useState<Array<{ name: string; path: string; description: string; is_current: boolean; total_pages: number }>>([]);
+  const [kbSwitching, setKbSwitching] = useState<string | null>(null);
   const contextPresets = stored?.agent_context_max_token_presets?.length
     ? stored.agent_context_max_token_presets
     : [200000, 400000, 512000, 1000000];
@@ -519,6 +527,11 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
       if (!response.ok) throw new Error(t("settings.workspaceLoadError"));
       const payload = await response.json() as { path?: string };
       setWorkspacePath(payload.path ?? "");
+      const kbResp = await productFetch("/api/kbs").catch(() => null);
+      if (kbResp && kbResp.ok) {
+        const kbData = await kbResp.json() as { databases?: Array<{ name: string; path: string; description: string; is_current: boolean; total_pages: number }> };
+        setKbList(kbData.databases ?? []);
+      }
     } catch (error) {
       setNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.workspaceLoadError") });
     }
@@ -531,6 +544,43 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
       if (typeof selected === "string" && selected) setWorkspacePath(selected);
     } catch (error) {
       setNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.workspaceError") });
+    }
+  }
+
+  async function switchKnowledgeBase(name: string) {
+    setKbSwitching(name);
+    setNotice(undefined);
+    try {
+      const response = await productFetch("/api/kbs/switch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const payload = await response.json().catch(() => null) as { path?: string; active?: string; wiki_page_count?: number; detail?: string } | null;
+      if (!response.ok || !payload) throw new Error(payload?.detail ?? t("settings.workspaceError"));
+      if (payload.path) setWorkspacePath(payload.path);
+      const uiState = useUiStore.getState();
+      uiState.setComposerPageRef(null);
+      uiState.setActiveThreadId(null);
+      uiState.clearActiveAttachments();
+      uiState.setSelectedText("");
+      await Promise.all([
+        loadWorkspace(),
+        loadSettings(scope),
+        loadCatalog(),
+        queryClient.invalidateQueries({ queryKey: ["workspace"] }),
+        queryClient.invalidateQueries({ queryKey: ["wiki-page"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-threads"] }),
+        queryClient.invalidateQueries({ queryKey: ["settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
+      ]);
+      onWorkspaceSwitched?.();
+      setNotice({ kind: "ok", text: `Switched to ${payload.active ?? name} (${payload.wiki_page_count ?? 0} pages)` });
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.workspaceError") });
+    } finally {
+      setKbSwitching(null);
     }
   }
 
@@ -1185,6 +1235,28 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
               <label className="settings-field"><span>{t("settings.workspacePath")}</span><input data-testid="workspace-path" value={workspacePath} onChange={(event) => setWorkspacePath(event.target.value)} placeholder="D:\KB\my-kb" /></label>
               <div className="workspace-actions">{isDesktopRuntime && <button className="workspace-browse" type="button" onClick={() => void pickWorkspaceDirectory()}>{t("settings.workspaceBrowse")}</button>}<button className="workspace-select" type="button" onClick={() => void selectWorkspace()} disabled={workspaceSaving || !workspacePath.trim()}>{workspaceSaving ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}{t("settings.workspaceSelect")}</button></div>
             </section>
+            {kbList.length > 0 && (
+              <section className="settings-card">
+                <div className="settings-card-title"><Server size={16} /><div><h3>Knowledge Bases (Instant Switch)</h3></div></div>
+                <div className="kb-switcher-list">
+                  {kbList.map((kb) => (
+                    <div key={kb.name} className="kb-switcher-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "8px 0" }}>
+                      <div>
+                        <strong>{kb.name}</strong> {kb.is_current && <span>(active)</span>}
+                        <div style={{ fontSize: "12px", opacity: 0.75 }}>{kb.total_pages} pages · {kb.path}</div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={kb.is_current || kbSwitching !== null}
+                        onClick={() => void switchKnowledgeBase(kb.name)}
+                      >
+                        {kbSwitching === kb.name ? "..." : kb.is_current ? "Current" : "Switch"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
             <section className="settings-card">
               <div className="settings-card-title">
                 <ShieldCheck size={16} />

@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "human_lung_cell_atlas_travaglini2020",
+    "path": "wiki/contexts/human_lung_cell_atlas_travaglini2020.md",
+    "action": "create",
+    "title": "Human Lung Molecular Cell Atlas (Travaglini 2020; 75K cells, 10x + Smart-seq2, 3 donors, 58 populations)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Base context. Bronchi/bronchiole/alveolus + matched blood; EPCAM/CD31+CD45+ stromal sorts; 41/45 classical types, 11 previously poorly profiled, 14 novel; no batch correction; smFISH spatial validation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "basal_cell_proximal_airway",
+    "path": "wiki/cell_identities/basal_cell_proximal_airway.md",
+    "action": "create",
+    "title": "Basal Airway Epithelial Cell — Proximal (Bas-px) vs Distal (Bas) Quiescent States",
+    "cl_id": "CL:0002327",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Two quiescent basal states distinguished by hundreds of genes. Proximal hormone-production genes ALOX15/ADH7/SNCA; adhesion POSTN/ISLR/PCDH7. KRT5+ quiescent reserve. Proliferative Bas-p_ and differentiating Bas-d also present (HES1/KRT7/SCGB3A2-high)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "at2_quiescent_wif1_hhip",
+    "path": "wiki/cell_identities/at2_quiescent_wif1_hhip.md",
+    "action": "create",
+    "title": "Quiescent Alveolar Type 2 Cell (WIF1+ HHIP+ CA2+ CDKN1A+; SFTPA1/SFTPC/ETV5-high)",
+    "cl_id": "CL:0002063",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Dominant AT2 state. Wnt/Hedgehog inhibitors (WIF1, HHIP) and cell-cycle inhibitor CDKN1A. Intermingled with AT2-signaling in alveolar epithelium."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "at2_signaling_wnt_wnt5a",
+    "path": "wiki/cell_identities/at2_signaling_wnt_wnt5a.md",
+    "action": "create",
+    "title": "AT2-Signaling (AT2-s) — Wnt-Active Alveolar Type 2 State (WNT5A+ LRP5+ CTNNBIP+ TCF4/TCF7L2; CP+ GSTA1+ CYP4B1+)",
+    "cl_id": "CL:0002063",
+    "cl_hint": null,
+    "parent": "at2_quiescent_wif1_hhip",
+    "notes": "10x less abundant than quiescent AT2; provisional human homologue of mouse AT2stem alveolar stem cell. Progenitor-state signature with Wnt signaling + detoxification genes."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ionocyte_pulmonary",
+    "path": "wiki/cell_identities/ionocyte_pulmonary.md",
+    "action": "create",
+    "title": "Pulmonary Ionocyte (0.01%; CXCR4+ MC1R+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Rarest lung cell type. Only non-immune cell with appreciable chemokine receptor expression (CXCR4); melanocortin target (MC1R). Requires surface-marker panel for isolation."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "serous_cell_airway",
+    "path": "wiki/cell_identities/serous_cell_airway.md",
+    "action": "create",
+    "title": "Airway Serous Cell (LTF+ LYZ+ BPIFB1+; CCL28 source)",
+    "cl_id": "CL:0002206",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Antibacterial enzyme secretion; human-specific gene consolidation; CCL28 source driving plasma-cell homing to epithelial mucosa."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "bronchial_vessel_endothelial",
+    "path": "wiki/cell_identities/bronchial_vessel_endothelial.md",
+    "action": "create",
+    "title": "Bronchial Vessel Endothelial Cell (Bro1/Bro2; PLVAP+ VWA1+ HSPG2+)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Novel endothelial types localized around bronchi; matrix (VWA1, HSPG2), fenestration (PLVAP), cell-cycle/GF (MYC, HBEGF). CCL14 source for CCR1+ DC homing."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "alveolar_capillary_endothelial_cap_a",
+    "path": "wiki/cell_identities/alveolar_capillary_endothelial_cap_a.md",
+    "action": "create",
+    "title": "Alveolar Capillary Endothelial Cell (Cap-a / Cap intermingled types) + Capillary Intermediates (Cap-i1/i2)",
+    "cl_id": "CL:0002144",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Most abundant lung population (~23% of all cells). Two intermingled capillary types + rare mixed intermediates; aligns with Gillich et al. Candidate novel culprit in atrioventricular dysplasia (smFISH-confirmed)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "alveolar_fibroblast_spint2_gpc3",
+    "path": "wiki/cell_identities/alveolar_fibroblast_spint2_gpc3.md",
+    "action": "create",
+    "title": "Alveolar Fibroblast (SPINT2+ FGFR4+ GPC3+; SCN7A+ GRIA1+; complement + immune recruitment)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Alveolar-localized stromal cell, excitable/glutamatergic signature; shared immune recruitment (IL1RL1, IL32, CXCL2, MHC-II) and complement (C2/C3/C7/CFI/CFD/CFH/CFB). Absent in mouse (human-specific program elements)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "fibromyocyte_human",
+    "path": "wiki/cell_identities/fibromyocyte_human.md",
+    "action": "create",
+    "title": "Fibromyocyte (ACTA2+ MYH11+ CNN1+ TAGLN+; novel contractile stromal type)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "smooth_muscle_cell",
+    "notes": "Novel human type, preferentially proximal; intermingled with airway smooth muscle and in alveoli. Novel type among 14; distinguishes contractile stromal state by MYH11/CNN1/TAGLN expression."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pericyte_tbx5_human_lung",
+    "path": "wiki/cell_identities/pericyte_tbx5_human_lung.md",
+    "action": "create",
+    "title": "Lung Pericyte (TBX5+ putative master regulator; hormonal target; pulmonary hypertension candidate)",
+    "cl_id": "CL:0000669",
+    "cl_hint": null,
+    "parent": "pericyte",
+    "notes": "Lung-specific pericyte population; TBX5 predicted master regulator; predicted hormonal targets regulate contractile machinery/alveolar perfusion; novel candidate culprit in pulmonary hypertension (smFISH-confirmed)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "lipofibroblast_human_lung",
+    "path": "wiki/cell_identities/lipofibroblast_human_lung.md",
+    "action": "create",
+    "title": "Human Lung Lipofibroblast (PLIN2+ APOE+; lipid-handling stromal state)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Human-specific stromal type (lipid-handling genes consolidated from mouse alveolar fibroblasts/myofibroblasts)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "dc_igsf21_ccr1_asthma",
+    "path": "wiki/cell_identities/dc_igsf21_ccr1_asthma.md",
+    "action": "create",
+    "title": "IGSF21+ CCR1+ Lung Dendritic Cell (asthma-associated; CCL2+/CCL13+)",
+    "cl_id": "CL:0000990",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "Novel lung DC population; CCR1+ and localizes near proximal vessels; asthma-associated genes. Part of the three novel CCR1+ lung DC populations (IGSF21+, EREG+, TREM2+)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "alveolar_macrophage_cd69_resident",
+    "path": "wiki/cell_identities/alveolar_macrophage_cd69_resident.md",
+    "action": "create",
+    "title": "Lung-Resident Alveolar Macrophage (CD69-high residence signature)",
+    "cl_id": "CL:0000583",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Lung-restricted resident cluster; CD69-high residency signature shared with the lymphoid core residence program. Occurs in the 11 lung-resident clusters of the 25 immune types."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "nonclassical_monocyte_cx3cr1_homing",
+    "path": "wiki/cell_identities/nonclassical_monocyte_cx3cr1_homing.md",
+    "action": "create",
+    "title": "Nonclassical Monocyte (CX3CR1+; predicted homing to CX3CL1+ endothelium and airway epithelium)",
+    "cl_id": "CL:0000850",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Predicted CX3CR1-CX3CL1 homing axis inferred from local ligand-receptor prediction; blood-matched comparator."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "human_lung_types_mouse_evolution_divergence",
+    "path": "wiki/features/human_lung_types_mouse_evolution_divergence.md",
+    "action": "create",
+    "title": "Human vs Mouse Lung Atavistic Divergence (17/58 human types absent in mouse; 86% of novel types absent; 4 expression pattern classes)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Type 0 conserved (~6%); Type 1 gain/loss (29%); Type 2 expansion/contraction (~55%); Type 3 expression switch (~10%; e.g., SERPINA1/HHIP AT2 to mouse alveolar stroma). 5 mouse populations absent in human (all immune). Human goblet closer to mouse club (R=0.68 vs 0.63)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "lung_respiratory_virus_receptor_mapping",
+    "path": "wiki/features/lung_respiratory_virus_receptor_mapping.md",
+    "action": "create",
+    "title": "Respiratory Virus Receptor Cell-Type Map (NECTIN4 measles; CDHR3 rhinovirus C; ACE2 SARS/COVID-19; DPP4 MERS; 26 respiratory virus receptors)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "ACE2 and DPP4 both in AT2; NECTIN4 in club/ciliated/differentiating basal/goblet; CDHR3 in ciliated/neuroendocrine. Confirmed/supported culprit cells for 27 disease genes; 21 novel candidate culprit genes across 15 diseases."
+  }
+]

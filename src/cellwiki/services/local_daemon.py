@@ -499,7 +499,31 @@ def apply_workspace_environment(
     os.environ["PROJECT_ROOT"] = str(workspace)
 
 
-def run_daemon(workspace: Path, *, log_level: str | None = None) -> None:
+def resolve_web_dist(explicit: Path | None = None) -> Path | None:
+    """Locate the built React/Vite frontend bundle for cross-platform Web mode."""
+
+    candidates: list[Path] = []
+    if explicit is not None:
+        candidates.append(explicit.expanduser())
+    env_dist = os.getenv("CELLWIKI_WEB_DIST", "").strip()
+    if env_dist:
+        candidates.append(Path(env_dist).expanduser())
+    candidates.append(Path(__file__).resolve().parents[3] / "frontend" / "dist")
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if (resolved / "index.html").is_file():
+            return resolved
+    return None
+
+
+def run_daemon(
+    workspace: Path,
+    *,
+    log_level: str | None = None,
+    host: str = "127.0.0.1",
+    port: int = 0,
+    web_dist: Path | None = None,
+) -> None:
     """Run the blocking daemon process for one workspace."""
 
     resolved = Path(workspace).expanduser().resolve()
@@ -545,12 +569,12 @@ def run_daemon(workspace: Path, *, log_level: str | None = None) -> None:
 
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        listener.bind(("127.0.0.1", 0))
-        port = int(listener.getsockname()[1])
+        listener.bind((host, int(port)))
+        bound_port = int(listener.getsockname()[1])
         coordinates = DaemonCoordinates(
             schema_version=DAEMON_SCHEMA_VERSION,
             pid=os.getpid(),
-            port=port,
+            port=bound_port,
             workspace=str(resolved),
             package_version=application_version(),
             api_version=DAEMON_API_VERSION,
@@ -575,7 +599,11 @@ def run_daemon(workspace: Path, *, log_level: str | None = None) -> None:
             env_root=resolved,
             local_token=token,
             shutdown_callback=request_shutdown,
+            static_dir=web_dist,
         )
+        if web_dist is not None:
+            display_host = "127.0.0.1" if host in {"0.0.0.0", "::"} else host
+            print(f"CellWiki Web UI running at http://{display_host}:{bound_port}/", flush=True)
         server = uvicorn.Server(
             uvicorn.Config(app, log_level="info", access_log=False)
         )

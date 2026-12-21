@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from cellwiki.services.workspace import ensure_workspace
+from cellwiki.services.workspace_maintenance import rebuild_derived_indices
 from cellwiki.templates import default_schema_template
 
 EVALS_ROOT = Path(__file__).resolve().parents[1]
@@ -103,6 +104,7 @@ def prepare_core_kb(
         if stray.exists():
             cleanup_workspace(stray)
     _write_eval_workspace_policy(dest, policy_overrides=policy_overrides)
+    rebuild_derived_indices(dest)
     return _git_initial_commit(dest)
 
 
@@ -111,237 +113,194 @@ def _write_md(path: Path, text: str) -> None:
     path.write_text(text.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
 
 
-def _render_large_cell_type(item: dict[str, Any]) -> str:
-    pos = ", ".join(item["positive_markers"])
-    neg = ", ".join(item.get("negative_markers", []))
-    tissues = ", ".join(item["tissues"])
-    species = ", ".join(item.get("species", ["Homo sapiens"]))
-    aliases = json.dumps(item.get("aliases", []), ensure_ascii=False)
+def _v3_ref_line(item: dict[str, Any]) -> str:
     paper_id = item["paper_id"]
-    rows = "\n".join(
-        f"| [[{m}]] | positive | Tier 2 | [{paper_id}](#references) |"
-        for m in item["positive_markers"]
+    year = int(item.get("paper_year") or 2024)
+    return (
+        f"- [r1] {item['paper_title']} ({year}). Reference Atlas ({paper_id}). "
+        f"https://doi.org/10.1000/{paper_id} | year: {year} | if: 35.0 | weight: 34.0"
     )
-    for m in item.get("negative_markers", []):
-        rows += f"\n| [[{m}]] | negative | Tier 2 | [{paper_id}](#references) |"
+
+
+def _render_large_cell_identity(
+    item: dict[str, Any],
+    *,
+    parent_id: str | None = None,
+) -> str:
+    pos_markers = list(item["positive_markers"])
+    neg_markers = list(item.get("negative_markers", []))
+    species_list = list(item.get("species", ["Homo sapiens"]))
+    aliases = json.dumps(item.get("aliases", []), ensure_ascii=False)
+    pos_yaml = ", ".join(pos_markers)
+    neg_yaml = ", ".join(neg_markers)
+    if neg_markers:
+        sig_line = f"  rna: {{ pos: [{pos_yaml}], neg: [{neg_yaml}] }}"
+    else:
+        sig_line = f"  rna: {{ pos: [{pos_yaml}] }}"
+    marker_tokens = [f"+{m}[r1]" for m in pos_markers] + [f"-{m}[r1]" for m in neg_markers]
+    marker_expr = ", ".join(marker_tokens)
     tissue_links = ", ".join(f"[[{t}]]" for t in item["tissues"])
     disease_links = ", ".join(f"[[{d}]]" for d in item["diseases"])
+    primary_tissue = item["tissues"][0].replace("_", " ").title()
+    primary_disease = item["diseases"][0].replace("_", " ")
+    context_blocks = "\n\n".join(
+        f"### {sp} · {primary_tissue} ({primary_disease})\n"
+        f"- **RNA** (`scRNA`): {marker_expr} (tissues: {tissue_links}; diseases: {disease_links})[r1]"
+        for sp in species_list
+    )
     func = item["function_summary"]
     pathway = item.get("pathway", "Immune regulation")
+    parent_yaml = parent_id if parent_id else "null"
+    parent_note = (
+        f"- **Lineage**: Derived from [[{parent_id}]] in the reference hierarchy[r1].\n"
+        if parent_id
+        else ""
+    )
     return (
         f"---\n"
-        f"standard_name: {item['id']}\n"
-        f"display_name: {item['display_name']}\n"
+        f"id: {item['id']}\n"
+        f"type: cell_identity\n"
+        f"granularity: cell_type\n"
+        f"title: {item['display_name']}\n"
         f"aliases: {aliases}\n"
         f"cl_id: null\n"
-        f"parent_type: null\n"
-        f"references:\n"
-        f"  - paper_id: {paper_id}\n"
-        f"evidence_tier: 2\n"
-        f"source_count: 1\n"
-        f"positive_markers: [{pos}]\n"
-        f"negative_markers: [{neg}]\n"
-        f"tissues: [{tissues}]\n"
-        f"species: [{species}]\n"
-        f"conflicts: []\n"
+        f"parent: {parent_yaml}\n"
+        f"core_signature:\n"
+        f"{sig_line}\n"
         f"---\n\n"
         f"# {item['display_name']}\n\n"
         f"> {item['summary']}\n\n"
-        f"## Markers\n\n"
-        f"| Marker | Type | Evidence | Source |\n"
-        f"| --- | --- | --- | --- |\n"
-        f"{rows}\n\n"
-        f"## Functional Characteristics\n\n"
-        f"- **{func}** ({pathway})\n"
-        f"  - Evidence: Tier 2\n"
-        f"  - Source: [{paper_id}](#references)\n\n"
         f"## Contexts\n\n"
-        f"### {item.get('species', ['Homo sapiens'])[0]}\n\n"
-        f"**Tissues:** {tissue_links}\n\n"
-        f"**Diseases:** {disease_links}\n\n"
-        f"**Evidence:** Tier 2\n\n"
-        f"**Source:** [{paper_id}](#references)\n\n"
+        f"{context_blocks}\n\n"
+        f"## Distinguishing\n\n"
+        f"{parent_note}"
+        f"- **{func}** ({pathway})[r1].\n\n"
         f"## References\n\n"
-        f"- {item['paper_title']} ({item['paper_year']}) [10.1000/{paper_id}](https://doi.org/10.1000/{paper_id})\n"
+        f"{_v3_ref_line(item)}\n\n"
+        f"## Notes\n\n"
+        f"- Recorded across {tissue_links} and {disease_links}[r1].\n"
     )
 
 
-def _render_large_marker(item: dict[str, Any]) -> str:
-    paper_id = item["paper_id"]
+def _render_large_feature_gene(item: dict[str, Any]) -> str:
+    fid = item["id"].lower()
+    symbol = item["id"]
     pos_cts = item.get("pos_cell_types") or item.get("cell_types") or []
     neg_cts = item.get("neg_cell_types") or []
-    parts = [
-        f"---\n"
-        f"entity_type: marker_gene\n"
-        f"gene_symbol: {item['id']}\n"
-        f"gene_name: {item['gene_name']}\n"
-        f"evidence_tier: 2\n"
-        f"sources:\n"
-        f"  - {paper_id}\n"
-        f"source_count: 1\n"
-        f"---\n\n"
-        f"# {item['id']}\n\n"
-        f"> {item['summary']}\n\n"
-    ]
-    if pos_cts:
-        rows = "\n".join(
-            f"| [[{ct}]] | positive | high | Tier 2 | [{paper_id}](#references) |"
-            for ct in pos_cts
-        )
-        parts.append(
-            "## Expression\n\n"
-            "| Cell Type | Detection | Level | Evidence | Source |\n"
-            "| --- | --- | --- | --- | --- |\n"
-            f"{rows}\n\n"
-        )
-    if neg_cts:
-        neg_rows = "\n".join(
-            f"| [[{ct}]] | Tier 2 | [{paper_id}](#references) |"
-            for ct in neg_cts
-        )
-        parts.append(
-            "## Negative Evidence\n\n"
-            "| Cell Type | Evidence | Source |\n"
-            "| --- | --- | --- |\n"
-            f"{neg_rows}\n\n"
-        )
-    parts.append(
-        "## References\n\n"
-        f"- {item['paper_title']} ({item['paper_year']}) [10.1000/{paper_id}](https://doi.org/10.1000/{paper_id})\n"
-    )
-    return "".join(parts)
-
-
-def _render_large_tissue(item: dict[str, Any]) -> str:
-    paper_id = item["paper_id"]
-    ct_rows = "\n".join(
-        f"| [[{ct}]] | confirmed | Tier 2 | [{paper_id}](#references) |"
-        for ct in item["cell_types"]
-    )
+    key_cells = json.dumps(list(dict.fromkeys([*pos_cts, *neg_cts])), ensure_ascii=False)
+    pos_links = ", ".join(f"[[{ct}]]" for ct in pos_cts) or "none recorded"
+    neg_links = ", ".join(f"[[{ct}]]" for ct in neg_cts)
+    neg_bullet = f"- **Negative exclusion**: Absent in {neg_links}[r1].\n" if neg_links else ""
     return (
         f"---\n"
-        f"entity_type: tissue\n"
-        f"name: {item['id']}\n"
-        f"display_name: {item['display_name']}\n"
-        f"evidence_tier: 2\n"
-        f"sources:\n"
-        f"  - {paper_id}\n"
-        f"source_count: 1\n"
+        f"id: {fid}\n"
+        f"type: feature\n"
+        f"feature_kind: gene\n"
+        f"title: {symbol} ({item['gene_name']})\n"
+        f"modalities: [rna]\n"
+        f"aliases: [{symbol}]\n"
+        f"key_cells: {key_cells}\n"
+        f"---\n\n"
+        f"# {symbol} ({item['gene_name']})\n\n"
+        f"> {item['summary']}\n\n"
+        f"## Composition / Mapping\n\n"
+        f"- **Positive expression**: `{symbol}` is positively expressed in {pos_links}[r1].\n"
+        f"{neg_bullet}\n"
+        f"## Cross-modal Behavior\n\n"
+        f"- Measured consistently in single-cell RNA profiles across the linked contexts[r1].\n\n"
+        f"## Specificity & Pitfalls\n\n"
+        f"- Interpret `{symbol}` alongside multi-marker `core_signature` gates on each cell identity page[r1].\n\n"
+        f"## References\n\n"
+        f"{_v3_ref_line(item)}\n\n"
+        f"## Notes\n\n"
+        f"- Gene symbol `{symbol}` cross-referenced with `feature_index.json`[r1].\n"
+    )
+
+
+def _render_large_context(item: dict[str, Any], *, kind: str) -> str:
+    ct_links = ", ".join(f"[[{ct}]]" for ct in item["cell_types"])
+    tissue_field = item["display_name"] if kind == "tissue" else "Multi-tissue"
+    cond_yaml = f"[{item['id']}]" if kind == "disease" else "[normal]"
+    roster_heading = item["display_name"] if kind == "disease" else "baseline"
+    return (
+        f"---\n"
+        f"id: {item['id']}\n"
+        f"type: context\n"
+        f"title: {item['display_name']}\n"
+        f"species: Homo sapiens\n"
+        f"tissue: {tissue_field}\n"
+        f"conditions: {cond_yaml}\n"
         f"---\n\n"
         f"# {item['display_name']}\n\n"
         f"> {item['summary']}\n\n"
-        f"## Cell Types\n\n"
-        f"| Cell Type | Status | Evidence | Source |\n"
-        f"| --- | --- | --- | --- |\n"
-        f"{ct_rows}\n\n"
+        f"## Spatial Compartments\n\n"
+        f"- Primary compartment hosting {ct_links}[r1].\n\n"
+        f"## Cell Roster\n\n"
+        f"### {roster_heading}\n"
+        f"- **Populations**: {ct_links}[r1]\n\n"
+        f"## Annotation Pitfalls\n\n"
+        f"- Verify cell identity assignments against context-specific marker panels[r1].\n\n"
         f"## References\n\n"
-        f"- {item['paper_title']} ({item['paper_year']}) [10.1000/{paper_id}](https://doi.org/10.1000/{paper_id})\n"
+        f"{_v3_ref_line(item)}\n\n"
+        f"## Notes\n\n"
+        f"- Reference {kind} context prior in `large_kb`[r1].\n"
     )
 
 
-def _render_large_disease(item: dict[str, Any]) -> str:
-    paper_id = item["paper_id"]
-    ct_rows = "\n".join(
-        f"| [[{ct}]] | Tier 2 | [{paper_id}](#references) |"
-        for ct in item["cell_types"]
-    )
+def _render_large_assay(item: dict[str, Any]) -> str:
+    cat = str(item.get("category") or "")
+    modality = "multiome" if cat == "multimodal_omics" else "rna"
     return (
         f"---\n"
-        f"entity_type: disease\n"
-        f"name: {item['id']}\n"
-        f"display_name: {item['display_name']}\n"
-        f"evidence_tier: 2\n"
-        f"sources:\n"
-        f"  - {paper_id}\n"
-        f"source_count: 1\n"
+        f"id: {item['id']}\n"
+        f"type: assay\n"
+        f"title: {item['display_name']}\n"
+        f"modality: {modality}\n"
+        f"aliases: [{cat}]\n"
         f"---\n\n"
         f"# {item['display_name']}\n\n"
         f"> {item['summary']}\n\n"
-        f"## Associated Cell Types\n\n"
-        f"| Cell Type | Evidence | Source |\n"
-        f"| --- | --- | --- |\n"
-        f"{ct_rows}\n\n"
+        f"## Detection Biases\n\n"
+        f"- **Input** (`{item.get('input_type', 'h5ad')}` — `{item['input_desc']}`): {item['input_detail']}[r1].\n\n"
+        f"## QC & Artifact Signals\n\n"
+        f"- **Output** (`{item.get('output_type', 'embedding')}` — `{item['output_desc']}`): {item['output_detail']}[r1].\n\n"
+        f"## Cross-modal Alignment\n\n"
+        f"- **Workflow**: {item['workflow_step']}[r1].\n\n"
         f"## References\n\n"
-        f"- {item['paper_title']} ({item['paper_year']}) [10.1000/{paper_id}](https://doi.org/10.1000/{paper_id})\n"
+        f"{_v3_ref_line(item)}\n\n"
+        f"## Notes\n\n"
+        f"- Reference assay/workflow card in `large_kb`[r1].\n"
     )
 
 
-def _render_large_method(item: dict[str, Any]) -> str:
-    paper_id = item["paper_id"]
-    return (
-        f"---\n"
-        f"entity_type: method\n"
-        f"name: {item['id']}\n"
-        f"display_name: {item['display_name']}\n"
-        f"category: {item.get('category', 'spatial_or_single_cell')}\n"
-        f"evidence_tier: 2\n"
-        f"sources:\n"
-        f"  - {paper_id}\n"
-        f"source_count: 1\n"
-        f"---\n\n"
-        f"# {item['display_name']}\n\n"
-        f"> {item['summary']}\n\n"
-        f"## Inputs\n\n"
-        f"| Input | Type | Description | Evidence | Source |\n"
-        f"| --- | --- | --- | --- | --- |\n"
-        f"| {item['input_desc']} | {item.get('input_type', 'h5ad')} | {item['input_detail']} | Tier 2 | [{paper_id}](#references) |\n\n"
-        f"## Outputs\n\n"
-        f"| Output | Type | Description | Evidence | Source |\n"
-        f"| --- | --- | --- | --- | --- |\n"
-        f"| {item['output_desc']} | {item.get('output_type', 'embedding')} | {item['output_detail']} | Tier 2 | [{paper_id}](#references) |\n\n"
-        f"## Workflow\n\n"
-        f"1. {item['workflow_step']}\n"
-        f"   - Evidence: Tier 2\n"
-        f"   - Source: [{paper_id}](#references)\n\n"
-        f"## References\n\n"
-        f"- {item['paper_title']} ({item['paper_year']}) [10.1000/{paper_id}](https://doi.org/10.1000/{paper_id})\n"
-    )
-
-
-def _render_large_trajectory(item: dict[str, Any]) -> str:
-    paper_id = item["paper_id"]
-    inter = item.get("intermediate_states", [])
-    inter_yaml = json.dumps(inter, ensure_ascii=False)
-    state_rows = [
-        f"| 1 | [[{item['start_state']}]] | start | Initial progenitor state | Tier 2 | [{paper_id}](#references) |"
-    ]
-    for idx, mid in enumerate(inter, start=2):
-        state_rows.append(
-            f"| {idx} | [[{mid}]] | intermediate | Intermediate transition state | Tier 2 | [{paper_id}](#references) |"
-        )
-    state_rows.append(
-        f"| {len(inter) + 2} | [[{item['end_state']}]] | end | Terminal differentiated state | Tier 2 | [{paper_id}](#references) |"
-    )
+def _render_large_lineage_program(item: dict[str, Any]) -> str:
+    inter = list(item.get("intermediate_states", []))
     chain = [item["start_state"], *inter, item["end_state"]]
-    trans_rows = [
-        f"| [[{chain[i]}]] | [[{chain[i + 1]}]] | Tier 2 | [{paper_id}](#references) |"
-        for i in range(len(chain) - 1)
-    ]
+    chain_links = " -> ".join(f"[[{s}]]" for s in chain)
+    key_cells = json.dumps(chain, ensure_ascii=False)
+    inter_desc = ", ".join(f"[[{s}]]" for s in inter) if inter else "direct transition"
     return (
         f"---\n"
-        f"entity_type: trajectory\n"
-        f"name: {item['id']}\n"
-        f"display_name: {item['display_name']}\n"
-        f"start_state: {item['start_state']}\n"
-        f"end_state: {item['end_state']}\n"
-        f"intermediate_states: {inter_yaml}\n"
-        f"evidence_tier: 2\n"
-        f"sources:\n"
-        f"  - {paper_id}\n"
-        f"source_count: 1\n"
+        f"id: {item['id']}\n"
+        f"type: feature\n"
+        f"feature_kind: program\n"
+        f"title: {item['display_name']}\n"
+        f"modalities: [rna]\n"
+        f"key_cells: {key_cells}\n"
         f"---\n\n"
         f"# {item['display_name']}\n\n"
         f"> {item['summary']}\n\n"
-        f"## States\n\n"
-        f"| Order | State | Role | Description | Evidence | Source |\n"
-        f"| --- | --- | --- | --- | --- | --- |\n"
-        + "\n".join(state_rows)
-        + "\n\n## Transitions\n\n"
-        "| From | To | Evidence | Source |\n"
-        "| --- | --- | --- | --- |\n"
-        + "\n".join(trans_rows)
-        + "\n\n## References\n\n"
-        f"- {item['paper_title']} ({item['paper_year']}) [10.1000/{paper_id}](https://doi.org/10.1000/{paper_id})\n"
+        f"## Composition / Mapping\n\n"
+        f"- **Differentiation path**: {chain_links}[r1].\n"
+        f"- **Start**: [[{item['start_state']}]] · **Intermediate**: {inter_desc} · **End**: [[{item['end_state']}]][r1].\n\n"
+        f"## Cross-modal Behavior\n\n"
+        f"- Reconstructed along transcriptional state transitions across linked populations[r1].\n\n"
+        f"## Specificity & Pitfalls\n\n"
+        f"- Confirm progenitor vs terminal gates before projecting intermediate states[r1].\n\n"
+        f"## References\n\n"
+        f"{_v3_ref_line(item)}\n\n"
+        f"## Notes\n\n"
+        f"- Lineage transition program paired with `lineage_tree.md`[r1].\n"
     )
 
 
@@ -351,7 +310,7 @@ def generate_large_kb(
     spec_path: Path = LARGE_KB_SPEC_PATH,
     policy_overrides: dict[str, Any] | None = None,
 ) -> str:
-    """Deterministically build the 100-page schema-v2 large_kb workspace."""
+    """Deterministically build the 100-page schema-v3 large_kb workspace."""
     dest = Path(dest).resolve()
     if dest.exists():
         cleanup_workspace(dest)
@@ -365,6 +324,11 @@ def generate_large_kb(
             pos_by_marker.setdefault(m, []).append(ct["id"])
         for m in ct.get("negative_markers", []):
             neg_by_marker.setdefault(m, []).append(ct["id"])
+    parent_by_cell: dict[str, str] = {}
+    for traj in spec["trajectories"]:
+        chain = [traj["start_state"], *traj.get("intermediate_states", []), traj["end_state"]]
+        for idx in range(1, len(chain)):
+            parent_by_cell.setdefault(chain[idx], chain[idx - 1])
     _write_md(dest / "schema.md", default_schema_template())
 
     for paper in spec["papers"]:
@@ -387,22 +351,40 @@ def generate_large_kb(
         )
 
     for item in spec["cell_types"]:
-        _write_md(dest / "wiki" / "cell_types" / f"{item['id']}.md", _render_large_cell_type(item))
+        _write_md(
+            dest / "wiki" / "cell_identities" / f"{item['id']}.md",
+            _render_large_cell_identity(item, parent_id=parent_by_cell.get(item["id"])),
+        )
     for item in spec["marker_genes"]:
         enriched = {
             **item,
             "pos_cell_types": pos_by_marker.get(item["id"], []),
             "neg_cell_types": neg_by_marker.get(item["id"], []),
         }
-        _write_md(dest / "wiki" / "marker_genes" / f"{item['id']}.md", _render_large_marker(enriched))
+        _write_md(
+            dest / "wiki" / "features" / f"{item['id'].lower()}.md",
+            _render_large_feature_gene(enriched),
+        )
     for item in spec["tissues"]:
-        _write_md(dest / "wiki" / "tissues" / f"{item['id']}.md", _render_large_tissue(item))
+        _write_md(
+            dest / "wiki" / "contexts" / f"{item['id']}.md",
+            _render_large_context(item, kind="tissue"),
+        )
     for item in spec["diseases"]:
-        _write_md(dest / "wiki" / "diseases" / f"{item['id']}.md", _render_large_disease(item))
+        _write_md(
+            dest / "wiki" / "contexts" / f"{item['id']}.md",
+            _render_large_context(item, kind="disease"),
+        )
     for item in spec["methods"]:
-        _write_md(dest / "wiki" / "methods" / f"{item['id']}.md", _render_large_method(item))
+        _write_md(
+            dest / "wiki" / "assays" / f"{item['id']}.md",
+            _render_large_assay(item),
+        )
     for item in spec["trajectories"]:
-        _write_md(dest / "wiki" / "trajectories" / f"{item['id']}.md", _render_large_trajectory(item))
+        _write_md(
+            dest / "wiki" / "features" / f"{item['id']}.md",
+            _render_large_lineage_program(item),
+        )
 
     # Category-only index.md (intentionally avoids spoiling alias/phenotype queries)
     total_pages = (
@@ -415,7 +397,7 @@ def generate_large_kb(
     )
     index_text = (
         "# 知识库导航\n\n"
-        "> 知识库包含 cell_types、marker_genes、tissues、diseases、methods 与 trajectories 六类页面。\n"
+        "> 知识库包含 cell_identities、contexts、features 与 assays 四类页面（共 100 页，配套 `lineage_tree.md` 与 `feature_index.json`）。\n"
         "> 请使用 `glob` / `grep` / `read_file` 检索具体条目。\n\n"
         "<!-- cellwiki:stats:start -->\n"
         f"- 知识条目总数：{total_pages}\n"
@@ -423,6 +405,7 @@ def generate_large_kb(
     )
     _write_md(dest / "index.md", index_text)
     _write_eval_workspace_policy(dest, policy_overrides=policy_overrides)
+    rebuild_derived_indices(dest)
     return _git_initial_commit(dest)
 
 

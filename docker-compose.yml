@@ -1,0 +1,12 @@
+services:
+  cellwiki:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Optional: leave unset for zero-key read-only Web + API exploration
+      CELLWIKI_ANNOTATION_API_TOKEN: ${CELLWIKI_ANNOTATION_API_TOKEN:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    restart: unless-stopped

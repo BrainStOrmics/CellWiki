@@ -17,10 +17,14 @@
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from cellwiki.domain.pending_diff import PendingDiff
 from cellwiki.services.git_executor import GitExecutor
@@ -35,6 +39,8 @@ _MAINTENANCE_FILES = (
     "index.md",
     "log.md",
     "audit_report.md",
+    "lineage_tree.md",
+    "feature_index.json",
 )
 # index.md 统计块的定界注释：系统注入只替换块内内容，不碰 Agent 导航正文。
 _STATS_START = "<!-- cellwiki:stats:start -->"
@@ -136,6 +142,211 @@ def _statistics_content(stats: dict[str, Any], snapshot: str | None) -> str:
         f"- 内容快照：`{snapshot or 'n/a'}`",
     ]
     return "\n".join(lines) + "\n"
+
+
+
+_DERIVED_MODALITY_RE = re.compile(
+    r"^\s*-\s*\*\*(?P<modality>[A-Za-z0-9_ /-]+)\*\*(?:\s*\([^)]*\))?\s*:\s*(?P<body>.+)$"
+)
+_DERIVED_FEATURE_RE = re.compile(
+    r"(?:(?P<pol>\+|-|hi:|lo:))?"
+    r"(?:(?P<prefix>motif|open|prog|niche|near|tcr|bcr):)?"
+    r"(?P<symbol>(?:\[\[[^\]]+\]\]|[A-Za-z0-9][A-Za-z0-9_./\-]*))"
+    r"\[(?P<refs>r\d+(?:\s*,\s*r\d+)*)\]"
+)
+_DERIVED_REF_RE = re.compile(
+    r"^\s*-\s*\[(r\d+)\].*\|\s*weight:\s*(\d+(?:\.\d+)?)\s*$",
+    re.IGNORECASE,
+)
+
+
+def _split_frontmatter_body(text: str) -> tuple[dict[str, Any], str]:
+    if not text.startswith("---\n"):
+        return {}, text
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return {}, text
+    try:
+        meta = yaml.safe_load(text[4:end])
+    except yaml.YAMLError:
+        return {}, text
+    return (meta if isinstance(meta, dict) else {}), text[end + 5 :]
+
+
+def build_lineage_tree_markdown(root: Path) -> str:
+    """Build deterministic `lineage_tree.md` from `wiki/cell_identities/*.md`."""
+    identities_dir = root / "wiki" / "cell_identities"
+    nodes: dict[str, dict[str, Any]] = {}
+    if identities_dir.is_dir():
+        for path in sorted(identities_dir.glob("*.md")):
+            if not path.is_file():
+                continue
+            meta, _ = _split_frontmatter_body(path.read_text(encoding="utf-8", errors="replace"))
+            page_id = str(meta.get("id") or path.stem).strip()
+            nodes[page_id] = {
+                "id": page_id,
+                "title": str(meta.get("title") or page_id).strip(),
+                "parent": str(meta.get("parent")).strip() if meta.get("parent") else None,
+                "granularity": str(meta.get("granularity") or "").strip(),
+                "cl_id": str(meta.get("cl_id")).strip() if meta.get("cl_id") else None,
+                "aliases": [str(a).strip() for a in (meta.get("aliases") or []) if str(a).strip()],
+            }
+
+    children: dict[str, list[str]] = {}
+    roots: list[str] = []
+    unresolved: list[tuple[str, str]] = []
+    for page_id in sorted(nodes):
+        parent = nodes[page_id]["parent"]
+        if parent and parent in nodes and parent != page_id:
+            children.setdefault(parent, []).append(page_id)
+        else:
+            roots.append(page_id)
+            if parent and parent != page_id:
+                unresolved.append((page_id, parent))
+
+    lines = [
+        "# Cell Identity Lineage Tree",
+        "",
+        "> (系统自动派生自 `wiki/cell_identities/*.md`；Agent 不可手写)",
+        "",
+        f"- Total cell identities: {len(nodes)}",
+        "",
+    ]
+    if not nodes:
+        lines.append("_(No `wiki/cell_identities/` pages yet)_")
+    else:
+        visited: set[str] = set()
+
+        def emit(pid: str, depth: int) -> None:
+            if pid in visited:
+                return
+            visited.add(pid)
+            node = nodes[pid]
+            parts = [f"`{pid}` — {node['title']}"]
+            if node["granularity"]:
+                parts.append(f"[{node['granularity']}]")
+            if node["cl_id"]:
+                parts.append(f"({node['cl_id']})")
+            lines.append(f"{'  ' * depth}- " + " ".join(parts))
+            for child in sorted(children.get(pid, [])):
+                emit(child, depth + 1)
+
+        for root_id in sorted(roots):
+            emit(root_id, 0)
+        # Emit any cycle members deterministically
+        for pid in sorted(nodes):
+            if pid not in visited:
+                emit(pid, 0)
+
+    if unresolved:
+        lines.extend(["", "## Unresolved Parents", ""])
+        for pid, missing_parent in sorted(unresolved):
+            lines.append(f"- `{pid}` -> `{missing_parent}` (page not yet created)")
+
+    return "\n".join(lines) + "\n"
+
+
+def build_feature_index(root: Path) -> dict[str, Any]:
+    """Build deterministic inverted index `feature -> [{cell_id, modality, polarity, max_weight}]`."""
+    identities_dir = root / "wiki" / "cell_identities"
+    index: dict[str, dict[tuple[str, str, str], float]] = {}
+    page_count = 0
+    if identities_dir.is_dir():
+        for path in sorted(identities_dir.glob("*.md")):
+            if not path.is_file():
+                continue
+            page_count += 1
+            meta, body = _split_frontmatter_body(path.read_text(encoding="utf-8", errors="replace"))
+            cell_id = str(meta.get("id") or path.stem).strip()
+            ref_weights: dict[str, float] = {}
+            in_refs = False
+            in_contexts = False
+            for line in body.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("## "):
+                    heading = stripped[3:].strip().casefold()
+                    in_refs = heading == "references"
+                    in_contexts = heading == "contexts"
+                    continue
+                if in_refs:
+                    m_ref = _DERIVED_REF_RE.match(line)
+                    if m_ref:
+                        ref_weights[m_ref.group(1)] = float(m_ref.group(2))
+
+            # Collect grounded markers from ## Contexts
+            in_contexts = False
+            for line in body.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("## "):
+                    in_contexts = stripped[3:].strip().casefold() == "contexts"
+                    continue
+                if not in_contexts:
+                    continue
+                m_mod = _DERIVED_MODALITY_RE.match(line)
+                if not m_mod:
+                    continue
+                modality = m_mod.group("modality").strip().casefold()
+                for m_tok in _DERIVED_FEATURE_RE.finditer(m_mod.group("body")):
+                    pol_raw = m_tok.group("pol") or "+"
+                    polarity = "negative" if pol_raw in {"-", "lo:"} else "positive"
+                    symbol = m_tok.group("symbol").strip("[]").strip()
+                    if not symbol:
+                        continue
+                    refs = [r.strip() for r in m_tok.group("refs").split(",") if r.strip()]
+                    weight = max((ref_weights.get(r, 0.0) for r in refs), default=0.0)
+                    bucket = index.setdefault(symbol, {})
+                    key = (cell_id, modality, polarity)
+                    if weight > bucket.get(key, -1.0):
+                        bucket[key] = weight
+
+            # Also include core_signature entries (weight=0.0 if not yet in contexts)
+            core = meta.get("core_signature")
+            if isinstance(core, dict):
+                for mod_raw, group in core.items():
+                    if not isinstance(mod_raw, str) or not isinstance(group, dict):
+                        continue
+                    modality = mod_raw.strip().casefold()
+                    for bucket_name, values in group.items():
+                        if not isinstance(values, list):
+                            continue
+                        polarity = (
+                            "negative"
+                            if str(bucket_name).strip().casefold() in {"neg", "negative", "lo", "low"}
+                            else "positive"
+                        )
+                        for item in values:
+                            if not isinstance(item, str) or not item.strip():
+                                continue
+                            symbol = item.strip()
+                            bucket = index.setdefault(symbol, {})
+                            bucket.setdefault((cell_id, modality, polarity), 0.0)
+
+    features_out: dict[str, list[dict[str, Any]]] = {}
+    for symbol in sorted(index, key=lambda s: (s.casefold(), s)):
+        entries = [
+            {
+                "cell_id": cid,
+                "modality": mod,
+                "polarity": pol,
+                "max_weight": round(wt, 2),
+            }
+            for (cid, mod, pol), wt in sorted(
+                index[symbol].items(),
+                key=lambda item: (-item[1], item[0][0], item[0][1], item[0][2]),
+            )
+        ]
+        features_out[symbol] = entries
+    return {"page_count": page_count, "features": features_out}
+
+
+def rebuild_derived_indices(root: Path) -> tuple[str, ...]:
+    """Deterministically rebuild `lineage_tree.md` and `feature_index.json` in `root`."""
+    _write_text(root / "lineage_tree.md", build_lineage_tree_markdown(root))
+    _write_text(
+        root / "feature_index.json",
+        json.dumps(build_feature_index(root), ensure_ascii=False, indent=2) + "\n",
+    )
+    return ("lineage_tree.md", "feature_index.json")
 
 
 def _inject_index_stats(index_path: Path, stats_block: str) -> bool:
@@ -343,15 +554,16 @@ def maintain_after_accept(
     # edits into a system maintenance commit (which would bypass Pending Diff).
     index_dirty_before = bool(_paths_with_changes(git, ("index.md",)))
     extra_warnings: tuple[str, ...] = ()
+    derived = rebuild_derived_indices(root)
     if index_dirty_before:
-        files: tuple[str, ...] = ("overview.md", "statistics.md", "log.md")
+        files: tuple[str, ...] = ("overview.md", "statistics.md", "log.md", *derived)
         extra_warnings = ("index.md",)
     else:
         index_changed = _inject_index_stats(root / "index.md", _stats_block(stats))
         files = (
-            ("overview.md", "statistics.md", "index.md", "log.md")
+            ("overview.md", "statistics.md", "index.md", "log.md", *derived)
             if index_changed
-            else ("overview.md", "statistics.md", "log.md")
+            else ("overview.md", "statistics.md", "log.md", *derived)
         )
     label = verdict_label("accepted", diff)
     _append_section(

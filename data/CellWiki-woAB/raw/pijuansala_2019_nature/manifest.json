@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "mouse_gastrulation_early_organogenesis_pijuansala2019",
+    "path": "wiki/contexts/mouse_gastrulation_early_organogenesis_pijuansala2019.md",
+    "action": "create",
+    "title": "Mouse Gastrulation & Early Organogenesis Atlas (Pijuan-Sala 2019; 116,312 cells, E6.5-E8.5, TS9-TS12, 37 major populations)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "116,312 whole-embryo scRNA-seq profiles; >350 embryos; 9 time-points at 6-h intervals (E6.5-E8.5); Ward-linkage merged SNN/Louvain clusters; downsampling stability <10% SD."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "yolk_sac_primitive_erythroid_wave",
+    "path": "wiki/cell_identities/yolk_sac_primitive_erythroid_wave.md",
+    "action": "create",
+    "title": "Yolk-Sac Primitive Erythroid Wave (Haem1-2 -> BP1-2 -> Ery1-4; nucleated erythrocytes at ~E7.5; does not traverse endothelium)",
+    "cl_id": "CL:0002341",
+    "cl_hint": null,
+    "parent": "erythroblast_fetal_haemoglobin_switch",
+    "notes": "First wave of erythroid specification, haematopoietically autonomous; contrasts with the EC-derived second wave. Connects to fetal_haemoglobin_gower_to_fetal_switch feature."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "yolk_sac_definitive_erythroid_wave",
+    "path": "wiki/cell_identities/yolk_sac_definitive_erythroid_wave.md",
+    "action": "create",
+    "title": "Yolk-Sac Definitive Erythroid Wave (from E8.25; EMPs from YS haemogenic endothelium -> fetal liver)",
+    "cl_id": "CL:0000711",
+    "cl_hint": null,
+    "parent": "erythroblast_fetal_haemoglobin_switch",
+    "notes": "Second-wave erythro-myeloid progenitors (EMPs) emerging from Kdr+ haemogenic endothelium; seed of the fetal-liver erythroid lineage."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "haemogenic_endothelium_kdr_spi1_itga2b",
+    "path": "wiki/cell_identities/haemogenic_endothelium_kdr_spi1_itga2b.md",
+    "action": "create",
+    "title": "Haemogenic Endothelium (EC6/EC7; Kdr-high, Spi1/Pu.1+ Itga2b+, Cbfa2t3+; TAL1-dependent second-wave blood emergence)",
+    "cl_id": "CL:0000826",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Subset of Kdr-high endothelium expressing haematopoietic markers; TAL1 target Cbfa2t3 absent in Tal1-/- cells; the site of second-wave blood emergence from endothelium. Upregulates Pcolce, Tdo2, Plagl1 and Nkx2-5/Mef2c/Tnnt2 upon TAL1 block (mesodermal plasticity), retaining Esam/Sox17."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "yolk_sac_early_myeloid_emp",
+    "path": "wiki/cell_identities/yolk_sac_early_myeloid_emp.md",
+    "action": "create",
+    "title": "Yolk-Sac Early Myeloid / EMP (Ptprc/CD45+ Kit+ Csf1r+ Fcgr3+; Cx3cr1- Adgre1- Tmem119-; ~0.1% at E7.5-E8.5, already emigrating)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "First-wave myeloid output, distinct from microglia (lacks mature microglial markers). CD16/32+CSF1R+ cells detected by flow in all E8.5 dissected regions."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "visceral_endoderm_ttr_primitive",
+    "path": "wiki/cell_identities/visceral_endoderm_ttr_primitive.md",
+    "action": "create",
+    "title": "Visceral Endoderm (VE; Ttr+ primitive extra-embryonic endoderm) — Hindgut 1 / ExE endoderm founder",
+    "cl_id": "CL:0002495",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "One of the two gut endoderm founders; preferentially maps to Hindgut 1 and ExE endoderm in cell-transition maps; validated by Ttr::Cre-ROSA26-YFP posterior enrichment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "definitive_endoderm_mixl1_primitive_streak",
+    "path": "wiki/cell_identities/definitive_endoderm_mixl1_primitive_streak.md",
+    "action": "create",
+    "title": "Definitive Endoderm (DE; Mixl1+; anterior primitive streak-derived) — foregut/midgut/Hindgut 2 founder",
+    "cl_id": "CL:0002323",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "Second gut endoderm founder; converges transcriptionally with VE-derived gut over E7.5-E8.5; dominant contributor to foregut (Nkx2-5 / Pyy) and midgut (Nepn) clusters."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mu_gastrulation_primitive_streak_early",
+    "path": "wiki/cell_identities/mu_gastrulation_primitive_streak_early.md",
+    "action": "create",
+    "title": "Early Primitive Streak / Neuromesodermal Progenitor (caudal, E8.25-E8.5; bridges neuroectoderm and mesoderm)",
+    "cl_id": "CL:0002321",
+    "cl_hint": null,
+    "parent": "neuromesodermal_progenitor",
+    "notes": "Connects neural and mesodermal compartments at E8.25-E8.5; transcriptional hub linking epiblast to germ layers; complements existing neuromesodermal_progenitor with developmental-window evidence."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gut_cluster_hindgut_cdx2_legacy",
+    "path": "wiki/cell_identities/gut_cluster_hindgut_cdx2_legacy.md",
+    "action": "create",
+    "title": "Hindgut Endoderm (Cdx2+; Hindgut 1 vs Hindgut 2 split; retained ExE legacy Trap1a/Rhox5 in Hindgut 1)",
+    "cl_id": "CL:0002525",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "E8.25-E8.5 hindgut clusters; Hindgut 1 carries extra-embryonic retained expression (Trap1a, Rhox5) and derives predominantly from VE; Hindgut 2 derives from DE; temporal collinearity among >20% TFs (66% homeodomain)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gut_cluster_foregut_hepatic_lung_split",
+    "path": "wiki/cell_identities/gut_cluster_foregut_hepatic_lung_split.md",
+    "action": "create",
+    "title": "Foregut Endoderm Splits (Nkx2-5 pharyngeal; Pyy foregut; Foregut 1 hepatic-associated Hhex/Sfrp5/Ttr; Foregut 2 lung-associated Ripply3/Irx1; midgut Nepn)",
+    "cl_id": "CL:0000226",
+    "cl_hint": null,
+    "parent": "epithelial_cell",
+    "notes": "E8.25-E8.5 foregut splits into hepatic- and lung-associated subclusters before gross morphogenesis; provides the earliest transcriptional sign of hepatopulmonary organ primordia."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "whole_embryo_scrna_10x_gastrulation_pijuansala",
+    "path": "wiki/assays/whole_embryo_scrna_10x_gastrulation_pijuansala.md",
+    "action": "create",
+    "title": "Whole-Embryo scRNA-seq (Pijuan-Sala 2019; 10x droplet, 116,312 cells, 350 embryos; SNN+Louvain+Ward-linkage merging)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sampling and clustering workflow for the E6.5-E8.5 gastrulation atlas; Ward-linkage merging distance <1.6; downsampling stability <=10% SD at 50,000 cells."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "tal1_ko_chimera_cell_autonomous_block",
+    "path": "wiki/assays/tal1_ko_chimera_cell_autonomous_block.md",
+    "action": "create",
+    "title": "Tal1-/- Chimera Validation Platform (tdTomato+ Tal1-/- ESC injection into WT blastocysts; tdTomato+ vs tdTomato- sorted at E8.5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cell-autonomous test of haematopoietic commitment; tdTomato+ Tal1+/+ ESC control contributes normally; Tal1-/- cells map to EC6/EC7 without Itga2b/Cbfa2t3 and are over-represented in EC3."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "dual_gut_endoderm_origin_ve_de_convergence",
+    "path": "wiki/features/dual_gut_endoderm_origin_ve_de_convergence.md",
+    "action": "create",
+    "title": "Dual Gut Endoderm Origin (Ttr+ VE vs Mixl1+ DE) with transcriptional convergence and lineage-specific hindgut assignment (VE -> Hindgut 1)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Validated by Ttr::Cre-ROSA26-YFP tracing; cell-transition maps assign Hindgut 1/ExE endo to VE, foregut/midgut/Hindgut 2 to DE."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "two_wave_yolk_sac_haematopoiesis_primitive_definitive",
+    "path": "wiki/features/two_wave_yolk_sac_haematopoiesis_primitive_definitive.md",
+    "action": "create",
+    "title": "Two-Yolk-Sac-Wave Haematopoiesis (primitive ~E7.5 autonomous vs definitive ~E8.25 EMP-from-haemogenic-endothelium); TAL1-dependent second-wave switch",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Primitive trajectory does not traverse endothelium; definitive wave emerges via EC6/EC7 haemogenic endothelium and requires TAL1 (blocked Tal1-/- cells show mesodermal plasticity: Pcolce, Tdo2, Plagl1, Nkx2-5/Mef2c/Tnnt2 upregulation, Esam/Sox17 retained)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "hindgut_specification_temporal_collinearity_homeodomain",
+    "path": "wiki/features/hindgut_specification_temporal_collinearity_homeodomain.md",
+    "action": "create",
+    "title": "Gut Maturation Temporal Collinearity — >20% TFs in gut maturation, 66% homeodomain, sequentially activated (plus early VE->Hindgut 1 TFs Hes1, Pou5f1, Sox4)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Linked to epithelial-remodelling intercalation-phase genes (Pcna, Epcam, Vim) and the DPT A-P gut ordering; extra-embryonic legacy on X-linked genes Trap1a and Rhox5."
+  }
+]

@@ -55,11 +55,14 @@ def main() -> None:
     port = _available_port()
     token = secrets.token_urlsafe(36)
     with tempfile.TemporaryDirectory(prefix="cellwiki_sidecar_smoke_") as data_dir:
+        config_dir = Path(data_dir) / "config"
+        config_dir.mkdir(parents=True, exist_ok=True)
         environment = {
             **os.environ,
             "CELLWIKI_PORT": str(port),
             "CELLWIKI_DESKTOP_TOKEN": token,
             "CELLWIKI_DATA_DIR": data_dir,
+            "CELLWIKI_CONFIG_DIR": str(config_dir),
             "CELLWIKI_PACKAGED": "1",
         }
         process = subprocess.Popen(
@@ -85,25 +88,15 @@ def main() -> None:
                 raise TimeoutError("sidecar health endpoint did not become ready")
 
             unauthorized = _request(
-                f"{origin}/api/memories",
+                f"{origin}/api/agent/threads",
                 method="POST",
-                body={
-                    "candidate_id": "unauthorized",
-                    "project_id": "cellwiki",
-                    "kind": "episode",
-                    "content": "must not be written",
-                },
+                body={},
             )
             authorized = _request(
-                f"{origin}/api/memories",
+                f"{origin}/api/agent/threads",
                 method="POST",
                 token=token,
-                body={
-                    "candidate_id": "sidecar_smoke",
-                    "project_id": "cellwiki",
-                    "kind": "episode",
-                    "content": "observable packaged sidecar smoke outcome",
-                },
+                body={},
             )
             shutdown = _request(
                 f"{origin}/api/system/shutdown",

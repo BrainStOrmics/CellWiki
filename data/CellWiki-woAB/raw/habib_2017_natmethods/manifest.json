@@ -1,0 +1,156 @@
+[
+  {
+    "page_type": "assay",
+    "page_id": "droncseq_single_nucleus_dropseq",
+    "path": "wiki/assays/droncseq_single_nucleus_dropseq.md",
+    "action": "create",
+    "title": "DroNc-seq — Massively Parallel Single-Nucleus RNA-seq (Droplet/STAMP + sNuc-seq; archival frozen tissue)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Droplet barcoding of isolated nuclei; no dissociation; 89-95% high-quality nucleus yield; ~160k reads gives 1,683-3,295 genes/nucleus; 39,111 nuclei across 3T3/mouse/human brain; distinct from plate snrna_seq and whole-cell scrna_10x_3p."
+  },
+  {
+    "page_type": "context",
+    "page_id": "archived_postmortem_brain_droncseq_habib2017",
+    "path": "wiki/contexts/archived_postmortem_brain_droncseq_habib2017.md",
+    "action": "create",
+    "title": "Archived Frozen Post-Mortem Adult Mouse & Human Brain snRNA-seq Context (Habib 2017; GTEx 3.5-5.5 y, hippocampus + PFC)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "5 adults 40-65 y; 14,963 human nuclei retained of 19,550; 13,313 mouse nuclei (hippocampus+PFC, n=4 each); grouped by cell type not donor; cross-species GABAergic random-forest mapping."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "nuclear_vs_cellular_read_composition",
+    "path": "wiki/features/nuclear_vs_cellular_read_composition.md",
+    "action": "create",
+    "title": "Nuclear vs Cellular Read-Composition Signature (Intronic 41.8% vs 9.1%; Malat1/Meg3-nuclear, Mt-nd-mitochondrial-cellular)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Exonic/intronic split 46.2/41.8% (nuclei) vs 75.2/9.1% (cells); nascent-transcript enrichment; QC discriminator between snRNA and scRNA libraries; intronic reads unexploited in Habib 2017."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "snrna_scrna_identity_concordance_benchmark",
+    "path": "wiki/features/snrna_scrna_identity_concordance_benchmark.md",
+    "action": "create",
+    "title": "snRNA-vs-scRNA Transcriptome Concordance Benchmark (Pearson r=0.87; near-1:1 random-forest mapping of GABAergic sub-clusters)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Validates nuclear transposability of cell-identity markers; multi-class random forest maps DroNc-seq GABAergic subsets to sNuc-Seq hippocampus and scRNA-seq cortex; supports using snRNA-seq annotation vocabularies."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "nuclear_low_rna_non_neuronal_recovery",
+    "path": "wiki/features/nuclear_low_rna_non_neuronal_recovery.md",
+    "action": "create",
+    "title": "Low-RNA Non-Neuronal Nuclear Recovery (astrocyte/microglia/oligodendrocyte/OPC partition cleanly despite 607-1,077 genes/nucleus)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Demonstrates that glial identity survives minimal transcript capture; counters dropout-based loss of non-neuronal nuclei; supports glial cell_identity annotations under nuclear capture."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gabaergic_interneuron_subtype_marker_panels",
+    "path": "wiki/features/gabaergic_interneuron_subtype_marker_panels.md",
+    "action": "create",
+    "title": "GABAergic Interneuron Subtype Marker Panels (PVALB/SST/VIP; 8 mouse subsets; human hippocampus & PFC layer-marker glutamatergic subtypes incl. RORB)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Marks intra-regional resolution (CA1 vs CA3; cortical layers 4-5 via RORB); establishes the marker-panel convention used across subsequent snRNA brain atlases."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "neural_stem_cell_cluster14_hippocampal",
+    "path": "wiki/features/neural_stem_cell_cluster14_hippocampal.md",
+    "action": "create",
+    "title": "Hippocampal-Restricted Rare Neural-Stem-Cell-Like Cluster (human cluster 14, marker-based inference)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Rare archival-recovered population; explicitly tentative marker-based inference in Habib 2017; not a confirmed stem-cell identity — treat as candidate discovery."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "snrna_seq",
+    "path": "wiki/assays/snrna_seq.md",
+    "action": "update",
+    "title": "Single-nucleus RNA-seq (snRNA-seq)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Add DroNc-seq as a droplet-based nuclear modality sibling; note 41.8% intronic read composition and archival-frozen input as defining nuclear-mode capabilities; cross-reference nuclear_vs_cellular_read_composition and snrna_scrna_identity_concordance_benchmark."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "dissociation_stress_signature",
+    "path": "wiki/features/dissociation_stress_signature.md",
+    "action": "update",
+    "title": "Dissociation-Induced Stress Signature",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Add Habib 2017 as primary evidence anchor: dissection-mediated dissociation is avoided entirely by nuclear isolation, making snRNA-seq the reference-control modality for artifact assessment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "astrocyte",
+    "path": "wiki/cell_identities/astrocyte.md",
+    "action": "update",
+    "title": "Astrocyte",
+    "cl_id": "CL:0000127",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Confirmed recoverable from archival frozen brain nuclei (Habib 2017 mouse + human) despite low nuclear RNA; supports glial identity retention under snRNA; cross-ref nuclear_low_rna_non_neuronal_recovery."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "microglia",
+    "path": "wiki/cell_identities/microglia.md",
+    "action": "update",
+    "title": "Microglial Cell",
+    "cl_id": "CL:0000129",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Partitioned cleanly in DroNc-seq archival-brain nuclei (Habib 2017) at ~1,077 genes/nucleus; add nuclear recovery evidence and cross-ref nuclear_low_rna_non_neuronal_recovery."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "oligodendrocyte",
+    "path": "wiki/cell_identities/oligodendrocyte.md",
+    "action": "update",
+    "title": "Mature Oligodendrocyte (MOL)",
+    "cl_id": "CL:0000128",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Recovered from archival-frozen mouse and human brain nuclei (Habib 2017); add snRNA cross-modality concordance note and intronic-read caution for nascent MBP transcripts."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "forebrain_gabaergic_lineage",
+    "path": "wiki/cell_identities/forebrain_gabaergic_lineage.md",
+    "action": "update",
+    "title": "Forebrain GABAergic Neuronal Lineage (Dlx2+ radial-glia precursor; Nhlh1-negative)",
+    "cl_id": "CL:0000118",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Habib 2017 resolves 8 GABAergic nuclear subsets with PVALB/SST/VIP panels, mapping near-1:1 across species; add as validation source for lineage granularity and cross-species mapping."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cortical_excitatory_pseudolineage",
+    "path": "wiki/cell_identities/cortical_excitatory_pseudolineage.md",
+    "action": "update",
+    "title": "Cortical Excitatory Neuron Pseudolineage (Emx1 -> Eomes -> Tbr1 -> Satb2; E11-E18 ordered program)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Adult PFC-layer laminar subtypes (RORB, layers 4-5) recovered from archived human nuclei in Habib 2017; add adult nuclear laminar-marker note as complement to developmental pseudolineage."
+  }
+]

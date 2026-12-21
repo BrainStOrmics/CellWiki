@@ -193,7 +193,7 @@ class DevelopmentRuntime:
         log_path = self.log_dir / f"dev-{timestamp}-{spec.name}.log"
         log_handle = log_path.open("ab", buffering=0)
         environment = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
-        creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         process = subprocess.Popen(
             spec.command,
             cwd=spec.working_directory,

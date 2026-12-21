@@ -1,0 +1,167 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "ventotormo2018_early_maternal_fetal_interface_atlas",
+    "path": "wiki/contexts/ventotormo2018_early_maternal_fetal_interface_atlas.md",
+    "action": "create",
+    "title": "Early Human Maternal–Fetal Interface scRNA-seq Atlas (Vento-Tormo 2018; ~70,000 cells, 6–14 gw, decidua + placenta + matched PBMC; 10x Chromium + Smart-seq2)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Primary context for all entities in this paper. 11 deciduas (compacta/spongiosa/basalis) + 5 placentas + 6 matched PBMC; maternal-fetal SNP demultiplexing; CellPhoneDB; KIRid."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "decidual_extravillous_trophoblast_hlag_pdl1",
+    "path": "wiki/cell_identities/decidual_extravillous_trophoblast_hlag_pdl1.md",
+    "action": "create",
+    "title": "Decidual Extravillous Trophoblast (dEVT) — HLA-G-high, Cell-Cycle-Off, PAPPA/PAPPA2+ EMT, PD-L1 (CD274)+ CD73 (NT5E)+",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "Terminal state of invasive trophoblast trajectory; HLA-A/B absent, MHC-II absent, retains HLA-G, HLA-E, polymorphic HLA-C. NOTE: parent should be corrected to a trophoblast lineage node if created."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "villous_cytotrophoblast_egfr_nrp2_met",
+    "path": "wiki/cell_identities/villous_cytotrophoblast_egfr_nrp2_met.md",
+    "action": "create",
+    "title": "Villous Cytotrophoblast (VCT) — Proliferative Progenitor Expressing EGFR, NRP2, MET; Bifurcates to SCT vs EVT",
+    "cl_id": "CL:0000351",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Receives HBEGF from Hofbauer cells, PGF and HGF from distinct placental fibroblast subsets."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "syncytiotrophoblast",
+    "path": "wiki/cell_identities/syncytiotrophoblast.md",
+    "action": "create",
+    "title": "Placental Syncytiotrophoblast (SCT) — Multinucleated Nutrient-Exchange Syncytium (VCT→SCT villous trajectory terminus)",
+    "cl_id": "CL:0000525",
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Incorporates fetal placental macrophages (M3) into the syncytium."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "decidual_nk_cell_dnk1_kir_lilrb1",
+    "path": "wiki/cell_identities/decidual_nk_cell_dnk1_kir_lilrb1.md",
+    "action": "create",
+    "title": "Decidual NK Cell dNK1 — CD39 (ENTPD1)+ CYP26A1+ B4GALNT1+ LILRB1+; Highest KIR Repertoire, Glycolytic-Primed, Granule-High",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "KIR2DL1/2DL2/2DL3/2DS1/2DS4-highest; CSF1 and SPINK2 high; NKG2C/E/A expressed; predicted principal EVT-interacting subset; physically contacts HLA-G+ EVT in situ. Lower LILRB1+ dNK associates with low birth weight / pre-eclampsia."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "decidual_nk_cell_dnk2_anxa1_xcl1",
+    "path": "wiki/cell_identities/decidual_nk_cell_dnk2_anxa1_xcl1.md",
+    "action": "create",
+    "title": "Decidual NK Cell dNK2 — ANXA1+ ITGB2+ XCL1-high, SPINK2/ANXA1 Anti-Inflammatory",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "Expresses NKG2C/E/A (HLA-E receptors). XCL1 engages XCR1 on EVT and cDC1."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "decidual_nk_cell_dnk3_cd160_klrb1_ccl5",
+    "path": "wiki/cell_identities/decidual_nk_cell_dnk3_cd160_klrb1_ccl5.md",
+    "action": "create",
+    "title": "Decidual NK Cell dNK3 — CD160+ KLRB1+ CD103 (ITGAE)+ ITGB2+ CD127 (IL7R)−; XCL1/CCL5-high",
+    "cl_id": "CL:0000623",
+    "cl_hint": null,
+    "parent": "nk_cell",
+    "notes": "KLRB1 and TIGIT high → engage CLEC2D and PVR on EVT; CCL5 → CCR1 on EVT (invasion regulation). Lacks NKG2A/C/E. All three dNK subsets co-express tissue-resident CD49a (ITGA1) and CD9; dNK ~70% of first-trimester decidual immune cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "perivascular_pv1_mcam_acta2",
+    "path": "wiki/cell_identities/perivascular_pv1_mcam_acta2.md",
+    "action": "create",
+    "title": "Decidual Perivascular Cell PV1 — MGP+ MCAM-high ACTA2/TAGLN+ (Spiral-Artery Smooth Muscle Media)",
+    "cl_id": "CL:0000192",
+    "cl_hint": null,
+    "parent": "smooth_muscle_cell",
+    "notes": "ANGPT1 and VEGFA source acting on cognate endothelial receptors; MCAM distinguishes PV1 from PV2 (MMP11-high)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "perivascular_pv2_mmp11_acta2",
+    "path": "wiki/cell_identities/perivascular_pv2_mmp11_acta2.md",
+    "action": "create",
+    "title": "Decidual Perivascular Cell PV2 — MGP+ MMP11-high ACTA2/TAGLN+ (Spiral-Artery Smooth Muscle Media)",
+    "cl_id": "CL:0000192",
+    "cl_hint": null,
+    "parent": "smooth_muscle_cell",
+    "notes": "PMGP shared with PV1; MMP11-high; ANGPT1/VEGFA angiogenic output."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "decidual_stromal_ds1_acta2_dkk1_spongiosa",
+    "path": "wiki/cell_identities/decidual_stromal_ds1_acta2_dkk1_spongiosa.md",
+    "action": "create",
+    "title": "Decidual Stromal Cell dS1 — ACTA2+ TAGLN+ DKK1+ PRL− IGFBP1−; Gland-Adjacent in Decidua Spongiosa",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "Distinct from dS2/dS3 by absence of PRL/IGFBP1 and localization between glands in decidua spongiosa."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "decidual_stromal_ds2_ds3_dkk1_igfbp1_prl",
+    "path": "wiki/cell_identities/decidual_stromal_ds2_ds3_dkk1_igfbp1_prl.md",
+    "action": "create",
+    "title": "Decidual Stromal Cells dS2/dS3 — DKK1+ IGFBP1+ IGFBP2+ IGFBP6+; dS3 additionally PRL+ CYP11A1-high (Decidua Compacta)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "All stromal clusters express DKK1 (WNT antagonist). dS2/dS3 high for LGALS9 (→TIM3/HAVCR2 on dNK) and CLEC2D (→KLRB1 on dNK). dS3 steroid-biosynthesis high, more abundant in compacta."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "placental_maternal_macrophage_m3_monocyte_derived",
+    "path": "wiki/cell_identities/placental_maternal_macrophage_m3_monocyte_derived.md",
+    "action": "create",
+    "title": "Placental Macrophage M3 (Maternal Monocyte-Derived) — CD14+ S100A9+ CD163+ CD68+ CSF1R+",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Maternal-genotype assignment in the placenta; incorporated into the syncytium. NOTE: the paper describes CD14/S100A9/CD163 macrophages incorporated into the syncytium; the notes ambiguously state both maternal and fetal origin — verify allele assignment before finalizing."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "cellphonedb_ligand_receptor_interaction",
+    "path": "wiki/assays/cellphonedb_ligand_receptor_interaction.md",
+    "action": "create",
+    "title": "CellPhoneDB — Curated Multimeric Ligand–Receptor Interaction Inference with Empirical Permutation Testing",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Encodes heteromeric subunit architecture for secreted and cell-surface complexes; cell-type-specific significance by label-shuffled permutations. Predictions are computational and require functional validation."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "evt_hlag_hla_nonclassical_immune_evasion_profile",
+    "path": "wiki/features/evt_hlag_hla_nonclassical_immune_evasion_profile.md",
+    "action": "create",
+    "title": "EVT Non-Classical HLA Profile — HLA-A/B Absent, MHC-II Absent, Retains HLA-G + HLA-E + Polymorphic HLA-C",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ligand set engaging KIR2DL1/2DL3 (HLA-C), LILRB1 (HLA-G), and NKG2A/C/E (HLA-E) on dNK subsets."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "dnk_cd39_cd73_adenosine_atp_axis",
+    "path": "wiki/features/dnk_cd39_cd73_adenosine_atp_axis.md",
+    "action": "create",
+    "title": "ATP→Adenosine Immunosuppressive Axis — dNK1 CD39 (ENTPD1) + Gland/EVT CD73 (NT5E) → Adenosine → Macrophage ADORA3",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Parallel to tumour microenvironment ectoenzyme axis; complements KIR–HLA-C, KLRB1–CLEC2D, TIGIT–PVR, LGALS9–TIM3, PD-L1–PD-1 checkpoint circuitry."
+  }
+]

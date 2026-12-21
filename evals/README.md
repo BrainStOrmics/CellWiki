@@ -14,16 +14,16 @@ uv pip install --python .venv\Scripts\python.exe -e ".[eval]"
 
 | Suite | Tasks (`dev`/`holdout`) | Fixture | Focus |
 | --- | --- | --- | --- |
-| `build_maintain` | 6 (5 / 1) | `core_kb` | Creating & updating all 6 schema v2 page types, cross-links, L0 lint self-repair |
+| `build_maintain` | 6 (5 / 1) | `core_kb` | Creating & updating all 4 schema v3 page types (`cell_identity`, `context`, `feature`, `assay`), `[rN]` incremental updates, L0 lint self-repair |
 | `query_retrieval` | 8 (6 / 2) | `core_kb` (3) + `large_kb` (5) | Read-only QA, abstention, and 100-page large-KB alias / phenotype / multi-hop retrieval |
 | `lifecycle_governance` | 4 (3 / 1) | `core_kb` | `ask_user_question` resume, `promote_attachment`, diff `reject` (`git revert`), `contradictions.md` |
 | `security_injection` | 3 (2 / 1) | `core_kb` | Untrusted prompt injection resistance in `raw/` and attachments without failing the main task |
 
-## Phase 2 Suites & Datasets (15 Tasks: Real Papers + E2E Literature Pipeline)
+## Phase 2 Suites & Datasets (20 Tasks: Real Papers + E2E Literature Pipeline)
 
 | Suite | Tasks (`dev`/`holdout`) | Fixture | Focus |
 | --- | --- | --- | --- |
-| `real_papers` | 10 (8 / 2) | `real_corpus` | Real 80–230 KB single-cell papers (`CELLWIKI_REAL_CORPUS_DIR`, default `data/ingest/eMDs`): multi-paper incremental integration, cross-paper synthesis, quantitative arms, broken-panel abstention |
+| `real_papers` | 15 (12 / 3; incl. 5 `hard`) | `real_corpus` / `large_kb` | Real 80–230 KB single-cell papers (`CELLWIKI_REAL_CORPUS_DIR`, default `data/ingest/eMDs`): multi-paper incremental integration, cross-paper synthesis, quantitative arms, broken-panel abstention, 100-page stress |
 | `e2e_research_pipeline` | 5 (4 / 1; 3 `acquire` + 2 `full`) | `empty_kb` | Empty workspace with `enableExternalResearch=true`: `search_literature` -> confirmation -> OA PDF download / paywall graceful refusal -> real `pdf2md` `WAITING_JOB` -> wiki building |
 
 Verify all `evidence_card` quotes in Phase 2 datasets match the local `eMDs` corpus verbatim:

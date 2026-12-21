@@ -1,0 +1,156 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pan_cancer_spp1_socs1_ifn_tam_atlas_sun2026",
+    "path": "wiki/contexts/pan_cancer_spp1_socs1_ifn_tam_atlas_sun2026.md",
+    "action": "create",
+    "title": "Pan-Cancer Human Monocyte/Macrophage Atlas + Spp1-KO Mouse Tumor Models (Sun 2026; 12 cancer types, 15 datasets, 135 donors, n=182,158 cells; MC38/LLC1/APC-DSS; Spp1-flox x Lyz2-Cre)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Seurat v5.0.1 + Harmony (top 30 PCs), KNN res 0.4, Ro/e tissue preference; mouse 10x 5' scRNA-seq (CD45+ 17,659 / mix 12,298 / CD45- 15,275 cells, CellRanger v6.12/mm10); flow cytometry, multiplex IF, Transwell migration, anti-PD-L1, siRNA-LNP, clodronate, NOD-SCID Mix reconstitution."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "spp1_macrophage",
+    "path": "wiki/cell_identities/spp1_macrophage.md",
+    "action": "update",
+    "title": "SPP1+ Tumor-Associated Macrophage (Macro-SPP1)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Existing KB entry; add Sun 2026 pan-cancer evidence: SPP1 highest-expressed TAM gene across 12 cancer types (exceeds Gapdh/Actb) and most-specific cluster marker; Ro/e tumor-enriched; enriched in ICB non-responders (CRC/BRCA/RCC); bulk up in 16 cancer types. Inducers: hypoxia, IL-10-STAT3 (Stattic), TGFbeta-SMAD3 (SIS3), adenosine A2A (ciforadenant). Pathway program: angiogenesis, hypoxia, cell-matrix adhesion, TGFbeta production, negative regulation of adaptive immunity. Low in multiple myeloma/lymphoid cancers."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spp1_tam_socs1_ifng_stat1_brake_axis",
+    "path": "wiki/features/spp1_tam_socs1_ifng_stat1_brake_axis.md",
+    "action": "create",
+    "title": "TAM SPP1-TRIM21-SOCS1 IFNgamma/STAT1 Brake Axis (iSpp1 sequesters TRIM21 away from SOCS1; SPP1 loss -> SOCS1 degradation -> p-STAT1/ISG de-repression)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sun 2026 core mechanism. iSpp1 (intracellular, signal-sequence-excluded isoform; NOT secreted/recombinant Spp1) competitively binds E3 ligase TRIM21 against SOCS1 (TRIM21 also binds SOCS3). SOCS1 stabilization is proteasome-dependent (Bortezomib abolishes Stat1 differences; Bafilomycin A1 no effect). SPP1 loss -> TRIM21-mediated SOCS1 ubiquitination/degradation -> decreased SOCS1 -> increased p-STAT1 (S727/Y701) and ISGs (Cxcl9, Cxcl10, Isg15, Nos2, Stat1, Irf1). Proposed feedforward loop: IFNgamma+ CD4+ Th1-like cells activate Spp1-KO TAMs (CXCL9/CXCL10/NOS2/ISG15) -> recruit more IFNgamma+ CD4+ T cells. SPP1 in TAMs does NOT directly affect cancer cell proliferation; antitumor effect depends on lymphocytes."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spp1_tam_metastasis_specific_signature",
+    "path": "wiki/features/spp1_tam_metastasis_specific_signature.md",
+    "action": "update",
+    "title": "SPP1+ TAM Pro-Tumor Signature (Malignancy-Driven, Angiogenesis-High, Poor-Prognosis; pro-tumor pathway profile)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Existing KB entry; add Sun 2026 pan-cancer GSVA/AddModuleScore program: angiogenesis, response to hypoxia, cell-matrix adhesion, TGFbeta production, negative regulation of adaptive immune response. SPP1+ TAM abundance positively correlated with Treg abundance and CD8+ T-cell coinhibitory score (CRC); higher SPP1 in ICB non-responders (CRC/BRCA/RCC)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spp1_ko_tam_isg_reprogramming",
+    "path": "wiki/features/spp1_ko_tam_isg_reprogramming.md",
+    "action": "create",
+    "title": "Spp1-KO TAM ISG Reprogramming (Cxcl9/Cxcl10/Isg15/Nos2/Stat1/Irf1 up; M1-like shift; Cxcl9+ macrophage state dominance)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sun 2026 mouse models (MC38, LLC1, APC/DSS; Spp1-flox x Lyz2-Cre). 5 macrophage subsets: C1qc+, Cxcl9+, Spp1+, Isg15+, Lyve1+. Spp1-KO shifts TAMs toward Cxcl9+ M1-like state and ISG enrichment; inflammatory response, IFN-gamma, IFN-alpha pathways up. CD45- compartment (malignant cells, ECs, CAFs) shows elevated type I/II IFN response, ISG, MHC-I signatures. Caveat: scRNA-seq underrepresents MDSCs/neutrophils; SPP1+ neutrophils essentially undetectable in this model."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spp1_tam_antibody_immune_remodeling",
+    "path": "wiki/features/spp1_tam_antibody_immune_remodeling.md",
+    "action": "create",
+    "title": "Spp1-KO TME Immune Remodeling (down Tregs; up IFNgamma+ CD4+ Th1-like and GZMB+ CD8+ cells; up T/NK, down TAM/myeloid proportions)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sun 2026. Macrophage Spp1 deletion + anti-PD-L1 -> 4/7 complete regression (subcutaneous); intraperitoneal Spp1-KO BMDMs + anti-PD-L1 + IFNgamma -> 70% (7/10) complete regression. Effect lost without lymphocytes (NOD-SCID Mix); extracellular-antibody targeting fails because SPP1 function is intracellular."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_cxcl10_tumor_restricted",
+    "path": "wiki/cell_identities/macro_cxcl10_tumor_restricted.md",
+    "action": "update",
+    "title": "CXCL10+ M1-Like Tumor-Associated Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Existing KB entry; add Sun 2026: CXCL10+ TAM is one of 6 pan-cancer monocyte/macrophage-lineage subsets (8 total incl. Mono-CD14 and Mono-CD16); Ro/e-enriched in tumor vs adjacent normal and PBMC, alongside SPP1+, C1QC+, MKI67+ TAMs."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_c1qc_phagocytic",
+    "path": "wiki/cell_identities/macro_c1qc_phagocytic.md",
+    "action": "update",
+    "title": "C1QC+ Tumor-Associated Macrophage (C1QC+ TAM)",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Existing KB entry; add Sun 2026 pan-cancer atlas: C1QC+ TAM is a tumor-enriched (Ro/e) subset distinct from SPP1+, CXCL10+, and MKI67+ TAMs in the 6-state pan-cancer macrophage/monocyte-lineage taxonomy."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_lyve1_resident",
+    "path": "wiki/cell_identities/macro_lyve1_resident.md",
+    "action": "update",
+    "title": "LYVE1+ FOLR2+ Tissue-Resident Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Existing KB entry; add Sun 2026: LYVE1+ is one of 6 pan-cancer human monocyte/macrophage-lineage subsets and one of 5 mouse Spp1-KO-model macrophage subsets (C1qc+, Cxcl9+, Spp1+, Isg15+, Lyve1+)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "macro_isg15_interferon",
+    "path": "wiki/cell_identities/macro_isg15_interferon.md",
+    "action": "update",
+    "title": "ISG15+ Interferon-Inducible Tumor-Associated Macrophage",
+    "cl_id": "CL:0000235",
+    "cl_hint": null,
+    "parent": "macrophage",
+    "notes": "Existing KB entry; add Sun 2026: Isg15+ macrophage subset present in mouse Spp1-KO tumor models; ISG15 upregulation is a hallmark of Spp1-KO TAM reprogramming (with Cxcl9, Cxcl10, Nos2, Stat1, Irf1)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mono_cd14_vcan",
+    "path": "wiki/cell_identities/mono_cd14_vcan.md",
+    "action": "update",
+    "title": "VCAN+ CD14+ Monocyte (Mono-CD14)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Existing KB entry; Sun 2026 pan-cancer atlas (182,158 cells, 12 cancer types) explicitly resolves 2 monocyte subsets (Mono-CD14, Mono-CD16) alongside 6 macrophage/monocyte-lineage states; Mono-CD14 is the CD14+ monocyte compartment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "monocyte",
+    "path": "wiki/cell_identities/monocyte.md",
+    "action": "update",
+    "title": "Monocyte",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "myeloid_cell",
+    "notes": "Existing KB entry; Sun 2026 pan-cancer monocyte/macrophage atlas resolves exactly 2 monocyte compartments (Mono-CD14, Mono-CD16) and 6 macrophage-lineage states (CXCL10, SPP1, C1QC, MACRO, LYVE1, MKI67); tumor-enriched among macrophage-lineage are CXCL10+, SPP1+, C1QC+, MKI67+."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "spp1_tam_a2a_adenosine_signaling",
+    "path": "wiki/features/spp1_tam_a2a_adenosine_signaling.md",
+    "action": "create",
+    "title": "Adenosine A2A Receptor Signaling as SPP1+ TAM Inducer (ciforadenant-sensitive)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Sun 2026: SPP1+ TAM induction is driven by hypoxia, IL-10-STAT3, TGFbeta-SMAD3, and adenosine A2A receptor signaling; the A2A antagonist ciforadenant reduced TAM-SPP1 in mouse tumor models."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "scrna_10x_5p",
+    "path": "wiki/assays/scrna_10x_5p.md",
+    "action": "update",
+    "title": "10x Genomics 5' scRNA-seq (CD45+ and CD45- sorted mouse tumor cell compartments)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Existing KB entry; Sun 2026 mouse arm used 10x 5' scRNA-seq of sorted CD45+ and CD45- cells (CellRanger v6.12/mm10); 17,659 CD45+ cells (conditional KO), 12,298 (mix model), 15,275 CD45- cells."
+  }
+]

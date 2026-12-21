@@ -1,0 +1,211 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "litvinukova2020_adult_human_heart_cell_atlas",
+    "path": "wiki/contexts/litvinukova2020_adult_human_heart_cell_atlas.md",
+    "action": "create",
+    "title": "Adult Human Heart Cell Atlas — 14 Hearts, 6 Regions, 487,106 Cells/Nuclei (Litviňuková 2020)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "487,106 cells+nuclei from 14 adult hearts across LA/RA/LV/RV/apex/septum: 363,213 snRNA-seq + 45,870 scRNA-seq + 78,023 CD45+-enriched cells; 10x 3' DEG; 11 major types; validated by RNAscope smFISH and Visium; SKM and kidney comparators; MAGMA GWAS enrichment."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "cd45_enrichment_cardiac_scrnaseq_workflow",
+    "path": "wiki/assays/cd45_enrichment_cardiac_scrnaseq_workflow.md",
+    "action": "create",
+    "title": "Complementary Cell/Nucleus Library Design with CD45+ Enrichment (snRNA-seq for CM; scRNA-seq for EC/immune)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "10x Chromium 3' workflow pairing whole-tissue nuclei (unbiased, only route to large CMs) with whole-tissue cells and CD45+ magnetically enriched cells; modality-stratified recovery bias is the central design constraint (CM excluded from scRNA; EC under-recovered in nuclei)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte_vcm1_lv_enriched",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte_vcm1_lv_enriched.md",
+    "action": "create",
+    "title": "Ventricular Cardiomyocyte vCM1 — LV-Enriched State (MYH7+ MYL2+ IRX3/5/6+ HEY2+ MASP1+ PRDM16+ PCDH7+ SMYD2+; 63.9% LV vs 36.7% RV)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "LV-dominant ventricular cardiomyocyte state; first-heart-field origin; pan-ventricular sarcomere program TTN/MYBPC3/TNNT2 plus RYR2/PLN/SLC8A1 calcium handling."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte_vcm2_rv_prelid2_myh6",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte_vcm2_rv_prelid2_myh6.md",
+    "action": "create",
+    "title": "Ventricular Cardiomyocyte vCM2 — RV-Enriched PRELID2hi MYH6-high State (CDH13+; 39.9% RV vs 9.1% LV)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "Right-ventricle-enriched; highest MYH6 among vCM clusters; PRELID2 validated by smFISH; second-heart-field-associated chamber asymmetry."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte_vcm3_smc_like_stress",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte_vcm3_smc_like_stress.md",
+    "action": "create",
+    "title": "Ventricular Cardiomyocyte vCM3 — SMC-Like / Retinoic-Acid-Responsive Stress State (MYH9+ NEXN+ CNN1+; ANKRD1+ FHL1+ XIRP1/2+ DUSP27+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "Shares transcriptional profile with aCM3; second-heart-field signature; FHL1 smFISH-validated; MAGMA atrial-fibrillation and PR-interval GWAS enrichment localizes here (CAV1, CAV2, PRRX1)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte_vcm4_mitochondrial_high_workload",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte_vcm4_mitochondrial_high_workload.md",
+    "action": "create",
+    "title": "Ventricular Cardiomyocyte vCM4 — Mitochondrial / High-Workload State (NDUFB11+ NDUFA4+ COX7C+ COX5B+ CRYABhi PLNhi)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "Oxidative-phosphorylation-high, CRYAB-high chaperone state; cardiac analogue of the ventricular metabolic pole; parallels the metabolic aCM4 atrial cluster."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte_vcm5_conduction_like",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte_vcm5_conduction_like.md",
+    "action": "create",
+    "title": "Ventricular Cardiomyocyte vCM5 — Rare Conduction/Electrophysiology-Like State (~1%; DLC1+ EBF2+ SOX5+ EBF1+ KCNAB1+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "ventricular_cardiomyocyte",
+    "notes": "Neuronal-adjacent transcriptional program (SOX5/EBF1/EBF2) with KCNAB1 potassium channel; putative conduction-system contribution; mirrors aCM5."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "ventricular_cardiomyocyte",
+    "path": "wiki/cell_identities/ventricular_cardiomyocyte.md",
+    "action": "create",
+    "title": "Ventricular Cardiomyocyte (MYH7+ MYL2+ IRX3/5/6+ HEY2+ MASP1+ PRDM16+; TTN+ MYBPC3+ TNNT2+ RYR2+ PLN+ SLC8A1+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cardiomyocyte",
+    "notes": "49.2% of ventricular nuclei; resolved into vCM1-vCM5; IRX/HEY2 ventricular patterning TFs; female ventricles contain 56+/-9% vCM vs 47+/-11% male (P=0.03)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "atrial_cardiomyocyte_acm2_hamp_ra_asymmetric",
+    "path": "wiki/cell_identities/atrial_cardiomyocyte_acm2_hamp_ra_asymmetric.md",
+    "action": "create",
+    "title": "Atrial Cardiomyocyte aCM2 — RA-Asymmetric HAMPhi State (HAMP >50% RA vs 3% LA CM; SLIT3+ ALDH1A2+ BRINP3+ GRXCR2+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "atrial_cardiomyocyte",
+    "notes": "Strongest right/left atrial asymmetry in the atlas; iron/hepcidin-axis HAMP expression; shares second-heart-field signature with aCM3 and vCM3."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "atrial_cardiomyocyte_acm3_cnn1_second_heart_field",
+    "path": "wiki/cell_identities/atrial_cardiomyocyte_acm3_cnn1_second_heart_field.md",
+    "action": "create",
+    "title": "Atrial Cardiomyocyte aCM3 — CNN1hi Second-Heart-Field State (retinoic-acid and SMC-like program; mirrors vCM3)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "atrial_cardiomyocyte",
+    "notes": "CNN1 validated by smFISH; aCM2/aCM3/vCM3 trio carries the second-heart-field origin signature."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "atrial_cardiomyocyte_acm4_nppa_metabolic",
+    "path": "wiki/cell_identities/atrial_cardiomyocyte_acm4_nppa_metabolic.md",
+    "action": "create",
+    "title": "Atrial Cardiomyocyte aCM4 — NPPAhi Metabolic State (mirrors ventricular vCM4 mitochondrial pole)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "atrial_cardiomyocyte",
+    "notes": "Natriuretic-peptide-high with oxidative metabolism profile paralleling vCM4."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "atrial_cardiomyocyte",
+    "path": "wiki/cell_identities/atrial_cardiomyocyte.md",
+    "action": "create",
+    "title": "Atrial Cardiomyocyte (ALDH1A2+ ROR2+ SYNPR+ TTN+ MYBPC3+ TNNT2+; aCM1-acM5)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": "cardiomyocyte",
+    "notes": "30.1% of atrial nuclei; pan-atrial retinoic-acid (ALDH1A2) and Wnt (ROR2) signature; second-heart-field dominated; aCM5 contributes to PR-interval GWAS enrichment."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "cardiomyocyte",
+    "path": "wiki/cell_identities/cardiomyocyte.md",
+    "action": "create",
+    "title": "Cardiomyocyte (pan-CM: TTN+ MYBPC3+ TNNT2+ RYR2+ PLN+ SLC8A1+)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Largest parenchymal compartment; recoverable only by snRNA-seq (size exclusion from droplet scRNA); parent node for atrial_cardiomyocyte and ventricular_cardiomyocyte lineages."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_capillary_rgcc_ca4_cardiac",
+    "path": "wiki/cell_identities/endothelial_capillary_rgcc_ca4_cardiac.md",
+    "action": "create",
+    "title": "Cardiac Capillary Endothelial Cell (EC1-3_cap; 57.4% of cardiac EC; RGCC+ CA4+; PECAM1+ CDH5+ VWF+)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Dominant cardiac endothelial population; shares most arterial/venous CellPhoneDB interactions implying a gradual arteriovenous axis rather than discrete EC states."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "endothelial_immune_cx3cl1_ccl2_cardiac",
+    "path": "wiki/cell_identities/endothelial_immune_cx3cl1_ccl2_cardiac.md",
+    "action": "create",
+    "title": "Cardiac Immune-Interacting Capillary EC (EC4_immune; CX3CL1+ CCL2+ IL6+ ICAM1+; antigen-presenting)",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "Leukocyte-recruiting, antigen-presenting cardiac capillary state; convergent with the cataloged IFNg-endothelial feedforward antigen-presentation loop."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_arteriovenous_notch_jag_interaction_axis",
+    "path": "wiki/features/cardiac_arteriovenous_notch_jag_interaction_axis.md",
+    "action": "create",
+    "title": "Cardiac Arteriovenous NOTCH-JAG Interaction Axis (arterial EC5_art-JAG1 -> SMC2_art NOTCH1/2/3/4; venous EC6_ven-DLL1 -> SMC1_basic NOTCH3; unverified in vivo)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CellPhoneDB with Visium co-occurrence support for JAG1/NOTCH2 in arterial pairs; the venous DLL1-NOTCH3 pairing is unexpected and flagged as spatially unconfirmed; capillary ECs share both programs, supporting a continuous arteriovenous gradient. Cardiac homologue of the cataloged SAEndo-to-SAMes JAG-NOTCH3 fibrotic axis."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_macrophage_cd74_mif_fibroblast_axis",
+    "path": "wiki/features/cardiac_macrophage_cd74_mif_fibroblast_axis.md",
+    "action": "create",
+    "title": "Cardiac CD74-MIF Macrophage-to-FB4 Axis (LYVE1+ / monocyte-derived / MP_AgP -> FB4; Visium-confirmed FN1+ LYVE1+ CD74+ MIF co-expression in LV)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Ligand-receptor interaction whose inhibition is linked to fibrosis/damage in other organs; paired with FB4 FN1/COL4A1/TNC-integrin signalling to cardiomyocytes with chamber-specific differences."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_sars_cov2_ace2_pericyte_fibroblast_tmprss2_independent_route",
+    "path": "wiki/features/cardiac_sars_cov2_ace2_pericyte_fibroblast_tmprss2_independent_route.md",
+    "action": "create",
+    "title": "Cardiac SARS-CoV-2 Entry Route — ACE2hi Pericytes > Fibroblasts > Cardiomyocytes with TMPRSS2 Absence (cathepsin CTSB/CTSL route; ACE2-AGTR1 RAAS coupling)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "TMPRSS2 absent in pericytes, fibroblasts and CMs; CTSB/CTSL low but higher in CMs; smFISH confirms ACE2 in DCN+ fibroblasts and DCN+KCNJ8+ pericytes in RV; vCM ACE2 ~2x atrial CM; extends the cataloged lung respiratory-virus receptor map to myocardium."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "cardiac_vcm_fb_abundance_anticorrelation_sex_difference",
+    "path": "wiki/features/cardiac_vcm_fb_abundance_anticorrelation_sex_difference.md",
+    "action": "create",
+    "title": "Cardiomyocyte-Fibroblast Abundance Anti-Correlation and Female vCM Enrichment (female ventricles 56+/-9% vCM vs male 47+/-11%, P=0.03; r=-0.8 vs -0.4)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Nuclei-based compositional analysis across 14 hearts; pericytes-SMC fractions correlate positively; regional and sex-stratified composition framework for the atlas."
+  }
+]

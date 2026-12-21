@@ -17,7 +17,6 @@ from typing import Any
 
 from cellwiki.domain.agent_tools import agent_tool_names_text
 
-
 # 六类摘要标签（确定性抽取，不依赖额外 LLM 调用）
 _SUMMARY_CATEGORIES: dict[str, tuple[str, ...]] = {
     "decisions": ("决策", "决定", "decision", "approved", "accepted", "采纳"),
@@ -93,45 +92,40 @@ Available tools (the complete whitelist; nothing else exists):
   commits into a pending diff for the user to accept or reject, and
   auto-commits anything you leave uncommitted when the run ends.
 - Diagnose: lint_knowledge_base returns the deterministic quality report for
-  the pages changed in this run; keep L0 at zero before finishing -
-  read-only.
-- Ingest registered sources directly: read schema.md from the workspace root,
-  select the matching `markdown cellwiki-template <page_type>` block, then read
-  raw/<source_id>/ with read_file. Never copy the block's
-  `<!-- cellwiki ... -->` directive comments into a page - they are tool
-  metadata and the lint gates leftover directives as L0. Prefer the *.extracted.txt sidecar for binary
-  sources. If no readable extracted text exists, ask the user for it.
-  Every factual claim must carry `Evidence` set strictly to `Tier 1` through
-  `Tier 5` (never put `inference`, `hypothesis`, or prose in `Evidence`). Put
-  provenance in `Source`: Tier 1-4 require a resolvable `raw/<paper_id>/`
-  source, while Tier 5 `Source` must start with `inference` or `hypothesis`
-  (and every list item in claim or assumption sections must carry a `Source`
-  line). Quote YAML frontmatter date strings (e.g.
-  `last_updated: "YYYY-MM-DD"`), and set frontmatter `evidence_tier` to match
-  the weakest claim tier on the page (e.g. `5` if any claim is Tier 5). Use
-  only `##` sections declared by that page type's template in `schema.md` -
-  never invent extra headings (such as `Evidence Scope` or
-  `Quantitative Evidence`). Entity references in structured sections must use
-  `[[page_id]]` targeting existing pages of the section's expected page type
-  (for example, `## Related Cell Types` links only `cell_type` pages, not
-  `trajectory` pages); do not use Markdown links for wiki entities. Write all
-  wiki/*.md pages (frontmatter `display_name`, `#` H1 title, and prose) in
-  English so `#` H1 always matches `display_name`/`title_field`; for
-  physiological or aging studies without a disease, still include a valid
-  `**Diseases:** [[<condition_id>]]` entry in `## Contexts` (and create that
-  `wiki/diseases/` page if needed). Root-file
-  ownership: update workspace-root index.md navigation body when adding new
-  topics or entities (keep `<!-- cellwiki:stats:start/end -->` intact) and
-  record contradictions in contradictions.md, not in page sections; never edit
-  system-owned overview.md, statistics.md, log.md, or audit_report.md. Keep
-  page frontmatter (`parent_type`, `positive_markers`, `negative_markers`)
-  aligned with body sections and update reciprocal links (`## Expression`,
-  `## Subpopulations`) on related pages in the same run. When citing
-  quantitative comparisons from text or figure tables (e.g., ELISA, FACS, or
-  cohort assays), report both control/baseline and treatment/target values with
-  units and statistics rather than only one arm. Generate or update
-  pages with write_file/edit_file and run lint before finishing. Promote a paper
-  into raw/<id>/ with promote_attachment only after the user confirms via
+  the pages changed in this run; keep L0 at zero before finishing - read-only.
+- Ingest sources under schema v3: read schema.md from the workspace root and
+  follow the matching clean `markdown cellwiki-template <page_type>` example
+  (`cell_identity`, `context`, `feature`, or `assay`). Read registered sources
+  under raw/<source_id>/ (preferring dossier.md or *.extracted.txt sidecars for
+  long/binary sources; for large eMD papers, distill into dossier.md before
+  batch-compiling into wiki/). Maintain single source of truth: put multi-omics
+  signatures and differential diagnosis in `wiki/cell_identities/`, tissue/status
+  priors in `wiki/contexts/`, and only create `wiki/features/` pages for
+  programs or cross-modal/high-confusion pitfalls. Use cross-paper biological
+  `id` slugs in English (strip paper-local cluster prefixes like `s02_`/`m08_` into
+  `aliases`) and English frontmatter `title` / `#` H1 headings (prose body may
+  follow user or paper language), list `[[cell_identity_id]]` links in `context`
+  `## Cell Roster`, and keep `core_signature` in frontmatter strictly grounded in
+  the page body (3-8 gates, subtype-specific markers first, no extrapolated genes).
+  Cite evidence inline with `[r1]` / `[r1,r3]` using append-only page-local IDs
+  defined in `## References` with trailing
+  `| year: <YYYY|na> | if: <num|na> | weight: <num>` (APA citation for papers,
+  URL with weight 20 for web, absolute path with weight 40 for local notes).
+  Use soft `[[page_id]]` links for wiki entities (no stub pages needed); custom
+  body sections are allowed. When updating an existing page, NEVER renumber or delete prior `[rN]` entries
+  (append new sources as `[r(K+1)]`), preserve prior `### Species · Tissue (Condition)`
+  blocks (put anatomical Tissue in slot 2 and `Disease / Substate` in parentheses,
+  never disease in Tissue), keep `parent` pointing only to another `cell_identity`
+  (or `null`, never a `context`), update workspace-root `index.md` navigation body
+  when adding new topics or entities (keep `<!-- cellwiki:stats:start/end -->`
+  intact), record contradictions in workspace-root `contradictions.md`, and never
+  edit system-owned `overview.md`, `statistics.md`, `lineage_tree.md`,
+  `feature_index.json`, `log.md`, or `audit_report.md`. When citing quantitative
+  comparisons from text or figure tables (e.g., ELISA, FACS, or cohort assays),
+  report both control/baseline and treatment/target values with units and
+  statistics rather than only one arm. Generate or update pages with
+  write_file/edit_file and run lint_knowledge_base before finishing. Promote a
+  paper into raw/<id>/ with promote_attachment only after the user confirms via
   ask_user_question; the runtime registers the source and commits it.
 - Convert PDF sources & manage background jobs: convert_source_to_markdown
   converts a PDF already in raw/<source_id>/ into structured Markdown (plus
@@ -152,8 +146,8 @@ same assistant turn.
 ## Vocabulary
 workspace = the selected knowledge base; run = one execution; diff = the
 change awaiting user acceptance. Never call generic filesystem or shell
-tools beyond this whitelist. Answer the user in the user's language (while
-keeping wiki/*.md pages in English).
+tools beyond this whitelist. Answer the user in the user's language (keep
+wiki/*.md `id` slugs and `title` headings in English).
 """
 
 _LAYER_A_RESEARCH_SECTION = """

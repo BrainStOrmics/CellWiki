@@ -1,0 +1,145 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "neftel2019_glioblastoma_cellular_states_scrna",
+    "path": "wiki/contexts/neftel2019_glioblastoma_cellular_states_scrna.md",
+    "action": "create",
+    "title": "Glioblastoma Cellular States, Plasticity & Genetics — Smart-seq2 + Droplet scRNA-seq + RNA-ISH Cohort (Neftel 2019; 28 tumors, 7,930 cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "28 GBM (20 adult, 8 pediatric), SMART-seq2 full-length (~5,730 genes/cell, 6,864 malignant) + droplet validation (16,201 cells / 9 samples) + 10-specimen RNA-ISH. Source study for the four-state GBM meta-module model."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gbm_malignant_npc_like_state",
+    "path": "wiki/cell_identities/gbm_malignant_npc_like_state.md",
+    "action": "create",
+    "title": "Glioblastoma Malignant NPC-Like State (SOX4+ SOX11+ DCX+ CD24-high; subprograms NPC1 OLIG1/TNR and NPC2 STMN1/2/4 DLX5/6-AS1; CDK4-amplification-favored)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Core GBM meta-module state; among most proliferative states (esp. pediatric); CDK4 amplification biases toward NPC-like with functional NPC-program induction."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gbm_malignant_opc_like_state",
+    "path": "wiki/cell_identities/gbm_malignant_opc_like_state.md",
+    "action": "create",
+    "title": "Glioblastoma Malignant OPC-Like State (OLIG1+ OMG+ PLP1+ PLLP+ TNR+ ALCAM+; PDGFRA-amplification-favored)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Core GBM meta-module state; highly proliferative alongside NPC-like; co-maps with NPC-like to TCGA-PN."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gbm_malignant_ac_like_state",
+    "path": "wiki/cell_identities/gbm_malignant_ac_like_state.md",
+    "action": "create",
+    "title": "Glioblastoma Malignant AC-Like State (S100B+ GFAP+ SLC1A3/GLAST+ MLC1+ HOPX+; EGFR-amplification-driven; TCGA-Classical)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "EGFR >7-fold higher in AC-high vs AC-low tumors across all states; EGFR overexpression in mouse NPCs induces GFAP+ astrocyte program; depleted in pediatric GBM."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "gbm_malignant_mes_like_state",
+    "path": "wiki/cell_identities/gbm_malignant_mes_like_state.md",
+    "action": "create",
+    "title": "Glioblastoma Malignant MES-Like State (VIM+ CD44-high; MES1 hypoxia-independent vs MES2 HILPDA/DDIT3/ENO2/LDHA; NF1-altered, Chr5q-del negatively related)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Abundance tracks microglia/macrophage preponderance in TCGA-MES; proposes myeloid niche contribution to MES-like maintenance."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gbm_four_state_meta_module_repertoire",
+    "path": "wiki/features/gbm_four_state_meta_module_repertoire.md",
+    "action": "create",
+    "title": "GBM Four-State Meta-Module Repertoire (6 meta-modules of 39–50 genes derived from ≥6 tumors; 44% of original signatures were cell-cycle-only)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Meta-module definition framework: 4 core meta-modules (NPC, OPC, AC, MES) + 2 subprogram modules (NPC1/NPC2, MES1/MES2)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gbm_state_hybrid_cells",
+    "path": "wiki/features/gbm_state_hybrid_cells.md",
+    "action": "create",
+    "title": "GBM Hybrid Malignant Cells (~15% of malignant cells co-expressing two distinct meta-modules; AC/MES, NPC/OPC, AC/OPC at independence rates)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Evidence for continuous, non-discrete state space; hybrids retain proliferative potential."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gbm_cell_state_plasticity_not_genetically_determined",
+    "path": "wiki/features/gbm_cell_state_plasticity_not_genetically_determined.md",
+    "action": "create",
+    "title": "GBM Cellular-State Plasticity — Every CNA Subclone Spans Multiple States (37 subclones/12 tumors; 51% vs 46% same-state pairs; median 20 DE genes per subclone)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Intra-tumoral state diversity is largely non-genetic; genetics biases state distribution via CDK4/PDGFRA/EGFR/NF1. Confirmed by PDX convergence, mouse heritable barcoding (39% shared across states), human culture barcoding (one barcode in all 4 states)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gbm_genetic_driver_to_cellular_state_axis",
+    "path": "wiki/features/gbm_genetic_driver_to_cellular_state_axis.md",
+    "action": "create",
+    "title": "GBM Genetic Driver → Cellular State Axis (CDK4 amp → NPC-like; PDGFRA amp → OPC-like; EGFR amp → AC-like; NF1 alt → MES-like; Chr5q-del negatively related to MES)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Functional validation: CDK4 overexpression → NPC program + proliferation; EGFR overexpression → GFAP+ astrocyte program + proliferation. Steady-state distribution model with genotype-dependent transition rates."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gbm_cycling_state_heterogeneity",
+    "path": "wiki/features/gbm_cycling_state_heterogeneity.md",
+    "action": "create",
+    "title": "GBM Cycling-Cell Variation Across States (3–51% cycling per tumor; enriched in NPC-like and OPC-like esp. pediatric; also AC-like and MES-like)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Unlike IDH-mutant/H3K27M glioma, adult GBM cycling cells are not restricted to progenitor-like states."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gbm_tcga_bulk_subtype_state_mapping",
+    "path": "wiki/features/gbm_tcga_bulk_subtype_state_mapping.md",
+    "action": "create",
+    "title": "TCGA GBM Bulk Subtype ↔ Single-Cell State Mapping (PN ↔ NPC+OPC; CL ↔ AC-like; MES ↔ MES-like + macrophages; Neural ↔ non-malignant oligodendrocytes/neurons)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "n=401 TCGA; explains why Neural subtype lacks a distinct malignant program — it reflects non-malignant cell preponderance."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "smartseq2_gbm_malignant_state_profiling_neftel2019",
+    "path": "wiki/assays/smartseq2_gbm_malignant_state_profiling_neftel2019.md",
+    "action": "create",
+    "title": "GBM SMART-seq2 Full-Length scRNA-seq State Profiling Workflow (CNA inference at 100 genes/chromosome arm + cell-type marker gene-sets for malignant/non-malignant calling)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "CNA-based malignancy calling (chr7 gain / chr10 loss in most adult, absent in pediatric); paired with droplet scRNA-seq validation and 10-specimen RNA-ISH."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "gbm_cna_subclone_inference_limitation",
+    "path": "wiki/features/gbm_cna_subclone_inference_limitation.md",
+    "action": "create",
+    "title": "GBM CNA-Based Subclone Inference Limitation (point mutations undetectable in single cells; only large CNAs/arm-level events resolvable)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Explicit caveat: limits genetic resolution; PDX/xenograft state observations may partly reflect mouse brain microenvironment."
+  }
+]

@@ -1,0 +1,189 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "covid19_sc4_single_cell_atlas_ren2021",
+    "path": "wiki/contexts/covid19_sc4_single_cell_atlas_ren2021.md",
+    "action": "create",
+    "title": "SC4 COVID-19 Single-Cell Atlas (Ren 2021; 1.46M cells, 284 samples, PBMC/BALF/sputum)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Single Cell Consortium for COVID-19 in China; 196 individuals (171 COVID-19 + 25 controls); 249 PBMC, 12 BALF, 22 sputum, 1 PFMC; 10x 5' GEX+TCR/BCR and 3'; 64 clusters; accession HRA001149. Host context for all viral-RNA, hyper-inflammatory, and lung-blood crosstalk entities."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mono_cd14_il1b_cytokine_storm",
+    "path": "wiki/cell_identities/mono_cd14_il1b_cytokine_storm.md",
+    "action": "create",
+    "title": "CD14+ CCL3hi IL1B+ Hyper-Inflammatory Monocyte (Mono_c1-CD14-CCL3; cytokine-storm hub)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Mono_c1-CD14-CCL3. CCL3^hi, TNF^hi, IL1RN^hi, IL1B, CXCL8, CXCL2, CCL4, HBEGF, IL18; CCR5+ in BALF. Dual cytokine+inflammatory score (p<0.0001). Highest in severe progression; proportion and CXCL8 correlate with age (p<0.0005 / p<0.008); dominant cytokine-storm candidate; IL1B donor to IL1R2+ macrophages."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mono_cd14_hladpb1",
+    "path": "wiki/cell_identities/mono_cd14_hladpb1.md",
+    "action": "create",
+    "title": "HLA-DPB1+ CD14+ Monocyte (Mono_c2-CD14-HLA-DPB1, older-convalescent-enriched)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Mono_c2-CD14-HLA-DPB1. HLA-DPB1-high; broadly distributed; hyper-inflammatory dual-positive; higher proportion in older convalescent patients (age association p<2e-5 in convalescence); IL10/IL16 ligand donor to Mega (KCNA3/ADRB2)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "mono_cd14_vcan",
+    "path": "wiki/cell_identities/mono_cd14_vcan.md",
+    "action": "create",
+    "title": "VCAN+ CD14+ Monocyte (Mono_c3-CD14-VCAN, convalescent-enriched)",
+    "cl_id": "CL:0000576",
+    "cl_hint": null,
+    "parent": "monocyte",
+    "notes": "Mono_c3-CD14-VCAN. VCAN-high; enriched in progression-severe and convalescence-severe; age correlation in convalescence (p<0.0002); high IL1R2 ligand interaction scores with BALF Macro_c2 IL1R2 (>45)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "megakaryocyte",
+    "path": "wiki/cell_identities/megakaryocyte.md",
+    "action": "create",
+    "title": "Megakaryocyte (PBMC Mega; PPBP/PF4/TGFB1/TNFSF4; IL1B+ cytokine-storm source)",
+    "cl_id": "CL:0000556",
+    "cl_hint": null,
+    "parent": "myeloid_cell",
+    "notes": "Mega cluster. PPBP, PF4, PF4V1, PDGFA, TGFB1, TNFSF4, FTH1; PPBP DECREASED vs healthy (loss of function after activation), not age-dependent (p>0.7). IL1B+ donor to IL1R2+ mono/macrophage; elevated in severe progression (median ~2%, max ~15%). S100A8/A9 contributor to systemic inflammation. Mega+ or Mono_c1+ subgroups have higher inflammatory scores."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasma_mzb1_xbp1",
+    "path": "wiki/cell_identities/b_plasma_mzb1_xbp1.md",
+    "action": "create",
+    "title": "MZB1+ XBP1+ Plasma B Cell (B_c05-MZB1-XBP1; severity-associated)",
+    "cl_id": "CL:0000786",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "B_c05-MZB1-XBP1. XBP1, POU2AF1, PRDM1, IRF4 high; IGHA1 40%, IGHG1 28%, IGHA2 14%, IGHG2 12%, IGHM 5%. Can reach 15% of PBMC in severe patients (others <3%); robust to fresh/frozen and sampling day; RNA-velocity-supported transition from B_c03-CD27-AIM2; viral-RNA+ in BALF (BSG-viral load R=0.279; IFIT1 R=0.45)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_plasmablast_mki67",
+    "path": "wiki/cell_identities/b_plasmablast_mki67.md",
+    "action": "create",
+    "title": "MKI67+ Plasmablast (B_c06-MKI67; elevated in severe PBMC)",
+    "cl_id": "CL:0000980",
+    "cl_hint": null,
+    "parent": "plasma_cell",
+    "notes": "B_c06-MKI67. MKI67-high proliferative plasmablast; elevated in severe PBMC; shares most BCR clonotypes with plasma cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "b_memory_cd27_aim2",
+    "path": "wiki/cell_identities/b_memory_cd27_aim2.md",
+    "action": "create",
+    "title": "CD27+ AIM2+ Memory B Cell (B_c03-CD27-AIM2; plasma-cell precursor)",
+    "cl_id": "CL:0000787",
+    "cl_hint": null,
+    "parent": "b_cell",
+    "notes": "B_c03-CD27-AIM2. CD27, CD80, AIM2, GRIP2, COCH high; increased in PBMC; second major source of plasma cells; RNA-velocity trajectory toward B_c05-MZB1-XBP1; large clonotype sharing with plasma/plasmablasts."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "pdc_lilra4",
+    "path": "wiki/cell_identities/pdc_lilra4.md",
+    "action": "create",
+    "title": "LILRA4+ Plasmacytoid Dendritic Cell (DC_c4-LILRA4; depleted in severe COVID-19)",
+    "cl_id": "CL:0000784",
+    "cl_hint": null,
+    "parent": "dendritic_cell",
+    "notes": "DC_c4-LILRA4. LILRA4+ pDC; DECREASED in severe COVID-19 (progression and convalescence), irrespective of processing or sampling day; part of overall DC depletion."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "neutrophil_cst7",
+    "path": "wiki/cell_identities/neutrophil_cst7.md",
+    "action": "create",
+    "title": "CST7+ Neutrophil (Neu_c3-CST7; age- and severity-associated)",
+    "cl_id": "CL:0000775",
+    "cl_hint": null,
+    "parent": "neutrophil",
+    "notes": "Neu_c3-CST7. Largest PBMC neutrophil cluster; CST7+, SARS-CoV-2 RNA+ in BALF (BSG-viral load R=0.2); hyper-inflammatory in lung (TNFSF13B, CXCL8, FTH1, CXCL16, OSM, VEGFA); associated with age, severity, and stage after covariate correction; receives ANXA1-FPR1 and S100A9-TLR4 signals from virus+ squamous cells."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "t_cd8_tnf_ifng",
+    "path": "wiki/cell_identities/t_cd8_tnf_ifng.md",
+    "action": "create",
+    "title": "TNF+ IFNG+ CD8+ T Cell (T_CD8_c06-TNF; cytokine-score-specific IFNG producer)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "T_CD8_c06-TNF. TNF^hi, CCL4^hi, IFNG^hi (the ONLY PBMC subtype with specific IFNG enrichment); dual cytokine+inflammatory score; elevated in severe progression; IFNG expression correlates with age in progression (p<0.05); plasma IFNG elevated (20->52-55 pg/mL in severe/death); paralled IFNG elevation in influenza."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "t_cd8_mait_slc4a10",
+    "path": "wiki/cell_identities/t_cd8_mait_slc4a10.md",
+    "action": "create",
+    "title": "SLC4A10+ MAIT-Like CD8+ T Cell (T_CD8_c09-SLC4A10; depleted in severe, TCR-diverse)",
+    "cl_id": "CL:0000911",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "T_CD8_c09-SLC4A10. SLC4A10+ (MAIT-like/TCRVa7.2-related), CD40LG, LTB; decreased in COVID-19 especially severe; TCR diversity strongly age-associated (R=-0.54, p=1.26e-12); listed as hyper-inflammatory dual-positive; progression-severe enrichment in composition analysis."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "t_cd8_naive_lef1",
+    "path": "wiki/cell_identities/t_cd8_naive_lef1.md",
+    "action": "create",
+    "title": "LEF1+ Naive CD8+ T Cell (T_CD8_c01-LEF1; strongest age association among T cells)",
+    "cl_id": "CL:0000900",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "T_CD8_c01-LEF1. LEF1+ naive/central-memory CD8; percentage negatively correlated with age (Spearman R=-0.52, p=8.678e-12; TCR diversity R=-0.50, p=8.2e-11); decreased in COVID-19."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "t_cd8_proliferative_mki67_gzmk",
+    "path": "wiki/cell_identities/t_cd8_proliferative_mki67_gzmk.md",
+    "action": "create",
+    "title": "MKI67+ GZMK+ Proliferative CD8+ T Cell (T_CD8_c10-MKI67-GZMK; convalescence-enriched)",
+    "cl_id": "CL:0000625",
+    "cl_hint": null,
+    "parent": "cd8_t_cell",
+    "notes": "T_CD8_c10-MKI67-GZMK. STMN1, HMGB2, MKI67, GZMK high; proliferative effector-memory-like CD8; increased in severe (especially convalescence); listed among decreased clusters in progression-severe."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "t_cd4_anxa2",
+    "path": "wiki/cell_identities/t_cd4_anxa2.md",
+    "action": "create",
+    "title": "ANXA2+ CD4+ T Cell (T_CD4_c04-ANXA2; sex-associated, proliferative-CD4 source)",
+    "cl_id": "CL:0000624",
+    "cl_hint": null,
+    "parent": "cd4_t_cell",
+    "notes": "T_CD4_c04-ANXA2. ANXA2+ CD4; major source of proliferative CD4+ T cells; decreased especially in severe progression; sex-associated frequency (one-sided Wilcoxon; F median 0.47 vs M 0.28, p=0.019)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "covid_viral_rna_cell_detection",
+    "path": "wiki/features/covid_viral_rna_cell_detection.md",
+    "action": "create",
+    "title": "SARS-CoV-2 Viral-RNA+ Cell Detection (3'-enriched gradient; BSG/TFRC correlate; BALF/sputum-restricted)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "3,085 viral-RNA+ cells; detected only in BALF (6/12) and sputum (2/22), never PBMC/PFMC; immune cells harbor more viral RNA than epithelial; AT2 not detected; ACE2/TMPRSS2 epithelial-only; BSG and TFRC positively correlate with viral load; 3'-biased detection on both 10x 5' and 3' indicates subgenomic transcription; IHC spike+ CD3+ T cells in lung; platform-dependent detection rates (N > ORF8/M > ORF1ab/S)."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "covid_cytokine_storm_scores",
+    "path": "wiki/features/covid_cytokine_storm_scores.md",
+    "action": "create",
+    "title": "Hyper-Inflammatory Dual-Score Calling (Cytokine Score + HALLMARK_INFLAMMATORY_RESPONSE; p<0.0001 both)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Per-cell Seurat AddModuleScore; cytokine list (Table S6) + MSigDB HALLMARK_INFLAMMATORY_RESPONSE; single-tailed Mann-Whitney each subtype vs all others, p<0.0001 in BOTH scores. Yields 7 PBMC + 5 BALF dual-positive subtypes and 8 cytokine-only PBMC subtypes; PBMC hyper-inflammatory subtypes = Mono_c1, Mega, Mono_c2, Mono_c3, T_CD4_c08, T_CD8_c06, T_CD8_c09. BALF T cells and epithelium score ~0. Patients with Mono_c1 and/or Mega enrichment show higher inflammatory scores (neither 42.1%, Mono 34.2%, both 15.8%, Mega 7.9%)."
+  }
+]

@@ -10,11 +10,22 @@ from pathlib import Path
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the stable product CLI: TUI, daemon, and desktop development."""
+    """Build the stable product CLI: TUI, daemon, KB switching, and desktop development."""
 
     parser = argparse.ArgumentParser(
         prog="cellwiki",
         description="Agentic CellWiki terminal and daemon runtime",
+    )
+    parser.add_argument(
+        "--kb",
+        default=None,
+        help="Registered knowledge-base name (or path) to open in the TUI",
+    )
+    parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=None,
+        help="Knowledge-base workspace path to open in the TUI",
     )
     subcommands = parser.add_subparsers(dest="command", required=False)
 
@@ -42,7 +53,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--workspace",
         type=Path,
         default=None,
-        help="Knowledge-base workspace (default: current directory)",
+        help="Knowledge-base workspace (default: active KB or current directory)",
+    )
+    serve.add_argument(
+        "--kb",
+        default=None,
+        help="Registered knowledge-base name to serve",
     )
     serve.add_argument(
         "--detach",
@@ -53,6 +69,28 @@ def build_parser() -> argparse.ArgumentParser:
         "--log-level",
         default=None,
         help="Override the workspace log level",
+    )
+    serve.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host for foreground serving (default: 127.0.0.1)",
+    )
+    serve.add_argument(
+        "--port",
+        type=int,
+        default=0,
+        help="Bind port for foreground serving (default: 0 for random free port)",
+    )
+    serve.add_argument(
+        "--web",
+        action="store_true",
+        help="Serve the built React/Sigma.js Web UI alongside the API",
+    )
+    serve.add_argument(
+        "--web-dist",
+        type=Path,
+        default=None,
+        help="Explicit path to the built frontend dist/ directory (implies --web)",
     )
     serve.set_defaults(handler=_run_serve)
 
@@ -71,7 +109,12 @@ def build_parser() -> argparse.ArgumentParser:
             "--workspace",
             type=Path,
             default=None,
-            help="Knowledge-base workspace (default: current directory)",
+            help="Knowledge-base workspace (default: active KB or current directory)",
+        )
+        command.add_argument(
+            "--kb",
+            default=None,
+            help="Registered knowledge-base name",
         )
         command.set_defaults(handler=_run_daemon_command)
 
@@ -125,12 +168,112 @@ def build_parser() -> argparse.ArgumentParser:
     )
     conv_uninstall.set_defaults(handler=_run_converter_command)
 
+    kb = subcommands.add_parser(
+        "kb",
+        help="Manage, switch, seed, or ingest v3 knowledge bases",
+    )
+    kb_commands = kb.add_subparsers(dest="kb_command", required=True)
+
+    kb_list = kb_commands.add_parser(
+        "list",
+        help="List all registered CellWiki knowledge bases and page counts",
+    )
+    kb_list.set_defaults(handler=_run_kb_list)
+
+    kb_current = kb_commands.add_parser(
+        "current",
+        help="Show the active default knowledge base",
+    )
+    kb_current.set_defaults(handler=_run_kb_current)
+
+    kb_register = kb_commands.add_parser(
+        "register",
+        help="Register a named knowledge-base workspace for seamless switching",
+    )
+    kb_register.add_argument("name", help="Stable database name (e.g. CellWiki-woAB)")
+    kb_register.add_argument("path", type=Path, help="Workspace directory path")
+    kb_register.add_argument("--description", default="", help="Optional short description")
+    kb_register.add_argument("--use", action="store_true", help="Also set as the active default KB")
+    kb_register.add_argument("--init", action="store_true", help="Initialize workspace if not yet initialized")
+    kb_register.set_defaults(handler=_run_kb_register)
+
+    kb_use = kb_commands.add_parser(
+        "use",
+        help="Switch the active default knowledge base seamlessly",
+    )
+    kb_use.add_argument("target", help="Registered KB name (or registered workspace path)")
+    kb_use.set_defaults(handler=_run_kb_use)
+
+    kb_unregister = kb_commands.add_parser(
+        "unregister",
+        help="Remove a knowledge base entry from the registry (files on disk are untouched)",
+    )
+    kb_unregister.add_argument("name", help="Registered KB name to remove")
+    kb_unregister.set_defaults(handler=_run_kb_unregister)
+
+    kb_seed = kb_commands.add_parser(
+        "seed",
+        help="Populate a workspace with schema.md, assays/, features/, and CL-anchored lineage seeds",
+    )
+    kb_seed.add_argument(
+        "--workspace",
+        type=Path,
+        default=None,
+        help="Knowledge-base workspace (default: active KB or current directory)",
+    )
+    kb_seed.add_argument(
+        "--kb",
+        default=None,
+        help="Registered knowledge-base name",
+    )
+    kb_seed.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Overwrite existing seed pages if already present",
+    )
+    kb_seed.add_argument(
+        "--commit",
+        action="store_true",
+        help="Create a git commit for seeded files",
+    )
+    kb_seed.set_defaults(handler=_run_kb_seed)
+
+    kb_ingest = kb_commands.add_parser(
+        "ingest-emd",
+        help="Run the 3-stage Manifest eMD ingestion pipeline into a v3 workspace",
+    )
+    kb_ingest.add_argument("emd_path", type=Path, help="Path to enhanced Markdown (.md) paper")
+    kb_ingest.add_argument("--workspace", type=Path, default=None, help="Target workspace path")
+    kb_ingest.add_argument("--kb", default=None, help="Registered knowledge-base name")
+    kb_ingest.add_argument("--source-id", required=True, help="Stable paper source slug")
+    kb_ingest.add_argument("--authors", required=True, help="APA authors (e.g. 'Chen, X., et al.')")
+    kb_ingest.add_argument("--year", type=int, required=True, help="Publication year")
+    kb_ingest.add_argument("--title", required=True, help="Paper title")
+    kb_ingest.add_argument("--journal", required=True, help="Journal name (looked up in journal_if.tsv)")
+    kb_ingest.add_argument("--doi", default=None, help="Optional DOI")
+    kb_ingest.add_argument("--model", default="deepseek-v4.1-flash-1214", help="Anthropic-compatible model id")
+    kb_ingest.add_argument("--base-url", default=None, help="Optional Anthropic-compatible base URL")
+    kb_ingest.add_argument("--stage0-only", action="store_true", help="Only run Stage 0 cleaner and print stats")
+    kb_ingest.add_argument("--commit", action="store_true", help="Commit ingested changes to workspace git")
+    kb_ingest.set_defaults(handler=_run_kb_ingest_emd)
+
     parser.set_defaults(handler=_run_tui)
     return parser
 
 
-def _workspace_from(arguments: argparse.Namespace) -> Path:
-    return Path(arguments.workspace or Path.cwd()).expanduser().resolve()
+def _workspace_from(arguments: argparse.Namespace, *, fallback_to_active: bool = True) -> Path:
+    from cellwiki.services.kb_registry import KnowledgeBaseError, resolve_database_workspace
+
+    kb_name = getattr(arguments, "kb", None)
+    ws_arg = getattr(arguments, "workspace", None)
+    try:
+        return resolve_database_workspace(
+            kb=kb_name,
+            workspace=ws_arg,
+            fallback_to_active=fallback_to_active,
+        )
+    except KnowledgeBaseError as error:
+        raise SystemExit(f"cellwiki: {error}") from None
 
 
 def _run_development_runtime(arguments: argparse.Namespace) -> None:
@@ -149,9 +292,25 @@ def _run_development_runtime(arguments: argparse.Namespace) -> None:
 def _run_serve(arguments: argparse.Namespace) -> None:
     """Run the local daemon in the foreground or detach it."""
 
-    from cellwiki.services.local_daemon import DaemonError, ensure_daemon, run_daemon
+    from cellwiki.services.local_daemon import (
+        DaemonError,
+        ensure_daemon,
+        resolve_web_dist,
+        run_daemon,
+    )
 
     workspace = _workspace_from(arguments)
+    wants_web = bool(arguments.web or arguments.web_dist is not None)
+    if arguments.detach and (wants_web or arguments.host != "127.0.0.1" or arguments.port != 0):
+        raise SystemExit("cellwiki serve: --detach does not support --web, --host, or --port")
+    web_dist: Path | None = None
+    if wants_web:
+        web_dist = resolve_web_dist(arguments.web_dist)
+        if web_dist is None:
+            raise SystemExit(
+                "cellwiki serve: frontend dist/index.html not found; "
+                "build it with `cd frontend && npm ci && npm run build` or pass --web-dist"
+            )
     try:
         if arguments.detach:
             coordinates = ensure_daemon(workspace)
@@ -160,7 +319,13 @@ def _run_serve(arguments: argparse.Namespace) -> None:
                 f"http://127.0.0.1:{coordinates.port} (pid {coordinates.pid})"
             )
         else:
-            run_daemon(workspace, log_level=arguments.log_level)
+            run_daemon(
+                workspace,
+                log_level=arguments.log_level,
+                host=arguments.host,
+                port=arguments.port,
+                web_dist=web_dist,
+            )
     except DaemonError as error:
         raise SystemExit(f"cellwiki serve: {error}") from None
 
@@ -264,7 +429,7 @@ def _run_converter_command(arguments: argparse.Namespace) -> None:
 
 
 def _run_tui(arguments: argparse.Namespace) -> None:
-    """Hand the terminal UI to the TypeScript client for the current directory."""
+    """Hand the terminal UI to the TypeScript client for the selected KB or cwd."""
 
     import shutil
     import subprocess
@@ -276,7 +441,14 @@ def _run_tui(arguments: argparse.Namespace) -> None:
             "cellwiki TUI requires the TypeScript client; install it with "
             "`npm install -g cellwiki-tui` (Node >= 22)"
         )
-    command = [executable, "--workspace", str(Path.cwd())]
+    # Preserve cwd default when neither --kb, --workspace, nor CELLWIKI_KB is explicitly given.
+    use_explicit = bool(
+        getattr(arguments, "kb", None)
+        or getattr(arguments, "workspace", None)
+        or (os.getenv("CELLWIKI_KB") or "").strip()
+    )
+    target_ws = _workspace_from(arguments, fallback_to_active=False) if use_explicit else Path.cwd()
+    command = [executable, "--workspace", str(target_ws)]
     environment = {**os.environ, "CELLWIKI_PYTHON": sys.executable}
     if os.name == "nt" and executable.lower().endswith((".cmd", ".bat")):
         command = [
@@ -291,6 +463,143 @@ def _run_tui(arguments: argparse.Namespace) -> None:
     except OSError as error:
         raise SystemExit(f"cellwiki TUI failed to start: {error}") from None
     raise SystemExit(return_code)
+
+
+def _run_kb_list(arguments: argparse.Namespace) -> None:
+    del arguments
+    from cellwiki.services.kb_registry import list_databases
+
+    print(json.dumps(list_databases(), ensure_ascii=False, indent=2))
+
+
+def _run_kb_current(arguments: argparse.Namespace) -> None:
+    del arguments
+    from cellwiki.services.kb_registry import active_database, list_databases
+
+    act = active_database()
+    if act is None:
+        print(json.dumps({"active": None, "path": None}, ensure_ascii=False, indent=2))
+        return
+    listing = list_databases(current_workspace=act.path)
+    match = next((d for d in listing["databases"] if d["name"] == act.name), None)
+    print(json.dumps(match or {"name": act.name, "path": str(act.path)}, ensure_ascii=False, indent=2))
+
+
+def _run_kb_register(arguments: argparse.Namespace) -> None:
+    from cellwiki.services.kb_registry import KnowledgeBaseError, register_database
+
+    try:
+        entry = register_database(
+            arguments.name,
+            arguments.path,
+            description=arguments.description,
+            set_active=bool(arguments.use),
+            initialize=bool(arguments.init),
+        )
+    except KnowledgeBaseError as error:
+        raise SystemExit(f"cellwiki kb register: {error}") from None
+    print(json.dumps(entry, ensure_ascii=False, indent=2))
+
+
+def _run_kb_use(arguments: argparse.Namespace) -> None:
+    from cellwiki.services.kb_registry import KnowledgeBaseError, set_active_database
+
+    try:
+        entry = set_active_database(arguments.target)
+    except KnowledgeBaseError as error:
+        raise SystemExit(f"cellwiki kb use: {error}") from None
+    print(json.dumps(entry, ensure_ascii=False, indent=2))
+
+
+def _run_kb_unregister(arguments: argparse.Namespace) -> None:
+    from cellwiki.services.kb_registry import unregister_database
+
+    removed = unregister_database(arguments.name)
+    print(json.dumps({"name": arguments.name, "removed": removed}, ensure_ascii=False))
+
+
+def _run_kb_seed(arguments: argparse.Namespace) -> None:
+    """Seed a workspace with bundled v3 assays, features, and CL-anchored lineage pages."""
+
+    import subprocess
+
+    from cellwiki.services.workspace import seed_workspace_knowledge
+
+    workspace = _workspace_from(arguments, fallback_to_active=False)
+    written = seed_workspace_knowledge(workspace, overwrite=bool(arguments.overwrite))
+    if arguments.commit and written:
+        subprocess.run(["git", "-C", str(workspace), "add", "--all"], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", str(workspace), "commit", "-m", "chore(seed): populate v3 seed knowledge base"],
+            check=True,
+            capture_output=True,
+        )
+    print(
+        json.dumps(
+            {"workspace": str(workspace), "written_count": len(written), "committed": bool(arguments.commit and written)},
+            ensure_ascii=False,
+        )
+    )
+
+
+def _run_kb_ingest_emd(arguments: argparse.Namespace) -> None:
+    """Run Stage 0 (or full 3-stage Manifest) eMD ingestion into one workspace."""
+
+    import subprocess
+
+    from cellwiki.services.emd_ingest import (
+        HttpAnthropicTransport,
+        PaperSource,
+        clean_emd_file,
+        ingest_emd_paper,
+        resolve_anthropic_config,
+    )
+
+    emd_path = Path(arguments.emd_path).expanduser().resolve()
+    if arguments.stage0_only:
+        _, stats = clean_emd_file(emd_path)
+        print(json.dumps(stats, ensure_ascii=False, indent=2))
+        return
+
+    workspace = _workspace_from(arguments)
+    base_url, api_key = resolve_anthropic_config(
+        base_url=arguments.base_url,
+        workspace=workspace,
+        model=arguments.model,
+    )
+    transport = HttpAnthropicTransport(base_url=base_url, api_key=api_key, model=arguments.model)
+    paper = PaperSource(
+        source_id=arguments.source_id,
+        emd_path=emd_path,
+        authors=arguments.authors,
+        year=arguments.year,
+        title=arguments.title,
+        journal=arguments.journal,
+        doi=arguments.doi,
+    )
+    report = ingest_emd_paper(workspace, paper, transport)
+    if arguments.commit:
+        subprocess.run(["git", "-C", str(workspace), "add", "--all"], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-C", str(workspace), "commit", "-m", f"feat(ingest): {paper.source_id}"],
+            check=True,
+            capture_output=True,
+        )
+    print(
+        json.dumps(
+            {
+                "source_id": report.source_id,
+                "elapsed_s": report.elapsed_s,
+                "manifest_count": len(report.manifest),
+                "touched_paths": report.touched_paths,
+                "l0_errors": report.lint_report["error_count"],
+                "l1_warnings": report.lint_report["warning_count"],
+                "ref_audits_ok": all(a.ok for a in report.ref_audits),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> None:

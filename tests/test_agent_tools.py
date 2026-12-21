@@ -77,52 +77,58 @@ def test_write_file_returns_frontmatter_warnings(tmp_path: Path):
     root = _workspace(tmp_path)
     tools = _tools(root)
     content = """---
-standard_name: alpha_cell
-display_name: Alpha Cell
-evidence_tier: 4
-references:
-- paper_id: paper_a
-- paper_id: paper_b
-source_count: 1
+id: wrong_slug
+type: cell_identity
+granularity: cell_type
+title: Alpha Cell
 ---
 
 # Alpha Cell
 
-| Marker | Type | Evidence | Source |
-| --- | --- | --- | --- |
-| FOXP3 | positive | Tier 5 | paper_a |
+## Contexts
+
+### Human · Blood (Normal)
+
+- **RNA**: +FOXP3[r1], +CD4[r2].
+
+## References
+
+- [r1] Doe, J. (2025). Alpha study. Nature. | year: 2025 | if: 50 | weight: 49.5
 """
     payload = json.loads(
         tools["write_file"].invoke(
-            {"path": "wiki/cell_types/alpha-warning.md", "content": content}
+            {"path": "wiki/cell_identities/alpha_warning.md", "content": content}
         )
     )
 
     assert payload["ok"] is True
-    assert any("evidence_tier" in warning for warning in payload["warnings"])
-    assert any("source_count" in warning for warning in payload["warnings"])
+    assert any("does not match filename stem" in warning for warning in payload["warnings"])
+    assert any("r2" in warning for warning in payload["warnings"])
 
 
 def test_edit_file_returns_warnings_and_nearest_line(tmp_path: Path):
     root = _workspace(tmp_path)
-    target = root / "wiki" / "cell_types" / "alpha-cell.md"
+    target = root / "wiki" / "cell_identities" / "alpha_cell.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
         """---
-standard_name: alpha_cell
-display_name: Alpha Cell
-evidence_tier: 4
-references:
-- paper_id: paper_a
-source_count: 1
+id: alpha_cell
+type: cell_identity
+granularity: cell_type
+title: Alpha Cell
 ---
 
 # Alpha Cell
 
-## Markers
+## Contexts
 
-| Marker | Type | Evidence | Source |
-| --- | --- | --- | --- |
-| FOXP3 | positive | Tier 5 | paper_a |
+### Human · Blood (Normal)
+
+- **RNA**: +FOXP3[r2].
+
+## References
+
+- [r1] Doe, J. (2025). Alpha study. Nature. | year: 2025 | if: 50 | weight: 49.5
 """,
         encoding="utf-8",
     )
@@ -130,27 +136,27 @@ source_count: 1
     edited = json.loads(
         tools["edit_file"].invoke(
             {
-                "path": "wiki/cell_types/alpha-cell.md",
-                "old_string": "display_name: Alpha Cell",
-                "new_string": "display_name: Alpha Cells",
+                "path": "wiki/cell_identities/alpha_cell.md",
+                "old_string": "title: Alpha Cell",
+                "new_string": "title: Alpha Cells",
             }
         )
     )
     assert edited["ok"] is True
-    assert any("evidence_tier" in warning for warning in edited["warnings"])
+    assert any("r2" in warning for warning in edited["warnings"])
 
     missing = json.loads(
         tools["edit_file"].invoke(
             {
-                "path": "wiki/cell_types/alpha-cell.md",
-                "old_string": "Tier 6 | paper_a",
-                "new_string": "Tier 5 | paper_a",
+                "path": "wiki/cell_identities/alpha_cell.md",
+                "old_string": "+FOXP3[r9]",
+                "new_string": "+FOXP3[r1]",
             }
         )
     )
     assert missing["error"] == "old_string not found"
     assert missing["nearest_line"] >= 1
-    assert "Tier 5" in missing["nearest_text"]
+    assert "FOXP3" in missing["nearest_text"]
 
 
 def test_glob_lists_markdown_files(tmp_path: Path):

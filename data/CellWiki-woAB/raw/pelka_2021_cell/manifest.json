@@ -1,0 +1,178 @@
+[
+  {
+    "page_type": "context",
+    "page_id": "pelka2021_crc_spatial_immune_hubs_atlas",
+    "path": "wiki/contexts/pelka2021_crc_spatial_immune_hubs_atlas.md",
+    "action": "create",
+    "title": "Human Colorectal Cancer Spatially Organized Multicellular Immune Hubs Atlas (Pelka 2021; 371,223 cells, 34 MMRd + 28 MMRp patients)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Fresh untreated primary CRC + adjacent normal colon 10x scRNA-seq; 88 subsets, 204 consensus-NMF programs; GeoMx DSP 45 ROIs/section; imaging (ISH/IF) in 9 specimens; external validation TCGA/Jorissen/Marisa/Lee2020. Caveats: invasive border not sampled by scRNA-seq; stromal cells excluded from co-variation analysis; ~2-yr median follow-up."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "crc_multicellular_hub3_inflammatory_luminal_recruitment",
+    "path": "wiki/features/crc_multicellular_hub3_inflammatory_luminal_recruitment.md",
+    "action": "create",
+    "title": "Hub 3 — Inflammatory Myeloid/Neutrophil Recruitment Hub at the Malignant–Luminal Interface (CXCL1/2/3/5/6/8 – CXCR1/2; shared MMRd & MMRp)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Inflammatory malignant + monocyte programs co-varying with neutrophil program, Treg and IL17 T-cell programs; stromal pS13 (GREM1+/MMP3+ CAF) attached via NF-κB/CEBPB; IL1B stimulation of CRC fibroblasts and SNU-407 malignant cells upregulates chemokines in vitro; necrotic luminal interface in 7/8 specimens; wound-healing/granulation-tissue-like."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "crc_multicellular_hub6_ifng_cxcr3_positive_feedback",
+    "path": "wiki/features/crc_multicellular_hub6_ifng_cxcr3_positive_feedback.md",
+    "action": "create",
+    "title": "Hub 6 — MMRd-Enriched IFNγ–CXCR3–CXCL9/10/11 Positive Feedback Hub (ISG/MHCII Malignant & Myeloid ↔ CXCL13/PDCD1 T Cells)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "GeoMx: malignant ISG correlates with adjacent non-epithelial CXCL13 across 45 ROIs in 3 tumors; IDO1+ CD38+ negative feedback inside malignant ISG program; imaging foci CXCL10/CXCL11+ enriched for CXCL13+/IFNG+/CD3E+ cells; tumor-center, germinal-center-free, distinct from TLS; weaker/reduced connectivity when projected onto MMRp."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "malignant_pepi34_isg_mhcii_mmrd_immune_evasion",
+    "path": "wiki/features/malignant_pepi34_isg_mhcii_mmrd_immune_evasion.md",
+    "action": "create",
+    "title": "Malignant Program pEpi34 — IFNG-Target ISG + MHC Class II (IDO1+ CD38+); 3.4-Fold Higher in MMRd vs MMRp",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "IFNγ-induced via IRF/STAT TFs; carries inhibitory IDO1 and CD38; validated in 3 external bulk/scRNA cohorts; spatially correlated with ISG scores in high-expressing GeoMx ROIs."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "malignant_epi06_cxcl1_cxcl2_cxcl3_ccl20_chemokine_program",
+    "path": "wiki/features/malignant_epi06_cxcl1_cxcl2_cxcl3_ccl20_chemokine_program.md",
+    "action": "create",
+    "title": "Malignant Program pEpi06 — Neutrophil/Immune-Attracting Chemokines CXCL1/CXCL2/CXCL3/CCL20 (1.6× Higher in MMRd; Elevated vs Normal in Both)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Cognate CXCR1/CXCR2 axis feeding Hub 3; IL1B-inducible in vitro; expressed at malignant–lumen interface at necrosis-rich sites."
+  },
+  {
+    "page_type": "feature",
+    "page_id": "malignant_pepi30_typei_ifn_isg_mhci_program",
+    "path": "wiki/features/malignant_pepi30_typei_ifn_isg_mhci_program.md",
+    "action": "create",
+    "title": "Malignant Program pEpi30 — Type I IFN-Target ISG + MHC Class I (1.6-Fold Higher in MMRd)",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Distinct from pEpi34 (IFNG/type II); some activity detectable in normal colonic epithelium."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_cxcl13_exhausted_cd4_cd8_t_cell_tumor_center",
+    "path": "wiki/cell_identities/crc_cxcl13_exhausted_cd4_cd8_t_cell_tumor_center.md",
+    "action": "create",
+    "title": "CXCL13+ Conventional CD4+/CD8+ Activated-Exhausted T Cell — Tumor-Center, Outside TLS (PDCD1+ TOX+ LAG3+ HAVCR2+; MMRd-Enriched)",
+    "cl_id": "CL:0002054",
+    "cl_hint": null,
+    "parent": "cd8_t_cxcl13_exhausted_effector",
+    "notes": "Program pTNI18 (CXCL13, PDCD1, TOX) high in TCRαβ and moderate in γδ-like T cells; abundant throughout MMRd tumor parenchyma in close proximity to carcinoma cells; TLS CXCL13 is instead CD3E-negative reticular cells. Distinct from TLS-restricted CXCL13+ Tfh."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_pdcd1_gamma_delta_like_t_cell_mmrd",
+    "path": "wiki/cell_identities/crc_pdcd1_gamma_delta_like_t_cell_mmrd.md",
+    "action": "create",
+    "title": "PDCD1+ γδ-Like T Cell — MMRd-Enriched CRC Tumor-Infiltrating Population",
+    "cl_id": "CL:0000798",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "MMRd-enriched cluster; shares pTNI16 cytotoxicity program with CD8+, PLZF+/ZBTB16+ T and NK cells; expresses activation/exhaustion markers (PDCD1, TOX, LAG3, HAVCR2); γδ-like T cells are tumor-depleted as a fraction vs normal colon."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_il17_t_cell_mmrp_enriched",
+    "path": "wiki/cell_identities/crc_il17_t_cell_mmrp_enriched.md",
+    "action": "create",
+    "title": "IL17+ T Cell — MMRp-Enriched CRC Tumor-Infiltrating T Cell (Hub 3 Participant)",
+    "cl_id": "CL:0000899",
+    "cl_hint": null,
+    "parent": "cd4_t_th17_il23r",
+    "notes": "MMRp-enriched cluster; IL17 T-cell program co-varies with inflammatory malignant, monocyte and neutrophil programs in Hub 3; partner to Treg program in the same hub."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_plzf_zbtb16_innate_like_t_nk_ilc3",
+    "path": "wiki/cell_identities/crc_plzf_zbtb16_innate_like_t_nk_ilc3.md",
+    "action": "create",
+    "title": "PLZF (ZBTB16)+ Innate-Like T Cell / NK / ILC3 — Program pTNI08 Reduced in Both MMRd and MMRp Tumors vs Normal Colon",
+    "cl_id": "CL:0000794",
+    "cl_hint": null,
+    "parent": "t_cell",
+    "notes": "pTNI08 innate T-cell program shared by PLZF+ T and NK/ILC3 compartments; consistently reduced in tumors irrespective of MMR status; counterpart to pTNI16 cytotoxicity program."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_caf_cxcl14_bmp_epithelial_lining",
+    "path": "wiki/cell_identities/crc_caf_cxcl14_bmp_epithelial_lining.md",
+    "action": "create",
+    "title": "CXCL14+ BMP-Expressing Telocyte-Like CAF (cS27; PDGFRA-High Equivalent; BMPs + FRZB WNT Inhibition; Epithelium-Lining)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "C1-like fibroblast analogy to small-intestinal PDGFRA-high telocytes; lines epithelium in normal and tumor; fraction reduced in MMRd (and in MMRp patient C107 with high T-cell activity); confirmed by imaging and external bulk cohorts; malignant cells rarely express CXCL14 (~1.5% MMRd, ~9.2% MMRp)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_caf_grem1_rspo3_niche_redistribution",
+    "path": "wiki/cell_identities/crc_caf_grem1_rspo3_niche_redistribution.md",
+    "action": "create",
+    "title": "GREM1+ RSPO3+ Niche CAF — Tumor-Redistributed Stem-Cell Niche Fibroblast (Stromal Bands Extending into Tumor Body)",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "colon_fibroblast_rspo3_isc_niche_wnt2b",
+    "notes": "Normally confined below crypt base/muscularis mucosae; in tumors expressed in stromal bands invading the tumor body; in MMRd these cells occupy the anatomical positions normally held by CXCL14+ BMP-expressing fibroblasts — abnormal spatial redistribution of niche factors. Possible IL-1–induced RSPO3 in GREM1+ mesenchyme (mouse precedent)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_caf_mmp3_cxcl8_icaf_luminal_vessel",
+    "path": "wiki/cell_identities/crc_caf_mmp3_cxcl8_icaf_luminal_vessel.md",
+    "action": "create",
+    "title": "Inflammatory CAF (cS28/cS29; iCAF-like) — Program pS13 (MMP2+ MMP3+ CXCL8+ CXCL1+), Enriched Around Dilated Vessels at the Colonic Luminal Margin",
+    "cl_id": "CL:0000057",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "pS13 activity higher in MMRd; MMP3+/COL1A1+ confirmed by IF/ISH at luminal margin in both MMRd and MMRp; IL1B stimulation upregulates chemokines in vitro; included in Hub 3 on shared genes (NF-κB, CEBPB)."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_caf_mycaf_acta2_contractile_cs26",
+    "path": "wiki/cell_identities/crc_caf_mycaf_acta2_contractile_cs26.md",
+    "action": "create",
+    "title": "CRC Myofibroblast / myCAF (cS26) — Program pS03 (ACTA2) + Smooth-Muscle Program pS01 Shared with Pericytes and SMCs",
+    "cl_id": "CL:0000186",
+    "cl_hint": null,
+    "parent": "fibroblast",
+    "notes": "One of 11 CRC fibroblast subsets (6 tumor-predominant, 5 normal); cS26–cS28 and tumor pericytes express contractile pS03; overlap with SMC/pericyte pS01 defines the myofibroblast pole."
+  },
+  {
+    "page_type": "cell_identity",
+    "page_id": "crc_endothelial_ps10_tip_angiogenic_proliferating",
+    "path": "wiki/cell_identities/crc_endothelial_ps10_tip_angiogenic_proliferating.md",
+    "action": "create",
+    "title": "CRC Tumor-Specific Endothelial Cell — Program pS10 (Basement-Membrane Collagens, Pro-Angiogenic, Tip-Cell Marker) with HIF1A+/CSF3+ Proliferating Cluster",
+    "cl_id": "CL:0000115",
+    "cl_hint": null,
+    "parent": "endothelial_cell",
+    "notes": "8 tumor-specific endothelial clusters + 1 shared; no significant MMRd vs MMRp difference; altered arterial/venous polarity; pS10 elevated in all tumor-specific clusters while pS05 (ISG/antigen presentation) is repressed; tumor stroma fraction shows ↑ EC and pericytes, ↓ lymphatic EC."
+  },
+  {
+    "page_type": "assay",
+    "page_id": "geomx_dsp_segmented_roi_program_correlation",
+    "path": "wiki/assays/geomx_dsp_segmented_roi_program_correlation.md",
+    "action": "create",
+    "title": "GeoMx Digital Spatial Profiling with Epithelial vs Non-Epithelial Segmentation — 45 ROIs/Section, ROI-Level Program-Activity Correlation",
+    "cl_id": null,
+    "cl_hint": null,
+    "parent": null,
+    "notes": "Applied to 3 tumors with high CXCL13 T-cell program activity; used to show malignant-epithelial ISG vs adjacent non-epithelial CXCL13 correlation across ROIs; ROI program expression comparable to scRNA-seq; applied in high-T-cell co-variation analyses."
+  }
+]
