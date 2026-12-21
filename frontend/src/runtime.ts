@@ -31,9 +31,18 @@ export const isDesktopRuntime = (() => {
   return Boolean((window as TauriWindow).__TAURI_INTERNALS__);
 })();
 
+export function readWebBootstrapToken(): string {
+  if (typeof document === "undefined") return "";
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="cellwiki-token"]');
+  if (!meta) return "";
+  const token = meta.content.trim();
+  meta.remove();
+  return token;
+}
+
 let runtime: DesktopRuntimeConfig = {
   productApiOrigin: DEVELOPMENT_PRODUCT_API_ORIGIN,
-  bearerToken: "",
+  bearerToken: isDesktopRuntime ? "" : readWebBootstrapToken(),
   mode: "development",
   logsDir: "logs",
   ready: true,

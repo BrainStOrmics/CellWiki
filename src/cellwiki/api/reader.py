@@ -15,6 +15,8 @@ from pathlib import Path
 
 import yaml
 
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 # 页面 ID 格式验证：字母数字开头，允许下划线和连字符，最长 128 字符
 _PAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
@@ -38,6 +40,28 @@ class WikiReader:
             return []
         return sorted(self.wiki_dir.rglob("*.md"))
 
+    def _iter_valid_pages(self) -> list[tuple[str, Path]]:
+        """返回去重且通过路径边界校验的 (page_id, resolved_path) 列表。"""
+        if not self.wiki_dir.is_dir():
+            return []
+        wiki_root = self.wiki_dir.resolve()
+        items: list[tuple[str, Path]] = []
+        seen: set[str] = set()
+        for path in self._iter_pages():
+            page_id = path.stem
+            if page_id in seen or not _PAGE_ID.fullmatch(page_id):
+                continue
+            resolved = path.resolve()
+            if wiki_root not in resolved.parents:
+                continue
+            seen.add(page_id)
+            items.append((page_id, resolved))
+        return items
+
+    def page_count(self) -> int:
+        """返回已发布 Wiki 页面总数（不读取文件内容）。"""
+        return len(self._iter_valid_pages())
+
     def read_page(self, page_id: str) -> dict:
         """读取单个页面，返回前端元数据和 Markdown 内容。"""
         path = self._page_path(page_id)
@@ -55,18 +79,12 @@ class WikiReader:
     def tree(self) -> list[dict]:
         """返回页面目录树（页面 ID、标题、路径）；page_id 同名时按稳定排序保留第一个。"""
         result = []
-        seen: set[str] = set()
-        for path in self._iter_pages():
-            page_id = path.stem
-            if page_id in seen:
-                continue
-            seen.add(page_id)
-            page = self.read_page(page_id)
+        for page_id, resolved in self._iter_valid_pages():
             result.append(
                 {
                     "page_id": page_id,
-                    "title": page["frontmatter"].get("display_name") or page_id,
-                    "path": page["path"],
+                    "title": self._read_display_name(resolved, page_id),
+                    "path": resolved.relative_to(self.project_root).as_posix(),
                 }
             )
         return result
@@ -76,8 +94,8 @@ class WikiReader:
         query = query.strip().lower()
         if not query:
             return []
-        matches: list[dict[str, str | int]] = []
-        for path in self._iter_pages():
+        matches: list[tuple[dict[str, str | int], str]] = []
+        for page_id, path in self._iter_valid_pages():
             raw = path.read_text(encoding="utf-8")
             haystack = raw.lower()
             if query not in haystack:
@@ -87,32 +105,66 @@ class WikiReader:
             start = max(0, index - 120)       # 前 120 字符
             end = min(len(raw), index + len(query) + 180)  # 后 180 字符
             matches.append(
-                {
-                    "page_id": path.stem,
-                    "score": haystack.count(query),   # 匹配次数作为分数
-                    "snippet": raw[start:end].replace("\n", " ").strip(),
-                }
+                (
+                    {
+                        "page_id": page_id,
+                        "score": haystack.count(query),   # 匹配次数作为分数
+                        "snippet": raw[start:end].replace("\n", " ").strip(),
+                    },
+                    raw,
+                )
             )
-        # 按分数降序排列，取前 limit 个
-        return sorted(
+        # 按分数降序排列，取前 limit 个后仅解析命中页的标题
+        top_matches = sorted(
             matches,
-            key=lambda item: (-int(item["score"]), str(item["page_id"])),
+            key=lambda pair: (-int(pair[0]["score"]), str(pair[0]["page_id"])),
         )[:limit]
+        results: list[dict] = []
+        for item, raw in top_matches:
+            frontmatter, _ = self._split_frontmatter(raw)
+            title = (
+                (frontmatter.get("display_name") or frontmatter.get("title"))
+                if isinstance(frontmatter, dict)
+                else None
+            )
+            results.append({**item, "title": str(title or item["page_id"])})
+        return results
 
     # 验证页面 ID 并返回安全的文件路径
     # 防止路径遍历攻击：验证 ID 格式并检查路径是否在 wiki/ 下
     def _page_path(self, page_id: str) -> Path:
         if not _PAGE_ID.fullmatch(page_id):
             raise FileNotFoundError(page_id)
+        wiki_root = self.wiki_dir.resolve()
         for path in self._iter_pages():
             if path.stem != page_id:
                 continue
             resolved = path.resolve()
             # 安全检查：确保解析后的路径仍在 wiki/ 下
-            if self.wiki_dir.resolve() not in resolved.parents:
+            if wiki_root not in resolved.parents:
                 continue
             return resolved
         raise FileNotFoundError(page_id)
+
+    @classmethod
+    def _read_display_name(cls, path: Path, default: str) -> str:
+        """仅读取文件头部的 YAML frontmatter 提取 display_name，避免扫描正文。"""
+        header_lines: list[str] = []
+        with path.open("r", encoding="utf-8") as handle:
+            first = handle.readline()
+            if not first.startswith("---"):
+                return default
+            header_lines.append(first)
+            for line in handle:
+                header_lines.append(line)
+                if "---" in line:
+                    break
+        frontmatter, _ = cls._split_frontmatter("".join(header_lines))
+        if isinstance(frontmatter, dict):
+            display_name = frontmatter.get("display_name") or frontmatter.get("title")
+            if display_name:
+                return str(display_name)
+        return default
 
     @staticmethod
     def _split_frontmatter(raw: str) -> tuple[dict, str]:
@@ -122,4 +174,5 @@ class WikiReader:
         parts = raw.split("---", 2)
         if len(parts) != 3:
             return {}, raw
-        return yaml.safe_load(parts[1]) or {}, parts[2].lstrip("\r\n")
+        loaded = yaml.load(parts[1], Loader=_YAML_LOADER)
+        return (loaded if isinstance(loaded, dict) else {}), parts[2].lstrip("\r\n")

@@ -1938,9 +1938,9 @@ export function AppShell() {
               <button
                 className={diffPanelOpen ? "diff-entry active" : "diff-entry"}
                 onClick={() => (diffPanelOpen ? closeDiffPanel() : openDiffPanel())}
-                title="待确认 Diff"
+                title={t("explorer.pendingDiffsTitle")}
               >
-                <GitPullRequest size={13} /> 待审 Diff
+                <GitPullRequest size={13} /> {t("explorer.pendingDiffs")}
                 {pendingDiffCount > 0 && <b>{pendingDiffCount}</b>}
               </button>
             </div>

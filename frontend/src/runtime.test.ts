@@ -44,3 +44,22 @@ describe("desktop runtime initialization", () => {
     expect(runtimeModule.apiUrl("/health")).toBe("http://127.0.0.1:50750/health");
   });
 });
+
+describe("web bootstrap token", () => {
+  afterEach(() => {
+    document.querySelectorAll('meta[name="cellwiki-token"]').forEach((el) => el.remove());
+  });
+
+  it("reads and removes the injected cellwiki-token meta tag", async () => {
+    vi.resetModules();
+    const meta = document.createElement("meta");
+    meta.name = "cellwiki-token";
+    meta.content = "  web-launch-secret  ";
+    document.head.appendChild(meta);
+
+    const runtimeModule = await import("./runtime");
+    expect(runtimeModule.runtimeConfig().bearerToken).toBe("web-launch-secret");
+    expect(document.querySelector('meta[name="cellwiki-token"]')).toBeNull();
+    expect(runtimeModule.readWebBootstrapToken()).toBe("");
+  });
+});

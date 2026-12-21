@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import os
 import re
@@ -33,7 +34,7 @@ from fastapi import (
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 from cellwiki.config import Settings, settings
@@ -1061,7 +1062,6 @@ def create_app(
         limit: int = Query(default=40, ge=1, le=100),
     ) -> list[dict]:
         """Bounded full-text search over workspace wiki pages (no index, gitignored)."""
-        title_by_page = {item["page_id"]: item["title"] for item in reader.tree()}
         results = []
         for hit in reader.search(q, limit=limit):
             page_id = str(hit["page_id"])
@@ -1069,7 +1069,7 @@ def create_app(
                 {
                     "document_id": page_id,
                     "type": "page",
-                    "title": title_by_page.get(page_id, page_id),
+                    "title": str(hit.get("title") or page_id),
                     "snippet": str(hit["snippet"]),
                     "score": int(hit["score"]),
                     "page_id": page_id,
@@ -1086,7 +1086,7 @@ def create_app(
         return {
             "path": str(root),
             "git_ready": (root / ".git").exists(),
-            "wiki_page_count": len(reader.tree()),
+            "wiki_page_count": reader.page_count(),
         }
 
     @app.post("/api/workspace/select")
@@ -1169,7 +1169,7 @@ def create_app(
                 "requires_restart": False,
                 "active": matched.name if matched else target_name,
                 "path": str(root),
-                "wiki_page_count": len(reader.tree()),
+                "wiki_page_count": reader.page_count(),
             }
 
         with runtime_lock:
@@ -1231,7 +1231,7 @@ def create_app(
             "requires_restart": False,
             "active": matched.name if matched else target_name,
             "path": str(root),
-            "wiki_page_count": len(reader.tree()),
+            "wiki_page_count": reader.page_count(),
         }
 
     # ---- 工作区文件浏览器（Obsidian 式文件树 / 只读 / 受控编辑）----
@@ -1929,6 +1929,29 @@ def create_app(
         if index_html.is_file():
             reserved = {"api", "health", "docs", "redoc", "openapi.json"}
 
+            def _serve_web_index() -> Response:
+                if not effective_desktop_token:
+                    return FileResponse(index_html)
+                # Inject the per-launch token into the same-origin SPA shell only;
+                # cross-origin sites stay blocked by CORSMiddleware and Bearer checks.
+                raw_html = index_html.read_text(encoding="utf-8")
+                meta_tag = (
+                    f'<meta name="cellwiki-token" '
+                    f'content="{html.escape(effective_desktop_token, quote=True)}">'
+                )
+                injected, count = re.subn(
+                    r"</head>",
+                    lambda _: f"{meta_tag}</head>",
+                    raw_html,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
+                rendered = injected if count else f"{meta_tag}{raw_html}"
+                return HTMLResponse(
+                    content=rendered,
+                    headers={"Cache-Control": "no-store"},
+                )
+
             @app.get("/{full_path:path}", include_in_schema=False)
             def serve_web_spa(full_path: str) -> Response:
                 normalized = full_path.lstrip("/")
@@ -1936,9 +1959,11 @@ def create_app(
                     raise HTTPException(status_code=404, detail="Not Found")
                 if normalized:
                     candidate = (static_root / normalized).resolve()
+                    if candidate == index_html:
+                        return _serve_web_index()
                     if candidate.is_relative_to(static_root) and candidate.is_file():
                         return FileResponse(candidate)
-                return FileResponse(index_html)
+                return _serve_web_index()
 
     return app
 

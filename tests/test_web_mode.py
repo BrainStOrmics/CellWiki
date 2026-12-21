@@ -55,6 +55,85 @@ def test_spa_static_serving_and_traversal_guard(tmp_path: Path) -> None:
     assert "nope" not in client.get("/../secret.txt").text
 
 
+def test_web_mode_injects_runtime_token_into_spa_shell_only(tmp_path: Path) -> None:
+    dist = tmp_path / "dist"
+    assets = dist / "assets"
+    assets.mkdir(parents=True)
+    (dist / "index.html").write_text(
+        "<html><head><title>CellWiki</title></head><body>ok</body></html>",
+        encoding="utf-8",
+    )
+    (assets / "app.js").write_text("console.log('ok')", encoding="utf-8")
+
+    workspace = tmp_path / "kb"
+    workspace.mkdir()
+    app = create_app(
+        project_root=workspace,
+        env_root=workspace,
+        local_token="web-launch-secret",
+        static_dir=dist,
+    )
+    client = TestClient(app)
+
+    for path in ("/", "/index.html", "/wiki/cell_identities/t_cell"):
+        res = client.get(path)
+        assert res.status_code == 200
+        assert '<meta name="cellwiki-token" content="web-launch-secret">' in res.text
+        assert res.headers.get("cache-control") == "no-store"
+
+    asset = client.get("/assets/app.js")
+    assert asset.status_code == 200
+    assert "web-launch-secret" not in asset.text
+
+    # Unauthenticated mutation stays blocked; token from same-origin HTML authenticates it.
+    unauth = client.post("/api/settings", json={"scope": "global", "log_level": "INFO"})
+    assert unauth.status_code == 401
+    auth = client.post(
+        "/api/settings",
+        json={"scope": "global", "log_level": "INFO"},
+        headers={"Authorization": "Bearer web-launch-secret"},
+    )
+    assert auth.status_code == 200
+
+
+def test_wiki_reader_tree_and_search_are_single_pass(tmp_path: Path, monkeypatch) -> None:
+    from cellwiki.api.reader import WikiReader
+
+    pages_dir = tmp_path / "wiki" / "cell_identities"
+    pages_dir.mkdir(parents=True)
+    for idx in range(5):
+        title_field = f"display_name: Cell {idx}" if idx % 2 == 0 else f"title: V3 Cell {idx}"
+        (pages_dir / f"cell_{idx}.md").write_text(
+            f"---\nid: cell_{idx}\n{title_field}\n---\n\nMarker FOXP3 in cell {idx}.\n",
+            encoding="utf-8",
+        )
+
+    reader = WikiReader(tmp_path)
+    scan_calls = 0
+    orig_iter = reader._iter_pages
+
+    def counted_iter():
+        nonlocal scan_calls
+        scan_calls += 1
+        return orig_iter()
+
+    monkeypatch.setattr(reader, "_iter_pages", counted_iter)
+
+    tree = reader.tree()
+    assert len(tree) == 5
+    assert tree[0]["title"] == "Cell 0"
+    assert tree[1]["title"] == "V3 Cell 1"
+    assert scan_calls == 1
+
+    assert reader.page_count() == 5
+    assert scan_calls == 2
+
+    hits = reader.search("FOXP3", limit=3)
+    assert len(hits) == 3
+    assert all("Cell " in hit["title"] for hit in hits)
+    assert scan_calls == 3
+
+
 def test_snapshots_have_no_top_level_neg_or_pos_keys() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     for kb in ("CellWiki-woAB", "CellWiki-wAB"):
