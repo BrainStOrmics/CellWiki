@@ -196,7 +196,7 @@ core_signature:
 
 - [r1] Zheng, L., Qin, S., Si, W., Wang, A., Xing, B., Gao, R., ... & Zhang, Z. (2021). Pan-cancer single-cell landscape of tumor-infiltrating T cells. Science, 374(6574), abe6474. | year: 2021 | if: 44.7 | weight: 40.7
 - [r2] https://www.proteinatlas.org/ENSG00000049768-FOXP3 | year: na | if: na | weight: 20
-- [r3] /home/xinqi/notes/lung_treg_gating_2026.md | year: na | if: na | weight: 40
+- [r3] /path/to/notes/lung_treg_gating_2026.md | year: na | if: na | weight: 40
 - [r4] Author, A. (2025). Example preprint title. bioRxiv. | year: 2025 | if: na | weight: 1
 
 ## Notes

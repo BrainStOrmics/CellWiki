@@ -82,6 +82,7 @@ output/playwright/
 docs/*
 !docs/DESIGN.md
 !docs/ENGINEERING.md
+!docs/zh-CN/
 design/
 HANDOFF.md
 
@@ -105,12 +106,19 @@ data/ingest/
 .openhands/
 .windsurf/
 
-# CellWiki v3 corpora, raw data, logs, and dual-KB snapshots
-data/eMDs/
+# CellWiki v3 corpora, raw data, logs, ontology raw source, and audit artifacts
+data/cell_ontology/
+data/audit_*/
+data/eMDs/*
+!data/eMDs/Angelidis_2019_NatCommun/
 !data/raw/
 data/raw/*
-data/raw/pdfs/
-data/raw/web/
+!data/raw/pdfs/
+data/raw/pdfs/*
+!data/raw/pdfs/Angelidis_2019_NatCommun.pdf
+!data/raw/web/
+data/raw/web/*
+!data/raw/web/Angelidis_2019_NatCommun.xml
 data/raw/AllenBrain/
 !data/raw/references_list.csv
 data/*.log
@@ -118,6 +126,12 @@ data/*.pid
 data/*_ingest_log.jsonl
 logs/
 *.log
+
+# Private/project-specific batch ingestion & audit scripts (kept local-only)
+scripts/batch_ingest_woab.py
+scripts/build_emds.py
+scripts/ingest_allen_brain.py
+scripts/synonym_merge_audit.py
 
 # Tracked clean snapshots of audited CellWiki-woAB & CellWiki-wAB knowledge bases
 # (re-included explicitly because global `wiki/` and `raw/` rules match at any depth)
