@@ -6,6 +6,8 @@ import json
 import re
 import sqlite3
 import subprocess
+import threading
+from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -51,9 +53,13 @@ _UNTAGGED_SIGNED_TOKEN_RE = re.compile(
     r"(?<![A-Za-z0-9_\-])(?P<pol>\+|-|hi:|lo:)"
     r"(?:(?P<prefix>motif|open|prog|niche|near|tcr|bcr):)?"
     r"(?P<symbol>(?:\[\[[^\]]+\]\]|[A-Za-z0-9][A-Za-z0-9_./\-]*))"
-    r"(?!\s*\[r\d)"
+    r"(?![A-Za-z0-9_./\-])(?!\s*\[r\d)"
 )
 _LINE_REFS_RE = re.compile(r"\[(r\d+(?:\s*,\s*r\d+)*)\]")
+_PAN_TISSUE_RE = re.compile(
+    r"\b(multi[- ]?tissue|pan[- ]?tissue|pan[- ]?cancer|multi[- ]?organ|cross[- ]?tissue)\b",
+    re.IGNORECASE,
+)
 
 
 class AnnotationUnavailable(RuntimeError):
@@ -243,11 +249,6 @@ def _parse_page(path: str, text: str) -> CellPage:
         species, tissue, condition = current_ctx
         seen_on_line: set[tuple[str, str]] = set()
         line_ref_matches = list(_LINE_REFS_RE.finditer(body))
-        trailing_refs = (
-            [r.strip() for r in line_ref_matches[-1].group(1).split(",") if r.strip()]
-            if len(line_ref_matches) == 1
-            else []
-        )
 
         def _emit(symbol_raw: str, pol_raw: str, ref_ids: list[str]) -> None:
             polarity = "negative" if pol_raw in {"-", "lo:"} else "positive"
@@ -270,19 +271,29 @@ def _parse_page(path: str, text: str) -> CellPage:
                 markers.append(ev)
                 ctx_markers[current_ctx].setdefault(modality, []).append(ev)
 
+        tagged_spans: list[tuple[int, int]] = []
         for tok in _FEATURE_TOKEN_RE.finditer(body):
+            tagged_spans.append((tok.start(), tok.end()))
             _emit(
                 tok.group("symbol"),
                 tok.group("pol") or "+",
                 [r.strip() for r in tok.group("refs").split(",") if r.strip()],
             )
-        if trailing_refs:
+        if line_ref_matches:
             for tok in _UNTAGGED_SIGNED_TOKEN_RE.finditer(body):
+                if any(s <= tok.start() < e for s, e in tagged_spans):
+                    continue
                 pol_raw = tok.group("pol") or "+"
                 polarity = "negative" if pol_raw in {"-", "lo:"} else "positive"
                 sym = tok.group("symbol").removeprefix("[[").removesuffix("]]")
-                if (sym.casefold(), polarity) not in seen_on_line:
-                    _emit(sym, pol_raw, trailing_refs)
+                if (sym.casefold(), polarity) in seen_on_line:
+                    continue
+                # Associate each untagged signed token only with the nearest following [rN] on the same line.
+                next_ref = next((m for m in line_ref_matches if m.start() >= tok.end()), None)
+                if next_ref is None:
+                    continue
+                refs_here = [r.strip() for r in next_ref.group(1).split(",") if r.strip()]
+                _emit(sym, pol_raw, refs_here)
 
     # Resolve single-hop inheritance
     for target_ctx, modality, baseline_label in pending_inherits:
@@ -325,6 +336,99 @@ def _parse_page(path: str, text: str) -> CellPage:
         core_positive=core_pos,
         core_negative=core_neg,
     )
+
+
+
+@dataclass
+class _CompiledSnapshot:
+    pages: list[CellPage]
+    tissue_aliases: dict[str, set[str]]
+    marker_df_by_modality: dict[str | None, dict[str, int]]
+
+
+_CACHE_LOCK = threading.Lock()
+_COMPILED_CACHE: OrderedDict[tuple[str, str], _CompiledSnapshot] = OrderedDict()
+_COMPILED_CACHE_MAX = 8
+
+
+def _compile_files(files: dict[str, str]) -> _CompiledSnapshot:
+    schema_text = files.get("schema.md", "")
+    fence = chr(96) * 3
+    block = re.search(
+        fence + r"(?:yaml|yml) cellwiki-schema\s*\n(.*?)\n" + fence,
+        schema_text,
+        re.DOTALL,
+    )
+    contract = yaml.safe_load(block[1]) if block else None
+    if not isinstance(contract, dict) or contract.get("schema_version") != 3:
+        raise AnnotationUnavailable()
+    page_contract = contract.get("pages", {}).get("cell_identity", {})
+    if (
+        page_contract.get("path") != "wiki/cell_identities/{id}.md"
+        or page_contract.get("identity", "id") != "id"
+    ):
+        raise AnnotationUnavailable()
+
+    pages = [
+        _parse_page(path, text)
+        for path, text in sorted(files.items())
+        if path.startswith("wiki/cell_identities/") and path.count("/") == 2
+    ]
+    if not pages or len({page.metadata["id"] for page in pages}) != len(pages):
+        raise AnnotationUnavailable()
+
+    tissue_aliases: dict[str, set[str]] = {}
+    for path, text in files.items():
+        if path.startswith("wiki/contexts/") and text.startswith("---\n"):
+            meta = yaml.safe_load(text[4:].partition("\n---\n")[0])
+            if isinstance(meta, dict):
+                canonical = meta.get("tissue")
+                if isinstance(canonical, str) and canonical.strip():
+                    canon_key = _key(canonical)
+                    alias_candidates = [canonical, meta.get("id"), meta.get("title")]
+                    if isinstance(meta.get("aliases"), list):
+                        alias_candidates.extend(meta["aliases"])
+                    for val in alias_candidates:
+                        if isinstance(val, str) and val.strip():
+                            tissue_aliases.setdefault(_key(val), set()).add(canon_key)
+
+    return _CompiledSnapshot(pages=pages, tissue_aliases=tissue_aliases, marker_df_by_modality={})
+
+
+def _get_marker_df(compiled: _CompiledSnapshot, req_modality: str | None) -> dict[str, int]:
+    with _CACHE_LOCK:
+        cached = compiled.marker_df_by_modality.get(req_modality)
+        if cached is not None:
+            return cached
+    marker_df: dict[str, int] = {}
+    for page in compiled.pages:
+        page_pos_genes = {
+            canonical_feature_symbol(m.gene).casefold()
+            for m in page.markers
+            if m.polarity == "positive"
+            and (req_modality is None or m.modality == req_modality)
+        }
+        for gene_key in page_pos_genes:
+            marker_df[gene_key] = marker_df.get(gene_key, 0) + 1
+    with _CACHE_LOCK:
+        compiled.marker_df_by_modality[req_modality] = marker_df
+    return marker_df
+
+
+def _cache_get(key: tuple[str, str]) -> _CompiledSnapshot | None:
+    with _CACHE_LOCK:
+        item = _COMPILED_CACHE.get(key)
+        if item is not None:
+            _COMPILED_CACHE.move_to_end(key)
+        return item
+
+
+def _cache_put(key: tuple[str, str], compiled: _CompiledSnapshot) -> None:
+    with _CACHE_LOCK:
+        _COMPILED_CACHE[key] = compiled
+        _COMPILED_CACHE.move_to_end(key)
+        while len(_COMPILED_CACHE) > _COMPILED_CACHE_MAX:
+            _COMPILED_CACHE.popitem(last=False)
 
 
 class AnnotationSupportService:
@@ -444,13 +548,7 @@ class AnnotationSupportService:
             ):
                 raise AnnotationUnavailable("KNOWLEDGE_BUSY")
 
-    def _snapshot(self) -> tuple[str, dict[str, str]]:
-        if self.maintenance_guard is not None:
-            with self.maintenance_guard(), self._capture() as sha:
-                version = sha
-        else:
-            with self._capture() as sha:
-                version = sha
+    def _load_files_for_version(self, version: str) -> dict[str, str]:
         listing = self._git("ls-tree", "-rz", version, "--", "wiki", "schema.md")
         blobs: list[tuple[str, bytes]] = []
         for entry in listing.split(b"\0"):
@@ -464,7 +562,7 @@ class AnnotationSupportService:
                     raise AnnotationUnavailable()
                 blobs.append((path, object_id))
         if not blobs:
-            return version, {}
+            return {}
         data = self._git(
             "cat-file",
             "--batch",
@@ -480,7 +578,39 @@ class AnnotationSupportService:
             offset = end + 1
             files[path] = data[offset : offset + size].decode("utf-8").replace("\r\n", "\n")
             offset += size + 1
-        return version, files
+        return files
+
+    def _capture_version(self) -> str:
+        # Always run maintenance_guard + SQLite/git gate checks before consulting the cache.
+        if self.maintenance_guard is not None:
+            with self.maintenance_guard(), self._capture() as sha:
+                return sha
+        with self._capture() as sha:
+            return sha
+
+    def _snapshot(self) -> tuple[str, dict[str, str]]:
+        version = self._capture_version()
+        return version, self._load_files_for_version(version)
+
+    def _compiled_snapshot(self) -> tuple[str, _CompiledSnapshot]:
+        if type(self)._snapshot is AnnotationSupportService._snapshot:
+            version = self._capture_version()
+            cache_key = (str(self.root), version)
+            cached = _cache_get(cache_key)
+            if cached is not None:
+                return version, cached
+            compiled = _compile_files(self._load_files_for_version(version))
+            _cache_put(cache_key, compiled)
+            return version, compiled
+        # Subclasses overriding _snapshot() (e.g. disk snapshot benchmark wrapper)
+        version, files = self._snapshot()
+        cache_key = (str(self.root), version)
+        cached = _cache_get(cache_key)
+        if cached is not None:
+            return version, cached
+        compiled = _compile_files(files)
+        _cache_put(cache_key, compiled)
+        return version, compiled
 
     def query(self, request: AnnotationRequest) -> AnnotationResponse:
         try:
@@ -498,47 +628,9 @@ class AnnotationSupportService:
             raise AnnotationUnavailable() from None
 
     def _query(self, request: AnnotationRequest) -> AnnotationResponse:
-        version, files = self._snapshot()
-        schema_text = files.get("schema.md", "")
-        fence = chr(96) * 3
-        block = re.search(
-            fence + r"(?:yaml|yml) cellwiki-schema\s*\n(.*?)\n" + fence,
-            schema_text,
-            re.DOTALL,
-        )
-        contract = yaml.safe_load(block[1]) if block else None
-        if not isinstance(contract, dict) or contract.get("schema_version") != 3:
-            raise AnnotationUnavailable()
-        page_contract = contract.get("pages", {}).get("cell_identity", {})
-        if (
-            page_contract.get("path") != "wiki/cell_identities/{id}.md"
-            or page_contract.get("identity", "id") != "id"
-        ):
-            raise AnnotationUnavailable()
-
-        pages = [
-            _parse_page(path, text)
-            for path, text in sorted(files.items())
-            if path.startswith("wiki/cell_identities/") and path.count("/") == 2
-        ]
-        if not pages or len({page.metadata["id"] for page in pages}) != len(pages):
-            raise AnnotationUnavailable()
-
-        # Build tissue/context alias map from wiki/contexts/*.md
-        tissue_aliases: dict[str, set[str]] = {}
-        for path, text in files.items():
-            if path.startswith("wiki/contexts/") and text.startswith("---\n"):
-                meta = yaml.safe_load(text[4:].partition("\n---\n")[0])
-                if isinstance(meta, dict):
-                    canonical = meta.get("tissue")
-                    if isinstance(canonical, str) and canonical.strip():
-                        canon_key = _key(canonical)
-                        alias_candidates = [canonical, meta.get("id"), meta.get("title")]
-                        if isinstance(meta.get("aliases"), list):
-                            alias_candidates.extend(meta["aliases"])
-                        for val in alias_candidates:
-                            if isinstance(val, str) and val.strip():
-                                tissue_aliases.setdefault(_key(val), set()).add(canon_key)
+        version, compiled = self._compiled_snapshot()
+        pages = compiled.pages
+        tissue_aliases = compiled.tissue_aliases
 
         _SPECIES_ALIASES = {
             "human": "human",
@@ -610,17 +702,8 @@ class AnnotationSupportService:
             value.casefold(): value for value in request.low_or_absent_markers
         }
 
-        # Cross-page document frequency per canonical positive marker for specificity tie-breaking
-        marker_df: dict[str, int] = {}
-        for page in pages:
-            page_pos_genes = {
-                canonical_feature_symbol(m.gene).casefold()
-                for m in page.markers
-                if m.polarity == "positive"
-                and (req_modality is None or m.modality == req_modality)
-            }
-            for gene_key in page_pos_genes:
-                marker_df[gene_key] = marker_df.get(gene_key, 0) + 1
+        # Cross-page document frequency cached per (root, HEAD, modality)
+        marker_df = _get_marker_df(compiled, req_modality)
 
         ranked: list[tuple[tuple[Any, ...], AnnotationCandidate, CellPage, list[MarkerEvidence]]] = []
         warnings: list[str] = []
@@ -736,13 +819,24 @@ class AnnotationSupportService:
             precision_score = round(
                 len(support) / max(1, len(grounded_positive)), 6
             )
+            is_pan_tissue = any(_PAN_TISSUE_RE.search(tv) for tv in tissue_values)
+            if matches.tissue == "matched":
+                tissue_rank = 0
+            elif is_pan_tissue or matches.tissue == "unknown":
+                tissue_rank = 1
+            else:
+                tissue_rank = 2
             rank = (
+                int(species_match == "mismatched"),
+                int(len(contradictions) > 0),
+                int(len(support) < 2),
+                tissue_rank,
+                -round(specificity_score, 3),
                 -len(support),
                 len(contradictions),
                 -matched_dims,
                 -int(parent_match),
                 -max_weight,
-                -specificity_score,
                 -precision_score,
             )
             weak = bool(
@@ -793,6 +887,21 @@ class AnnotationSupportService:
             )
             ranked.append((rank, candidate, page, relevant))
 
+        # Abstain on single-marker foreign-tissue, species-mismatched, or weak long-list flukes.
+        long_query = len(positive_input) >= 10
+        kept = []
+        for item in ranked:
+            if item[0][2] == 1 and (
+                item[0][3] == 2
+                or item[0][0] == 1
+                or (long_query and item[1].support_level == "weak")
+            ):
+                warnings.append(
+                    f"{item[1].candidate_id}: single-marker noise candidate suppressed."
+                )
+                continue
+            kept.append(item)
+        ranked = kept
         ranked.sort(key=lambda item: (item[0], item[1].standard_name))
         ambiguous = bool(
             ranked

@@ -282,7 +282,12 @@ def clean_emd_text(raw: str, *, source_label: str = "<memory>") -> tuple[str, di
                 in_methods = True
                 keep_current = False
             elif _DROP_SECTIONS_RE.match(st):
+                in_methods = False
                 keep_current = False
+            elif in_methods and re.match(r"^#{1,2}\s+", st):
+                # Exit Methods scope at the next major section (e.g., ## Results, ## Discussion).
+                in_methods = False
+                keep_current = True
             elif in_methods:
                 keep_current = bool(_KEEP_METHOD_SUB_RE.search(st))
             else:
@@ -497,17 +502,47 @@ def parse_and_validate_manifest(dossier_text: str, workspace: Path) -> list[Mani
     return manifest
 
 
-def partition_manifest_batches(manifest: list[ManifestItem]) -> list[tuple[str, list[ManifestItem]]]:
-    """Split manifest into up to 3 disjoint parallel batches: meta, cells_a, cells_b."""
+def partition_manifest_batches(
+    manifest: list[ManifestItem],
+    *,
+    max_cells_per_batch: int = 5,
+) -> list[tuple[str, list[ManifestItem]]]:
+    """Split manifest into disjoint batches: meta + cell_identity chunks of <= max_cells_per_batch."""
     meta_items = [m for m in manifest if m.page_type != "cell_identity"]
     cell_items = [m for m in manifest if m.page_type == "cell_identity"]
-    mid = (len(cell_items) + 1) // 2
-    batches = [
-        ("meta", meta_items),
-        ("cells_a", cell_items[:mid]),
-        ("cells_b", cell_items[mid:]),
-    ]
-    return [(name, items) for name, items in batches if items]
+    batches: list[tuple[str, list[ManifestItem]]] = []
+    if meta_items:
+        batches.append(("meta", meta_items))
+    for i in range(0, len(cell_items), max_cells_per_batch):
+        idx = i // max_cells_per_batch + 1
+        batches.append((f"cells_{idx}", cell_items[i : i + max_cells_per_batch]))
+    return batches
+
+
+def _extract_markdown_tables(text: str, max_chars: int = 24_000) -> str:
+    """Collect contiguous Markdown table blocks with preceding heading so Stage 2 sees raw markers."""
+    blocks: list[str] = []
+    lines = text.splitlines()
+    last_heading = ""
+    i = 0
+    total = 0
+    while i < len(lines):
+        st = lines[i].strip()
+        if re.match(r"^#{1,3}\s+", st):
+            last_heading = st
+        if st.startswith("|") and st.count("|") >= 2:
+            start = i
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                i += 1
+            if i - start >= 2:
+                header = f"### Table under: {last_heading}\n" if last_heading else ""
+                blk = header + "\n".join(lines[start:i])
+                if total + len(blk) <= max_chars:
+                    blocks.append(blk)
+                    total += len(blk)
+            continue
+        i += 1
+    return "\n\n".join(blocks)
 
 
 def _split_chunks(text: str, max_chars: int = 75_000) -> list[str]:
@@ -558,6 +593,24 @@ def _record_usage(resp: dict[str, Any], latency: float, label: str) -> dict[str,
 
 _STAGE2_TOOLS: list[dict[str, Any]] = [
     {
+        "name": "write_files",
+        "description": "Write multiple complete UTF-8 files under wiki/ in one call (preferred for batch writes).",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "files": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"path": {"type": "string"}, "content": {"type": "string"}},
+                        "required": ["path", "content"],
+                    },
+                }
+            },
+            "required": ["files"],
+        },
+    },
+    {
         "name": "write_file",
         "description": "Write a complete UTF-8 file under wiki/ (workspace-relative path).",
         "input_schema": {
@@ -589,6 +642,18 @@ _STAGE2_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "lookup_cell_ontology",
+        "description": "Search the bundled active cl-basic.obo Cell Ontology table for valid CL IDs.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "Cell type name, e.g. 'regulatory T cell'"},
+                "limit": {"type": "integer", "default": 5},
+            },
+            "required": ["query"],
+        },
+    },
+    {
         "name": "lint_knowledge_base",
         "description": "Run official CellWiki v3 L0/L1 lint on changed wiki paths.",
         "input_schema": {
@@ -607,6 +672,11 @@ def _exec_stage2_tool(
     touched: set[str],
     allowed_paths: set[str],
 ) -> str:
+    if name == "write_files":
+        results = []
+        for entry in args.get("files") or []:
+            results.append(json.loads(_exec_stage2_tool(workspace, "write_file", dict(entry), touched, allowed_paths)))
+        return json.dumps({"results": results}, ensure_ascii=False)
     if name == "write_file":
         rel = str(args["path"]).replace("\\", "/").lstrip("./")
         if rel not in allowed_paths:
@@ -638,6 +708,14 @@ def _exec_stage2_tool(
         if not p.is_file():
             return json.dumps({"error": f"File not found: {rel}"})
         return p.read_text(encoding="utf-8")[:30_000]
+    if name == "lookup_cell_ontology":
+        query = str(args.get("query", "")).strip()
+        limit = max(1, min(int(args.get("limit") or 5), 10))
+        hits = search_cl_terms(query, limit=limit)
+        return json.dumps(
+            [{"cl_id": h.cl_id, "name": h.name} for h in hits],
+            ensure_ascii=False,
+        )
     if name == "lint_knowledge_base":
         raw_paths = [str(x).replace("\\", "/").lstrip("./") for x in args.get("paths", [])]
         paths = [p for p in (raw_paths or sorted(touched)) if p.startswith("wiki/")]
@@ -663,7 +741,7 @@ def ingest_emd_paper(
     transport: MessagesTransport,
     *,
     reference_year: int | None = None,
-    max_chunk_chars: int = 75_000,
+    max_chunk_chars: int = 50_000,
     max_turns_per_batch: int = 12,
     parallel_batches: bool = True,
 ) -> IngestReport:
@@ -687,7 +765,9 @@ def ingest_emd_paper(
         "You are a precision single-cell & multi-omics extractor for CellWiki v3. "
         "Extract ONLY factual, paper-grounded biological details: cell types/states with exact "
         "gene/protein/TF/spatial markers (pos/neg/hi/lo), anatomical Tissue and Disease/Substate, "
-        "assays & caveats, distinguishing markers, and lineage/niche relationships. Concise bullets."
+        "assays & caveats, distinguishing markers, and lineage/niche relationships. "
+        "LOSSLESS TABLES: Copy EVERY gene, protein, motif, and spatial marker from tables/results verbatim — NEVER summarize or drop markers. "
+        "Mark clearly whether each negative/protein marker was explicitly measured in the paper vs merely background."
     )
     for idx, chunk in enumerate(chunks, 1):
         t0 = time.monotonic()
@@ -699,17 +779,24 @@ def ingest_emd_paper(
                     "content": f"Chunk {idx}/{len(chunks)} of {paper.source_id}:\n\n{chunk}",
                 }
             ],
-            max_tokens=8192,
+            max_tokens=16384,
         )
         usages.append(_record_usage(resp, time.monotonic() - t0, f"{paper.source_id}:stage1_c{idx}"))
         chunk_notes.append(_extract_text(resp))
 
+    source_tables = _extract_markdown_tables(cleaned_text)
+    if not source_tables and (paper.emd_path.parent / "tables.md").is_file():
+        source_tables = _extract_markdown_tables(
+            (paper.emd_path.parent / "tables.md").read_text(encoding="utf-8", errors="ignore")
+        )
     catalog = build_existing_kb_catalog(ws)
     combined = "\n\n---\n\n".join(f"### Chunk {i + 1}\n{t}" for i, t in enumerate(chunk_notes))
     sys_synth = (
         "You are the CellWiki v3 Dossier & Entity-Manifest Synthesizer.\n"
         "1. Produce a dense, paper-grounded Markdown Dossier.\n"
-        "2. End with ONE fenced ```json entity-manifest``` array of 10-16 pages to CREATE or UPDATE.\n"
+        "2. End with ONE fenced ```json entity-manifest``` array of pages to CREATE or UPDATE. "
+        "Include ALL major cell_identity clusters/subtypes reported in Results/marker tables (up to 24 cell_identity pages when supported — do NOT drop real clusters to fit a small cap). "
+        "Keep supporting pages (assay + feature + context combined) concise (<= 5 pages total).\n"
         "RULES:\n"
         "- Check the Existing KB Catalog first: if an equivalent cell_identity, assay, or feature "
         "exists, set \"action\": \"update\" and reuse its EXACT `id`.\n"
@@ -731,7 +818,7 @@ def ingest_emd_paper(
                 ),
             }
         ],
-        max_tokens=12288,
+        max_tokens=16384,
     )
     usages.append(_record_usage(resp_synth, time.monotonic() - t0, f"{paper.source_id}:stage1_synth"))
     dossier = _extract_text(resp_synth)
@@ -765,7 +852,16 @@ def ingest_emd_paper(
                 "3. PARENT: `parent` MUST be a `cell_identity` ID or `null` (NEVER a `context`).\n"
                 "4. CONFLICTS: Preserve both `[r1]` and `[r2]` claims AND log conflicts in `contradictions.md`.\n"
                 "5. ROSTER: Context `## Cell Roster` MUST use `[[cell_identity_id]]` wikilinks.\n"
-                "6. Call `lint_knowledge_base` after writing and fix all L0 errors before finishing.\n\n"
+                "6. VERBATIM REFERENCE: Copy the provided Paper Reference Line (including its exact DOI) verbatim as `[rN]`.\n"
+                "7. STRICT GROUNDING: Put ONLY markers explicitly measured/reported in this paper inside `core_signature.<modality>`. "
+                "NEVER add unmeasured cross-modal priors (e.g., canonical surface proteins for pure scRNA/scATAC studies) or generic textbook lineage exclusions to `rna.neg`; "
+                "and NEVER infer `rna.neg`/`protein.neg` from other clusters' positive markers (put cross-cluster contrasts in `## Distinguishing`); if helpful as background, put them only in `## Notes` labeled `unmeasured prior`.\n"
+                "8. MULTI-OMICS KEYS (ONLY WHEN ASSAY MEASURED): Put `core_signature.chromatin: { gene_activity: [...], motif: [...] }` ONLY for ATAC/chromatin data (NEVER for scRNA/snRNA!), "
+                "and `core_signature.spatial: [concise anatomical niche]` ONLY when spatial location is reported (omit rather than writing `not reported`). Include ALL marker genes/proteins/motifs from Source Marker Tables verbatim.\n"
+                "9. ONTOLOGY: For every `cell_identity`, if `cl_id` is absent or uncertain, call `lookup_cell_ontology` to pick an active CL ID (or set `null`). "
+                "Invalid or obsolete CL IDs fail L0 lint.\n"
+                "10. BATCH EFFICIENCY: Use `write_files` (or parallel `write_file`) to write ALL pages in your assigned batch in one turn "
+                "(after any `lookup_cell_ontology` calls), then call `lint_knowledge_base` ONCE to verify zero L0 errors before finishing.\n\n"
                 f"=== schema.md ===\n{schema_text}"
             ),
             "cache_control": {"type": "ephemeral"},
@@ -799,6 +895,7 @@ def ingest_emd_paper(
             f"## Full Paper Manifest\n{manifest_summary}\n\n"
             f"## YOUR ASSIGNED BATCH ({batch_name})\n{batch_summary}\n\n"
             + ("## Existing UPDATE Pages\n" + "\n\n".join(existing_blocks) + "\n\n" if existing_blocks else "")
+            + (f"## Source Marker Tables (Verbatim)\n{source_tables}\n\n" if source_tables else "")
             + f"## Paper Dossier\n{dossier}"
         )
         messages: list[dict[str, Any]] = [{"role": "user", "content": user_msg}]
@@ -836,7 +933,7 @@ def ingest_emd_paper(
     all_touched: set[str] = set()
     all_audits: list[RefPreservationAudit] = []
     if parallel_batches and len(batches) > 1:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(batches)) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(batches), 4)) as pool:
             futs = [pool.submit(_run_batch, name, items) for name, items in batches]
             for fut in concurrent.futures.as_completed(futs):
                 t_set, audits, b_usages = fut.result()

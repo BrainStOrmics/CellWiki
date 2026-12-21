@@ -1,10 +1,10 @@
-# CellWiki 页面契约（v3）
+# CellWiki Page Contract (v3)
 
-> 本文件是工作区唯一的页面契约与模板规范（用户拥有，Agent 只读）。
-> `lint` 只解析下方的 `yaml cellwiki-schema` 块，并对 Frontmatter、路径一致性与 `[rN]` 引用完整性执行极简 L0 门禁。
-> 正文模板为所见即所得的范例（**无任何隐藏指令注释**）：允许自由追加自定义小节（如 `## Annotation Pitfalls`），允许软 `[[wikilink]]`（目标页尚未建立仅报 L1 提示）。
+> This file is the workspace's single page contract and template specification (user-owned, agent read-only).
+> `lint` parses only the `yaml cellwiki-schema` block below and enforces minimal L0 gates on frontmatter, path/ID consistency, and `[rN]` citation integrity.
+> Body templates are WYSIWYG examples (**no hidden HTML/XML directive comments**): custom sections (e.g. `## Annotation Pitfalls`) and soft `[[wikilink]]` references (unresolved targets emit L1 warnings only) are allowed.
 >
-> 要在新知识库目录启用本契约，将本文件复制到该目录根目录（文件名仍为 `schema.md`）。缺少或无效时门禁会拦截新页面发布，只读查询不受影响。
+> To enable this contract in a new KB directory, copy this file to its root as `schema.md` (or run `cellwiki kb seed`). If missing or invalid, the gate blocks new page publication while read-only queries keep working.
 
 ```yaml cellwiki-schema
 schema_version: 3
@@ -115,42 +115,35 @@ pages:
           type: list
 ```
 
-## 公共规范（四类页面共用）
+## Shared Rules (All Four Page Types)
 
-1. **单一真相源与建页铁律**
-   - `cell_identity`：细胞身份与多组学特征/鉴别逻辑的唯一真相源；大谱系只写共性门控 + 子类索引，组织特化亚型与独立状态单建页。`id` 须用跨论文通用的生物学规范名（去除单篇论文的聚类编号前缀如 `s02_`/`m08_`/`t14_`，原论文聚类标签收入 `aliases`）。
-   - `context`：按 `{species}_{tissue}` 单文件粒度整合组织与生理/疾病/发育态，只写空间分区、候选细胞先验池（Prior Roster）与群体变化 Delta，**绝不抄写单细胞 marker 表**；`## Cell Roster` 与 `## Spatial Compartments` 中的细胞实体须使用 `[[cell_identity_id]]` 双链。
-   - `feature`：**按需建页**，仅用于 ① 多基因/多特征 Program 或空间生态位，② 存在跨模态解耦、异构体/抗体对应或高混淆坑点的分子；普通单基因 marker 一律不建页。
-   - `assay`：多组学平台/Panel 系统偏差与 QC 伪影手册（全库约 10–15 篇高复用静态卡）。
-2. **`core_signature` 忠实度与排序铁律**：仅收录 3–8 个核心门控，**高特异性亚型/状态标志排前、泛谱系门控排后**，且**必须在本页正文 `## Contexts` 中有明确引用支撑，严禁脱离文献常识外推补全**（未出现在正文中的项将触发 L1 `ungrounded_core_signature` 警告）。
-3. **行内特征微语法**：
-   - 极性前缀：`+`（阳性）、`-`（阴性排除）、`hi:`（高表达）、`lo:`（低表达）；
-   - 非基因前缀（普通基因/蛋白不加前缀）：`motif:`、`open:`、`prog:`、`niche:`、`near:`（如 `near:[[cell_id]]`）、`tcr:` / `bcr:`；
-   - 物种大小写：在各自 `### Species · Tissue (Condition)  <!-- 细分亚状态用 Primary / Substate，如 PDAC / high-NI -->` 小节内按该物种标准大小写书写（如人 `FOXP3`、鼠 `Foxp3`）；
-   - 单跳继承：次级上下文可用 `*inherits <baseline>*` 写增量，**严格限最多 1 跳**。
-4. **`## References` 与三源权重规范**（页内短 ID `r1, r2...` **Append-only 只增不重排**，正文中以 `[r1]` 或 `[r1,r3]` 引用）：
-   - **期刊论文（标准 APA 完整引文）**：
-     `- [r1] Author, A., & Author, B. (YYYY). Full title. Journal, Vol(Issue), Pages. | year: YYYY | if: XX | weight: YY`
-     权重公式：`weight = max(α·if - β·(current_year - year), 0)`（默认 `α=1, β=1`）；预印本（bioRxiv 等）或无 IF 期刊记 `if: na | weight: 1`。
-   - **网页信息**：`- [r2] https://... | year: na | if: na | weight: 20`
-   - **本地非期刊一手资料**：`- [r3] /abs/path/to/file.ext | year: na | if: na | weight: 40`
+1. **Single Source of Truth & Page Creation Rules**
+   - `cell_identity`: Canonical source for cell identities, multi-omics signatures, and distinguishing logic. Lineages hold shared gates + subtype indices; specialized subtypes/states get separate pages. `id` must be a cross-paper biological slug (strip paper-specific cluster prefixes such as `s02_`/`m08_`/`t14_`; store original cluster labels in `aliases`).
+   - `context`: Integrated at `{species}_{tissue}` granularity across physiological/disease/developmental states; record spatial compartments, prior `Cell Roster`, and population deltas only — **never copy single-cell marker tables**. Cell entities inside `## Cell Roster` and `## Spatial Compartments` use `[[cell_identity_id]]` links.
+   - `feature`: **Create on demand only** for (a) multi-gene/multi-feature programs or spatial niches, or (b) molecules with cross-modal decoupling, isoform/antibody mapping, or frequent annotation pitfalls. Do not create pages for ordinary single-gene markers.
+   - `assay`: Reusable platform handbooks capturing detection biases, QC artifacts, and cross-modal alignment rules (~10–15 pages per KB).
+2. **`core_signature` Grounding & Ordering**: Include 3–8 core gates only — **subtype/state-specific markers first, broad lineage markers last**. Every entry must be supported by citations in `## Contexts` (ungrounded entries trigger L1 `ungrounded_core_signature` warnings).
+3. **Inline Feature Micro-Syntax**:
+   - Polarity prefixes: `+` (positive), `-` (negative exclusion), `hi:` (high), `lo:` (low).
+   - Non-gene prefixes (plain genes/proteins take no prefix): `motif:`, `open:`, `prog:`, `niche:`, `near:` (e.g. `near:[[cell_id]]`), `tcr:` / `bcr:`.
+   - Species casing: follow standard casing inside each `### Species · Tissue (Condition)` section (e.g. human `FOXP3`, mouse `Foxp3`). Substates use `Primary / Substate` (e.g. `PDAC / high-NI`).
+   - Single-hop inheritance: derived contexts may use `*inherits <baseline>*` plus deltas (**strictly max 1 hop**).
+4. **`## References` & Three-Source Weighting** (in-page IDs `r1, r2...` are **append-only**, never reordered; cite inline as `[r1]` or `[r1,r3]`):
+   - **Journal articles (APA)**: `- [r1] Author, A., & Author, B. (YYYY). Full title. Journal, Vol(Issue), Pages. | year: YYYY | if: XX | weight: YY`
+     Formula: `weight = max(alpha * if - beta * (current_year - year), 0)` (preprints / unindexed journals: `if: na | weight: 1`).
+   - **Authoritative web URLs**: `- [r2] https://... | year: na | if: na | weight: 20`
+   - **Local primary notes/files**: `- [r3] /abs/path/to/file.ext | year: na | if: na | weight: 40`
 
----
+## Incremental Merge & Conflict Rules
 
-## 增量合页与冲突规则
+1. **Deduplicate before creating**: Reuse existing `id` for biologically equivalent entities (record paper-specific labels in `aliases`).
+2. **Append-only `[rN]`**: Never delete, modify, or renumber existing `[r1]..[rK]`; append new sources as `[r(K+1)]`.
+3. **Strict context slot separation**: Slot 2 in `### Species · Tissue (Condition)` holds **anatomical tissue/organ only**; put disease/substate inside parentheses using `Primary / Substate`.
+4. **Closed `parent` lineage**: `cell_identity.parent` must reference another `cell_identity` or `null`, never a `context`.
+5. **Non-destructive conflict retention**: Keep **both** conflicting statements with their `[rN]` citations and log them in root `contradictions.md`.
+6. **Page size & splitting**: Keep pages under ~220 lines where practical; split out `cell_state` subpages linked via `parent` when >4 major substates accumulate.
 
-多篇文献顺序入库时必须遵循以下 6 条规则（避免重复建页、引用断链与上帝页膨胀）：
-
-1. **先查后建（Entity Deduplication）**：新建 `cell_identity` / `assay` / `feature` 前，先核对工作区现有目录与 `lineage_tree.md`；生物学等价实体一律 `UPDATE` 复用已有 `id`（把新论文的簇名记入 `aliases`），严禁为同一细胞或平台新建兄弟重复页。
-2. **`[rN]` 只增不改（Append-only References）**：更新已有页面时，严禁删除、修改或重排既有 `[r1]..[rK]` 及其正文引用；新文献追加为下一顺位 `[r(K+1)]`。
-3. **上下文槽位严格分工**：`### Species · Tissue (Condition)` 第二槽位只填**解剖组织/器官**（如 `Pancreas`、`Lung`、`PBMC`、`Pan-cancer`），**禁止**把疾病名（如 `PDAC`）填入 Tissue 槽；疾病与亚状态统一写入括号内，采用 `Primary / Substate` 格式（如 `### Human · Pancreas (PDAC / high-NI)`）。
-4. **`parent` 谱系约束**：`cell_identity` 的 `parent` 必须指向另一个 `cell_identity`（谱系或上级细胞类型 `id`）或 `null`，**禁止**指向 `context` 页面。
-5. **冲突双保留 + 台账登记**：若新文献与既有 `[r1]` 在 marker 极性、富集方向或功能程序上存在矛盾，**同时保留**双方陈述与各自 `[rN]`，并在工作区根 `contradictions.md` 登记矛盾点、对照轴差异与消解路径。
-6. **页面篇幅与拆分**：单页优先控制在 ~220 行以内；当同一页累计超过 4 个显著分化亚状态时，拆分为独立的 `cell_state` 子页并用 `parent` 挂接。
-
----
-
-## 页面模板范例
+## Page Template Examples
 
 ```markdown cellwiki-template cell_identity
 ---
@@ -170,7 +163,7 @@ core_signature:
 
 # CD4+ Regulatory T Cell
 
-> 免疫抑制性 CD4+ T 细胞亚群；核心门控：`CD3+ CD4+ FOXP3+ IL2RA(CD25)hi IL7R(CD127)lo`。
+> Immunosuppressive CD4+ T cell subset; core gate: `CD3+ CD4+ FOXP3+ IL2RA(CD25)hi IL7R(CD127)lo`.
 
 ## Contexts
 
@@ -181,7 +174,7 @@ core_signature:
 
 ### Homo sapiens · Lung (normal)
 - **RNA** (`scRNA`): *inherits PBMC (normal)* + +CCR8[r4], +BATF[r4]
-- **RNA** (`snRNA` diff): 核内 FOXP3 易 dropout，优先依赖 +IKZF2[r4], +IL2RA[r4]
+- **RNA** (`snRNA` diff): Nuclear FOXP3 drops out easily; prioritize +IKZF2[r4], +IL2RA[r4]
 - **Spatial** (`Xenium/Visium`): niche:bronchus_associated_lymphoid_tissue[r4]
 
 ### Homo sapiens · Lung (LUAD)
@@ -189,19 +182,19 @@ core_signature:
 
 ## Distinguishing
 
-- **vs [[cd4_tconv_activated]]**: 人类活化常规 CD4 T 可短暂上调 `FOXP3`/`IL2RA`；优先用 `scATAC` 的 `open:FOXP3_CNS2`[r3] 或持久 `lo:IL7R/CD127` + `+IKZF2`[r1] 区分。
-- **vs [[tr1_cell]]**: Tr1 为 `-FOXP3`、`+IL10`、`+LAG3`、`+ITGA2`[r1]。
+- **vs [[cd4_tconv_activated]]**: Activated human conventional CD4+ T cells can transiently upregulate `FOXP3`/`IL2RA`; prefer `scATAC` `open:FOXP3_CNS2`[r3] or sustained `lo:IL7R/CD127` + `+IKZF2`[r1].
+- **vs [[tr1_cell]]**: Tr1 is `-FOXP3`, `+IL10`, `+LAG3`, `+ITGA2`[r1].
 
 ## References
 
 - [r1] Zheng, L., Qin, S., Si, W., Wang, A., Xing, B., Gao, R., ... & Zhang, Z. (2021). Pan-cancer single-cell landscape of tumor-infiltrating T cells. Science, 374(6574), abe6474. | year: 2021 | if: 44.7 | weight: 40.7
 - [r2] https://www.proteinatlas.org/ENSG00000049768-FOXP3 | year: na | if: na | weight: 20
-- [r3] /home/xinqi/notes/lung_treg_gating_2026.md | year: na | if: na | weight: 40
+- [r3] /path/to/notes/lung_treg_gating_2026.md | year: na | if: na | weight: 40
 - [r4] Author, A. (2025). Example preprint title. bioRxiv. | year: 2025 | if: na | weight: 1
 
 ## Notes
 
-- **跨模态解耦**：`CD4` 在 10x 3' scRNA-seq 中 dropout 高，但蛋白信号稳健。
+- **Cross-modal decoupling**: `CD4` suffers high dropout in 10x 3' scRNA-seq, while surface protein signal is robust.
 ```
 
 ```markdown cellwiki-template context
@@ -218,7 +211,7 @@ conditions: [normal, luad]
 
 # Human Lung
 
-> 人类肺组织多组学细胞注释先验池，覆盖正常稳态及肺腺癌（LUAD）主要重塑群体。
+> Multi-omics cell-identity prior roster for human lung in homeostasis and lung adenocarcinoma (LUAD).
 
 ## Spatial Compartments
 
@@ -233,11 +226,11 @@ conditions: [normal, luad]
 
 ### LUAD
 - **Expanded / Emergent**: [[spp1_macrophage]], [[cd8_exhausted_t]], [[cd4_treg]] (TNFRSF9+) [r1]
-- **Depleted / Remodeled**: [[at1_cell]] 显著减少；[[alveolar_macrophage]] 向 [[tumor_associated_macrophage]] 重编程 [r1]
+- **Depleted / Remodeled**: [[at1_cell]] reduced; [[alveolar_macrophage]] reprogrammed toward [[tumor_associated_macrophage]] [r1]
 
 ## Annotation Pitfalls
 
-- **AT1 捕获偏置**：[[at1_cell]] 体积大且脆弱，常规酶解 scRNA-seq 易丢失，snRNA-seq 中比例更高（见 [[snrna_seq]]）[r1]。
+- **AT1 capture bias**: [[at1_cell]] is large and fragile, frequently depleted in enzymatic scRNA-seq but preserved in snRNA-seq (see [[snrna_seq]])[r1].
 
 ## References
 
@@ -245,7 +238,7 @@ conditions: [normal, luad]
 
 ## Notes
 
-- 胎儿肺暂未录入。
+- Fetal lung not yet ingested.
 ```
 
 ```markdown cellwiki-template feature
@@ -261,20 +254,20 @@ key_cells: [cd4_naive_t, cd4_memory_t, cd8_temra]
 
 # CD45 Isoforms (CD45RA / CD45RO)
 
-> 区分 Naive 与 Memory T 细胞的核心表面蛋白异构体；典型 RNA-蛋白能力解耦特征。
+> Core surface protein isoforms distinguishing naive from memory T cells; classic RNA–protein decoupling feature.
 
 ## Composition / Mapping
 
-- `CD45RA` 与 `CD45RO` 均由 `PTPRC` 可变剪接产生[r1]。
+- Both `CD45RA` and `CD45RO` arise from alternative splicing of `PTPRC`[r1].
 
 ## Cross-modal Behavior
 
-- **RNA (`10x 3' / 5' scRNA`)**：标准短读长定量只能给出 `PTPRC` 总表达量，无法分辨异构体[r1]。
-- **Protein (`CITE-seq / FACS`)**：表位抗体可稳定区分 `CD45RA` 与 `CD45RO`[r1]。
+- **RNA (`10x 3' / 5' scRNA`)**: Standard short-read quantification measures total `PTPRC` only and cannot resolve isoforms[r1].
+- **Protein (`CITE-seq / FACS`)**: Epitope antibodies reliably separate `CD45RA` from `CD45RO`[r1].
 
 ## Specificity & Pitfalls
 
-- **TEMRA 陷阱**：[[cd8_temra]] 会重新高表达 `CD45RA+`，不可仅凭 `CD45RA+` 判为 Naive T，须联合 `-CCR7`, `-SELL`, `+GZMB` 排除[r1]。
+- **TEMRA trap**: [[cd8_temra]] re-expresses `CD45RA+`; never label `CD45RA+` alone as naive T without checking `-CCR7`, `-SELL`, `+GZMB`[r1].
 
 ## References
 
@@ -282,7 +275,7 @@ key_cells: [cd4_naive_t, cd4_memory_t, cd8_temra]
 
 ## Notes
 
-- 纯 10x 3' scRNA-seq 改用 `CCR7/SELL/TCF7` 与 `S100A4/ANXA1/IL7R` 组合替代。
+- In pure 10x 3' scRNA-seq, substitute `CCR7/SELL/TCF7` vs `S100A4/ANXA1/IL7R`.
 ```
 
 ```markdown cellwiki-template assay
@@ -296,20 +289,20 @@ aliases: [snRNA, Single-nucleus RNA sequencing]
 
 # Single-nucleus RNA-seq (snRNA-seq)
 
-> 对细胞核内 pre-mRNA 与核内 RNA 测序，适用于冷冻组织及大体积/脆弱细胞。
+> Profiles nuclear pre-mRNA and nuclear RNA; suited to frozen tissues and large/fragile cell types.
 
 ## Detection Biases
 
-- **核内富集**：富集长非编码 RNA（`MALAT1`, `NEAT1`）与长内含子基因，比对须开启 include-introns[r1]。
-- **胞浆缺失**：线粒体、核糖体及部分胞浆短寿命免疫 mRNA 检出显著低于 scRNA-seq[r1]。
+- **Nuclear enrichment**: Enriches long non-coding RNAs (`MALAT1`, `NEAT1`) and intronic genes; enable include-introns during alignment[r1].
+- **Cytoplasmic depletion**: Mitochondrial, ribosomal, and short-lived cytoplasmic immune transcripts are lower than in scRNA-seq[r1].
 
 ## QC & Artifact Signals
 
-- **线粒体阈值更严**：正常细胞核线粒体比例通常极低（常 < 1%–5%）[r1]。
+- **Stricter mitochondrial cutoff**: Normal nuclei typically show very low mitochondrial fraction (<1%–5%)[r1].
 
 ## Cross-modal Alignment
 
-- 套用 scRNA-seq 标准注释 snRNA-seq 时，经典胞浆 marker 缺失不应直接作阴性排除，优先查对应 `cell_identity` 页的 `snRNA diff`[r1]。
+- When transferring scRNA-seq markers to snRNA-seq, do not treat absent cytoplasmic markers as negative exclusions without checking the page's `snRNA diff` section[r1].
 
 ## References
 
@@ -317,5 +310,5 @@ aliases: [snRNA, Single-nucleus RNA sequencing]
 
 ## Notes
 
-- 与 `10x Multiome` 的 RNA 模态共享上述偏置规律。
+- Shares these bias patterns with the RNA modality of `10x Multiome`.
 ```

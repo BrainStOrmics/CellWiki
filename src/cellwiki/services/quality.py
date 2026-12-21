@@ -518,11 +518,11 @@ def _inspect_page(
                 _issue(
                     path,
                     "unknown_cl_id",
-                    f"cl_id '{raw_cl}' is not in the bundled Cell Ontology table (verify or set null).",
+                    f"cl_id '{raw_cl}' is missing or obsolete in the bundled cl-basic.obo table (fix to an active CL ID or set null).",
                     root=root,
-                    level="L1",
+                    level="L0",
                     category="ontology",
-                    severity="warning",
+                    severity="error",
                     line=1,
                     target_id=page_id,
                 )

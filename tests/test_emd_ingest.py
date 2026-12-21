@@ -133,7 +133,7 @@ class _FakeTransport:
                         },
                     }
                 )
-            if "YOUR ASSIGNED BATCH (cells_a)" in user_text:
+            if "YOUR ASSIGNED BATCH (cells_1)" in user_text:
                 # UPDATE existing macrophage.md preserving r1/r2/r3 and appending r4
                 tool_uses.append(
                     {
@@ -163,7 +163,7 @@ class _FakeTransport:
                         },
                     }
                 )
-            if "YOUR ASSIGNED BATCH (cells_b)" in user_text:
+            if "YOUR ASSIGNED BATCH (cells_1)" in user_text:
                 tool_uses.append(
                     {
                         "type": "tool_use",
@@ -283,3 +283,59 @@ def test_cli_kb_seed_and_stage0_only(tmp_path: Path, capsys):
     )
     s0 = json.loads(capsys.readouterr().out)
     assert s0["kept_sections"] == 1
+
+
+def test_extract_markdown_tables_and_cl_tool(tmp_path: Path):
+    import json
+    from cellwiki.services.emd_ingest import _exec_stage2_tool, _extract_markdown_tables
+
+    md = """## Results
+### Table 4
+| Cell | Markers |
+| --- | --- |
+| Beta | INS, IAPP |
+| Alpha | GCG, IRX2 |
+"""
+    tables = _extract_markdown_tables(md)
+    assert "### Table under: ### Table 4" in tables
+    assert "INS, IAPP" in tables and "GCG, IRX2" in tables
+
+    out = json.loads(_exec_stage2_tool(tmp_path, "lookup_cell_ontology", {"query": "CD74+ sublining fibroblast", "limit": 3}, set(), set()))
+    assert isinstance(out, list) and len(out) >= 1 and out[0]["cl_id"].startswith("CL:"), out
+
+
+def test_dynamic_batches_and_write_files_guard(tmp_path: Path):
+    import json
+    from cellwiki.services.emd_ingest import ManifestItem, _exec_stage2_tool, partition_manifest_batches
+
+    items = [
+        ManifestItem("assay", "a1", "wiki/assays/a1.md", "create", "Assay 1"),
+        *[
+            ManifestItem("cell_identity", f"c{i}", f"wiki/cell_identities/c{i}.md", "create", f"Cell {i}")
+            for i in range(12)
+        ],
+    ]
+    batches = partition_manifest_batches(items)
+    assert [name for name, _ in batches] == ["meta", "cells_1", "cells_2", "cells_3"]
+    assert all(len(b) <= 5 for _, b in batches)
+
+    allowed = {"wiki/cell_identities/c0.md"}
+    touched: set[str] = set()
+    res = json.loads(
+        _exec_stage2_tool(
+            tmp_path,
+            "write_files",
+            {
+                "files": [
+                    {"path": "wiki/cell_identities/c0.md", "content": "# c0\n"},
+                    {"path": "wiki/cell_identities/forbidden.md", "content": "# nope\n"},
+                ]
+            },
+            touched,
+            allowed,
+        )
+    )
+    assert res["results"][0]["ok"] is True
+    assert "error" in res["results"][1]
+    assert (tmp_path / "wiki/cell_identities/c0.md").is_file()
+    assert not (tmp_path / "wiki/cell_identities/forbidden.md").exists()

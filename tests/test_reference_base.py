@@ -68,3 +68,10 @@ is_obsolete: true
     assert count == 1
     lines = out.read_text(encoding="utf-8").splitlines()
     assert lines[1] == "CL:0000084\tT cell\tCL:0000542\tT lymphocyte"
+
+
+def test_search_cl_terms_strips_marker_prefixes():
+    hits_fib = search_cl_terms("CD74+ sublining fibroblast", limit=3)
+    assert hits_fib and any("fibroblast" in h.name.lower() for h in hits_fib), hits_fib
+    hits_t = search_cl_terms("TNFR2+CD29+ peripherally induced CD8+ regulatory T cell", limit=3)
+    assert hits_t and any("regulatory" in h.name.lower() or "t cell" in h.name.lower() for h in hits_t), hits_t

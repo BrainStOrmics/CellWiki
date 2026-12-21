@@ -1,5 +1,5 @@
 canonical	kind	aliases
-PTPRC	rna_protein	CD45|CD45RA|CD45RO|LCA
+PTPRC	rna_protein	CD45|LCA
 CD3E	rna_protein	CD3|CD3-epsilon
 CD3D	rna_protein	CD3-delta
 CD4	rna_protein	T4|LEU3

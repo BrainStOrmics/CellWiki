@@ -118,11 +118,18 @@ def is_valid_cl_id(cl_id: str) -> bool:
     return lookup_cl_id(cl_id) is not None
 
 
-def search_cl_terms(query: str, *, limit: int = 5) -> list[CellOntologyTerm]:
-    """Find matching CL terms by exact name/synonym first, then token overlap."""
-    target = _norm(query)
-    if not target:
-        return []
+_MARKER_PREFIX_RE = re.compile(
+    r"\b[A-Z][A-Za-z0-9\-]{1,12}(?:\^?[+\-−⁻]|high|hi|low|lo|pos|neg|bright|dim)(?=$|[\s,;/()\[\]+A-Z])"
+)
+
+
+def _strip_marker_noise(query: str) -> str:
+    cleaned = re.sub(r"\([^)]*\)", " ", query)
+    cleaned = _MARKER_PREFIX_RE.sub(" ", cleaned)
+    return re.sub(r"[^a-z0-9]+", " ", cleaned.casefold()).strip()
+
+
+def _search_cl_exact_or_tokens(target: str, limit: int) -> list[CellOntologyTerm]:
     target_tokens = set(target.split())
     scored: list[tuple[tuple[int, int, str], CellOntologyTerm]] = []
     for term in load_cell_ontology().values():
@@ -145,6 +152,29 @@ def search_cl_terms(query: str, *, limit: int = 5) -> list[CellOntologyTerm]:
                     scored.append(((3, len(name_norm), term.cl_id), term))
     scored.sort(key=lambda item: item[0])
     return [term for _, term in scored[:limit]]
+
+
+def search_cl_terms(query: str, *, limit: int = 5) -> list[CellOntologyTerm]:
+    """Find matching CL terms, falling back to marker-stripped core cell nouns."""
+    target = _norm(query)
+    if not target:
+        return []
+    hits = _search_cl_exact_or_tokens(target, limit)
+    if hits:
+        return hits
+    stripped = _strip_marker_noise(query)
+    if stripped and stripped != target:
+        hits = _search_cl_exact_or_tokens(stripped, limit)
+        if hits:
+            return hits
+        # Final fallback: drop non-cell descriptors and match trailing core tokens.
+        toks = stripped.split()
+        for start in range(1, min(len(toks), 4)):
+            tail = " ".join(toks[start:])
+            hits = _search_cl_exact_or_tokens(tail, limit)
+            if hits:
+                return hits
+    return []
 
 
 @lru_cache(maxsize=1)

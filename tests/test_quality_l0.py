@@ -200,7 +200,7 @@ tissue: PBMC
 - None[r1].
 
 ## References
-- [r1] /home/xinqi/notes/pbmc.md | year: na | if: na | weight: 40
+- [r1] /path/to/notes/pbmc.md | year: na | if: na | weight: 40
 
 ## Notes
 - Note.
@@ -281,26 +281,24 @@ tissue: Pancreas
     )
 
 
-def test_unknown_cl_id_emits_l1_warning_only(tmp_path: Path):
+def test_unknown_and_obsolete_cl_id_are_l0_errors(tmp_path: Path):
     workspace = _seed_workspace(tmp_path)
-    cell_path = workspace / "wiki" / "cell_identities" / "bogus_cl.md"
-    cell_path.write_text(
-        """---
-id: bogus_cl
-title: Bogus CL Cell
+    template = """---
+id: {pid}
+title: CL Test Cell
 type: cell_identity
 granularity: cell_type
-cl_id: CL:9999999
+cl_id: {cl_id}
 parent: null
 core_signature:
   rna:
     pos: [CD3E]
 ---
 
-# Bogus CL Cell
+# CL Test Cell
 
 ## Definition
-A test cell with an invalid CL identifier to verify advisory L1 warning without blocking L0.
+A test cell verifying offline cl-basic.obo L0 validation for unknown, obsolete, valid, and null CL IDs.
 
 ## Contexts
 ### Human · Blood (normal)
@@ -308,12 +306,24 @@ A test cell with an invalid CL identifier to verify advisory L1 warning without 
 
 ## References
 - [r1] Author (2025). Title. Cell. | year: 2025 | if: 45.5 | weight: 45.0
-""",
-        encoding="utf-8",
-    )
-    report = inspect_projection(workspace, changed_paths=["wiki/cell_identities/bogus_cl.md"])
-    assert report["levels"]["L0"]["status"] == "passed"
-    assert any(issue["type"] == "unknown_cl_id" and issue["level"] == "L1" for issue in report["issues"])
+"""
+    for pid, cl_id, expect_fail in (
+        ("bogus_cl", "CL:9999999", True),
+        ("obsolete_cl", "CL:0000548", True),
+        ("valid_cl", "CL:0000815", False),
+        ("null_cl", "null", False),
+    ):
+        rel = f"wiki/cell_identities/{pid}.md"
+        (workspace / rel).write_text(template.format(pid=pid, cl_id=cl_id), encoding="utf-8")
+        report = inspect_projection(workspace, changed_paths=[rel])
+        if expect_fail:
+            assert report["levels"]["L0"]["status"] == "failed", (pid, cl_id, report)
+            assert any(
+                issue["type"] == "unknown_cl_id" and issue["level"] == "L0" and issue["severity"] == "error"
+                for issue in report["issues"]
+            ), (pid, cl_id, report)
+        else:
+            assert report["levels"]["L0"]["status"] == "passed", (pid, cl_id, report)
 
 
 def test_parent_not_cell_identity_emits_l1_warning(tmp_path: Path):

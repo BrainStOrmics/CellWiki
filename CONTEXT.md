@@ -1,165 +1,36 @@
 # CellWiki Domain Context
 
-本文件定义产品领域的术语与不变式，是领域模型与测试的入口。实现模块、测试与
-架构决策以本文档为准。代码或测试与本文档冲突时必须停止并报告，而不是静默改写。
+This file defines domain terminology and invariants enforced by the runtime and tests. Stop and report if code conflicts with this contract rather than silently diverging.
 
-## 术语表
+## Glossary
 
-- **工作目录（workspace）**：用户选定并交给 CellWiki 管理的知识库目录。选定后
-  CellWiki 自动 `git init` 并创建 `wiki/`、`raw/` 与六个根级 md；它是 Agent 的
-  唯一操作域，所有路径解析必须落在其中。
-- **raw/**：论文等原始资料目录，纳入 git，用户与 Agent 均可读写。
-- **wiki/**：Agent 维护的知识条目目录（例如 `cell_types/`）。
-- **根级文件**：
-  - `index.md`：Agent 维护导航正文；统计由系统重建注入。
-  - `contradictions.md`：Agent 维护矛盾台账。
-  - `overview.md`、`statistics.md`、`lineage_tree.md`、`feature_index.json`：系统确定性重建，Agent 不可手写。
-  - `log.md`、`audit_report.md`：系统 append-only，Agent 不可写。
-  - `.gitignore`：系统初始化创建的运行时产物边界（忽略 `data/runtime/`）；已存在
-    则原样保留、不改写。它不是四个系统维护文件之一，Agent 可读写。之所以由系统
-    创建：运行库与检查点里是消息正文和工具输出原文，而不变式 2 规定历史永不改写，
-    一次误提交就无法撤回。
-- **Run**：桌面端一条消息触发的一次 Agent 执行。每个 run 有独立的迭代预算、
-  超时、事件流、checkpoint 与终态；可以 unfinished 收尾并续跑。图状态键是 **run
-  作用域**的 `{thread_id}::{run_id}`，所以同一会话里连续两个 run 不会
-  读到对方的状态；checkpoint 无 TTL、无体积上限，只随线程删除级联回收。
-  `resume`（"继续"）= 同一 run 回到 RUNNING、在自己的 checkpoint 上续跑，非新
-  run；`retry` 仍是同一 run，但**先删掉该 run 的状态键**再从有界 transcript 重放
-  ——两者不同义。
-- **待确认 diff（审批单元）**：run 发布提交时系统生成的 git 差异审批单元，
-  id 形如 `diff_<run_id>_<n>`；一个 run 可产生一串单元，**一行一次判定、不可
-  回退**。接受 = 审计生效；拒绝 = 系统 revert **本单元**的 commit。单元边界 =
-  判定而非发布：上一单元未判定时同一 run 重发布就地刷新该 pending 行。
-  首单元基线 = `run.snapshot_commit`（retry 时重锚为重放段起点，resume 刻意
-  不重锚以保住未判定工作与工程侧修复）；其后单元基线取"上一单元 head 与段
-  起始快照中较新者"。删除会话时已判定单元的摘要以 tombstone
-  （`pending_diff_tombstones` 表）留存。判定来源（自动/人工）随单元落库
-  （`data.resolved_by`），删除会话时随 tombstone 留存。
-- **审批**：用户对未判定审批单元的接受或拒绝；阻断式、一次一个。用户可在
-  设置页开启**自动接受策略**：run 以 `succeeded` 或 `unfinished` 收尾后的
-  发布由系统代发接受，`failed` 与其他终态不自动判定，仍留给人看。代判失败
-  时单元保持未判定并留可操作 error 事件，人工作为兜底。
-- **待审 diff 面板**：APP 侧边栏入口，展示当前未判定审批单元的 git 补丁并接受/拒绝；已判定单元以只读历史折叠区呈现。卡片主行是单元标题（见下），
-  没有 LLM 标题的单元挂"未命名"徽章；详情栏给出一句话摘要与"重新生成标题"。
-- **单元标题（unit title）**：审批单元的展示名与一句话摘要，发布后由系统用
-  当前默认模型做一次性命名（≤30 字 / ≤200 字），或由面板"重新生成"触发。
-  它是展示性元数据：写 `PendingDiff.data`，不参与判定、不进 `log.md` 与
-  tombstone、不计入 run 用量，**永不作为审计依据**。命名失败或无可用模型时
-  回退确定性标题（最新提交 subject → 会话标题 → 变更面 → run id），失败
-  原因留在单元数据里。
-- **查询 run**：只读且不产生 diff 的 run；Agent 直接读 md 回答，引用即文件路径。
-- **会话（thread）**：点 `+` 或发出首条消息时登记的多轮对话身份，是 APP 历史
-  列表的主体；一个会话含 0..N 个 run，零 run 会话同样可见、可回访。
-- **会话标题（thread title）**：会话的用户可见标签。首个 run 收尾后由同一次
-  命名服务用当前默认模型命名一次（幂等，此后不再改名）；未命名或命名失败时
-  回退首条消息的确定性派生（折叠空白后截 40 字）或会话 ID 后缀，尚未开始的
-  会话显示"新会话"占位。标题来源（`llm` / `derived`）随行落库，LLM 命名只对
-  仍为确定性派生的会话触发。
-- **lint_knowledge_base**：schema 驱动的确定性页面检查器（路径、frontmatter、
-  Markdown 模板、受控词表、Evidence Tier、来源绑定与 wikilink），只报告不修复；
-runtime 在 pending diff 前调用同一入口，旧页面在被本次 run 修改前不参与模板检查。
-- **ask_user_question**：运行中向用户提问的工具，契约含 5+1 修订。
-- **附件（attachment）**：用户上传到线程的 pdf/md/txt（单文件 <100MB、单次 <=20、
-  每线程 <=500MB），仅作为线程临时 Agent 上下文，上传时服务端提取文本（PDF pdfplumber，
-  v1 无 OCR），24h 兜底清理 + promote 即删。
-- **附件清单（attachment manifest）**：run 启动时注入当前 Turn Context 的附件
-  元数据与预览，模型据此决定读取哪些附件。
-- **Turn Context**：当前 run 的 git status、打开页面元数据+大纲、选中文本、
-  附件清单与 intent hint；作为当前 user 消息的尾部 context 注入，不再使用
-  第二个 system message。
-- **模型 transcript（model transcript）**：`agent_model_messages` 中按顺序追加的
-  模型可见消息（user、run_context、assistant、tool_call、tool_result、
-  compaction）；与 UI `agent_messages` 分离，是 v2 prompt 的唯一历史来源。
-- **模型输入窗口（declared model input window）**：供应商模型条目的
-  `max_input_tokens` 或 legacy `OPENAI_MAX_INPUT_TOKENS`；不按模型名、URL
-  或历史成功请求推断。未声明时使用单一保守 fallback `65_536`，实际有效窗口取
-  `min(AGENT_CONTEXT_MAX_TOKENS, 声明窗口或 fallback)`，并记录来源
-  `configured|fallback`。`AGENT_CONTEXT_MAX_TOKENS` 是全局上限，不得在模型
-  未声明窗口时被显示成模型真实窗口；桌面设置页提供
-  `200K / 400K / 512K / 1M` 四档，保存后重启生效。
-- **prompt 消息组（message group）**：一条非 tool 消息及紧邻其后的全部
-  `ToolMessage` 是不可拆分的压缩单元；assistant `tool_calls` 不得与其结果分离。
-  保留尾部的切点只能落在完整消息组之前，尾部可以以 assistant 消息开始，但
-  绝不能以孤立的 `ToolMessage` 开始。
-- **compaction boundary**：最新一条 `kind=compaction` 的模型消息；prompt loader
-  只加载该 boundary 及其后的消息，之前的记录保留用于审计但不进入当前 prompt。
-- **上下文压缩事件**：`context_compaction_started` 与
-  `context_compaction_completed` 持久化事件，供 Agent 时间线显示“正在压缩”
-  和“已压缩”；事件带 `reason`（threshold/overflow）、`summary_source`
-  （llm/deterministic/none）、`generation`、`summary_usage`、`pre_tokens`、
-  `post_tokens`、`tail_tokens`、`retained_groups`、`boundary_type`、`forced`、
-  `window_source` 与 `ptl_attempts`，仍不暴露摘要正文、保留尾部正文或 provider
-  opaque item。
-- **压缩预算与计量（compaction accounting）**：触发判定优先 provider 实测
-  prompt token，固定估算兜底且计入 assistant `tool_calls` 参数 JSON；消息组代价
-  按实测/估算比值（钳制 0.5–4.0）折算。压缩阈值 =
-  `有效窗口 − 33_000`（摘要输出 20K + 缓冲 13K，绝对值，不随窗口缩放）。
-  实际 retained 由
-  `min(配置 retained, 阈值 − 20K 摘要输出 − 4K 安全缓冲)` 派生，因此 fallback
-  窗口下阈值 `32_536`、retained `8_536`，不会再出现 retained 大于阈值；摘要
-  输入预算为有效窗口扣除摘要输出预算。以上阈值、retained、有效窗口和来源由
-  `PromptCachePolicy` 单点解析，API/UI 不重复计算。
-- **压缩决策者与写入者**：`CellWikiCompactionMiddleware` 是压缩**决策**的
-  唯一所有者（每次模型调用前检查水位，run 内可多次压缩）；runtime 是模型
-  转录的唯一**写入者**。达到阈值时先尝试批量 microcompact 最近 5 条之外的旧
-  工具结果；若已降到阈值以下，只静默持久化内容替换，不创建 transcript epoch，
-  也不调用摘要模型。仍需压缩时按完整消息组生成摘要；无可用 tail 时允许
-  summary-only。摘要输入超限时按完整组丢弃最旧输入并有限重试；压缩后重新计量，
-  仍超限时继续裁 tail group 或缩短摘要。受控摘要调用带 `cellwiki:summarizer`
-  标签，不进旁白、最终回答、事件与转录。
-- **工具输出剪枝（tool-output pruning）**：①写入时预览化——单条工具结果超过
-  50,000 字符（或一轮合计超过 200,000 字符）时，全文落
-  `data/runtime/tool-results/<run_id>/`，转录只留约 2,000 字符预览与取回路径，
-  从第一次发送起生效；②冷点剪枝——run 开始距最近一次实际模型请求超过 60
-  分钟时，把最近 5 条之外的旧结果替换为恒定占位符
-  `[Old tool result content cleared]`；③压力 microcompact——run 内 watermark
-  达到压缩阈值且至少有 20 条可清理结果时，先执行同一内容替换。三条路径都保护
-  `ask_user_question`、跳过 ≤100 字符结果、保持消息数量/顺序/配对 ID，并不得
-  频繁改写热缓存前缀。
-- **promote**：用户经 ask_user_question 同意后，把附件提升为 raw/<source_id>/ 正式源
-  （原件 + 提取文本 + meta.json），登记 data/runtime/sources/<source_id>.json，并提交 git。
-- **schema.md**：用户拥有的工作区页面契约（v3）；Agent 只读。lint 解析
-  `yaml cellwiki-schema` 元数据块（四类页面 `cell_identity`/`context`/`feature`/`assay` 的 Frontmatter 规则与推荐章节），模板块为无隐藏指令注释的所见即所得范例。缺失或无效时不发布新的 `wiki/` 变更，不回退内置 schema。
-- **工作区编辑（workspace edit）**：APP 对 md/txt 的受控修改，走合成 run 提交与
-  pending diff 审批，不绕过“Run -> 待确认 diff -> 用户接受”。
-- **系统维护 commit**：accept diff 后，系统把 overview/statistics 重建、index 统计注入与 log/audit 追加合并为一个确定性 commit（`chore(system): maintenance after run <id> (<verdict>)`），不在拒绝 revert 范围。
-- **子 Agent 扩展点**：spec 注册表 + 独立工具白名单；v1 注册表为空。
-- **应用根 / 工作区根**：应用根是代码仓库（含 .venv 与 frontend 工具链），固定由代码位置推断；工作区根是用户选择的知识库目录，持久化在 .env 的 PROJECT_ROOT，未选择时回退应用根。wiki/ data/ raw/ 与 Agent 工作区都基于工作区根。
-- **保留术语（品牌与兼容）**：CewiPilot、`WikiAgentContext`、
-  `build_wiki_agent`、`cellwiki-agent`。
-- **工作区记忆（workspace memory）**：工作区级的协作记忆，保存用户偏好、
-  项目约定、操作经验与决策指针；跨线程可召回，默认关闭。Markdown 真相源位于
-  `data/runtime/memory/`（`memory_summary.md` + `MEMORY.md` + 话题文件），
-  候选与索引在 `cellwiki.db`。它不是知识权威：提供不了 Evidence Tier 1–4 需要的
-  `raw/<paper_id>/` 绑定，也不能绕过待确认 diff。
-- **记忆摘要（memory summary）**：`memory_summary.md` 截断后的注入结果，上限
-  2,500 tokens。它只在"新线程第一次 run"注入一次，随该线程的 Turn Context 快照
-  持久化；同线程后续 run 复用快照，不重读文件。
-- **记忆候选（memory candidate）**：run 终态后由信号门 + 去抖窗口提取、尚未合并的
-  记忆条目；用户明确 remember/forget/correct 时写出的 append-only note 也落在
-  候选队列里，由单写方合并消费。
+- **Workspace**: User-selected directory managed as a Git repository containing `wiki/`, `raw/`, root maintenance files, and `.gitignore`. All agent path resolution stays within this root.
+- **raw/**: Source papers, atlases, and Stage 1 artifacts (`dossier.md`, `manifest.json`), tracked in Git.
+- **wiki/**: Typed knowledge pages (`cell_identities/`, `contexts/`, `features/`, `assays/`).
+- **Root files**:
+  - `index.md`: Navigation body maintained by agent; stats injected by system.
+  - `contradictions.md`: Non-destructive cross-paper conflict ledger maintained by agent.
+  - `overview.md`, `statistics.md`, `lineage_tree.md`, `feature_index.json`: Deterministically rebuilt by system; agent read-only.
+  - `log.md`, `audit_report.md`: Append-only system logs; agent read-only.
+  - `.gitignore`: Protects `data/runtime/` and `.env*` from entering immutable Git history.
+- **Run**: One agent execution scoped to `{thread_id}::{run_id}` with bounded budget, timeout, event stream, checkpoint, and terminal state (`succeeded`, `unfinished`, `failed`, `cancelled`).
+- **PendingDiff (review unit)**: Git diff record (`diff_<run_id>_<n>`) awaiting a single irreversible verdict (`accept` keeps commit and triggers deterministic maintenance commit; `reject` reverts the unit's commit).
+- **Query run**: Read-only run that produces no diff and cites file paths/lines directly.
+- **schema.md**: User-owned Schema v3 contract; agent read-only. Missing or invalid contracts block new `wiki/` publication without falling back to an older schema.
+- **lint_knowledge_base (`inspect_projection`)**: Deterministic checker enforcing L0 (blocking) and L1 (advisory) rules; never mutates pages.
+- **Workspace memory**: Optional, off-by-default collaborative notes under `data/runtime/memory/`. Never treated as scientific evidence and excluded from formal Git/approval flows.
+- **Attachment / promote**: Temporary thread uploads (PDF/MD/TXT) promoted into `raw/<source_id>/` only after explicit user confirmation.
+- **System maintenance commit**: Deterministic commit (`chore(system): maintenance after run <id> (<verdict>)`) bundling rebuilt derived indices and append-only logs after diff acceptance.
 
-## 不变式
+## Invariants
 
-1. 知识库是 git 承载的 md 工作区；正式内容变更只能经 `Run -> 待确认 diff ->
-   用户接受`（或用户显式授权策略下的系统代判）。
-2. git 历史永不改写；撤销只用 revert；禁止 `reset --hard` / `clean` / `rm` /
-   `rebase` / `amend` / `push` / `fetch` / `checkout --`。
-3. Agent 可读写整个工作目录；`schema.md`、`log.md` 与 `audit_report.md` 只读，
-   `overview.md`、`statistics.md`、`lineage_tree.md` 与 `feature_index.json` 系统重建。
-4. run 严格串行：同一时刻最多一个进行中的 run 与一个未判定审批单元。
-5. 查询 run 只读、不产生 diff。
-6. lint 门禁：run 结束对本次变更页面按工作区 schema v3 执行极简确定性 lint：
-   L0 仅守 Frontmatter 合法性、路径与 id 一致性及 `[rN]` / `## References` 引用元数据完整性；允许正文自由扩展小节与软 `[[wikilink]]`（缺失推荐章节、软链接、未落正文 `core_signature` 归 L1 警告不阻断）。L0 失败不发布待确认 diff、不撤销已有 commit，run 落 unfinished 供继续修复。未修改的历史页面不参与检查。
-7. 中断态 = `unfinished`：预算或时长耗尽、崩溃/重启恢复、以及**用户主动停止**都落
-   这里，commit 保留、可续；"继续" = 同一 run 回到 RUNNING、从该 run 的 checkpoint
-   续跑并继承剩余预算。
-   `cancelled` 只表示"放弃一个已中断的 run"，不是停止的落点，因此停止不等于释放
-   工作区（见不变量 4）。审批单元边界 = 判定而非发布（见术语"待确认 diff"）。
-8. 内容归 Agent、派生与门禁归系统、人工负责接受/拒绝 diff（代判须由用户
-   显式授权，判定来源可辨）。
-9. 品牌与兼容术语不随重构改名。
-10. 系统维护文件（`overview.md`/`statistics.md`/`lineage_tree.md`/`feature_index.json` 系统重建，`log.md`/`audit_report.md` append-only）只在 run 判定事件由系统维护；accept 后合并为系统维护 commit 提交；Agent 工具对系统维护文件的写操作一律拒绝。
-11. 工作区记忆不进入正式知识的 git 与审批路径：它写在 `data/runtime/memory/`，
-    不受 pending diff 管辖，也不能作为页面 claim 的证据。用户手动编辑过的记忆条目
-    优先于自动合并，`consolidation` 只能追加或跳过，除非用户显式放行该条。
+1. Formal knowledge changes flow strictly through `Run -> PendingDiff -> human accept/reject` (or explicitly authorized auto-accept policy recorded via `data.resolved_by`).
+2. Git history is never rewritten; undo uses `revert` only (`reset --hard`, `clean`, `rebase`, `amend`, `push`, and `checkout --` are forbidden).
+3. `schema.md`, `log.md`, and `audit_report.md` are read-only to the agent; `overview.md`, `statistics.md`, `lineage_tree.md`, and `feature_index.json` are system-rebuilt.
+4. Runs execute strictly serially (at most one active run and one pending approval unit per workspace).
+5. Query runs are read-only and generate zero diffs.
+6. L0 lint gates frontmatter, path/ID consistency, and `[rN]` citation integrity; L1 warnings do not block. Failed L0 blocks diff publication and leaves the run `unfinished`.
+7. Interruption (`unfinished`) preserves commits and checkpoints for resumption; `cancelled` explicitly abandons an interrupted run.
+8. Ownership separation: content proposals belong to the agent, derived indices and gates belong to the system, and approval verdicts belong to the human.
+9. System-owned files are mutated only by the system during verdict maintenance events; agent writes are rejected.
+10. Workspace memory never enters formal knowledge Git history or serves as citation evidence.

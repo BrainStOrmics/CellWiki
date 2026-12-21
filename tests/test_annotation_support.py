@@ -683,3 +683,206 @@ core_signature:
     assert result.recommendation is not None
     assert result.recommendation.candidate_id == "tex_shorthand"
     assert set(result.recommendation.supporting_markers) == {"CD8A", "PD-1", "TIGIT"}
+
+
+def test_pan_tissue_and_same_tissue_outrank_foreign_verbose_page(workspace):
+    (workspace / "wiki/cell_identities/liver_mac.md").write_text(
+        """---
+id: liver_mac
+type: cell_identity
+granularity: cell_state
+title: Intrahepatic Macrophage
+cl_id: CL:0000235
+parent: immune_cell
+core_signature:
+  rna:
+    pos: [LYZ, S100A8, S100A9]
+---
+
+# Intrahepatic Macrophage
+
+## Contexts
+### Human · Liver (normal)
+- **RNA**: +LYZ[r1], +S100A8[r1], +S100A9[r1]
+
+## References
+- [r1] Liver Ref (2024). Title. Nature. | year: 2024 | if: 50.0 | weight: 50.0
+""",
+        encoding="utf-8",
+    )
+    (workspace / "wiki/cell_identities/bm_mono.md").write_text(
+        """---
+id: bm_mono
+type: cell_identity
+granularity: cell_type
+title: Bone Marrow Monocyte
+cl_id: CL:0000576
+parent: immune_cell
+core_signature:
+  rna:
+    pos: [CD14, LYZ]
+---
+
+# Bone Marrow Monocyte
+
+## Contexts
+### Human · Bone marrow (normal)
+- **RNA**: +CD14[r1], +LYZ[r1]
+
+## References
+- [r1] BM Ref (2024). Title. Science. | year: 2024 | if: 44.0 | weight: 44.0
+""",
+        encoding="utf-8",
+    )
+    (workspace / "wiki/cell_identities/heart_single.md").write_text(
+        """---
+id: heart_single
+type: cell_identity
+granularity: cell_state
+title: Cardiac AV Bundle Cell
+cl_id: CL:0000746
+parent: cardiomyocyte
+core_signature:
+  rna:
+    pos: [KCND2]
+---
+
+# Cardiac AV Bundle Cell
+
+## Contexts
+### Human · Heart (normal)
+- **RNA**: +KCND2[r1]
+
+## References
+- [r1] Heart Ref (2024). Title. Nature. | year: 2024 | if: 50.0 | weight: 50.0
+""",
+        encoding="utf-8",
+    )
+    git(workspace, "add", "wiki")
+    git(workspace, "commit", "-m", "add tissue ranking regression fixtures")
+    res = AnnotationSupportService(workspace).query(
+        AnnotationRequest(
+            request_id="req-tissue-rank",
+            cluster={"id": "c-mono"},
+            species="Homo sapiens",
+            tissue="Bone marrow",
+            top_markers=["CD14", "LYZ", "S100A8", "S100A9", "KCND2"],
+            max_candidates=3,
+        )
+    )
+    assert res.status == "matched"
+    assert res.recommendation.candidate_id == "bm_mono"
+    ids = [res.recommendation.candidate_id] + [c.candidate_id for c in res.alternative_candidates]
+    assert "heart_single" not in ids
+
+
+def test_multi_clause_line_grounds_untagged_signed_markers_to_nearest_ref(workspace):
+    (workspace / "wiki/cell_identities/multi_clause.md").write_text(
+        """---
+id: multi_clause
+type: cell_identity
+granularity: cell_state
+title: Early Plasmablast
+cl_id: CL:0000980
+parent: b_cell
+core_signature:
+  rna:
+    pos: [XBP1, HLA-DRA, CD74]
+---
+
+# Early Plasmablast
+
+## Contexts
+### Human · Multi-tissue Reference (normal)
+- **RNA**: shared — +XBP1, +HLA-DRA, +CD74 (MHC-II retained)[r1]; hi:CD34[r1]; -CD3E[r1]
+
+## References
+- [r1] Ref (2024). Title. Cell. | year: 2024 | if: 45.0 | weight: 45.0
+""",
+        encoding="utf-8",
+    )
+    git(workspace, "add", "wiki")
+    git(workspace, "commit", "-m", "add multi-clause ref fixture")
+    res = AnnotationSupportService(workspace).query(
+        AnnotationRequest(
+            request_id="req-multi-clause",
+            cluster={"id": "c-pb"},
+            species="Homo sapiens",
+            tissue="Bone marrow",
+            top_markers=["XBP1", "HLA-DRA", "CD74"],
+            max_candidates=3,
+        )
+    )
+    cands = ([res.recommendation] if res.recommendation else []) + list(res.alternative_candidates or [])
+    pb = next(c for c in cands if c.candidate_id == "multi_clause")
+    assert set(pb.supporting_markers) == {"XBP1", "HLA-DRA", "CD74"}
+    # Verify hi:CD34[r1] never backtracks into fake +CD3.
+    res_cd3 = AnnotationSupportService(workspace).query(
+        AnnotationRequest(request_id="req-no-cd3", cluster={"id": "c-t"}, species="Homo sapiens", tissue="Bone marrow", top_markers=["CD3", "CD3E"], max_candidates=3)
+    )
+    c_ids = [c.candidate_id for c in (([res_cd3.recommendation] if res_cd3.recommendation else []) + list(res_cd3.alternative_candidates or []))]
+    assert "multi_clause" not in c_ids
+
+
+def test_single_marker_cross_context_abstains_to_no_match(workspace):
+    res = query(workspace, tissue="brain", top_markers=["CD4"])
+    assert res.status == "no_match"
+    assert res.recommendation is None and not res.alternative_candidates
+
+
+def test_compiled_snapshot_cache_hits_invalidates_and_respects_busy(workspace, monkeypatch):
+    from cellwiki.services import annotation_support as mod
+
+    calls = 0
+    orig_load = AnnotationSupportService._load_files_for_version
+
+    def counting_load(self, version: str):
+        nonlocal calls
+        calls += 1
+        return orig_load(self, version)
+
+    monkeypatch.setattr(AnnotationSupportService, "_load_files_for_version", counting_load)
+    mod._COMPILED_CACHE.clear()
+
+    # 1. Two separate instances (simulating app.py per-request construction) share cache for same HEAD
+    r1 = query(workspace)
+    r2 = query(workspace)
+    assert r1 == r2
+    assert calls == 1
+
+    # 2. New commit advancing HEAD invalidates cache immediately
+    (workspace / "wiki/cell_identities/cache_new.md").write_text(
+        page("cache_new", rna_core="[MS4A1, CD79A]", rna_line="+MS4A1[r1], +CD79A[r1]"),
+        encoding="utf-8",
+    )
+    git(workspace, "add", "wiki")
+    git(workspace, "commit", "-m", "advance HEAD for cache invalidation")
+    r3 = query(workspace, top_markers=["MS4A1", "CD79A"])
+    assert r3.recommendation and r3.recommendation.candidate_id == "cache_new"
+    assert calls == 2
+
+    # 3. pending_diffs still triggers KNOWLEDGE_BUSY even when HEAD is cached
+    runtime_row(workspace, run_status="succeeded", verdict="pending")
+    with pytest.raises(AnnotationUnavailable) as exc:
+        query(workspace, top_markers=["MS4A1", "CD79A"])
+    assert exc.value.code == "KNOWLEDGE_BUSY"
+
+
+def test_single_marker_species_mismatch_abstains(workspace):
+    """A 1-marker hit from a mismatched species must abstain rather than return weak noise."""
+    result = query(workspace, species="Mus musculus", tissue="blood", top_markers=["CD4"])
+    assert result.status == "no_match"
+    assert result.recommendation is None
+    assert result.alternative_candidates == []
+
+
+def test_single_marker_weak_suppressed_only_on_long_query(workspace):
+    """P5: 1-marker weak candidates survive short (<10) queries but are suppressed on long (>=10) lists."""
+    short_w = query(workspace, tissue="blood", top_markers=["CD4"], low_or_absent_markers=["IL7R"])
+    assert short_w.status == "ambiguous"
+    assert short_w.alternative_candidates
+    long_markers = ["CD4"] + [f"NOISE{i}" for i in range(9)]
+    long_w = query(workspace, tissue="blood", top_markers=long_markers, low_or_absent_markers=["IL7R"])
+    assert long_w.status == "no_match"
+    assert long_w.recommendation is None
+    assert long_w.alternative_candidates == []
