@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, GitPullRequest, RefreshCw, ShieldCheck, ShieldX, X } from "lucide-react";
 import { getJson, postJson } from "../../lib/product-api";
+import { useI18n } from "../../i18n";
 
 export type PendingDiffRecord = {
   diff_id: string;
@@ -202,6 +203,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
     }
   }
 
+  const { t } = useI18n();
   const files = patch ? parsePatch(patch) : [];
   const pending = diffs?.filter((d) => d.status === "pending") ?? [];
   const pendingCount = pending.length;
@@ -210,37 +212,37 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
 
   function unitBadge(d: PendingDiffRecord) {
     const unit = approvalUnitIndex(d.diff_id, d.run_id);
-    return unit === null ? null : <span className="diff-unit-badge">单元 {unit}</span>;
+    return unit === null ? null : <span className="diff-unit-badge">{t("diff.unitPrefix")} {unit}</span>;
   }
 
   return (
     <div className="diff-browser">
       <div className="diff-browser-toolbar">
-        <strong><GitPullRequest size={14} /> 待确认 Diff</strong>
-        <span className="diff-pending-count">{pendingCount} 待审</span>
-        <button onClick={() => void load()} title="刷新"><RefreshCw size={13} /> 刷新</button>
-        <button onClick={onExit} title="关闭" className="diff-toolbar-close"><X size={13} /> 关闭</button>
+        <strong><GitPullRequest size={14} /> {t("diff.title")}</strong>
+        <span className="diff-pending-count">{pendingCount} {t("diff.pendingBadge")}</span>
+        <button onClick={() => void load()} title={t("diff.refresh")}><RefreshCw size={13} /> {t("diff.refresh")}</button>
+        <button onClick={onExit} title={t("diff.close")} className="diff-toolbar-close"><X size={13} /> {t("diff.close")}</button>
       </div>
       {error && <div className="workspace-notice">{error}</div>}
       {!diffs ? (
-        <div className="feature-state">加载中…</div>
+        <div className="feature-state">{t("diff.loading")}</div>
       ) : diffs.length === 0 ? (
-        <div className="tree-empty diff-empty">暂无待确认 diff。Agent 或工作区编辑提交后会出现在这里。</div>
+        <div className="tree-empty diff-empty">{t("diff.empty")}</div>
       ) : (
         <>
           <div className="diff-list">
             {pending.length === 0 ? (
-              <div className="tree-empty diff-empty">当前没有待判定单元；已判定单元见下方历史。</div>
+              <div className="tree-empty diff-empty">{t("diff.noPendingUnits")}</div>
             ) : pending.map((d) => (
               <button key={d.diff_id} className={selected?.diff_id === d.diff_id ? "diff-card selected" : "diff-card"} onClick={() => void open(d)}>
                 <span className="diff-card-top">
                   <span className={`diff-status ${d.status}`}>{d.status}</span>
                   {unitBadge(d)}
-                  {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || "尚未命名"}>未命名</span>}
+                  {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || t("diff.unnamedHint")}>{t("diff.unnamed")}</span>}
                 </span>
                 <span className="diff-card-main">
                   <strong>{unitTitle(d)}</strong>
-                  <small>{d.run_id} · +{d.insertions} −{d.deletions} · {d.files.length} 文件 · {d.commits.length} 提交</small>
+                  <small>{d.run_id} · +{d.insertions} −{d.deletions} · {d.files.length} {t("diff.files")} · {d.commits.length} {t("diff.commits")}</small>
                 </span>
               </button>
             ))}
@@ -249,7 +251,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
             <div className="diff-history">
               <button type="button" className="diff-history-toggle" onClick={() => setHistoryOpen((open) => !open)}>
                 {historyOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                历史判定单元（{resolved.length}）
+                {t("diff.historyToggle")}（{resolved.length}）
               </button>
               {historyOpen && (
                 <div className="diff-list diff-history-list">
@@ -258,12 +260,12 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
                       <span className="diff-card-top">
                         <span className={`diff-status ${d.status}`}>{d.status}</span>
                         {unitBadge(d)}
-                        {isAutoAccepted(d) && <span className="diff-auto-badge">自动接受</span>}
-                        {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || "尚未命名"}>未命名</span>}
+                        {isAutoAccepted(d) && <span className="diff-auto-badge">{t("diff.autoAccepted")}</span>}
+                        {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || t("diff.unnamedHint")}>{t("diff.unnamed")}</span>}
                       </span>
                       <span className="diff-card-main">
                         <strong>{unitTitle(d)}</strong>
-                        <small>{d.run_id} · +{d.insertions} −{d.deletions} · {d.files.length} 文件</small>
+                        <small>{d.run_id} · +{d.insertions} −{d.deletions} · {d.files.length} {t("diff.files")}</small>
                       </span>
                     </button>
                   ))}
@@ -280,35 +282,35 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
                   {dataText(selected, "unit_summary") && <small>{dataText(selected, "unit_summary")}</small>}
                   {isUnnamed(selected) && (
                     <small className="diff-unnamed-reason">
-                      未命名{dataText(selected, "unit_title_error") ? ` · ${dataText(selected, "unit_title_error")}` : ""}
+                      {t("diff.unnamed")}{dataText(selected, "unit_title_error") ? ` · ${dataText(selected, "unit_title_error")}` : ""}
                     </small>
                   )}
                 </div>
                 {unitBadge(selected)}
                 {selected.status !== "pending" && (
-                  <span className="diff-history-notice">已判定 · 只读</span>
+                  <span className="diff-history-notice">{t("diff.resolvedReadonly")}</span>
                 )}
                 <div className="diff-detail-actions">
                   <button
                     className="diff-rename"
                     onClick={() => void regenerate(selected.diff_id)}
                     disabled={busy}
-                    title="让模型重新总结这个单元并起名"
-                  ><RefreshCw size={13} /> 重新生成标题</button>
+                    title={t("diff.renameTitle")}
+                  ><RefreshCw size={13} /> {t("diff.rename")}</button>
                   {selected.status === "pending" && (
                     <div className="diff-actions">
                       <button
                         onClick={() => void resolve(selected.diff_id, "reject")}
                         disabled={busy}
-                        title={`仅回滚本单元的 ${selected.commits.length} 个提交，不影响此前已判定的内容`}
-                      ><ShieldX size={13} /> 拒绝本单元（{selected.commits.length} 提交）</button>
-                      <button onClick={() => void resolve(selected.diff_id, "accept")} disabled={busy}><ShieldCheck size={13} /> 接受</button>
+                        title={t("diff.rejectHint")}
+                      ><ShieldX size={13} /> {t("diff.rejectUnit")}（{selected.commits.length} {t("diff.commits")}）</button>
+                      <button onClick={() => void resolve(selected.diff_id, "accept")} disabled={busy}><ShieldCheck size={13} /> {t("diff.accept")}</button>
                     </div>
                   )}
                 </div>
               </div>
               {patch === null ? (
-                <div className="feature-state">加载中…</div>
+                <div className="feature-state">{t("diff.loading")}</div>
               ) : files.length === 0 ? (
                 <pre className="workspace-text">{patch}</pre>
               ) : (

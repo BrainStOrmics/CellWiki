@@ -11,12 +11,30 @@ const SYSTEM_OWNED_FILES = new Set([
   "statistics.md",
   "log.md",
   "audit_report.md",
+  "lineage_tree.md",
+  "feature_index.json",
 ]);
+
+const LARGE_MARKDOWN_CHAR_LIMIT = 60_000;
+const LARGE_MARKDOWN_PREVIEW_CHARS = 36_000;
+
+function stripMarkdownFrontmatter(raw: string): string {
+  if (!raw.startsWith("---")) return raw;
+  const match = raw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
+  return match ? raw.slice(match[0].length) : raw;
+}
+
+function previewSlice(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const cut = text.lastIndexOf("\n\n", limit);
+  return text.slice(0, cut > limit * 0.5 ? cut : limit);
+}
 
 type Props = {
   entry: WorkspaceTreeEntry;
   refreshSignal?: number;
   initialEditing?: boolean;
+  onCancelEdit?: () => void;
   onStagedEdit?: (diffId: string) => void;
   onWikiLink?: (pageId: string) => void;
 };
@@ -29,6 +47,7 @@ export function WorkspaceFileViewer({
   entry,
   refreshSignal = 0,
   initialEditing = false,
+  onCancelEdit,
   onStagedEdit,
   onWikiLink,
 }: Props) {
@@ -38,14 +57,16 @@ export function WorkspaceFileViewer({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showFullLargeFile, setShowFullLargeFile] = useState(false);
   const normalizedPath = entry.path.replace(/\\/g, "/");
   const isSystemOwned = SYSTEM_OWNED_FILES.has(normalizedPath);
-  const canEdit = (entry.type === "md" || entry.type === "txt") && !isSystemOwned;
+  const canEdit = /\.(md|txt)$/i.test(normalizedPath) && !isSystemOwned;
 
   useEffect(() => {
     setContent(null);
     setEditing(false);
     setNotice(null);
+    setShowFullLargeFile(false);
     if (entry.type === "pdf" || entry.type === "binary") return;
     let active = true;
     getText(`/api/workspace/file?path=${encodeURIComponent(entry.path)}`)
@@ -124,12 +145,27 @@ export function WorkspaceFileViewer({
             />
             <div className="workspace-editor-actions">
               <button onClick={() => void saveEdit()} disabled={busy}><Save size={13} /> {busy ? t("viewer.submitting") : t("viewer.saveAndSubmit")}</button>
-              <button onClick={() => setEditing(false)}><X size={13} /> {t("viewer.cancel")}</button>
+              <button onClick={() => { if (initialEditing && onCancelEdit) { onCancelEdit(); } else { setEditing(false); } }}><X size={13} /> {t("viewer.cancel")}</button>
             </div>
           </>
         ) : content !== null ? (
           entry.type === "md"
-            ? <MarkdownReader markdown={content} onWikiLink={onWikiLink} />
+            ? (() => {
+                const body = stripMarkdownFrontmatter(content);
+                const isLarge = body.length > LARGE_MARKDOWN_CHAR_LIMIT && !showFullLargeFile;
+                const rendered = isLarge ? previewSlice(body, LARGE_MARKDOWN_PREVIEW_CHARS) : body;
+                return (
+                  <>
+                    {isLarge && (
+                      <div className="workspace-large-file-banner">
+                        <span>{t("viewer.largeFileTruncated")} ({Math.round(content.length / 1024)} KB)</span>
+                        <button type="button" onClick={() => setShowFullLargeFile(true)}>{t("viewer.showFullFile")}</button>
+                      </div>
+                    )}
+                    <MarkdownReader markdown={rendered} onWikiLink={onWikiLink} />
+                  </>
+                );
+              })()
             : <pre className="workspace-text">{content}</pre>
         ) : null
       )}

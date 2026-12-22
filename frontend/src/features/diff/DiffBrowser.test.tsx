@@ -6,6 +6,7 @@ afterEach(() => {
   cleanup();
 });
 import { DiffBrowser, parsePatch } from "./DiffBrowser";
+import { LanguageProvider } from "../../i18n";
 import { getJson, postJson } from "../../lib/product-api";
 
 vi.mock("../../lib/product-api", () => ({
@@ -160,7 +161,7 @@ describe("DiffBrowser rendering", () => {
       });
     });
 
-    render(<DiffBrowser />);
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     fireEvent.click(await screen.findByText("run_1"));
     // 默认折叠：先出现文件头，内容需要点击才展示
     const header1 = await screen.findByRole("button", { name: "wiki/a.md" });
@@ -206,7 +207,7 @@ describe("DiffBrowser rendering", () => {
       });
     });
 
-    render(<DiffBrowser />);
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     fireEvent.click(await screen.findByText("run_1"));
     const header = await screen.findByRole("button", { name: "wiki/a.md" });
     // 默认折叠：打开后不显示任何内容
@@ -266,7 +267,7 @@ describe("approval units", () => {
       });
     });
 
-    render(<DiffBrowser />);
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     await screen.findByText("run_u");
     // pending 单元 2 是唯一的操作入口，带"单元 2"徽章
     expect(screen.getByText("单元 2")).toBeTruthy();
@@ -311,7 +312,7 @@ describe("approval units", () => {
       });
     });
 
-    render(<DiffBrowser />);
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     const toggle = await screen.findByRole("button", { name: /历史判定单元/ });
     expect(screen.queryByText("自动接受")).toBeNull();
     fireEvent.click(toggle);
@@ -344,7 +345,7 @@ describe("approval units", () => {
       });
     });
 
-    render(<DiffBrowser />);
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     expect(await screen.findByText("扩张到 130 页")).toBeTruthy();
     // 有真名字就不挂"未命名"；run id 与统计合并到次要行。
     expect(screen.queryByText("未命名")).toBeNull();
@@ -373,7 +374,7 @@ describe("approval units", () => {
       });
     });
 
-    render(<DiffBrowser />);
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     expect(await screen.findByText("ingest: expand 5 sources")).toBeTruthy();
     expect(screen.getByText("未命名").className).toContain("diff-unnamed-badge");
   });
@@ -405,7 +406,7 @@ describe("approval units", () => {
     });
     postJsonMock.mockResolvedValue({ status: "accepted" });
 
-    render(<DiffBrowser />);
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     // 已判定单元在折叠的历史区里：展开后仍可重新生成（提案要求对任意单元可用）。
     fireEvent.click(await screen.findByRole("button", { name: /历史判定单元/ }));
     fireEvent.click(await screen.findByText("旧标题"));

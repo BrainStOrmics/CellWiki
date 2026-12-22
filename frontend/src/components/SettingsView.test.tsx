@@ -425,12 +425,13 @@ describe("SettingsView workspace", () => {
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
 
     fireEvent.click(screen.getByTestId("settings-workspace-nav"));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Switch" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "切换" })).toBeInTheDocument());
     productFetch.mockClear();
 
-    fireEvent.click(screen.getByRole("button", { name: "Switch" }));
+    fireEvent.click(screen.getByRole("button", { name: "切换" }));
 
-    await waitFor(() => expect(onWorkspaceSwitched).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["settings"] }));
+    expect(onWorkspaceSwitched).toHaveBeenCalledTimes(1);
     expect(productFetch).toHaveBeenCalledWith(
       "/api/kbs/switch",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "CellWiki-wAB" }) }),

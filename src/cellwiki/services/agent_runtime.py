@@ -232,7 +232,14 @@ SUPPORTED_TRANSCRIPT_VERSION = 2
 # 系统维护文件不参与自动收口：它们由 workspace_maintenance 在判定事件维护，
 # 出现在脏区只可能是外部改动，不能被卷进 Agent run 的审批单元。
 _SYSTEM_MAINTAINED_FILES = frozenset(
-    {"overview.md", "statistics.md", "log.md", "audit_report.md"}
+    {
+        "overview.md",
+        "statistics.md",
+        "log.md",
+        "audit_report.md",
+        "lineage_tree.md",
+        "feature_index.json",
+    }
 )
 
 # 自动收口 add/commit 共用的整树排除式 pathspec。显式路径 add 对"已暂存的
@@ -5458,7 +5465,7 @@ class AgentRuntimeManager:
             baseline,
             right=head,
             enabled_refs=refs,
-            exclude_paths=("overview.md", "statistics.md", "log.md", "audit_report.md"),
+            exclude_paths=tuple(sorted(_SYSTEM_MAINTAINED_FILES)),
         )
         if not diff.files and not diff.patch.strip():
             return None

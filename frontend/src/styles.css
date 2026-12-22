@@ -304,7 +304,6 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .settings-field > select:focus,
 .settings-field > textarea:focus,
 .secret-input:focus-within { border-color: #5277ae; }
-.settings-field > select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-position: right 12px center; background-repeat: no-repeat; background-size: 16px; padding-right: 40px; }
 .workspace-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .workspace-browse { display: inline-flex; height: 30px; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid #333a45; border-radius: var(--radius-m); color: #aeb5bf; background: #161a20; font-size: 11px; }
 .workspace-browse:hover { color: #c2c8d0; border-color: #3b4552; }
@@ -526,11 +525,13 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .resize-handle.is-active::after { background: #5f88ca; }
 .is-resizing { cursor: col-resize; user-select: none; }
 
-.reader-toolbar { padding: 0 14px; background: #15181e; }
-.breadcrumb-path { display: flex; min-width: 0; align-items: center; gap: 5px; color: #7b838e; font-size: 10px; }
+.reader-toolbar { gap: 12px; padding: 0 14px; background: #15181e; }
+.breadcrumb-path { display: flex; flex: 1 1 auto; min-width: 0; overflow: hidden; align-items: center; gap: 5px; color: #7b838e; font-size: 10px; }
+.reader-toolbar-actions { flex: 0 0 auto; }
 .breadcrumb-path > svg { flex: 0 0 auto; color: #6684b3; }
-.breadcrumb-path span { display: flex; min-width: 0; align-items: center; gap: 5px; white-space: nowrap; }
-.breadcrumb-path span:last-child { overflow: hidden; color: #b7bdc6; text-overflow: ellipsis; }
+.breadcrumb-path span { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; white-space: nowrap; }
+.breadcrumb-path span > svg { flex: 0 0 auto; }
+.breadcrumb-path span:last-child { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; color: #b7bdc6; text-overflow: ellipsis; }
 .published-state { display: flex; align-items: center; gap: 6px; color: #737b86; font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; }
 .published-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 .published-state.review { color: #8ba9d6; }
@@ -660,16 +661,15 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .composer-chip button { display: grid; padding: 0; border: 0; color: var(--subtle); background: transparent; place-items: center; }
 .composer-chip button:hover { color: var(--text); }
 .composer-chip.page-chip { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft-2); }
-.compose-actions { display: flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--muted); font-size: 10.5px; }
+.compose-actions { position: relative; display: flex; align-items: center; gap: 7px; margin-top: 8px; color: var(--muted); font-size: 10.5px; }
 /* 上下文容量键 + 模型切换器一起推到最右，容量键紧邻模型键；左组（附件键 + 附件数）留在左侧 */
 .compose-actions > .context-usage { margin-left: auto; }
-.context-usage { position: relative; display: flex; align-items: center; }
+.context-usage { position: static; display: flex; align-items: center; }
 .context-usage-button { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 50%; color: var(--muted); background: transparent; }
 .context-usage-button:hover,
 .context-usage-button[aria-expanded="true"] { color: var(--text); background: var(--bg-hover); }
-/* 浮层往左上展开：锚在容量键右侧、贴着模型键那一带。宽度必须容得下"面板左边界到容量键"
-   这段（默认面板 ≈206px），否则会被 .agent-panel 的 overflow: hidden 裁掉左半边 */
-.context-usage-popover { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 6; width: min(232px, calc(100vw - 32px)); max-width: 240px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); box-shadow: var(--shadow-2); box-sizing: border-box; }
+/* 锚在 .compose-actions 宽度内展开，窄面板下也不会被 .agent-panel 左边界裁切 */
+.context-usage-popover { position: absolute; right: 0; left: 0; bottom: calc(100% + 8px); z-index: 6; width: auto; max-width: 100%; padding: 10px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-panel); box-shadow: var(--shadow-2); box-sizing: border-box; }
 .context-usage-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; color: var(--text-3); font-size: 11px; }
 .context-usage-total { margin-left: auto; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .context-usage-bar { height: 4px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: var(--bg-hover); }
@@ -963,6 +963,7 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 .formal-markdown-reader h2 { margin: 40px 0 14px; color: var(--text); font-size: 23px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.32; }
 .formal-markdown-reader h2[data-origin="curation"]::after { content: "CURATION"; margin-left: 9px; padding: 2px 5px; border: 1px solid var(--warning); border-radius: 3px; color: var(--warning); font-size: 9px; font-weight: 600; letter-spacing: .06em; vertical-align: middle; }
 .formal-markdown-reader h2[data-origin="generated"]::after { content: "GENERATED"; margin-left: 9px; color: var(--subtle); font-size: 9px; font-weight: 600; letter-spacing: .06em; vertical-align: middle; }
+:root[lang="zh-CN"] .formal-markdown-reader h2[data-origin="generated"]::after { content: "自动生成"; letter-spacing: .02em; }
 .formal-markdown-reader h3 { margin: 30px 0 10px; color: var(--text); font-size: 18px; font-weight: 650; line-height: 1.4; }
 .formal-markdown-reader h4 { margin: 24px 0 8px; color: var(--text); font-size: 16px; font-weight: 650; }
 .formal-markdown-reader p { margin: 0 0 16px; font-size: inherit; }
@@ -1440,7 +1441,6 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 :root[data-theme="light"] .settings-field > select,
 :root[data-theme="light"] .settings-field > textarea,
 :root[data-theme="light"] .secret-input { border-color: var(--border-strong); color: var(--text); background: var(--bg-input); }
-:root[data-theme="light"] .settings-field > select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-position: right 12px center; background-repeat: no-repeat; background-size: 16px; padding-right: 40px; }
 :root[data-theme="light"] .secret-input input { color: var(--text); }
 :root[data-theme="light"] .secret-input:focus-within,
 :root[data-theme="light"] .settings-field > input:focus,
@@ -1652,6 +1652,7 @@ textarea:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px;
 :root[data-theme="light"] .command-result mark { color: var(--accent); background: var(--accent-soft); }
 :root[data-theme="light"] .command-state.error { color: var(--danger); }
 :root[data-theme="dark"] .thread-list-toggle { color: var(--muted); background: var(--bg-panel); }
+:root[data-theme="light"] .thread-list-toggle { color: var(--muted); background: var(--bg-panel-2); }
 :root[data-theme="light"] .graph-filter-bar button.active { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
 :root[data-theme="light"] .graph-stage { background: radial-gradient(circle, #ffffff 0, #edf1f5 72%); }
 :root[data-theme="light"] .graph-inspector { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.96); box-shadow: var(--shadow-2); }
@@ -1996,7 +1997,7 @@ select:focus-visible {
 :root[data-theme="light"] .runtime-status { border-color: #d7dfe6; background: #ffffff; }
 :root[data-theme="light"] .settings-field > input,
 :root[data-theme="light"] .settings-field > select,
-:root[data-theme="light"] .secret-input { border-color: #cfd8e1; color: #263643; background: #f8fafb; }
+:root[data-theme="light"] .secret-input { border-color: #cfd8e1; color: #263643; background-color: #f8fafb; }
 :root[data-theme="light"] .secret-input input { color: #263643; }
 :root[data-theme="light"] .workspace-browse { border-color: #cfd8e1; color: #35424e; background: #f8fafb; }
 :root[data-theme="light"] .workspace-browse:hover { color: #1d2934; border-color: #b9c6d2; background: #edf2f6; }
@@ -2057,7 +2058,12 @@ select:focus-visible {
 :root[data-theme="light"] .delete-action:hover { background: var(--danger-soft); }
 
 /* Settings select dropdown */
-:root[data-theme="light"] .settings-field > select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E"); background-position: right 12px center; background-repeat: no-repeat; background-size: 16px; padding-right: 40px; }
+.wiki-link-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 16px 0; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-m); background: var(--bg-panel-2); color: var(--text-2); font-size: 12px; }
+.wiki-link-notice button { display: grid; width: 22px; height: 22px; place-items: center; border: 0; border-radius: var(--radius-s); color: var(--muted); background: transparent; }
+.wiki-link-notice button:hover { color: var(--text); background: var(--bg-hover); }
+.workspace-large-file-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--bg-panel-2); color: var(--muted); font-size: 12px; }
+.workspace-large-file-banner button { padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-s); color: var(--text); background: var(--bg-panel); font-size: 11px; }
+.workspace-large-file-banner button:hover { background: var(--bg-hover); }
 :root[data-theme="light"] .settings-field > select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
 @media (prefers-reduced-motion: reduce) {
   *,

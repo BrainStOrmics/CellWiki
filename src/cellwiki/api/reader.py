@@ -94,34 +94,45 @@ class WikiReader:
         query = query.strip().lower()
         if not query:
             return []
-        matches: list[tuple[dict[str, str | int], str]] = []
+        matches: list[tuple[dict[str, str | int], dict]] = []
         for page_id, path in self._iter_valid_pages():
             raw = path.read_text(encoding="utf-8")
             haystack = raw.lower()
             if query not in haystack:
                 continue
+            frontmatter, body = self._split_frontmatter(raw)
+            body_text = body.strip()
+            body_lower = body_text.lower()
+            if query in body_lower:
+                snippet_source = body_text
+                index = body_lower.index(query)
+            else:
+                # Query matched only in frontmatter metadata; strip --- fences for display.
+                clean_raw = re.sub(r"^---\s*\n|\n---\s*(?:\n|$)", "\n", raw).strip()
+                snippet_source = clean_raw
+                index = snippet_source.lower().find(query)
+                if index < 0:
+                    index = 0
             # 提取匹配位置周围的上下文作为摘要
-            index = haystack.index(query)
             start = max(0, index - 120)       # 前 120 字符
-            end = min(len(raw), index + len(query) + 180)  # 后 180 字符
+            end = min(len(snippet_source), index + len(query) + 180)  # 后 180 字符
             matches.append(
                 (
                     {
                         "page_id": page_id,
                         "score": haystack.count(query),   # 匹配次数作为分数
-                        "snippet": raw[start:end].replace("\n", " ").strip(),
+                        "snippet": snippet_source[start:end].replace("\n", " ").strip(),
                     },
-                    raw,
+                    frontmatter,
                 )
             )
-        # 按分数降序排列，取前 limit 个后仅解析命中页的标题
+        # 按分数降序排列，取前 limit 个后组装标题
         top_matches = sorted(
             matches,
             key=lambda pair: (-int(pair[0]["score"]), str(pair[0]["page_id"])),
         )[:limit]
         results: list[dict] = []
-        for item, raw in top_matches:
-            frontmatter, _ = self._split_frontmatter(raw)
+        for item, frontmatter in top_matches:
             title = (
                 (frontmatter.get("display_name") or frontmatter.get("title"))
                 if isinstance(frontmatter, dict)

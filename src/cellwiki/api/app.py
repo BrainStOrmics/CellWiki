@@ -1277,7 +1277,14 @@ def create_app(
                         entries.append({"name": child.name, "path": rel, "kind": "dir", "type": "dir", "size": None})
                     else:
                         suffix = child.suffix.lower().lstrip(".")
-                        ftype = suffix if suffix in {"md", "txt", "pdf"} else "binary"
+                        if suffix == "md":
+                            ftype = "md"
+                        elif suffix == "pdf":
+                            ftype = "pdf"
+                        elif suffix in {"txt", "json", "mmd", "dot", "yml", "yaml"}:
+                            ftype = "txt"
+                        else:
+                            ftype = "binary"
                         entries.append(
                             {"name": child.name, "path": rel, "kind": "file", "type": ftype, "size": child.stat().st_size}
                         )

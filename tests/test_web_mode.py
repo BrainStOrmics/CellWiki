@@ -131,7 +131,21 @@ def test_wiki_reader_tree_and_search_are_single_pass(tmp_path: Path, monkeypatch
     hits = reader.search("FOXP3", limit=3)
     assert len(hits) == 3
     assert all("Cell " in hit["title"] for hit in hits)
+    assert all(not hit["snippet"].startswith("---") for hit in hits)
+    assert all("display_name:" not in hit["snippet"] for hit in hits)
     assert scan_calls == 3
+
+
+def test_workspace_tree_classifies_json_as_text(tmp_path: Path) -> None:
+    manifest = tmp_path / "raw" / "paper_a" / "manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"source_id": "paper_a"}\n', encoding="utf-8")
+
+    app = create_app(project_root=tmp_path, env_root=tmp_path)
+    client = TestClient(app)
+    tree = client.get("/api/workspace/tree").json()
+    entry = next(item for item in tree if item["path"] == "raw/paper_a/manifest.json")
+    assert entry["type"] == "txt"
 
 
 def test_snapshots_have_no_top_level_neg_or_pos_keys() -> None:

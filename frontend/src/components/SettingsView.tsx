@@ -564,19 +564,25 @@ export function SettingsView({
       uiState.setActiveThreadId(null);
       uiState.clearActiveAttachments();
       uiState.setSelectedText("");
+      // Clear active page/thread state and bump workspace switch generation BEFORE invalidating
+      // queries so React Query never refetches the previous KB's page_id against the new KB (404).
+      onWorkspaceSwitched?.();
       await Promise.all([
         loadWorkspace(),
         loadSettings(scope),
         loadCatalog(),
+      ]);
+      void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["workspace"] }),
-        queryClient.invalidateQueries({ queryKey: ["wiki-page"] }),
         queryClient.invalidateQueries({ queryKey: ["agent-threads"] }),
         queryClient.invalidateQueries({ queryKey: ["settings"] }),
         queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
         queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
       ]);
-      onWorkspaceSwitched?.();
-      setNotice({ kind: "ok", text: `Switched to ${payload.active ?? name} (${payload.wiki_page_count ?? 0} pages)` });
+      setNotice({
+        kind: "ok",
+        text: `${t("settings.kbSwitched")} ${payload.active ?? name} (${payload.wiki_page_count ?? 0} ${t("explorer.pages")})`,
+      });
     } catch (error) {
       setNotice({ kind: "error", text: error instanceof Error ? error.message : t("settings.workspaceError") });
     } finally {
@@ -1237,20 +1243,20 @@ export function SettingsView({
             </section>
             {kbList.length > 0 && (
               <section className="settings-card">
-                <div className="settings-card-title"><Server size={16} /><div><h3>Knowledge Bases (Instant Switch)</h3></div></div>
+                <div className="settings-card-title"><Server size={16} /><div><h3>{t("settings.kbTitle")}</h3></div></div>
                 <div className="kb-switcher-list">
                   {kbList.map((kb) => (
                     <div key={kb.name} className="kb-switcher-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "8px 0" }}>
                       <div>
-                        <strong>{kb.name}</strong> {kb.is_current && <span>(active)</span>}
-                        <div style={{ fontSize: "12px", opacity: 0.75 }}>{kb.total_pages} pages · {kb.path}</div>
+                        <strong>{kb.name}</strong> {kb.is_current && <span>{t("settings.kbActive")}</span>}
+                        <div style={{ fontSize: "12px", opacity: 0.75 }}>{kb.total_pages} {t("explorer.pages")} · {kb.path}</div>
                       </div>
                       <button
                         type="button"
                         disabled={kb.is_current || kbSwitching !== null}
                         onClick={() => void switchKnowledgeBase(kb.name)}
                       >
-                        {kbSwitching === kb.name ? "..." : kb.is_current ? "Current" : "Switch"}
+                        {kbSwitching === kb.name ? "..." : kb.is_current ? t("settings.kbCurrent") : t("settings.kbSwitch")}
                       </button>
                     </div>
                   ))}
@@ -1344,8 +1350,8 @@ export function SettingsView({
         ) : (
           <div className="settings-content">
             <section className="settings-card runtime-grid">
-              <RuntimeStatus label="Product API + Agent Runtime" endpoint={runtime.productApiOrigin || "127.0.0.1"} online={runtime.ready} />
-              <RuntimeStatus label="Runtime mode" endpoint={runtime.mode} online={runtime.ready} />
+              <RuntimeStatus label={t("settings.runtimeApiLabel")} endpoint={runtime.productApiOrigin || "127.0.0.1"} online={runtime.ready} />
+              <RuntimeStatus label={t("settings.runtimeModeLabel")} endpoint={runtime.mode} online={runtime.ready} />
             </section>
             <section className="settings-card context-window-card">
               <div className="settings-card-title">

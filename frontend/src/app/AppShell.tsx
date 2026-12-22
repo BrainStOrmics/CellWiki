@@ -312,6 +312,7 @@ export function AppShell() {
   const [filter, setFilter] = useState("");
   const [workspaceFile, setWorkspaceFile] = useState<WorkspaceTreeEntry | null>(null);
   const [workspaceFileInitialEdit, setWorkspaceFileInitialEdit] = useState(false);
+  const [wikiLinkNotice, setWikiLinkNotice] = useState<string | null>(null);
   const [diffPanelOpen, setDiffPanelOpen] = useState(false);
   const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
   const [workspaceSwitchGeneration, setWorkspaceSwitchGeneration] = useState(0);
@@ -408,14 +409,14 @@ export function AppShell() {
   }
 
   const workspaceQuery = useQuery({
-    queryKey: ["workspace"],
+    queryKey: ["workspace", workspaceSwitchGeneration],
     queryFn: loadWorkspaceData,
     refetchInterval: (query) => query.state.status === "error" ? 2_000 : 15_000,
   });
   const pageQuery = useQuery({
-    queryKey: ["wiki-page", selectedId],
+    queryKey: ["wiki-page", workspaceSwitchGeneration, selectedId],
     queryFn: () => getJson<PageDetail>(`/api/pages/${selectedId}`),
-    enabled: Boolean(selectedId),
+    enabled: Boolean(selectedId) && pages.some((page) => page.page_id === selectedId),
   });
 
   messagesRef.current = messages;
@@ -517,6 +518,7 @@ export function AppShell() {
     setDetail(emptyPageDetail);
     setWorkspaceFile(null);
     setWorkspaceFileInitialEdit(false);
+    setWikiLinkNotice(null);
     setDiffPanelOpen(false);
     setMessages([initialAgentMessage]);
     setDraft("");
@@ -669,7 +671,13 @@ export function AppShell() {
   const bodyHeading = leadingHeading(detail.markdown);
   const bodyOwnsTitle = Boolean(bodyHeading) && !sameHeadingText(bodyHeading ?? "", selectedTitle);
   const contextTitle = selectedTitle || t("reader.workspace");
-  const contextPath = selectedPath;
+  const contextPath = diffPanelOpen
+    ? t("explorer.pendingDiffs")
+    : activeView === "search"
+      ? t("search.title")
+      : workspaceFile
+        ? workspaceFile.path
+        : selectedPath;
   const workspaceSelectedPath = workspaceFile?.path ?? (selectedPath.startsWith("wiki/") ? selectedPath : null);
   const activeAttachments = activeAttachmentIds
     .map((attachmentId) => attachments.find((attachment) => attachment.attachment_id === attachmentId))
@@ -1761,30 +1769,48 @@ export function AppShell() {
 
   async function openWikiTarget(pageId: string) {
     if (diffPanelOpen) leaveDiffPanelForNavigation();
-    // 优先按页面注册表跳转 Wiki 阅读器；找不到时在工作区树里按文件名解析并打开
-    if (pages.some((page) => page.page_id === pageId)) {
-      const page = pages.find((candidate) => candidate.page_id === pageId);
+    setWikiLinkNotice(null);
+    const trimmed = pageId.trim();
+    const lowered = trimmed.toLowerCase();
+    // 优先按页面注册表精确/大小写无关/唯一前缀匹配跳转；找不到时再查工作区树。
+    let page =
+      pages.find((candidate) => candidate.page_id === trimmed) ??
+      pages.find((candidate) => candidate.page_id.toLowerCase() === lowered);
+    if (!page && lowered) {
+      const prefixMatches = pages.filter((candidate) =>
+        candidate.page_id.toLowerCase().startsWith(`${lowered}_`),
+      );
+      if (prefixMatches.length === 1) {
+        page = prefixMatches[0];
+      }
+    }
+    if (page) {
       setWorkspaceFile(null);
-      setSelectedId(pageId);
+      setWorkspaceFileInitialEdit(false);
+      setSelectedId(page.page_id);
       // Navigating the reader must keep the composer reference in sync; the
       // tree and workspace-file paths already do this via openWorkspaceFile.
       setComposerPageRef({
-        page_id: pageId,
-        title: page?.title ?? fileNameForPage({ page_id: pageId }),
-        path: page?.path,
+        page_id: page.page_id,
+        title: page.title ?? fileNameForPage({ page_id: page.page_id }),
+        path: page.path,
       });
       return;
     }
     try {
       const tree = await getJson<WorkspaceTreeEntry[]>("/api/workspace/tree");
-      const fileName = `${pageId}.md`;
+      const fileName = `${trimmed}.md`;
       const match = tree.find(
         (entry) => entry.kind === "file"
           && (entry.path === fileName || entry.path.endsWith(`/${fileName}`)),
       );
-      if (match) openWorkspaceFile(match);
+      if (match) {
+        openWorkspaceFile(match);
+        return;
+      }
+      setWikiLinkNotice(`${t("reader.missingLink")}: ${trimmed}`);
     } catch {
-      // 工作区树加载失败时保持当前视图
+      setWikiLinkNotice(`${t("reader.missingLink")}: ${trimmed}`);
     }
   }
 
@@ -1918,11 +1944,10 @@ export function AppShell() {
             <div className="file-search">
               <Search size={14} />
               <input ref={filterRef} value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("explorer.filter")} />
-              <kbd>Ctrl K</kbd>
             </div>
 
             <div className="file-tree-scroll">
-              <div className="tree-label">WORKSPACE</div>
+              <div className="tree-label">{t("explorer.workspace")}</div>
               <div className="workspace-browser-section">
                 <WorkspaceFileBrowser
                   filter={filter}
@@ -1951,7 +1976,7 @@ export function AppShell() {
 
           <section className="reader-panel">
             <div className="reader-toolbar">
-              <div className="breadcrumb-path">
+              <div className="breadcrumb-path" title={contextPath}>
                 <Library size={14} />
                 {contextPath.split("/").map((part, index, parts) => (
                   <span key={`${part}-${index}`}>{part}{index < parts.length - 1 && <ChevronRight size={12} />}</span>
@@ -1993,12 +2018,13 @@ export function AppShell() {
               ) : workspaceFile ? (
                 <div className="workspace-file-preview">
                   <div className="workspace-file-preview-bar">
-                    <button onClick={() => { setWorkspaceFileInitialEdit(false); setWorkspaceFile(null); }} title="返回 wiki 阅读器"><X size={13} /> 返回</button>
+                    <button onClick={() => { setWorkspaceFileInitialEdit(false); setWorkspaceFile(null); }} title={t("viewer.backToWiki")}><X size={13} /> {t("viewer.back")}</button>
                   </div>
                   <WorkspaceFileViewer
                     entry={workspaceFile}
                     refreshSignal={treeRefreshSignal}
                     initialEditing={workspaceFileInitialEdit}
+                    onCancelEdit={() => { setWorkspaceFileInitialEdit(false); setWorkspaceFile(null); }}
                     onStagedEdit={() => { void refreshWorkspaceState(); }}
                     onWikiLink={(pageId) => { setWorkspaceFileInitialEdit(false); void openWikiTarget(pageId); }}
                   />
@@ -2016,6 +2042,12 @@ export function AppShell() {
                 <div className="feature-state error">{t("reader.pageError")}</div>
               ) : (
                 <article className="wiki-document">
+                  {wikiLinkNotice && (
+                    <div className="wiki-link-notice" role="status">
+                      <span>{wikiLinkNotice}</span>
+                      <button type="button" onClick={() => setWikiLinkNotice(null)} aria-label={t("diff.close")}><X size={13} /></button>
+                    </div>
+                  )}
                   <PageProperties frontmatter={detail.frontmatter} label={t("reader.properties")} />
                   {!bodyOwnsTitle && <h1>{selectedTitle}</h1>}
                   <MarkdownReader
