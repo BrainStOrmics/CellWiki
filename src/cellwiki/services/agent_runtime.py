@@ -5405,7 +5405,7 @@ class AgentRuntimeManager:
         git = self._git_executor()
         if git is None:
             return None
-        diff_id, _index, baseline = self._resolve_publish_target(run)
+        diff_id, unit_index, baseline = self._resolve_publish_target(run)
         if version_first:
             # 不变式 1 双保险（B2）：干净树上幂等（只读一次 status）。
             self._ensure_run_versioned(run_id)
@@ -5424,12 +5424,12 @@ class AgentRuntimeManager:
         ]
         if not agent_commits:
             return None
-        # 本 run 确实产出了新提交（非只读查询）且为首单元时，若携带了前序被取消
-        # run 未入审批的基线，则把前序未审提交一并纳入同一个审批单元（不变式 1）。
+        # 本 run 确实产出了新提交（非只读查询）且为首单元（含首单元待审就地刷新）时，
+        # 若携带了前序被取消 run 未入审批的基线，则把前序未审提交一并纳入同一个审批单元（不变式 1）。
         if (
             isinstance(run.task_payload, dict)
             and run.task_payload.get("carryover_baseline_present") is True
-            and not self.store.list_pending_diffs(run_id=run.run_id, limit=1)
+            and unit_index == 1
         ):
             carried_raw = run.task_payload.get("carryover_snapshot_commit")
             carried_baseline = str(carried_raw) if carried_raw is not None else None
