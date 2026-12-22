@@ -33,12 +33,47 @@ class KnowledgeBaseEntry:
     description: str = ""
 
 
-def registry_path() -> Path:
-    """Return the path of the user-level KB registry JSON file."""
-    override = os.getenv("CELLWIKI_KB_REGISTRY")
+def registry_path(*, config_dir: Path | None = None) -> Path:
+    """Return the path of the user-level KB registry JSON file.
+
+    Priority: CELLWIKI_KB_REGISTRY > explicit config_dir > CELLWIKI_CONFIG_DIR > ~/.cellwiki.
+    """
+    override = os.getenv("CELLWIKI_KB_REGISTRY", "").strip()
     if override:
         return Path(override).expanduser().resolve()
+    if config_dir is not None:
+        return (Path(config_dir).expanduser().resolve() / "databases.json").resolve()
+    env_cfg = os.getenv("CELLWIKI_CONFIG_DIR", "").strip()
+    if env_cfg:
+        return (Path(env_cfg).expanduser().resolve() / "databases.json").resolve()
     return (Path.home() / ".cellwiki" / "databases.json").resolve()
+
+
+def _sync_last_workspace(resolved: Path, *, config_dir: Path | None = None) -> None:
+    """Keep state.json lastWorkspace aligned with the active KB without blocking CLI/API."""
+    try:
+        from cellwiki.services.settings_store import SettingsStore
+
+        SettingsStore(config_dir=config_dir).set_last_workspace(str(resolved))
+    except Exception:
+        pass
+
+
+def suggest_database_name(path: Path, existing_names: set[str] | None = None) -> str:
+    """Derive a valid, unique registry slug from a folder path."""
+    raw = path.name.strip()
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", raw).strip("-._")
+    if not cleaned or not cleaned[0].isalnum():
+        cleaned = f"kb-{cleaned}" if cleaned else "kb"
+    base = cleaned[:58].rstrip("-._") or "kb"
+    taken = existing_names or set()
+    if base not in taken:
+        return base
+    for idx in range(2, 1000):
+        candidate = f"{base}-{idx}"
+        if candidate not in taken:
+            return candidate
+    return f"{base[:50]}-{abs(hash(str(path))) % 100000}"
 
 
 def _validate_name(name: str) -> str:
@@ -50,8 +85,8 @@ def _validate_name(name: str) -> str:
     return cleaned
 
 
-def _read_raw() -> dict[str, Any]:
-    path = registry_path()
+def _read_raw(*, config_dir: Path | None = None) -> dict[str, Any]:
+    path = registry_path(config_dir=config_dir)
     if not path.is_file():
         return {"active": None, "databases": {}}
     try:
@@ -67,8 +102,8 @@ def _read_raw() -> dict[str, Any]:
     return {"active": active if isinstance(active, str) else None, "databases": dbs}
 
 
-def _write_raw(data: dict[str, Any]) -> None:
-    path = registry_path()
+def _write_raw(data: dict[str, Any], *, config_dir: Path | None = None) -> None:
+    path = registry_path(config_dir=config_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -105,9 +140,13 @@ def _kb_stats(ws: Path) -> dict[str, Any]:
     }
 
 
-def list_databases(*, current_workspace: Path | None = None) -> dict[str, Any]:
+def list_databases(
+    *,
+    current_workspace: Path | None = None,
+    config_dir: Path | None = None,
+) -> dict[str, Any]:
     """Return all registered databases with live stats and active marker."""
-    raw = _read_raw()
+    raw = _read_raw(config_dir=config_dir)
     active_name = raw.get("active")
     current_resolved = current_workspace.expanduser().resolve() if current_workspace else None
     items: list[dict[str, Any]] = []
@@ -128,16 +167,16 @@ def list_databases(*, current_workspace: Path | None = None) -> dict[str, Any]:
             }
         )
     return {
-        "registry_path": str(registry_path()),
+        "registry_path": str(registry_path(config_dir=config_dir)),
         "active": active_name,
         "current_workspace": str(current_resolved) if current_resolved else None,
         "databases": items,
     }
 
 
-def get_database(name: str) -> KnowledgeBaseEntry:
+def get_database(name: str, *, config_dir: Path | None = None) -> KnowledgeBaseEntry:
     """Look up a registered KB by exact name."""
-    raw = _read_raw()
+    raw = _read_raw(config_dir=config_dir)
     entry = raw["databases"].get(name.strip())
     if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
         raise KnowledgeBaseNotFoundError(f"Knowledge base {name!r} is not registered.")
@@ -148,10 +187,14 @@ def get_database(name: str) -> KnowledgeBaseEntry:
     )
 
 
-def find_database_by_path(workspace: Path) -> KnowledgeBaseEntry | None:
+def find_database_by_path(
+    workspace: Path,
+    *,
+    config_dir: Path | None = None,
+) -> KnowledgeBaseEntry | None:
     """Return the registered entry whose canonical path matches ``workspace``, if any."""
     target = workspace.expanduser().resolve()
-    raw = _read_raw()
+    raw = _read_raw(config_dir=config_dir)
     for name, entry in raw["databases"].items():
         if isinstance(entry, dict) and isinstance(entry.get("path"), str):
             if Path(entry["path"]).expanduser().resolve() == target:
@@ -170,6 +213,7 @@ def register_database(
     description: str = "",
     set_active: bool = False,
     initialize: bool = False,
+    config_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Register (or update) a named CellWiki knowledge-base workspace."""
     cleaned = _validate_name(name)
@@ -186,14 +230,16 @@ def register_database(
             f"Directory {resolved} does not look like a CellWiki workspace (missing wiki/ and schema.md)."
         )
 
-    raw = _read_raw()
+    raw = _read_raw(config_dir=config_dir)
     raw["databases"][cleaned] = {
         "path": str(resolved),
         "description": description.strip(),
     }
     if set_active or not raw.get("active"):
         raw["active"] = cleaned
-    _write_raw(raw)
+    _write_raw(raw, config_dir=config_dir)
+    if raw["active"] == cleaned:
+        _sync_last_workspace(resolved, config_dir=config_dir)
     return {
         "name": cleaned,
         "path": str(resolved),
@@ -203,9 +249,9 @@ def register_database(
     }
 
 
-def unregister_database(name: str) -> bool:
+def unregister_database(name: str, *, config_dir: Path | None = None) -> bool:
     """Remove a KB entry from the registry (never touches files on disk)."""
-    raw = _read_raw()
+    raw = _read_raw(config_dir=config_dir)
     cleaned = name.strip()
     if cleaned not in raw["databases"]:
         return False
@@ -213,16 +259,16 @@ def unregister_database(name: str) -> bool:
     if raw.get("active") == cleaned:
         remaining = sorted(raw["databases"].keys())
         raw["active"] = remaining[0] if remaining else None
-    _write_raw(raw)
+    _write_raw(raw, config_dir=config_dir)
     return True
 
 
-def set_active_database(target: str) -> dict[str, Any]:
+def set_active_database(target: str, *, config_dir: Path | None = None) -> dict[str, Any]:
     """Switch the active default KB by registered name (or by existing registered path)."""
     cleaned = target.strip()
     if not cleaned:
         raise KnowledgeBaseError("Target KB name or path is required.")
-    raw = _read_raw()
+    raw = _read_raw(config_dir=config_dir)
     if cleaned in raw["databases"]:
         name = cleaned
         entry = raw["databases"][name]
@@ -231,7 +277,7 @@ def set_active_database(target: str) -> dict[str, Any]:
         cand = Path(cleaned).expanduser()
         if cand.is_absolute():
             resolved = cand.resolve()
-            matched = find_database_by_path(resolved)
+            matched = find_database_by_path(resolved, config_dir=config_dir)
             if matched is None:
                 raise KnowledgeBaseNotFoundError(
                     f"Workspace {resolved} is not registered; register it first with `cellwiki kb register`."
@@ -244,7 +290,8 @@ def set_active_database(target: str) -> dict[str, Any]:
     if not resolved.is_dir():
         raise KnowledgeBaseError(f"Registered KB directory no longer exists: {resolved}")
     raw["active"] = name
-    _write_raw(raw)
+    _write_raw(raw, config_dir=config_dir)
+    _sync_last_workspace(resolved, config_dir=config_dir)
     return {
         "name": name,
         "path": str(resolved),
@@ -254,9 +301,9 @@ def set_active_database(target: str) -> dict[str, Any]:
     }
 
 
-def active_database() -> KnowledgeBaseEntry | None:
+def active_database(*, config_dir: Path | None = None) -> KnowledgeBaseEntry | None:
     """Return the active KB entry from the registry, if set and valid."""
-    raw = _read_raw()
+    raw = _read_raw(config_dir=config_dir)
     active_name = raw.get("active")
     if not active_name or active_name not in raw["databases"]:
         return None
@@ -276,6 +323,7 @@ def resolve_database_workspace(
     workspace: Path | str | None = None,
     fallback_to_active: bool = True,
     fallback_cwd: Path | None = None,
+    config_dir: Path | None = None,
 ) -> Path:
     """Resolve a target KB workspace with deterministic priority.
 
@@ -283,12 +331,12 @@ def resolve_database_workspace(
       1. Explicit ``kb`` (registered KB name, or absolute workspace path).
       2. Explicit ``workspace`` path.
       3. ``CELLWIKI_KB`` environment variable (registered name or path).
-      4. Active KB from registry (when ``fallback_to_active=True``).
+      4. Active KB from registry, then ``state.json`` ``lastWorkspace`` (when ``fallback_to_active=True``).
       5. ``fallback_cwd`` or ``Path.cwd()``.
     """
     chosen_kb = (kb or "").strip()
     if chosen_kb:
-        raw = _read_raw()
+        raw = _read_raw(config_dir=config_dir)
         if chosen_kb in raw["databases"]:
             return Path(raw["databases"][chosen_kb]["path"]).expanduser().resolve()
         cand = Path(chosen_kb).expanduser()
@@ -301,7 +349,7 @@ def resolve_database_workspace(
 
     env_kb = (os.getenv("CELLWIKI_KB") or "").strip()
     if env_kb:
-        raw = _read_raw()
+        raw = _read_raw(config_dir=config_dir)
         if env_kb in raw["databases"]:
             return Path(raw["databases"][env_kb]["path"]).expanduser().resolve()
         cand = Path(env_kb).expanduser()
@@ -310,8 +358,18 @@ def resolve_database_workspace(
         raise KnowledgeBaseNotFoundError(f"CELLWIKI_KB={env_kb!r} is not registered or missing.")
 
     if fallback_to_active:
-        act = active_database()
+        act = active_database(config_dir=config_dir)
         if act is not None and act.path.is_dir():
             return act.path
+        try:
+            from cellwiki.services.settings_store import SettingsStore
+
+            saved = SettingsStore(config_dir=config_dir).read_state().last_workspace
+            if saved:
+                saved_path = Path(saved).expanduser().resolve()
+                if saved_path.is_dir():
+                    return saved_path
+        except Exception:
+            pass
 
     return (fallback_cwd or Path.cwd()).expanduser().resolve()

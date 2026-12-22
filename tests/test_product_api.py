@@ -634,36 +634,48 @@ def test_agent_question_flow_via_api(tmp_path: Path):
     )
     assert again.status_code == 409
 
-def test_workspace_select_persists_project_root(tmp_path: Path):
-    # 切换工作区：校验 + 初始化新目录 + 持久化至 ~/.cellwiki/state.json（重启后生效）
+def test_kb_switch_by_path_creates_registers_and_syncs_state(tmp_path: Path):
+    # 免重启按路径切库：支持新建并初始化新目录、自动登记并双写 state.json + databases.json
     _write_workspace(tmp_path)
     client = TestClient(create_app(tmp_path))
     target = tmp_path / "kb2"
-    response = client.post("/api/workspace/select", json={"path": str(target)})
+    response = client.post(
+        "/api/kbs/switch",
+        json={"path": str(target), "create_if_missing": True, "auto_register": True},
+    )
     assert response.status_code == 200
     payload = response.json()
-    assert payload["status"] == "saved" and payload["requires_restart"] is True
+    assert payload["status"] == "switched" and payload["requires_restart"] is False
     assert payload["path"] == str(target.resolve())
-    assert (target / ".git").exists(), "目标目录应初始化为 git 工作区"
+    assert payload["active"] == "kb2"
+    assert (target / ".git").exists(), "目标目录应初始化为 git 知识库"
     state_path = Path(client.get("/api/settings").json()["paths"]["state"])
     state_doc = json.loads(state_path.read_text(encoding="utf-8"))
     assert state_doc["lastWorkspace"] == str(target.resolve())
     assert not (tmp_path / ".env").exists()
-    # 相对路径 / 空路径被拒绝
-    assert client.post("/api/workspace/select", json={"path": "kb3"}).status_code == 422
-    assert client.post("/api/workspace/select", json={"path": ""}).status_code == 422
+    # 相对路径 / 空路径被拒绝；老 /api/workspace/select 已退役
+    assert client.post("/api/kbs/switch", json={"path": "kb3"}).status_code == 422
+    assert client.post("/api/kbs/switch", json={"path": ""}).status_code == 422
+    assert client.post("/api/workspace/select", json={"path": str(target)}).status_code == 404
     # 选择当前目录 -> unchanged
-    same = client.post("/api/workspace/select", json={"path": str(tmp_path)})
+    same = client.post("/api/kbs/switch", json={"path": str(target)})
     assert same.status_code == 200 and same.json()["status"] == "unchanged"
+    # 可移出列表且不删磁盘文件
+    removed = client.delete("/api/kbs/kb2")
+    assert removed.status_code == 200 and removed.json()["status"] == "removed"
+    assert target.is_dir()
 
 
-def test_workspace_select_initializes_current_uninitialized_root(tmp_path: Path):
-    """P3 回归：以空目录启动应用时，选择当前目录也必须初始化工作区脚手架与默认 schema.md。"""
+def test_kb_switch_initializes_current_uninitialized_root(tmp_path: Path):
+    """P3 回归：以空目录启动应用时，选择当前目录并开启 create_if_missing 也必须初始化脚手架与默认 schema.md。"""
     empty_root = tmp_path / "fresh_empty_ws"
     empty_root.mkdir()
     client = TestClient(create_app(empty_root))
     assert not (empty_root / ".git").exists()
-    response = client.post("/api/workspace/select", json={"path": str(empty_root)})
+    response = client.post(
+        "/api/kbs/switch",
+        json={"path": str(empty_root), "create_if_missing": True},
+    )
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "unchanged"

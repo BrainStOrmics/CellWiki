@@ -536,7 +536,7 @@ export class TuiController {
       return;
     }
     if (threads.length === 0) {
-      this.commit("no conversations in this workspace", "dim");
+      this.commit("no conversations in this knowledge base", "dim");
       return;
     }
     this.update({ threads, picker: { kind: "resume", query: "", index: 0 } });
@@ -1899,7 +1899,9 @@ export class TuiController {
       firstSpace < 0 ? "" : trimmed.slice(firstSpace + 1).trim();
     if (
       firstToken.toLowerCase() === "--workspace" ||
-      firstToken.toLowerCase() === "workspace"
+      firstToken.toLowerCase() === "workspace" ||
+      firstToken.toLowerCase() === "--kb" ||
+      firstToken.toLowerCase() === "kb"
     ) {
       scope = "workspace";
       trimmed = restAfterFirst;
@@ -1931,7 +1933,7 @@ export class TuiController {
     }
     if (key.toLowerCase() === "reset") {
       if (!value) {
-        this.commit("usage: /settings --workspace reset <key>", "warning");
+        this.commit("usage: /settings --kb reset <key>", "warning");
         return;
       }
       if (!(EDITABLE_SETTING_KEYS as readonly string[]).includes(value)) {
@@ -1941,7 +1943,7 @@ export class TuiController {
       const editableResetKey = value as EditableSettingKey;
       if (scope === "workspace" && GLOBAL_ONLY_SETTING_KEYS.has(editableResetKey)) {
         this.commit(
-          `${editableResetKey} is global-only and cannot be overridden per workspace`,
+          `${editableResetKey} is global-only and cannot be overridden per knowledge base`,
           "warning",
         );
         return;
@@ -1956,7 +1958,7 @@ export class TuiController {
     const editableKey = key as EditableSettingKey;
     if (scope === "workspace" && GLOBAL_ONLY_SETTING_KEYS.has(editableKey)) {
       this.commit(
-        `${editableKey} is global-only and cannot be overridden per workspace`,
+        `${editableKey} is global-only and cannot be overridden per knowledge base`,
         "warning",
       );
       return;
@@ -2073,7 +2075,7 @@ export class TuiController {
       this.commit(`global config: ${settings.paths.global_settings}`, "dim");
     }
     if (settings.paths?.workspace_settings) {
-      this.commit(`workspace config: ${settings.paths.workspace_settings}`, "dim");
+      this.commit(`knowledge base config: ${settings.paths.workspace_settings}`, "dim");
     }
     this.commit(
       `model: ${modelDisplay}${this.formatSourceTag(settings, "default_model")}`,
@@ -2158,7 +2160,7 @@ export class TuiController {
     }
     this.commit(keyLine, "dim");
     this.commit(
-      `edit with /settings [--workspace] <key> <value>, /settings --workspace reset <key>, or /settings test-converter; editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
+      `edit with /settings [--kb] <key> <value>, /settings --kb reset <key>, or /settings test-converter; editable: ${EDITABLE_SETTING_KEYS.join(", ")}`,
       "dim",
     );
   }
@@ -2400,7 +2402,7 @@ export class TuiController {
       );
       const result = await this.requireClient().updateSettings(body);
       this.update({ settings: result });
-      const scopeTag = scope === "workspace" ? " (workspace)" : "";
+      const scopeTag = scope === "workspace" ? " (knowledge base)" : "";
       this.commit(
         `updated ${change.key} = ${valueLabel ?? this.formatSettingValue(change.value)}${scopeTag}`,
         "success",
@@ -2730,9 +2732,9 @@ export class TuiController {
       : entries;
     if (matching.length === 0) {
       if (prefix) {
-        this.commit(`no workspace files matching: ${prefix}`, "warning");
+        this.commit(`no knowledge base files matching: ${prefix}`, "warning");
       } else {
-        this.commit("workspace tree is empty", "dim");
+        this.commit("knowledge base tree is empty", "dim");
       }
       return;
     }
@@ -2741,7 +2743,7 @@ export class TuiController {
       left.path.localeCompare(right.path, undefined, { sensitivity: "base" }),
     );
     this.commit(
-      prefix ? `workspace tree matching: ${prefix}` : "workspace tree:",
+      prefix ? `knowledge base tree matching: ${prefix}` : "knowledge base tree:",
       "dim",
     );
     for (const entry of ordered) {
@@ -2813,13 +2815,13 @@ export class TuiController {
       content = await this.requireClient().workspaceFile(target);
     } catch (error) {
       if (error instanceof DaemonRequestError && error.status === 404) {
-        this.commit(`workspace file not found: ${target}`, "warning");
+        this.commit(`knowledge base file not found: ${target}`, "warning");
         return;
       }
       if (error instanceof DaemonRequestError && error.status === 422) {
         const cleaned = error.message.replace(/^daemon request failed \(\d+\):\s*/i, "");
         if (/path does not exist|file not found/i.test(cleaned)) {
-          this.commit(`workspace file not found: ${target}`, "warning");
+          this.commit(`knowledge base file not found: ${target}`, "warning");
           return;
         }
         this.commit(`cannot open ${target}: ${cleaned}`, "warning");
@@ -2849,7 +2851,7 @@ export class TuiController {
     const target = normalizeEditPath(argument);
     if (!target) {
       this.commit(
-        "only workspace-relative paths can be edited",
+        "only paths relative to the knowledge base can be edited",
         "warning",
       );
       return;
@@ -3350,7 +3352,7 @@ export class TuiController {
     }
     const threads = visibleThreads(await this.requireClient().listThreads());
     if (threads.length === 0) {
-      this.commit("no conversations in this workspace", "dim");
+      this.commit("no conversations in this knowledge base", "dim");
       return;
     }
     const index = Number(argument) - 1;
@@ -3421,7 +3423,7 @@ export class TuiController {
   private async printStatus(): Promise<void> {
     await this.refreshContext();
     await this.refreshThreads();
-    this.commit(`workspace: ${this.state.workspace}`, "dim");
+    this.commit(`knowledge base: ${this.state.workspace}`, "dim");
     this.commit(
       `thread: ${this.state.threadTitle || this.state.threadId || "(new)"}`,
       "dim",
@@ -3823,25 +3825,25 @@ const HELP_LINES = [
   "/new             start a new conversation",
   "/attach <path>   stage a file for the next message",
   "/attachments     list, remove, or clear staged files",
-  "/tree [path]     browse workspace files",
-  "/search <query>  full-text search the workspace",
-  "/open <path>     view a workspace file or search result number",
+  "/tree [path]     browse knowledge base files",
+  "/search <query>  full-text search the knowledge base",
+  "/open <path>     view a knowledge base file or search result number",
   "/edit <path>     edit a local md/txt copy with $VISUAL/$EDITOR",
   "/delete [n|id]   permanently delete a conversation",
   "/resume [n]      choose a conversation (or switch by number)",
   "/theme           choose a color theme",
   "/clear           clear the transcript view",
-  "/status          workspace, model, run and context status",
+  "/status          knowledge base, model, run and context status",
   "/continue        resume an unfinished run",
   "/detach [id]     detach a run waiting on a background job",
   "/retry           retry a failed run",
-  "/cancel [id]     abandon the run blocking this workspace",
+  "/cancel [id]     abandon the run blocking this knowledge base",
   "/diff            reopen the pending diff approval",
   "/jobs [list|status|convert|retry|publish|cancel]  manage background jobs",
   "/model [id]      choose a model for this session",
   "/context         show context usage",
   "/settings [key value|test-converter|confirm|cancel]  view or edit settings",
-  "/memory [list|view|delete|confirm|cancel|status]  inspect workspace memory",
+  "/memory [list|view|delete|confirm|cancel|status]  inspect knowledge base memory",
   "/quit            leave the TUI (the daemon keeps running)",
   "↑/↓             scroll the conversation (fullscreen)",
   "PgUp/PgDn       scroll half a page (fullscreen)",

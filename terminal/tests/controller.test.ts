@@ -1700,7 +1700,7 @@ describe("TuiController", () => {
       .map((line) => line.text)
       .join("\n");
     expect(client.workspaceTreeCalls).toBe(1);
-    expect(text).toContain("workspace tree:");
+    expect(text).toContain("knowledge base tree:");
     expect(text).toContain("wiki/");
     expect(text).toContain("wiki/cell_types/alpha.md");
     expect(text).toContain("[md]");
@@ -1725,7 +1725,7 @@ describe("TuiController", () => {
 
     await controller.submit("/tree missing");
     expect(controller.state.transcript.at(-1)).toMatchObject({
-      text: "no workspace files matching: missing",
+      text: "no knowledge base files matching: missing",
       tone: "warning",
     });
   });
@@ -1847,7 +1847,7 @@ describe("TuiController", () => {
 
     await controller.submit("/open wiki/missing.md");
     expect(controller.state.transcript.at(-1)).toMatchObject({
-      text: "workspace file not found: wiki/missing.md",
+      text: "knowledge base file not found: wiki/missing.md",
       tone: "warning",
     });
 
@@ -1870,19 +1870,19 @@ describe("TuiController", () => {
       ["/edit", "usage: /edit <path>"],
       [
         "/edit C:/notes.md",
-        "only workspace-relative paths can be edited",
+        "only paths relative to the knowledge base can be edited",
       ],
       [
         "/edit ../notes.md",
-        "only workspace-relative paths can be edited",
+        "only paths relative to the knowledge base can be edited",
       ],
       [
         "/edit .git/config.md",
-        "only workspace-relative paths can be edited",
+        "only paths relative to the knowledge base can be edited",
       ],
       [
         "/edit data/notes.md",
-        "only workspace-relative paths can be edited",
+        "only paths relative to the knowledge base can be edited",
       ],
       [
         "/edit wiki/notes.json",

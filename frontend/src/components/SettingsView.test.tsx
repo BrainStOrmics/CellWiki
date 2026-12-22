@@ -17,6 +17,7 @@ const { productFetch } = vi.hoisted(() => ({
           openai_api_key_configured: false,
           log_level: "INFO",
           app_language: "zh-CN",
+          ui_theme: "auto",
           enable_external_research: false,
           agent_memory_enabled: false,
           agent_memory_generate: true,
@@ -59,6 +60,8 @@ const { productFetch } = vi.hoisted(() => ({
           sources: {
             auto_accept_pending_diffs: "default",
             "agent.context_max_tokens": "global",
+            enable_external_research: "default",
+            "memory.enabled": "default",
           },
           restart_required: false,
         }),
@@ -198,15 +201,22 @@ const { productFetch } = vi.hoisted(() => ({
       });
     }
     if (path === "/api/kbs/switch") {
+      const parsed = init?.body ? JSON.parse(init.body) as { name?: string; path?: string } : {};
       return Promise.resolve({
         ok: true,
-        json: async () => ({ status: "switched", requires_restart: false, active: "CellWiki-wAB", path: "D:\\KB\\next", wiki_page_count: 12 }),
+        json: async () => ({
+          status: "switched",
+          requires_restart: false,
+          active: parsed.name ?? "new",
+          path: parsed.path ?? "D:\\KB\\next",
+          wiki_page_count: parsed.path ? 0 : 12,
+        }),
       });
     }
-    if (path === "/api/workspace/select") {
+    if (path.startsWith("/api/kbs/") && init?.method === "DELETE") {
       return Promise.resolve({
         ok: true,
-        json: async () => ({ path: "D:\\KB\\new", status: "saved", requires_restart: true }),
+        json: async () => ({ status: "removed", name: decodeURIComponent(path.slice("/api/kbs/".length)) }),
       });
     }
     if (path === "/health") return Promise.resolve({ ok: true });
@@ -236,44 +246,47 @@ function renderSettings(options?: { onWorkspaceSwitched?: () => void }) {
   };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  productFetch.mockClear();
+});
 
-describe("SettingsView workspace", () => {
-  it("shows the current workspace path and switches to a new one", async () => {
-    renderSettings();
+describe("SettingsView knowledge base & unified settings", () => {
+  it("opens and hot-switches a KB folder via /api/kbs/switch without restart", async () => {
+    const onWorkspaceSwitched = vi.fn();
+    renderSettings({ onWorkspaceSwitched });
 
     fireEvent.click(screen.getByTestId("settings-workspace-nav"));
     await waitFor(() => expect(screen.getByTestId("workspace-path")).toHaveValue("D:\\KB\\current"));
 
     fireEvent.change(screen.getByTestId("workspace-path"), { target: { value: "D:\\KB\\new" } });
-    fireEvent.click(screen.getByRole("button", { name: /切换并使用/ }));
+    fireEvent.click(screen.getByTestId("kb-open-switch-btn"));
 
     await waitFor(() => expect(productFetch).toHaveBeenCalledWith(
-      "/api/workspace/select",
-      expect.objectContaining({ method: "POST" }),
+      "/api/kbs/switch",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ path: "D:\\KB\\new", create_if_missing: true, auto_register: true }),
+      }),
     ));
-    await waitFor(() => expect(screen.getByTestId("workspace-path")).toHaveValue("D:\\KB\\new"));
+    expect(onWorkspaceSwitched).toHaveBeenCalledTimes(1);
   });
 
-  it("toggles auto-accept for pending diffs and saves it", async () => {
+  it("removes a non-current KB from the saved list via DELETE /api/kbs/{name}", async () => {
     renderSettings();
 
     fireEvent.click(screen.getByTestId("settings-workspace-nav"));
-    await waitFor(() => expect(screen.getByTestId("auto-accept-toggle")).not.toBeChecked());
+    await waitFor(() => expect(screen.getByRole("button", { name: "移出列表" })).toBeInTheDocument());
 
-    fireEvent.click(screen.getByTestId("auto-accept-toggle"));
-    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
+    fireEvent.click(screen.getByRole("button", { name: "移出列表" }));
 
     await waitFor(() => expect(productFetch).toHaveBeenCalledWith(
-      "/api/settings",
-      expect.objectContaining({
-        method: "POST",
-        body: expect.stringContaining('"auto_accept_pending_diffs":true'),
-      }),
+      "/api/kbs/CellWiki-wAB",
+      expect.objectContaining({ method: "DELETE" }),
     ));
   });
 
-  it("saves a global context-window preset from the runtime section", async () => {
+  it("saves global context-window and auto-accept defaults from the runtime section", async () => {
     renderSettings();
 
     fireEvent.click(screen.getByRole("button", { name: "运行环境" }));
@@ -281,34 +294,74 @@ describe("SettingsView workspace", () => {
     expect(screen.getAllByText("512K").length).toBeGreaterThan(0);
 
     fireEvent.change(screen.getByTestId("context-window-slider"), { target: { value: "3" } });
-    await waitFor(() => expect(screen.getAllByText("1M").length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
-
-    await waitFor(() => expect(productFetch).toHaveBeenCalledWith(
-      "/api/settings",
-      expect.objectContaining({
-        method: "POST",
-        body: expect.stringContaining('"agent_context_max_tokens":1000000'),
-      }),
-    ));
-  });
-
-  it("switches to workspace scope and saves a workspace-only override", async () => {
-    renderSettings();
-
-    fireEvent.click(screen.getByTestId("settings-workspace-nav"));
-    await waitFor(() => expect(screen.getByTestId("settings-scope-workspace")).toBeInTheDocument());
-    fireEvent.click(screen.getByTestId("settings-scope-workspace"));
     fireEvent.click(screen.getByTestId("auto-accept-toggle"));
     fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
 
-    await waitFor(() => expect(productFetch).toHaveBeenCalledWith(
-      "/api/settings",
-      expect.objectContaining({
-        method: "POST",
-        body: expect.stringContaining('"scope":"workspace"'),
-      }),
-    ));
+    await waitFor(() => {
+      const saveCall = productFetch.mock.calls.find(
+        ([callPath, init]) => callPath === "/api/settings" && init?.method === "POST",
+      );
+      expect(saveCall).toBeTruthy();
+      const body = JSON.parse(String(saveCall?.[1]?.body)) as Record<string, unknown>;
+      expect(body.scope).toBe("global");
+      expect(body.agent_context_max_tokens).toBe(1000000);
+      expect(body.auto_accept_pending_diffs).toBe(true);
+    });
+  });
+
+  it("saves concentrated per-KB overrides from the Knowledge base tab without leaking global-only fields", async () => {
+    renderSettings();
+
+    fireEvent.click(screen.getByTestId("settings-workspace-nav"));
+    await waitFor(() => expect(screen.getByTestId("kb-overrides-card")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByTestId("workspace-default-model"), {
+      target: { value: "vision-provider/gpt-4o" },
+    });
+    fireEvent.click(screen.getByTestId("kb-override-auto-accept"));
+    fireEvent.click(screen.getByTestId("kb-override-external-research"));
+    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
+
+    await waitFor(() => {
+      const saveCall = productFetch.mock.calls.find(
+        ([callPath, init]) => callPath === "/api/settings" && init?.method === "POST",
+      );
+      expect(saveCall).toBeTruthy();
+      const body = JSON.parse(String(saveCall?.[1]?.body)) as Record<string, unknown>;
+      expect(body.scope).toBe("workspace");
+      expect(body.default_model).toBe("vision-provider/gpt-4o");
+      expect(body.auto_accept_pending_diffs).toBe(true);
+      expect(body.enable_external_research).toBe(true);
+      expect(body).not.toHaveProperty("vlm_model");
+      expect(body).not.toHaveProperty("converters");
+      expect(body).not.toHaveProperty("research");
+    });
+  });
+
+  it("always saves global UI settings on the Interface tab even after editing KB overrides, and has no duplicate research toggle", async () => {
+    renderSettings();
+
+    // First touch a KB override, then switch to Interface and change language.
+    fireEvent.click(screen.getByTestId("settings-workspace-nav"));
+    await waitFor(() => expect(screen.getByTestId("kb-override-auto-accept")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("kb-override-auto-accept"));
+
+    fireEvent.click(screen.getByRole("button", { name: "界面" }));
+    await waitFor(() => expect(screen.getByTestId("settings-interface-section")).toBeInTheDocument());
+    expect(screen.queryByText("实验性 Agent 能力")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /English/ }));
+    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
+
+    await waitFor(() => {
+      const saveCall = productFetch.mock.calls.find(
+        ([callPath, init]) => callPath === "/api/settings" && init?.method === "POST",
+      );
+      expect(saveCall).toBeTruthy();
+      const body = JSON.parse(String(saveCall?.[1]?.body)) as Record<string, unknown>;
+      expect(body.scope).toBe("global");
+      expect(body.app_language).toBe("en");
+    });
   });
 
   it("renders global Literature & PDF Conversion settings, tests converter, and saves payload", async () => {
@@ -350,35 +403,6 @@ describe("SettingsView workspace", () => {
         unpaywall_email: "pi@lab.org",
         default_max_results: 15,
       });
-    });
-  });
-
-  it("strictly excludes global-only vlm_model, converters, and research in workspace scope", async () => {
-    renderSettings();
-
-    fireEvent.click(screen.getByTestId("settings-literature-nav"));
-    await waitFor(() => expect(screen.getByTestId("vlm-model-select")).toBeInTheDocument());
-
-    fireEvent.click(screen.getByTestId("settings-scope-workspace"));
-    await waitFor(() => expect(screen.getByTestId("literature-workspace-notice")).toBeInTheDocument());
-
-    expect(screen.queryByTestId("vlm-model-select")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("pdf2md-python-path")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("research-unpaywall-email")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId("external-research-toggle"));
-    fireEvent.click(screen.getByRole("button", { name: /保存设置/ }));
-
-    await waitFor(() => {
-      const saveCall = productFetch.mock.calls.find(
-        ([callPath, init]) => callPath === "/api/settings" && init?.method === "POST" && init.body?.includes('"enable_external_research":true'),
-      );
-      expect(saveCall).toBeTruthy();
-      const body = JSON.parse(String(saveCall?.[1]?.body)) as Record<string, unknown>;
-      expect(body.scope).toBe("workspace");
-      expect(body).not.toHaveProperty("vlm_model");
-      expect(body).not.toHaveProperty("converters");
-      expect(body).not.toHaveProperty("research");
     });
   });
 

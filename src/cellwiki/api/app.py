@@ -44,11 +44,14 @@ from cellwiki.services.annotation_support import AnnotationSupportService
 from cellwiki.services.kb_registry import (
     KnowledgeBaseError,
     KnowledgeBaseNotFoundError,
+    active_database,
     find_database_by_path,
     list_databases,
     register_database,
     resolve_database_workspace,
     set_active_database,
+    suggest_database_name,
+    unregister_database,
 )
 from cellwiki.api.errors import create_error_router
 from cellwiki.api.retention import create_retention_router
@@ -305,14 +308,8 @@ class WorkspaceEditRequest(BaseModel):
     path: str = Field(min_length=1, max_length=4096)
     content: str = Field(max_length=400_000)
 
-class WorkspaceSelectRequest(BaseModel):
-    """请求切换工作区根目录（写入 PROJECT_ROOT，重启后生效）。"""
-
-    path: str = Field(min_length=1, max_length=4096)
-
-
 class KnowledgeBaseRegisterRequest(BaseModel):
-    """注册命名知识库工作区。"""
+    """注册命名知识库。"""
 
     name: str = Field(min_length=1, max_length=64)
     path: str = Field(min_length=1, max_length=4096)
@@ -326,6 +323,8 @@ class KnowledgeBaseSwitchRequest(BaseModel):
 
     name: str | None = Field(default=None, max_length=64)
     path: str | None = Field(default=None, max_length=4096)
+    create_if_missing: bool = False
+    auto_register: bool = False
 
 
 class AgentRunRequest(BaseModel):
@@ -379,8 +378,11 @@ def create_app(
             root = Path(env_workspace).expanduser().resolve()
         else:
             state_ws = SettingsStore(config_dir=config_dir).read_state().last_workspace
-            if state_ws and Path(state_ws).exists():
+            active_kb = active_database(config_dir=config_dir)
+            if state_ws and Path(state_ws).is_dir():
                 root = Path(state_ws).expanduser().resolve()
+            elif active_kb is not None and active_kb.path.is_dir():
+                root = active_kb.path
             else:
                 root = Path(settings.workspace_root).resolve()
 
@@ -449,7 +451,11 @@ def create_app(
 
     def _resolve_annotation_service(kb_name: str | None) -> AnnotationSupportService:
         if kb_name:
-            target = resolve_database_workspace(kb=kb_name, fallback_to_active=False)
+            target = resolve_database_workspace(
+                kb=kb_name,
+                fallback_to_active=False,
+                config_dir=config_dir,
+            )
             guard = annotation_guard if target == root else None
             return AnnotationSupportService(target, maintenance_guard=guard)
         return AnnotationSupportService(root, maintenance_guard=annotation_guard)
@@ -1079,48 +1085,20 @@ def create_app(
             )
         return results
 
-    # ==================== 工作区管理 ====================
+    # ==================== 知识库管理与免重启切换 ====================
     @app.get("/api/workspace")
     def get_workspace() -> dict:
-        """返回当前工作区根目录与初始化状态。"""
+        """返回当前知识库根目录与初始化状态。"""
         return {
             "path": str(root),
             "git_ready": (root / ".git").exists(),
             "wiki_page_count": reader.page_count(),
         }
 
-    @app.post("/api/workspace/select")
-    def select_workspace(request: WorkspaceSelectRequest) -> dict:
-        """校验并持久化一个新的工作区根目录（重启后生效）。"""
-        from cellwiki.services.workspace import ensure_workspace, WorkspaceNotInitializedError
-
-        raw = request.path.strip()
-        if not raw or "\x00" in raw:
-            raise HTTPException(
-                status_code=422,
-                detail="workspace path is required and must not contain NUL bytes",
-            )
-        candidate = Path(raw).expanduser()
-        if not candidate.is_absolute():
-            raise HTTPException(status_code=422, detail="workspace path must be absolute")
-        try:
-            resolved = candidate.resolve()
-        except OSError as error:
-            raise HTTPException(status_code=422, detail=f"cannot resolve workspace path: {error}") from None
-        try:
-            ensure_workspace(resolved)
-        except (WorkspaceNotInitializedError, OSError) as error:
-            raise HTTPException(status_code=409, detail=str(error)) from None
-        if resolved == root:
-            return {"path": str(root), "status": "unchanged", "requires_restart": False}
-        settings_store.set_last_workspace(str(resolved))
-        return {"path": str(resolved), "status": "saved", "requires_restart": True}
-
-    # ==================== 命名知识库与免重启无缝切换 ====================
     @app.get("/api/kbs")
     def get_knowledge_bases() -> dict:
         """列出已注册知识库、实时页数统计与当前激活库。"""
-        return list_databases(current_workspace=root)
+        return list_databases(current_workspace=root, config_dir=config_dir)
 
     @app.post("/api/kbs/register")
     def register_knowledge_base(request: KnowledgeBaseRegisterRequest) -> dict:
@@ -1132,13 +1110,21 @@ def create_app(
                 description=request.description,
                 set_active=request.set_active,
                 initialize=request.initialize,
+                config_dir=config_dir,
             )
         except KnowledgeBaseError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
 
+    @app.delete("/api/kbs/{name}")
+    def delete_knowledge_base(name: str) -> dict:
+        """仅从知识库列表中移出登记，不删除磁盘上的文件。"""
+        if not unregister_database(name, config_dir=config_dir):
+            raise HTTPException(status_code=404, detail=f"Knowledge base {name!r} is not registered.")
+        return {"status": "removed", "name": name}
+
     @app.post("/api/kbs/switch")
     def switch_knowledge_base(request: KnowledgeBaseSwitchRequest) -> dict:
-        """热切换当前后端服务的知识库（零重启，若存在活跃 Run、未判定 Diff 或活跃后台任务则拒绝）。"""
+        """热切换当前知识库（按注册名或绝对路径，零重启；活跃 Run / 待审 Diff / 后台任务时拒绝）。"""
         nonlocal root, reader, runtime, attachment_files, settings_store, model_catalog, environment
         from cellwiki.services.workspace import ensure_workspace, WorkspaceNotInitializedError
 
@@ -1146,28 +1132,63 @@ def create_app(
         target_path = (request.path or "").strip() or None
         if not target_name and not target_path:
             raise HTTPException(status_code=422, detail="either 'name' or 'path' is required")
+        if target_path is not None:
+            if "\x00" in target_path:
+                raise HTTPException(status_code=422, detail="knowledge-base path must not contain NUL bytes")
+            if not Path(target_path).expanduser().is_absolute():
+                raise HTTPException(status_code=422, detail="knowledge-base path must be absolute")
         try:
             resolved = resolve_database_workspace(
                 kb=target_name,
                 workspace=Path(target_path) if target_path else None,
                 fallback_to_active=False,
+                config_dir=config_dir,
             )
         except KnowledgeBaseNotFoundError as error:
             raise HTTPException(status_code=404, detail=str(error)) from None
-        except KnowledgeBaseError as error:
+        except (KnowledgeBaseError, OSError) as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
 
-        if not resolved.is_dir():
-            raise HTTPException(status_code=404, detail=f"workspace directory not found: {resolved}")
+        if not resolved.is_dir() and not request.create_if_missing:
+            raise HTTPException(status_code=404, detail=f"knowledge-base directory not found: {resolved}")
 
-        matched = find_database_by_path(resolved)
+        def _ensure_registered(target_dir: Path, explicit_name: str | None) -> str | None:
+            existing = find_database_by_path(target_dir, config_dir=config_dir)
+            if existing is not None:
+                set_active_database(existing.name, config_dir=config_dir)
+                return existing.name
+            if explicit_name is not None:
+                set_active_database(explicit_name, config_dir=config_dir)
+                return explicit_name
+            if request.auto_register:
+                current_list = list_databases(config_dir=config_dir)
+                taken = {item["name"] for item in current_list["databases"]}
+                slug = suggest_database_name(target_dir, taken)
+                register_database(
+                    slug,
+                    target_dir,
+                    set_active=True,
+                    initialize=False,
+                    config_dir=config_dir,
+                )
+                return slug
+            return None
+
         if resolved == root:
-            if matched is not None:
-                set_active_database(matched.name)
+            if request.create_if_missing:
+                try:
+                    ensure_workspace(resolved)
+                except (WorkspaceNotInitializedError, OSError) as error:
+                    raise HTTPException(status_code=409, detail=str(error)) from None
+            active_name = _ensure_registered(resolved, target_name)
+            try:
+                settings_store.set_last_workspace(str(resolved))
+            except Exception:
+                pass
             return {
                 "status": "unchanged",
                 "requires_restart": False,
-                "active": matched.name if matched else target_name,
+                "active": active_name,
                 "path": str(root),
                 "wiki_page_count": reader.page_count(),
             }
@@ -1218,10 +1239,7 @@ def create_app(
             model_catalog = ModelCatalogService(settings_store=settings_store)
             environment = EnvironmentSettingsService(root)
 
-        if matched is not None:
-            set_active_database(matched.name)
-        elif target_name is not None:
-            set_active_database(target_name)
+        active_name = _ensure_registered(resolved, target_name)
         try:
             settings_store.set_last_workspace(str(resolved))
         except Exception:
@@ -1229,7 +1247,7 @@ def create_app(
         return {
             "status": "switched",
             "requires_restart": False,
-            "active": matched.name if matched else target_name,
+            "active": active_name,
             "path": str(root),
             "wiki_page_count": reader.page_count(),
         }

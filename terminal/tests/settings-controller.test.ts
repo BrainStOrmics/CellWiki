@@ -56,7 +56,7 @@ describe("/settings", () => {
     expect(output).toContain("research: unpaywall_email=(unset)");
     expect(output).toContain("api key: configured (sk-...abcd, env)");
     expect(output).toContain(
-      "edit with /settings [--workspace] <key> <value>, /settings --workspace reset <key>, or /settings test-converter; editable: log_level, app_language, agent_context_max_tokens, auto_accept_pending_diffs, agent_memory_enabled, ui_theme, ui_editor, enable_external_research, vlm_model, converters.pdf2md.enabled",
+      "edit with /settings [--kb] <key> <value>, /settings --kb reset <key>, or /settings test-converter; editable: log_level, app_language, agent_context_max_tokens, auto_accept_pending_diffs, agent_memory_enabled, ui_theme, ui_editor, enable_external_research, vlm_model, converters.pdf2md.enabled",
     );
     expect(output).not.toContain("sk-real");
     expect(controller.state.settings).toMatchObject({ openai_model: "gpt-5" });
@@ -303,7 +303,7 @@ describe("/settings", () => {
     expect(output).toContain("updated vlm_model = openai/gpt-4o");
     expect(output).toContain("updated vlm_model = none");
     expect(output).toContain(
-      "updated enable_external_research = true (workspace)",
+      "updated enable_external_research = true (knowledge base)",
     );
   });
 

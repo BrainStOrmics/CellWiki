@@ -83,12 +83,16 @@ def main() -> None:
         legacy_roots=[paths.project_root],
     )
     bootstrap_store.ensure_migrated()
+    from cellwiki.services.kb_registry import active_database
+
     saved_ws = bootstrap_store.read_state().last_workspace
-    active_workspace = (
-        Path(saved_ws).expanduser().resolve()
-        if saved_ws and Path(saved_ws).expanduser().exists()
-        else paths.project_root
-    )
+    active_kb = active_database()
+    if saved_ws and Path(saved_ws).expanduser().is_dir():
+        active_workspace = Path(saved_ws).expanduser().resolve()
+    elif active_kb is not None and active_kb.path.is_dir():
+        active_workspace = active_kb.path
+    else:
+        active_workspace = paths.project_root
     from cellwiki.services.workspace import ensure_workspace
 
     ensure_workspace(active_workspace)

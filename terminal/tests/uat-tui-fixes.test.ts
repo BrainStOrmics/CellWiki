@@ -144,7 +144,7 @@ describe("UAT TUI regression fixes", () => {
     const ctrl = new TuiController("/tmp/ws", { clientFactory: async () => client });
     await ctrl.connect();
     await ctrl.submit("/open wiki/missing.md");
-    expect(ctrl.state.transcript.at(-1)?.text).toBe("workspace file not found: wiki/missing.md");
+    expect(ctrl.state.transcript.at(-1)?.text).toBe("knowledge base file not found: wiki/missing.md");
   });
 
   it("hides internal thread_workspace_edits from visibleThreads and filterThreads", () => {

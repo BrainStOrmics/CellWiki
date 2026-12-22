@@ -286,3 +286,52 @@ def test_api_kb_switch_rebinds_settings_store_and_blocks_waiting_job(
             # Clean up runtime DB between iterations so the next status is tested independently.
             for db_file in (kb_a / "data" / "runtime").glob("cellwiki.db*"):
                 db_file.unlink(missing_ok=True)
+
+
+def test_kb_registry_follows_config_dir_and_syncs_state_on_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from cellwiki.services.kb_registry import registry_path
+    from cellwiki.services.settings_store import SettingsStore
+
+    cfg_dir = tmp_path / "isolated_cfg"
+    monkeypatch.delenv("CELLWIKI_KB_REGISTRY", raising=False)
+    monkeypatch.setenv("CELLWIKI_CONFIG_DIR", str(cfg_dir))
+    monkeypatch.delenv("CELLWIKI_KB", raising=False)
+    monkeypatch.delenv("PROJECT_ROOT", raising=False)
+
+    assert registry_path() == (cfg_dir / "databases.json").resolve()
+
+    kb_a = tmp_path / "kb_alpha"
+    kb_b = tmp_path / "中文知识库 01"
+    _make_v3_kb(kb_a, extra_page_id="cell_alpha", extra_marker="MA1")
+    _make_v3_kb(kb_b, extra_page_id="cell_beta", extra_marker="MB1")
+
+    register_database("kb_alpha", kb_a, set_active=True)
+    assert SettingsStore(config_dir=cfg_dir).read_state().last_workspace == str(kb_a.resolve())
+
+    # Switching via /api/kbs/switch with non-ASCII path + register derives a valid unique slug
+    app = create_app(kb_a, config_dir=cfg_dir)
+    with TestClient(app) as client:
+        sw = client.post(
+            "/api/kbs/switch",
+            json={"path": str(kb_b), "create_if_missing": True, "auto_register": True},
+        )
+        assert sw.status_code == 200
+        body = sw.json()
+        assert body["status"] == "switched"
+        assert body["active"] is not None
+        assert SettingsStore(config_dir=cfg_dir).read_state().last_workspace == str(kb_b.resolve())
+
+        listed = client.get("/api/kbs").json()
+        assert Path(listed["registry_path"]) == (cfg_dir / "databases.json").resolve()
+        assert any(Path(d["path"]) == kb_b.resolve() and d["is_current"] for d in listed["databases"])
+
+        # Removing from list deletes registry entry only, keeping files on disk
+        rm = client.delete(f"/api/kbs/{body['active']}")
+        assert rm.status_code == 200
+        assert kb_b.is_dir()
+
+    # Booting create_app() with no project_root opens the synced lastWorkspace
+    client2 = TestClient(create_app(config_dir=cfg_dir))
+    assert client2.get("/api/workspace").json()["path"] == str(kb_b.resolve())
