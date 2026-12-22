@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from cellwiki.api.app import create_app
 from cellwiki.domain.runs import AgentEventType, AgentRun, AgentRunStatus
 from cellwiki.services.agent_runtime import AgentRuntimeManager, RuntimeSignal
 from cellwiki.services.runtime_store import RuntimeStore
+from cellwiki.services.settings_store import SettingsStore
 from cellwiki.services.workspace import (
     AGENT_GIT_IDENTITY_EMAIL,
     AGENT_GIT_IDENTITY_NAME,
@@ -21,6 +23,7 @@ from cellwiki.services.workspace import (
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "build" / "e2e-project"
+E2E_CONFIG = ROOT / "build" / "e2e-config"
 FIXTURE_THREAD_ID = "thread_e2e_history"
 FIXTURE_RUN_ID = "run_e2e_history"
 
@@ -95,9 +98,19 @@ Activation state must be considered before interpreting a single marker.
     )
     # 无独立 source registry：fixture 源文件直接写入即可
     seed_agent_history()
-    # Reset only the generated fixture settings so repeated local runs always
-    # exercise the documented default-Chinese then switch-to-English flow.
-    (PROJECT / ".env").write_text("APP_LANGUAGE=zh-CN\n", encoding="utf-8")
+    # Reset only the generated fixture settings in an isolated config dir so
+    # repeated runs start in Chinese without an env override blocking UI changes.
+    shutil.rmtree(E2E_CONFIG, ignore_errors=True)
+    E2E_CONFIG.mkdir(parents=True, exist_ok=True)
+    (PROJECT / ".env").unlink(missing_ok=True)
+    os.environ.pop("APP_LANGUAGE", None)
+    os.environ["CELLWIKI_CONFIG_DIR"] = str(E2E_CONFIG)
+    SettingsStore(
+        workspace_root=PROJECT,
+        config_dir=E2E_CONFIG,
+        prefer_system_store=False,
+        legacy_roots=[],
+    ).update_settings({"app_language": "zh-CN", "ui_theme": "auto"}, scope="global")
     _commit_seed_state()
 
 
@@ -218,11 +231,10 @@ if __name__ == "__main__":
     seed_project()
     # Tests bind only loopback and use the development no-token adapter. Packaged
     # security is covered separately by Product API and sidecar smoke tests.
-    os.environ.setdefault("APP_LANGUAGE", "zh-CN")
     port = int(os.environ.get("CELLWIKI_E2E_API_PORT", "18000"))
     runtime = AgentRuntimeManager(PROJECT, adapter=E2ELiveAgentAdapter())
     uvicorn.run(
-        create_app(PROJECT, agent_runtime=runtime),
+        create_app(PROJECT, config_dir=E2E_CONFIG, agent_runtime=runtime),
         host="127.0.0.1",
         port=port,
         log_level="warning",

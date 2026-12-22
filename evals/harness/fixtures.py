@@ -542,21 +542,43 @@ def prepare_workspace(
     raise ValueError(f"Unknown eval fixture: {fixture_name!r}")
 
 
+def _make_tree_writable(target: Path) -> None:
+    """Ensure owner read/write (and execute on dirs) before rmtree on POSIX/Windows."""
+    try:
+        os.chmod(target, stat.S_IRWXU)
+    except OSError:
+        pass
+    for dirpath, dirnames, filenames in os.walk(target):
+        for dirname in dirnames:
+            try:
+                os.chmod(os.path.join(dirpath, dirname), stat.S_IRWXU)
+            except OSError:
+                pass
+        for filename in filenames:
+            try:
+                os.chmod(os.path.join(dirpath, filename), stat.S_IRUSR | stat.S_IWUSR)
+            except OSError:
+                pass
+
+
 def _on_rm_error(func: Any, path: str, exc_info: Any) -> None:
     try:
-        os.chmod(path, stat.S_IWRITE)
-        func(path)
+        is_dir = os.path.isdir(path)
+        os.chmod(path, stat.S_IRWXU if is_dir else (stat.S_IRUSR | stat.S_IWUSR))
+        if func in (os.unlink, os.remove, os.rmdir):
+            func(path)
     except OSError:
         pass
 
 
 def cleanup_workspace(path: Path) -> None:
-    """Best-effort Windows-safe directory cleanup for temp eval workspaces."""
+    """Best-effort cross-platform directory cleanup for temp eval workspaces."""
     target = Path(path)
     if not target.exists():
         return
     for attempt in range(3):
         try:
+            _make_tree_writable(target)
             shutil.rmtree(target, onerror=_on_rm_error)
             if not target.exists():
                 return

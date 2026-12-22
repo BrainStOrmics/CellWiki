@@ -54,6 +54,8 @@ test("three-pane workspace, grounded search, and language settings remain usable
   const themeToggle = page.getByRole("button", { name: /切换到深色模式|Switch to dark mode/ });
   await themeToggle.click();
   await expect.poll(() => page.locator("html").getAttribute("data-theme")).toBe("dark");
+  await page.getByRole("button", { name: /切换到浅色模式|Switch to light mode/ }).click();
+  await expect.poll(() => page.locator("html").getAttribute("data-theme")).toBe("light");
 
   await page.keyboard.press("Control+K");
   await expect(page.getByRole("dialog")).toBeVisible();

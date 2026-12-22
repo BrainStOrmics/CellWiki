@@ -1760,13 +1760,23 @@ def _wait_for_segment_finish(manager: AgentRuntimeManager, run_id: str) -> None:
     """等这一段真正收尾，而不只是等状态与 pending diff 落库。
 
     两者都写在 ``_forced_lint_audit`` **之前**，而后者还要 ``git add`` + ``commit``
-    审计快照。测试紧接着自己动 git 就会撞上还没释放的 ``index.lock``（Windows 上实测
-    约 1/3 概率）。``_finish_run_segment`` 在审计之后才清串行门，所以门空了就意味着本
-    段写侧的 git 已经结束（其后那次发布只读 ``git log``/``show``，不取 index 锁）。
+    审计快照。``_finish_run_segment`` 先清 ``_running_run_id``，再在 ``_finalize_lock``
+    内执行 ``_publish_segment_unit_locked``，最后才清 ``_run_settings_snapshots``。
+    等三者都收口，测试紧接着动 git 才不会撞上未释放的 ``index.lock``。
     """
+    suspended_statuses = {
+        AgentRunStatus.WAITING_CONFIRMATION,
+        AgentRunStatus.WAITING_JOB,
+    }
+    index_lock = manager.project_root / ".git" / "index.lock"
     for _ in range(int(WAIT_TIMEOUT / 0.02)):
-        if manager._running_run_id is None:
-            return
+        if manager._running_run_id is None and not index_lock.exists():
+            run = manager.store.get_run(run_id)
+            is_suspended = run is not None and run.status in suspended_statuses
+            if is_suspended or run_id not in manager._run_settings_snapshots:
+                with manager._finalize_lock:
+                    if not index_lock.exists():
+                        return
         time.sleep(0.02)
     raise AssertionError(f"run {run_id} never released the serial gate")
 

@@ -978,6 +978,7 @@ def test_settings_put_converter_research_and_test_converter_endpoints(tmp_path: 
 
     fake_py = tmp_path / "py_bin.exe"
     fake_py.write_text("#!/bin/sh\n", encoding="utf-8")
+    fake_py.chmod(0o755)
     fake_pipe = tmp_path / "pipeline.py"
     fake_pipe.write_text("# pipeline\n", encoding="utf-8")
     fake_retry = tmp_path / "retry_failures.py"
