@@ -2583,7 +2583,7 @@ class RuntimeStore:
             self._scrub_retired_payload_fields(connection)
 
     def _ensure_memory_schema(self, connection: sqlite3.Connection) -> None:
-        """Workspace-memory candidate queue and active-entry index (ADR-0016).
+        """Workspace-memory candidate queue and active-entry index.
 
         Tables are created by the executescript above for fresh databases; this
         guard keeps older runtime databases usable by adding the tables and any

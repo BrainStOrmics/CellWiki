@@ -1536,7 +1536,7 @@ class AgentRuntimeManager:
         self._naming = UnitNamingService(
             self.project_root, self.store, self._model_catalog
         )
-        # 工作区记忆（ADR-0016）：候选队列与成型文件共用同一 store；提取服务在
+        # 工作区记忆：候选队列与成型文件共用同一 store；提取服务在
         # run 终态后按信号门 + 去抖窗口排期，失败只记日志，不影响 run 收尾。
         self._memory_store = WorkspaceMemoryStore(self.project_root, self.store.path)
         # Phase 2：单写方合并。候选由提取服务落库后经回调触发，绝不与提取并发写文件。
@@ -2234,7 +2234,7 @@ class AgentRuntimeManager:
                 )
             return None
 
-    # ---- 命名（展示性元数据；见 ADR-0007 决策 2 的 2026-09-22 修订说明）----
+    # ---- 命名（展示性元数据）----
     def name_pending_diff(self, diff_id: str) -> PendingDiff:
         """Synchronously regenerate one unit's title + summary (panel action)."""
         self._naming.name_pending_diff(diff_id, source="manual_regen")
@@ -2757,7 +2757,7 @@ class AgentRuntimeManager:
         records = self.store.list_model_messages(run.thread_id)
         # 压缩判定已改由图内中间件在每次模型调用前完成（2026-09-22 对齐工作）：
         # runtime 只保留 bootstrap、消息追加与渲染。provider-native 仍在这里发
-        # 一次预测性 started——服务端不提供“开始压缩”回调，事件语义见 ADR-0014。
+        # 一次预测性 started——服务端不提供“开始压缩”回调。
         if policy.provider_native_compaction and records:
             estimated_tokens = estimate_transcript_tokens(records)
             measured_tokens = self.store.last_prompt_tokens(run.thread_id)
@@ -2823,7 +2823,7 @@ class AgentRuntimeManager:
         return render_model_messages(self.store.list_model_messages(run.thread_id)), prompt_context
 
     def _memory_summary_for_thread(self, run: AgentRun) -> str:
-        """Injected memory summary, pinned to the first run of a thread (ADR-0016).
+        """Injected memory summary, pinned to the first run of a thread.
 
         摘要只在"新线程第一次 run"注入并随该线程的 ``run_context`` 一起持久化；
         同线程后续 run 复用已写入的快照——这样记忆库可以频繁更新而不改变活跃
@@ -2851,7 +2851,7 @@ class AgentRuntimeManager:
     def _memory_model_spec_for_run(self, run_id: str) -> ResolvedModelSpec | None:
         """Resolve the model that produced one run, for the memory pipeline.
 
-        记忆的提取与合并复用该 run 的模型（ADR-0016 的"复用当前模型"）；
+        记忆的提取与合并复用该 run 的模型；
         供应商被删除/禁用等结构性错误由调用方回落默认模型，不影响 run。
         """
 
@@ -3287,7 +3287,7 @@ class AgentRuntimeManager:
             self._track_round_tool_result(run_id, thread_id, message, content)
 
     def _notify_memory_settled(self, run_id: str) -> None:
-        """Offer a settled run to the memory pipeline (ADR-0016, best effort).
+        """Offer a settled run to the memory pipeline (best effort).
 
         只在终态调用；记忆关闭时服务自身直接返回。任何失败都不得影响 run 收尾。
         """

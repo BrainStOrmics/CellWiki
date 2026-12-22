@@ -1,4 +1,4 @@
-"""Workspace-memory extraction tests (ADR-0016, slice 2)."""
+"""Workspace-memory extraction tests."""
 
 from __future__ import annotations
 

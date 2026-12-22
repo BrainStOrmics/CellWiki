@@ -294,7 +294,7 @@ class AnswerQuestionRequest(BaseModel):
 
 
 class MemoryUpdateRequest(BaseModel):
-    """Panel edit of one memory body (ADR-0016): writes through the store."""
+    """Panel edit of one memory body: writes through the store."""
 
     body: str = Field(max_length=20_000)
     reenable_auto_update: bool = False
@@ -700,7 +700,7 @@ def create_app(
             )
         return result
 
-    # ==================== 工作区记忆（ADR-0016）====================
+    # ==================== 工作区记忆 ====================
     def _memory_store() -> WorkspaceMemoryStore:
         """Memory artifacts of the current workspace, sharing the runtime DB."""
         from cellwiki.services.runtime_store import RuntimeStore

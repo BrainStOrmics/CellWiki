@@ -425,7 +425,7 @@ const zh = {
   "settings.agentMemory": "受治理长期记忆",
   "settings.externalResearch": "外部研究候选",
   "settings.memoryBudget": "记忆召回 token 上限",
-  // ---- 工作区记忆（ADR-0016）----
+  // ---- 工作区记忆 ----
   "settings.providerModelWindowFallbackHint": "未填写模型输入窗口时将按 256K 兜底（压缩阈值约 229K）运行；如服务商实际窗口更小或更大，建议显式填写（如 128000 或 512000）。",
   "memory.title": "工作区记忆",
   "memory.enabled": "启用工作区记忆",
@@ -1041,7 +1041,7 @@ const en: Record<MessageKey, string> = {
   "settings.agentMemory": "Governed long-term memory",
   "settings.externalResearch": "External research candidates",
   "settings.memoryBudget": "Memory recall token budget",
-  // ---- Workspace memory (ADR-0016) ----
+  // ---- Workspace memory ----
   "settings.providerModelWindowFallbackHint": "Leaving the input window blank falls back to 256K (compacts at ~229K). Enter the provider's actual window if smaller or larger (e.g. 128000 or 512000).",
   "memory.title": "Workspace memory",
   "memory.enabled": "Enable workspace memory",

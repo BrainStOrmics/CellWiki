@@ -1,7 +1,7 @@
 """Workspace-memory safety tests: isolation, injection, deletion, edit priority.
 
 These are the four safety checks the accepted plan requires, plus a deterministic
-pairing assertion for the pinned summary (ADR-0016 slice 7). All of them run
+pairing assertion for the pinned summary. All of them run
 without a real model: extraction/merge are driven through injected completers.
 """
 

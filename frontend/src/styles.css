@@ -2483,7 +2483,7 @@ select:focus-visible {
 
 
 
-/* ---- 工作区记忆面板 (ADR-0016) ---- */
+/* ---- 工作区记忆面板 ---- */
 .memory-panel { display: flex; flex-direction: column; gap: 14px; }
 .memory-section-title { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--text); }
 .memory-refresh { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid var(--border-soft); border-radius: var(--radius-m); background: transparent; color: var(--muted); cursor: pointer; }

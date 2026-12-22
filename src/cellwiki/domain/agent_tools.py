@@ -56,7 +56,7 @@ CANONICAL_TOOL_ORDER: tuple[str, ...] = tuple(spec.name for spec in AGENT_TOOL_S
 # 提示词里逐字列出的工具名清单（逗号分隔，规范顺序）。
 AGENT_TOOL_NAMES_TEXT: str = ", ".join(CANONICAL_TOOL_ORDER)
 
-# 记忆工具（ADR-0016）：只在 `AGENT_MEMORY_ENABLED=true` 时注册并进入稳定前缀。
+# 记忆工具：只在 `AGENT_MEMORY_ENABLED=true` 时注册并进入稳定前缀。
 # 关闭时工具面与提示词逐字不变，满足"关闭开关时请求形状与当前实现一致"。
 MEMORY_TOOL_SPECS: tuple[AgentToolSpec, ...] = (
     AgentToolSpec("add_ad_hoc_note", "Memory"),

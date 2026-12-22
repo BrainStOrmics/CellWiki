@@ -39,7 +39,7 @@ ANSWER_EXCERPT_MAX_CHARS = 1200
 # 兼容思考型模型（Responses API 等）的一次性短 JSON 命名调用。
 REQUEST_TIMEOUT_SECONDS = 45.0
 
-# run 收口（ADR-0007 决策 14）以这个前缀代为提交，它描述不了内容本身。
+# run 收口以这个前缀代为提交，它描述不了内容本身。
 _AUTO_VERSION_PREFIX = "wip(agent):"
 
 _INSTRUCTIONS = (

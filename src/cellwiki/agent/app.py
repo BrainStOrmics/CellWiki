@@ -555,7 +555,7 @@ class _CellWikiToolBoundaryMiddleware(AgentMiddleware):
         事件都不受影响。
 
         含 provider-native compaction item 的消息整条跳过：opaque item 是
-        ADR-0014 决策 7 允许跨 run 重放的例外，压平会把它丢掉。
+        允许跨 run 重放的例外，压平会把它丢掉。
 
         ``name`` 一并清空：图内消息带协调器名（``cellwiki-agent``），重建形状
         没有；Responses 序列化会显式丢弃该字段（不影响 wire），但请求指纹用

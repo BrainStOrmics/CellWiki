@@ -1,4 +1,4 @@
-"""Memory summary injection tests (ADR-0016, slice 4)."""
+"""Memory summary injection tests."""
 
 from __future__ import annotations
 

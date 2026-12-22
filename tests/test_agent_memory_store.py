@@ -1,4 +1,4 @@
-"""Workspace-memory storage contract tests (ADR-0016, slice 1)."""
+"""Workspace-memory storage contract tests."""
 
 from __future__ import annotations
 

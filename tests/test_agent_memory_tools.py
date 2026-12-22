@@ -1,4 +1,4 @@
-"""Memory tool-surface and tool behaviour tests (ADR-0016, slice 5)."""
+"""Memory tool-surface and tool behaviour tests."""
 
 from __future__ import annotations
 
