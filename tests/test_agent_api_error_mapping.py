@@ -387,3 +387,97 @@ def test_live_event_types_are_preserved():
 
     assert {"review_required", "changeset_ready", "verification"} <= values
     assert "task_confirmation_required" in values
+
+
+# ---- UX-01：无可用模型/Key 不得产生僵尸 running 锁死整个知识库 ----
+
+
+def test_start_run_without_provider_or_api_key_returns_422_without_locking_kb(
+    tmp_path: Path, monkeypatch
+):
+    from cellwiki.services.workspace import ensure_workspace
+
+    ensure_workspace(tmp_path)
+    config_dir = tmp_path / "cfg"
+    config_dir.mkdir()
+    monkeypatch.setenv("CELLWIKI_CONFIG_DIR", str(config_dir))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(settings, "openai_api_key", "")
+
+    with TestClient(create_app(tmp_path, config_dir=config_dir)) as client:
+        response = client.post("/api/agent/runs", json={"message": "hello"})
+        assert response.status_code == 422, response.text
+        assert "model" in response.json()["detail"].lower() or "api_key" in response.json()["detail"].lower()
+        assert client.get("/api/agent/runs").json() == []
+
+
+def test_adapter_build_failure_transitions_run_to_failed_and_releases_gate(tmp_path: Path):
+    """_ensure_adapter_for_run 抛异常时必须转 FAILED 并释放串行门禁。"""
+    from cellwiki.services.workspace import ensure_workspace
+
+    ensure_workspace(tmp_path)
+    calls = {"count": 0}
+    fallback_adapter = _ScriptedAdapter()
+
+    def flaky_builder(_spec):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise RuntimeError("OPENAI_API_KEY is required to run CewiPilot")
+        return fallback_adapter
+
+    manager = AgentRuntimeManager(tmp_path)
+    manager._build_agent = flaky_builder
+    try:
+        client = TestClient(create_app(tmp_path, agent_runtime=manager))
+        first = client.post("/api/agent/runs", json={"message": "first"})
+        assert first.status_code == 202, first.text
+        first_run = _wait_for_run(client, first.json()["run_id"], {AgentRunStatus.FAILED})
+        assert first_run["status"] == "failed"
+
+        second = client.post("/api/agent/runs", json={"message": "second"})
+        assert second.status_code == 202, second.text
+        second_run = _wait_for_run(client, second.json()["run_id"], {AgentRunStatus.SUCCEEDED})
+        assert second_run["status"] == "succeeded"
+    finally:
+        manager.close()
+
+
+def test_exception_during_cancelling_finalizes_instead_of_sticking(tmp_path: Path):
+    """用户点停止进入 CANCELLING 后若上游抛错（未触发看门狗强断），不得永久卡死在 cancelling。"""
+    from threading import Event
+
+    from cellwiki.services.workspace import ensure_workspace
+
+    ensure_workspace(tmp_path)
+    started_evt = Event()
+    fail_evt = Event()
+
+    class _FailOnCancelAdapter:
+        def execute(self, *, thread_id: str, message, context):
+            started_evt.set()
+            fail_evt.wait(timeout=5)
+            raise RuntimeError("Error code: 400 - Bad Request")
+
+        def close(self) -> None:
+            return None
+
+    manager = AgentRuntimeManager(tmp_path, adapter=_FailOnCancelAdapter())
+    try:
+        client = TestClient(create_app(tmp_path, agent_runtime=manager))
+        started = client.post("/api/agent/runs", json={"message": "stop me"})
+        assert started.status_code == 202, started.text
+        run_id = started.json()["run_id"]
+        assert started_evt.wait(timeout=5)
+
+        cancelled = client.post(f"/api/agent/runs/{run_id}/cancel")
+        assert cancelled.status_code == 202, cancelled.text
+        assert cancelled.json()["status"] == "cancelling"
+
+        fail_evt.set()
+        settled = _wait_for_run(
+            client, run_id, {AgentRunStatus.UNFINISHED, AgentRunStatus.CANCELLED}
+        )
+        assert settled["status"] in {"unfinished", "cancelled"}
+    finally:
+        fail_evt.set()
+        manager.close()

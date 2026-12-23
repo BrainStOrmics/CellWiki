@@ -13,6 +13,7 @@ import {
   FlaskConical,
   Languages,
   LoaderCircle,
+  Palette,
   RotateCcw,
   Save,
   Server,
@@ -41,7 +42,7 @@ import type {
   VlmModelRef,
 } from "../types";
 
-type SettingsSection = "model" | "literature" | "interface" | "runtime" | "workspace" | "memory";
+export type SettingsSection = "model" | "literature" | "interface" | "runtime" | "workspace" | "memory";
 
 type SettingsDraft = {
   log_level: AppSettings["log_level"];
@@ -209,19 +210,22 @@ function kbDraftFromSettings(settings: AppSettings): KbOverrideDraft {
 export function SettingsView({
   onClose,
   onWorkspaceSwitched,
+  initialSection = "model",
 }: {
   onClose: () => void;
   onWorkspaceSwitched?: () => void;
+  initialSection?: SettingsSection;
 }) {
   const { setLanguage, t } = useI18n();
   const queryClient = useQueryClient();
   const setThemeOverride = useUiStore((state) => state.setThemeOverride);
   const clearThemeOverride = useUiStore((state) => state.clearThemeOverride);
-  const [section, setSection] = useState<SettingsSection>("model");
+  const [section, setSection] = useState<SettingsSection>(initialSection);
   const [stored, setStored] = useState<AppSettings>();
   const [draft, setDraft] = useState<SettingsDraft>(emptyDraft);
   const [kbDraft, setKbDraft] = useState<KbOverrideDraft>(emptyKbDraft);
   const [kbDirtyKeys, setKbDirtyKeys] = useState<Set<keyof KbOverrideDraft>>(new Set());
+  const [pendingKbSwitchKey, setPendingKbSwitchKey] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<ModelProviderCatalog>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -246,6 +250,19 @@ export function SettingsView({
     : [200000, 400000, 512000, 1000000];
   const globalContextIndex = Math.max(0, contextPresets.indexOf(draft.agent_context_max_tokens));
   const kbContextIndex = Math.max(0, contextPresets.indexOf(kbDraft.agent_context_max_tokens));
+  const globalDirty = stored !== undefined
+    && JSON.stringify(draft) !== JSON.stringify(globalDraftFromSettings(stored));
+
+  useEffect(() => {
+    setSection(initialSection);
+    setNotice(undefined);
+  }, [initialSection]);
+
+  function selectSection(next: SettingsSection) {
+    setSection(next);
+    setNotice(undefined);
+    setPendingKbSwitchKey(null);
+  }
 
   async function loadSettings() {
     setLoading(true);
@@ -364,12 +381,16 @@ export function SettingsView({
       if (!response.ok || !payload) throw new Error(payload?.detail ?? t("settings.saveError"));
       const nextLang = payload.app_language;
       const tr = (key: Parameters<typeof t>[0]) => translate(nextLang, key);
+      const keepGlobalDraft = body.scope === "workspace" && globalDirty;
       setStored(payload);
-      setDraft(globalDraftFromSettings(payload));
+      if (!keepGlobalDraft) {
+        setDraft(globalDraftFromSettings(payload));
+        setLanguage(nextLang);
+        applyThemeToUi(payload.ui_theme);
+      }
       setKbDraft(kbDraftFromSettings(payload));
       setKbDirtyKeys(new Set());
-      setLanguage(nextLang);
-      applyThemeToUi(payload.ui_theme);
+      setPendingKbSwitchKey(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["settings"] }),
         queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
@@ -504,6 +525,13 @@ export function SettingsView({
   }
 
   async function performKbSwitch(requestBody: Record<string, unknown>, fallbackLabel: string) {
+    const switchKey = JSON.stringify(requestBody);
+    if (globalDirty && pendingKbSwitchKey !== switchKey) {
+      setPendingKbSwitchKey(switchKey);
+      setNotice({ kind: "error", text: t("settings.unsavedGlobalBeforeKbSwitch") });
+      return;
+    }
+    setPendingKbSwitchKey(null);
     setNotice(undefined);
     const response = await productFetch("/api/kbs/switch", {
       method: "POST",
@@ -707,22 +735,22 @@ export function SettingsView({
           <h1>{t("settings.title")}</h1>
         </div>
         <nav>
-          <button className={section === "model" ? "active" : ""} onClick={() => setSection("model")}>
+          <button className={section === "model" ? "active" : ""} onClick={() => selectSection("model")}>
             <Bot size={15} /><span><b>{t("settings.model")}</b></span>
           </button>
-          <button data-testid="settings-literature-nav" className={section === "literature" ? "active" : ""} onClick={() => setSection("literature")}>
+          <button data-testid="settings-literature-nav" className={section === "literature" ? "active" : ""} onClick={() => selectSection("literature")}>
             <BookOpen size={15} /><span><b>{t("settings.literature")}</b></span>
           </button>
-          <button className={section === "interface" ? "active" : ""} onClick={() => setSection("interface")}>
+          <button className={section === "interface" ? "active" : ""} onClick={() => selectSection("interface")}>
             <Languages size={15} /><span><b>{t("settings.interface")}</b></span>
           </button>
-          <button className={section === "runtime" ? "active" : ""} onClick={() => setSection("runtime")}>
+          <button className={section === "runtime" ? "active" : ""} onClick={() => selectSection("runtime")}>
             <Activity size={15} /><span><b>{t("settings.runtime")}</b></span>
           </button>
-          <button data-testid="settings-workspace-nav" className={section === "workspace" ? "active" : ""} onClick={() => setSection("workspace")}>
+          <button data-testid="settings-workspace-nav" className={section === "workspace" ? "active" : ""} onClick={() => selectSection("workspace")}>
             <FolderOpen size={15} /><span><b>{t("settings.workspace")}</b></span>
           </button>
-          <button data-testid="settings-memory-nav" className={section === "memory" ? "active" : ""} onClick={() => setSection("memory")}>
+          <button data-testid="settings-memory-nav" className={section === "memory" ? "active" : ""} onClick={() => selectSection("memory")}>
             <BrainCircuit size={15} /><span><b>{t("memory.title")}</b></span>
           </button>
         </nav>
@@ -1356,7 +1384,7 @@ export function SettingsView({
               </div>
             </section>
             <section className="settings-card">
-              <div className="settings-card-title"><Languages size={16} /><div><h3>{t("settings.themeTitle")}</h3></div></div>
+              <div className="settings-card-title"><Palette size={16} /><div><h3>{t("settings.themeTitle")}</h3></div></div>
               <label className="settings-field">
                 <select aria-label={t("settings.themeTitle")} value={draft.ui_theme} onChange={(event) => updateDraft({ ui_theme: event.target.value })}>
                   <option value="auto">{t("settings.themeAuto")}</option>
@@ -1434,11 +1462,17 @@ export function SettingsView({
               </div>
               <label className="settings-field"><span>{t("settings.logLevel")}</span><select value={draft.log_level} onChange={(event) => updateDraft({ log_level: event.target.value as AppSettings["log_level"] })}>{["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"].map((level) => <option key={level}>{level}</option>)}</select></label>
             </section>
-            <section className="settings-card runtime-actions">
-              <button onClick={() => void restartBackend().then(setRuntime).catch((error) => setNotice({ kind: "error", text: String(error) }))}><RotateCcw size={14} />{t("settings.restartBackend")}</button>
-              <button onClick={() => void openLogsDirectory().catch((error) => setNotice({ kind: "error", text: String(error) }))}><FolderOpen size={14} />{t("settings.openLogs")}</button>
-              <small>{runtime.logsDir}</small>
-            </section>
+            {isDesktopRuntime ? (
+              <section className="settings-card runtime-actions">
+                <button onClick={() => void restartBackend().then(setRuntime).catch((error) => setNotice({ kind: "error", text: String(error) }))}><RotateCcw size={14} />{t("settings.restartBackend")}</button>
+                <button onClick={() => void openLogsDirectory().catch((error) => setNotice({ kind: "error", text: String(error) }))}><FolderOpen size={14} />{t("settings.openLogs")}</button>
+                {runtime.logsDir && <small>{runtime.logsDir}</small>}
+              </section>
+            ) : (
+              <section className="settings-card">
+                <p className="context-window-hint">{t("settings.runtimeWebHint")}</p>
+              </section>
+            )}
           </div>
         )}
       </div>

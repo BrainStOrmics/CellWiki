@@ -88,9 +88,9 @@ describe("AgentRunDiagnostics", () => {
 
     fireEvent.click(container.querySelector(".agent-run-summary") as HTMLElement);
     expect((container.querySelector(".agent-run-diagnostics") as HTMLDetailsElement).open).toBe(true);
-    expect(screen.getByRole("columnheader", { name: "Round" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "轮次" })).toBeInTheDocument();
     expect(
-      screen.getByText("3 runs · 3.6K in · 800 out · 1.9K cached · avg hit 53%"),
+      screen.getByText("3 次运行 · 3.6K 输入 · 800 输出 · 1.9K 缓存 · 平均命中 53%"),
     ).toBeInTheDocument();
   });
 
@@ -200,15 +200,15 @@ describe("AgentRunDiagnostics", () => {
     await screen.findByText("gpt-x · 1次模型调用");
 
     const detail = container.querySelector(".agent-run-detail") as HTMLElement;
-    expect(detail.textContent).toContain("12M in · 43.1K out · 11.5M cached (96%)");
-    expect(detail.textContent).toContain("#1 12M in / 43.1K out (732.4s)");
+    expect(detail.textContent).toContain("12M 输入 · 43.1K 输出 · 11.5M 缓存 (96%)");
+    expect(detail.textContent).toContain("#1 12M 输入 / 43.1K 输出 (732.4s)");
 
     const cell = container.querySelector(".agent-run-spans tbody td[title]") as HTMLElement;
     expect(cell.textContent).toBe("443K");
     expect(cell.title).toBe("442656");
 
     const tokensRow = container.querySelector("dd[title]") as HTMLElement;
-    expect(tokensRow.title).toBe("11977052 in · 43072 out · 11451136 cached");
+    expect(tokensRow.title).toBe("11977052 输入 · 43072 输出 · 11451136 缓存");
   });
 
   it("renders each stream segment's own usage", async () => {
@@ -228,9 +228,9 @@ describe("AgentRunDiagnostics", () => {
     await screen.findByText("gpt-x · 2次模型调用");
 
     const detail = container.querySelector(".agent-run-detail")?.textContent ?? "";
-    expect(detail).toContain("Segments");
-    expect(detail).toContain("#1 700 in / 200 out (6s)");
-    expect(detail).toContain("#2 500 in / 140 out (6.5s)");
+    expect(detail).toContain("流段");
+    expect(detail).toContain("#1 700 输入 / 200 输出 (6s)");
+    expect(detail).toContain("#2 500 输入 / 140 输出 (6.5s)");
   });
 
   it("reports the checkpoint carrier and its on-disk size", async () => {
@@ -242,7 +242,7 @@ describe("AgentRunDiagnostics", () => {
     await screen.findByText("gpt-x · 2次模型调用");
 
     const detail = container.querySelector(".agent-run-detail")?.textContent ?? "";
-    expect(detail).toContain("Checkpoint");
+    expect(detail).toContain("检查点");
     expect(detail).toContain("sqlite · 1f1a95b7 · 24 KB");
   });
 
@@ -255,7 +255,7 @@ describe("AgentRunDiagnostics", () => {
     await screen.findByText("gpt-x · 2次模型调用");
 
     expect(container.querySelector(".agent-run-detail")?.textContent ?? "").toContain(
-      "sqlite · none · 512 B",
+      "sqlite · 无 · 512 B",
     );
   });
 
@@ -265,7 +265,7 @@ describe("AgentRunDiagnostics", () => {
     await screen.findByText("gpt-x · 2次模型调用");
 
     const detail = container.querySelector(".agent-run-detail")?.textContent ?? "";
-    expect(detail).not.toContain("Segments");
-    expect(detail).not.toContain("Checkpoint");
+    expect(detail).not.toContain("流段");
+    expect(detail).not.toContain("检查点");
   });
 });

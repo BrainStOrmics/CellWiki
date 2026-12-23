@@ -84,7 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument(
         "--web",
         action="store_true",
-        help="Serve the built React/Sigma.js Web UI alongside the API",
+        help="Serve the built React Web UI alongside the API",
     )
     serve.add_argument(
         "--web-dist",

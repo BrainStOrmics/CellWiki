@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Pencil, Save, X } from "lucide-react";
 import { getText, postJson } from "../../lib/product-api";
 import { apiUrl } from "../../runtime";
@@ -57,23 +57,48 @@ export function WorkspaceFileViewer({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showFullLargeFile, setShowFullLargeFile] = useState(false);
+  const preserveNoticeOnRefreshRef = useRef(false);
+  const initialEditAppliedForPathRef = useRef<string | null>(null);
   const normalizedPath = entry.path.replace(/\\/g, "/");
   const isSystemOwned = SYSTEM_OWNED_FILES.has(normalizedPath);
   const canEdit = /\.(md|txt)$/i.test(normalizedPath) && !isSystemOwned;
 
   useEffect(() => {
-    setContent(null);
-    setEditing(false);
-    setNotice(null);
-    setShowFullLargeFile(false);
+    if (!initialEditing) {
+      initialEditAppliedForPathRef.current = null;
+    } else if (canEdit && content !== null && initialEditAppliedForPathRef.current !== entry.path) {
+      initialEditAppliedForPathRef.current = entry.path;
+      setDraft(content);
+      setConfirmDiscard(false);
+      setEditing(true);
+    }
+  }, [initialEditing, canEdit, content, entry.path]);
+
+  useEffect(() => {
+    const keepNotice = preserveNoticeOnRefreshRef.current;
+    preserveNoticeOnRefreshRef.current = false;
+    setConfirmDiscard(false);
+    if (!keepNotice) {
+      setContent(null);
+      setEditing(false);
+      setNotice(null);
+      setShowFullLargeFile(false);
+    }
     if (entry.type === "pdf" || entry.type === "binary") return;
     let active = true;
     getText(`/api/workspace/file?path=${encodeURIComponent(entry.path)}`)
       .then((loaded) => {
         if (!active) return;
         setContent(loaded);
-        if (initialEditing && canEdit) {
+        if (
+          initialEditing &&
+          canEdit &&
+          !keepNotice &&
+          initialEditAppliedForPathRef.current !== entry.path
+        ) {
+          initialEditAppliedForPathRef.current = entry.path;
           setDraft(loaded);
           setEditing(true);
         }
@@ -85,16 +110,18 @@ export function WorkspaceFileViewer({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry, refreshSignal, initialEditing]);
+  }, [entry.path, entry.type, refreshSignal]);
 
   async function saveEdit() {
     setBusy(true);
     setNotice(null);
+    setConfirmDiscard(false);
     try {
       const result = await postJson<{ pending_diff_id?: string }>("/api/workspace/edit", {
         path: entry.path,
         content: draft,
       });
+      preserveNoticeOnRefreshRef.current = true;
       setEditing(false);
       setContent(draft);
       setNotice(result.pending_diff_id ? `${t("viewer.editSubmitted")} (${result.pending_diff_id})` : t("viewer.editSubmitted"));
@@ -106,6 +133,23 @@ export function WorkspaceFileViewer({
     }
   }
 
+  function exitEditing() {
+    setConfirmDiscard(false);
+    if (initialEditing && onCancelEdit) {
+      onCancelEdit();
+    } else {
+      setEditing(false);
+    }
+  }
+
+  function handleCancelClick() {
+    if (draft !== (content ?? "") && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    exitEditing();
+  }
+
   const fileUrl = apiUrl(`/api/workspace/file?path=${encodeURIComponent(entry.path)}`);
 
   return (
@@ -114,7 +158,7 @@ export function WorkspaceFileViewer({
         <strong>{entry.path}</strong>
         <span className="workspace-viewer-type">{entry.type.toUpperCase()}</span>
         {canEdit && !editing && (
-          <button onClick={() => { setDraft(content ?? ""); setEditing(true); }} title={t("viewer.edit")}>
+          <button onClick={() => { setDraft(content ?? ""); setConfirmDiscard(false); setEditing(true); }} title={t("viewer.edit")}>
             <Pencil size={13} /> {t("viewer.edit")}
           </button>
         )}
@@ -140,12 +184,22 @@ export function WorkspaceFileViewer({
             <textarea
               className="workspace-editor"
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => { setDraft(event.target.value); setConfirmDiscard(false); }}
               rows={18}
             />
             <div className="workspace-editor-actions">
-              <button onClick={() => void saveEdit()} disabled={busy}><Save size={13} /> {busy ? t("viewer.submitting") : t("viewer.saveAndSubmit")}</button>
-              <button onClick={() => { if (initialEditing && onCancelEdit) { onCancelEdit(); } else { setEditing(false); } }}><X size={13} /> {t("viewer.cancel")}</button>
+              {confirmDiscard ? (
+                <>
+                  <span className="inline-confirm-text">{t("viewer.discardConfirm")}</span>
+                  <button className="danger-confirm" onClick={exitEditing}><X size={13} /> {t("viewer.discard")}</button>
+                  <button onClick={() => setConfirmDiscard(false)}>{t("viewer.keepEditing")}</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => void saveEdit()} disabled={busy}><Save size={13} /> {busy ? t("viewer.submitting") : t("viewer.saveAndSubmit")}</button>
+                  <button onClick={handleCancelClick}><X size={13} /> {t("viewer.cancel")}</button>
+                </>
+              )}
             </div>
           </>
         ) : content !== null ? (

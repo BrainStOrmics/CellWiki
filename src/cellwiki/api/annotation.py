@@ -31,7 +31,7 @@ def error_response(request_id: str | None, code: str, status: int) -> JSONRespon
     return JSONResponse(
         status_code=status,
         content={"request_id": request_id, "error": {
-            "code": code, "message": messages[code], "retryable": status >= 500,
+            "code": code, "message": messages[code], "retryable": status >= 500 and code != "SERVICE_DISABLED",
         }},
         headers={"Retry-After": "5"} if code == "KNOWLEDGE_BUSY" else {},
     )

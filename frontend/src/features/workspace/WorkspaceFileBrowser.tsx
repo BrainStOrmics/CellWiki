@@ -101,6 +101,24 @@ export function WorkspaceFileBrowser({ filter = "", selectedPath = null, onOpenF
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ wiki: true });
 
   useEffect(() => {
+    if (!selectedPath) return;
+    const parts = selectedPath.replace(/\\/g, "/").split("/");
+    if (parts.length < 2) return;
+    setExpanded((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (let i = 1; i < parts.length; i += 1) {
+        const ancestor = parts.slice(0, i).join("/");
+        if (!next[ancestor]) {
+          next[ancestor] = true;
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [selectedPath]);
+
+  useEffect(() => {
     getJson<WorkspaceTreeEntry[]>("/api/workspace/tree")
       .then((next) => {
         setError(null);

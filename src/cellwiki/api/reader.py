@@ -89,6 +89,15 @@ class WikiReader:
             )
         return result
 
+    @staticmethod
+    def _clean_snippet_text(text: str) -> str:
+        """Strip Markdown syntax noise for search snippet presentation without emitting HTML."""
+        cleaned = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", r"\2", text)
+        cleaned = re.sub(r"\[\[([^\]]+)\]\]", r"\1", cleaned)
+        cleaned = re.sub(r"(?m)^\s{0,3}(?:#{1,6}|>+|-|\*|\+)\s+", "", cleaned)
+        cleaned = re.sub(r"(\*\*|__|~~|`)", "", cleaned)
+        return re.sub(r"\s+", " ", cleaned).strip()
+
     def search(self, query: str, limit: int = 20) -> list[dict]:
         """全文搜索：在页面内容中查找查询字符串，按匹配次数排序返回匹配页面与上下文摘要。"""
         query = query.strip().lower()
@@ -101,27 +110,32 @@ class WikiReader:
             if query not in haystack:
                 continue
             frontmatter, body = self._split_frontmatter(raw)
-            body_text = body.strip()
-            body_lower = body_text.lower()
+            body_clean = self._clean_snippet_text(body)
+            body_lower = body_clean.lower()
             if query in body_lower:
-                snippet_source = body_text
+                snippet_source = body_clean
                 index = body_lower.index(query)
             else:
                 # Query matched only in frontmatter metadata; strip --- fences for display.
                 clean_raw = re.sub(r"^---\s*\n|\n---\s*(?:\n|$)", "\n", raw).strip()
-                snippet_source = clean_raw
+                snippet_source = self._clean_snippet_text(clean_raw)
                 index = snippet_source.lower().find(query)
                 if index < 0:
                     index = 0
-            # 提取匹配位置周围的上下文作为摘要
-            start = max(0, index - 120)       # 前 120 字符
-            end = min(len(snippet_source), index + len(query) + 180)  # 后 180 字符
+            # 提取匹配位置周围的上下文作为摘要，让命中词居中落在可见前段
+            start = max(0, index - 45)
+            end = min(len(snippet_source), index + len(query) + 120)
+            snippet = snippet_source[start:end].strip()
+            if start > 0:
+                snippet = f"…{snippet}"
+            if end < len(snippet_source):
+                snippet = f"{snippet}…"
             matches.append(
                 (
                     {
                         "page_id": page_id,
                         "score": haystack.count(query),   # 匹配次数作为分数
-                        "snippet": snippet_source[start:end].replace("\n", " ").strip(),
+                        "snippet": snippet,
                     },
                     frontmatter,
                 )

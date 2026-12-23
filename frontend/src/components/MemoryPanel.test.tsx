@@ -167,7 +167,7 @@ describe("MemoryPanel", () => {
     expect(screen.getByText("删除")).toBeTruthy();
   });
 
-  it("deletes a memory through the API and reloads", async () => {
+  it("deletes a memory through the API only after inline confirmation and reloads", async () => {
     getJson
       .mockResolvedValueOnce(payload())
       .mockResolvedValueOnce({ ...ENTRY, body: "原始正文" })
@@ -180,6 +180,8 @@ describe("MemoryPanel", () => {
     fireEvent.click(screen.getByTestId("memory-entry-open"));
     await waitFor(() => expect(screen.getByText("删除")).toBeTruthy());
     fireEvent.click(screen.getByText("删除"));
+    expect(deleteJson).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByText("确认删除"));
 
     await waitFor(() => expect(deleteJson).toHaveBeenCalledWith("/api/memory/mem_1"));
     expect(getJson).toHaveBeenCalledTimes(3);

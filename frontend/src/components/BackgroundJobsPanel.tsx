@@ -25,6 +25,8 @@ import type { BackgroundJob, BackgroundJobStatus } from "../types";
 
 export type BackgroundJobsPanelProps = {
   onClose?: () => void;
+  onOpenSettings?: () => void;
+  rawSources?: string[];
   jobs?: BackgroundJob[];
   loading?: boolean;
   error?: string | null;
@@ -65,6 +67,8 @@ function stageIndexFor(job: BackgroundJob): number {
 
 export function BackgroundJobsPanel({
   onClose,
+  onOpenSettings,
+  rawSources,
   jobs: externalJobs,
   loading: externalLoading,
   error: externalError,
@@ -171,11 +175,19 @@ export function BackgroundJobsPanel({
           <input
             type="text"
             data-testid="pdf2md-source-id-input"
+            list={rawSources && rawSources.length > 0 ? "pdf2md-raw-sources" : undefined}
             value={sourceIdInput}
             onChange={(event) => setSourceIdInput(event.target.value)}
             placeholder={t("jobs.sourceIdPlaceholder")}
             disabled={submitting}
           />
+          {rawSources && rawSources.length > 0 && (
+            <datalist id="pdf2md-raw-sources">
+              {rawSources.map((sourceId) => (
+                <option key={sourceId} value={sourceId} />
+              ))}
+            </datalist>
+          )}
           <button
             type="submit"
             data-testid="pdf2md-submit-btn"
@@ -202,6 +214,18 @@ export function BackgroundJobsPanel({
         <div className="jobs-error-banner" role="alert" data-testid="jobs-error-banner">
           <XCircle size={14} />
           <span>{actionError || loadError}</span>
+          {onOpenSettings && /pdf2md|converter|not enabled|not configured|未启用|未配置/i.test(actionError || loadError || "") && (
+            <button
+              type="button"
+              className="inline-settings-jump"
+              onClick={() => {
+                onClose?.();
+                onOpenSettings();
+              }}
+            >
+              {t("jobs.openConverterSettings")}
+            </button>
+          )}
         </div>
       )}
 

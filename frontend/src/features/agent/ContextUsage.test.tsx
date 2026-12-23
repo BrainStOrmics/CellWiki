@@ -183,6 +183,27 @@ describe("ContextUsage", () => {
     expect(screen.getAllByText("0%").length).toBeGreaterThan(0);
   });
 
+  it("全零新会话不虚构\"其他 100%\"", async () => {
+    usageResponse = {
+      ...usage,
+      used_tokens: 0,
+      last_input_tokens: 0,
+      last_output_tokens: 0,
+      estimated_tokens: 0,
+      sections: { messages: 0, injection: 0, tools: 0, system_prompt: 0 },
+      avg_cache_hit_rate: 0,
+    };
+    const { container } = renderUsage();
+    await openPopover();
+
+    expect(await screen.findByText("0/512K（0%）", {}, { timeout: 3000 })).toBeVisible();
+    const rows = [...container.querySelectorAll(".context-usage-rows li")].map((node) =>
+      node.textContent,
+    );
+    expect(rows.some((row) => row?.startsWith("其他"))).toBe(false);
+    expect(rows.some((row) => row?.includes("100%"))).toBe(false);
+  });
+
   it("移开指针收起床层", async () => {
     renderUsage();
     await openPopover();

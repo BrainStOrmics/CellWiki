@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Pencil, X } from "lucide-react";
 import { getJson, postJson } from "../../lib/product-api";
+import { useOptionalI18n } from "../../i18n";
 
 export interface QuestionOption {
   label: string;
@@ -41,6 +42,7 @@ export function QuestionCard({
   runId: string;
   onAnswered?: (runId: string) => void;
 }) {
+  const { t } = useOptionalI18n("zh-CN");
   const [question, setQuestion] = useState<PendingQuestion | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [freeText, setFreeText] = useState("");
@@ -110,13 +112,13 @@ export function QuestionCard({
   return (
     <div className="question-card" role="region" data-testid="question-card">
       <div className="question-card-head">
-        <span className="question-card-title">确认任务</span>
+        <span className="question-card-title">{t("question.title")}</span>
         <span className="question-card-head-actions">
           <button
             type="button"
             className="question-card-icon"
             aria-expanded={!collapsed}
-            aria-label={collapsed ? "展开" : "收起"}
+            aria-label={collapsed ? t("question.expand") : t("question.collapse")}
             onClick={() => setCollapsed((value) => !value)}
           >
             <ChevronDown size={16} />
@@ -124,8 +126,8 @@ export function QuestionCard({
           <button
             type="button"
             className="question-card-icon"
-            aria-label="跳过本题（不回答）"
-            title="跳过本题：不回答，把 run 停在可继续的中断态"
+            aria-label={t("question.skipAria")}
+            title={t("question.skipTitle")}
             disabled={submitting}
             onClick={() => void submit(null, true)}
           >
@@ -137,7 +139,7 @@ export function QuestionCard({
         <>
           <div className="question-card-text">{question.question}</div>
           {question.options.length > 0 && (
-            <div className="question-card-options" role="radiogroup" aria-label="固定选项">
+            <div className="question-card-options" role="radiogroup" aria-label={t("question.optionsLabel")}>
               {question.options.map((option, index) => (
                 <button
                   key={option.label}
@@ -155,7 +157,7 @@ export function QuestionCard({
                   <span className="question-card-option-body">
                     <span className="question-card-option-label">{option.label}</span>
                     {option.recommended && (
-                      <span className="question-card-option-tag">推荐</span>
+                      <span className="question-card-option-tag">{t("question.recommended")}</span>
                     )}
                     {option.description && (
                       <span className="question-card-option-desc">{option.description}</span>
@@ -172,7 +174,7 @@ export function QuestionCard({
               type="text"
               value={freeText}
               disabled={submitting}
-              placeholder="输入你的答案"
+              placeholder={t("question.freeTextPlaceholder")}
               onChange={(event) => {
                 setFreeText(event.target.value);
                 setSelected(null);
@@ -189,7 +191,7 @@ export function QuestionCard({
               disabled={submitting}
               onClick={() => void submit(null, true)}
             >
-              跳过本题
+              {t("question.skip")}
             </button>
             <button
               type="button"
@@ -197,7 +199,7 @@ export function QuestionCard({
               disabled={submitting || !answerable}
               onClick={submitSelection}
             >
-              提交
+              {t("question.submit")}
             </button>
           </div>
           {error && <div className="question-card-error">{error}</div>}

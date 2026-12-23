@@ -16,7 +16,7 @@ const RUNTIME_CONFIG_MAX_ATTEMPTS = 500;
 export type DesktopRuntimeConfig = {
   productApiOrigin: string;
   bearerToken: string;
-  mode: "development" | "packaged" | "unknown";
+  mode: "development" | "packaged" | "web" | "unknown";
   logsDir: string;
   ready: boolean;
   error?: string | null;
@@ -43,8 +43,8 @@ export function readWebBootstrapToken(): string {
 let runtime: DesktopRuntimeConfig = {
   productApiOrigin: DEVELOPMENT_PRODUCT_API_ORIGIN,
   bearerToken: isDesktopRuntime ? "" : readWebBootstrapToken(),
-  mode: "development",
-  logsDir: "logs",
+  mode: isDesktopRuntime ? "development" : (import.meta.env.DEV ? "development" : "web"),
+  logsDir: isDesktopRuntime ? "logs" : "",
   ready: true,
   error: null,
 };

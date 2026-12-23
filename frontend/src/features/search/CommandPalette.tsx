@@ -15,14 +15,27 @@ const iconByType = {
   lint: ShieldAlert,
 } satisfies Record<SearchDocumentType, typeof BookOpen>;
 
-function HighlightedSnippet({ value }: { value: string }) {
-  const parts = value.split(/(<mark>|<\/mark>)/i);
-  let highlighted = false;
-  return <small>{parts.map((part, index) => {
-    if (/^<mark>$/i.test(part)) { highlighted = true; return null; }
-    if (/^<\/mark>$/i.test(part)) { highlighted = false; return null; }
-    return highlighted ? <mark key={index}>{part}</mark> : <span key={index}>{part}</span>;
-  })}</small>;
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function HighlightedSnippet({ value, query = "" }: { value: string; query?: string }) {
+  if (/<mark>/i.test(value)) {
+    const parts = value.split(/(<mark>|<\/mark>)/i);
+    let highlighted = false;
+    return <small>{parts.map((part, index) => {
+      if (/^<mark>$/i.test(part)) { highlighted = true; return null; }
+      if (/^<\/mark>$/i.test(part)) { highlighted = false; return null; }
+      return highlighted ? <mark key={index}>{part}</mark> : <span key={index}>{part}</span>;
+    })}</small>;
+  }
+  const needle = query.trim();
+  if (!needle) return <small>{value}</small>;
+  const matcher = new RegExp(`(${escapeRegExp(needle)})`, "gi");
+  const segments = value.split(matcher);
+  return <small>{segments.map((segment, index) => (
+    index % 2 === 1 ? <mark key={index}>{segment}</mark> : <span key={index}>{segment}</span>
+  ))}</small>;
 }
 
 export function CommandPalette({ onOpen }: { onOpen: (result: SearchResult) => void }) {
@@ -98,7 +111,7 @@ export function CommandPalette({ onOpen }: { onOpen: (result: SearchResult) => v
                 <span className={`result-type ${item.type}`}><Icon size={15} /></span>
                 <span>
                   <strong>{item.title}</strong>
-                  <HighlightedSnippet value={item.snippet} />
+                  <HighlightedSnippet value={item.snippet} query={query} />
                 </span>
                 <em>{item.type}</em>
               </button>

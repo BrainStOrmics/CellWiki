@@ -61,7 +61,7 @@ function modelInputTokensFor(
 }
 
 export function ContextUsage({ threadId }: { threadId: string | null }) {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const [open, setOpen] = useState(false);
   const selectedModel = useUiStore((state) => state.selectedModel);
 
@@ -99,9 +99,10 @@ export function ContextUsage({ threadId }: { threadId: string | null }) {
   const answer = data?.last_output_tokens ?? 0;
   const estimated = data?.estimated_tokens ?? 0;
   // 分母取"实测总量"与"估算 prompt + 实测输出"的较大者：有实测时两者相等，没实测时
-  // 用估算兜底。分节是 prompt 侧估算，上轮回答与"其他"各自单列，加起来才是占用总量。
-  const denominator = Math.max(used, estimated + answer, 1);
-  const other = Math.max(0, denominator - estimated - answer);
+  // 用估算兜底；全零会话不凭空造出"其他 100%"。
+  const rawTotal = Math.max(used, estimated + answer);
+  const denominator = rawTotal > 0 ? rawTotal : 1;
+  const other = rawTotal > 0 ? Math.max(0, rawTotal - estimated - answer) : 0;
   const share = cap !== null ? Math.min(1, used / cap) : 0;
   const rows = [
     ...SECTION_KEYS.map((key) => ({ key: key as SectionKey, value: data?.sections[key] ?? 0 })),
@@ -144,7 +145,8 @@ export function ContextUsage({ threadId }: { threadId: string | null }) {
           <div className="context-usage-head">
             <span>{t("context.title")}</span>
             <span className="context-usage-total">
-              {formatTokens(used)}/{cap === null ? "—" : formatTokens(cap)}（{formatShare(share)}）
+              {formatTokens(used)}/{cap === null ? "—" : formatTokens(cap)}
+              {language === "zh-CN" ? `（${formatShare(share)}）` : ` (${formatShare(share)})`}
             </span>
           </div>
           <div className="context-usage-bar" aria-hidden>

@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ChevronDown,
   ChevronRight,
+  Database,
   FileText,
   GitPullRequest,
   Layers,
@@ -9,6 +11,7 @@ import {
   List,
   MessageSquareText,
   PanelLeft,
+  PanelRight,
   Pencil,
   Play,
   RefreshCw,
@@ -24,6 +27,7 @@ import {
 import { ThemeToggle } from "../components/ThemeToggle";
 import { ZoomController } from "../components/ZoomController";
 import { BackgroundJobsPanel } from "../components/BackgroundJobsPanel";
+import type { SettingsSection } from "../components/SettingsView";
 import { useI18n } from "../i18n";
 import { apiUrl, isDesktopRuntime, productFetch } from "../runtime";
 import { deleteJson, getJson, postJson, ProductApiError } from "../lib/product-api";
@@ -297,8 +301,28 @@ export function resolveInitialPageId(
   return pages[0]?.page_id ?? "";
 }
 
+type UrlLocationState = {
+  view: "wiki" | "search" | "settings" | null;
+  page: string | null;
+  file: string | null;
+  diff: boolean;
+};
+
+function parseUrlLocation(search: string): UrlLocationState {
+  const params = new URLSearchParams(search);
+  const rawView = params.get("view");
+  const view = rawView === "wiki" || rawView === "search" || rawView === "settings" ? rawView : null;
+  const page = params.get("page")?.trim() || null;
+  const file = params.get("file")?.trim() || null;
+  const diff = params.get("diff") === "1";
+  return { view, page, file, diff };
+}
+
 export function AppShell() {
   const { language, t } = useI18n();
+  const initialUrlRef = useRef<UrlLocationState>(
+    parseUrlLocation(typeof window !== "undefined" ? window.location.search : ""),
+  );
   const initialAgentMessage = useMemo<ChatMessage>(() => ({
     role: "agent",
     text: t("app.initialMessage"),
@@ -306,15 +330,23 @@ export function AppShell() {
   }), [t]);
   const [pages, setPages] = useState<Page[]>([]);
   const [selectedId, setSelectedId] = useState(
-    () => useUiStore.getState().composerPageRef?.page_id ?? "",
+    () => initialUrlRef.current.page ?? useUiStore.getState().composerPageRef?.page_id ?? "",
   );
   const [detail, setDetail] = useState<PageDetail>(emptyPageDetail);
   const [filter, setFilter] = useState("");
   const [workspaceFile, setWorkspaceFile] = useState<WorkspaceTreeEntry | null>(null);
   const [workspaceFileInitialEdit, setWorkspaceFileInitialEdit] = useState(false);
   const [wikiLinkNotice, setWikiLinkNotice] = useState<string | null>(null);
-  const [diffPanelOpen, setDiffPanelOpen] = useState(false);
+  const [diffPanelOpen, setDiffPanelOpen] = useState(() => initialUrlRef.current.diff);
   const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("model");
+  const [kbMenuOpen, setKbMenuOpen] = useState(false);
+  const [kbSwitchError, setKbSwitchError] = useState<string | null>(null);
+  const [kbSwitchingName, setKbSwitchingName] = useState<string | null>(null);
+  const kbMenuRef = useRef<HTMLDivElement>(null);
+  const pendingUrlFileRef = useRef<string | null>(initialUrlRef.current.file);
+  const urlSyncInitializedRef = useRef(false);
+  const suppressUrlPushRef = useRef(false);
   const [workspaceSwitchGeneration, setWorkspaceSwitchGeneration] = useState(0);
   const backgroundJobs = useBackgroundJobs({ reconnectKey: workspaceSwitchGeneration });
   const liveJobsById = useMemo(
@@ -345,6 +377,12 @@ export function AppShell() {
   const [apiOnline, setApiOnline] = useState(false);
   const leftWidth = useUiStore((state) => state.leftWidth);
   const rightWidth = useUiStore((state) => state.rightWidth);
+  const explorerOpen = useUiStore((state) => state.explorerOpen);
+  const agentOpen = useUiStore((state) => state.agentOpen);
+  const setExplorerOpen = useUiStore((state) => state.setExplorerOpen);
+  const setAgentOpen = useUiStore((state) => state.setAgentOpen);
+  const toggleExplorer = useUiStore((state) => state.toggleExplorer);
+  const toggleAgent = useUiStore((state) => state.toggleAgent);
   const selectedText = useUiStore((state) => state.selectedText);
   const setSelectedText = useUiStore((state) => state.setSelectedText);
   const setPanelWidth = useUiStore((state) => state.setPanelWidth);
@@ -418,6 +456,186 @@ export function AppShell() {
     queryFn: () => getJson<PageDetail>(`/api/pages/${selectedId}`),
     enabled: Boolean(selectedId) && pages.some((page) => page.page_id === selectedId),
   });
+  const kbsQuery = useQuery({
+    queryKey: ["kbs", workspaceSwitchGeneration],
+    queryFn: () => getJson<{
+      databases?: Array<{ name: string; path: string; description?: string; is_current: boolean; total_pages: number }>;
+    }>("/api/kbs"),
+    placeholderData: (previous) => previous,
+    staleTime: 10_000,
+  });
+  const modelCatalogQuery = useQuery({
+    queryKey: ["model-providers"],
+    queryFn: () => getJson<{
+      providers?: Array<{ enabled: boolean; models: Array<{ enabled: boolean }> }>;
+    }>("/api/model-providers"),
+    staleTime: 15_000,
+  });
+  const workspaceTreeQuery = useQuery({
+    queryKey: ["workspace-tree", workspaceSwitchGeneration, treeRefreshSignal],
+    queryFn: () => getJson<WorkspaceTreeEntry[]>("/api/workspace/tree"),
+    enabled: jobsDrawerOpen || Boolean(pendingUrlFileRef.current),
+    staleTime: 5_000,
+  });
+  const kbList = kbsQuery.data?.databases ?? [];
+  const currentKb = kbList.find((kb) => kb.is_current) ?? null;
+  const hasEnabledModel = (modelCatalogQuery.data?.providers ?? []).some(
+    (provider) => provider.enabled && provider.models.some((model) => model.enabled),
+  );
+  const rawPdfSources = useMemo(() => {
+    const ids = new Set<string>();
+    for (const entry of workspaceTreeQuery.data ?? []) {
+      if (entry.kind !== "file" || !entry.path.startsWith("raw/")) continue;
+      if (entry.type !== "pdf" && !entry.path.toLowerCase().endsWith(".pdf")) continue;
+      const parts = entry.path.split("/");
+      if (parts.length >= 3 && parts[1]) {
+        ids.add(parts[1]);
+      } else if (parts[1]) {
+        ids.add(parts[1].replace(/\.pdf$/i, ""));
+      }
+    }
+    return Array.from(ids).sort();
+  }, [workspaceTreeQuery.data]);
+
+  function openSettings(section: SettingsSection) {
+    setSettingsSection(section);
+    setActiveView("settings");
+  }
+
+  async function quickSwitchKb(name: string) {
+    if (kbSwitchingName || currentKb?.name === name) {
+      setKbMenuOpen(false);
+      return;
+    }
+    setKbSwitchingName(name);
+    setKbSwitchError(null);
+    try {
+      await postJson("/api/kbs/switch", { name });
+      const uiState = useUiStore.getState();
+      uiState.setComposerPageRef(null);
+      uiState.setActiveThreadId(null);
+      uiState.clearActiveAttachments();
+      uiState.setSelectedText("");
+      handleWorkspaceSwitched();
+      setActiveView("wiki");
+      setKbMenuOpen(false);
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["kbs"] }),
+        queryClient.invalidateQueries({ queryKey: ["workspace"] }),
+        queryClient.invalidateQueries({ queryKey: ["workspace-tree"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-threads"] }),
+        queryClient.invalidateQueries({ queryKey: ["settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
+        queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
+      ]);
+    } catch (error) {
+      setKbSwitchError(error instanceof Error ? error.message : t("kb.switchFailed"));
+    } finally {
+      setKbSwitchingName(null);
+    }
+  }
+
+  // 启动时将 URL 中的初始视图（如 ?view=settings / ?view=search）同步到 UI 状态。
+  useEffect(() => {
+    if (initialUrlRef.current.view && initialUrlRef.current.view !== activeView) {
+      setActiveView(initialUrlRef.current.view);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 启动时若 URL 指向工作区文件（?file=...），待目录树加载后自动打开。
+  useEffect(() => {
+    const targetPath = pendingUrlFileRef.current;
+    if (!targetPath || !workspaceTreeQuery.data) return;
+    const match = workspaceTreeQuery.data.find(
+      (entry) => entry.kind === "file" && entry.path === targetPath,
+    );
+    pendingUrlFileRef.current = null;
+    if (match) {
+      setWorkspaceFile(match);
+      setActiveView("wiki");
+    }
+  }, [workspaceTreeQuery.data, setActiveView]);
+
+  // 顶栏知识库快捷切换下拉：点外部或按 Esc 关闭。
+  useEffect(() => {
+    if (!kbMenuOpen) return;
+    const onPointerDown = (event: globalThis.MouseEvent) => {
+      if (kbMenuRef.current?.contains(event.target as Node)) return;
+      setKbMenuOpen(false);
+      setKbSwitchError(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setKbMenuOpen(false);
+        setKbSwitchError(null);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [kbMenuOpen]);
+
+  // 原生 URL query 同步（不引入 Router 库）：刷新保留当前页，浏览器前进/后退在应用内跳转。
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (activeView !== "wiki") {
+      params.set("view", activeView);
+    } else if (diffPanelOpen) {
+      params.set("diff", "1");
+    } else if (workspaceFile) {
+      params.set("file", workspaceFile.path);
+    } else if (selectedId) {
+      params.set("page", selectedId);
+    }
+    const nextSearch = params.toString() ? `?${params.toString()}` : "";
+    const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash}`;
+    if (!urlSyncInitializedRef.current) {
+      urlSyncInitializedRef.current = true;
+      try {
+        window.history.replaceState(null, "", nextUrl);
+      } catch {
+        // Ignore restricted history API in sandboxed environments.
+      }
+      return;
+    }
+    if (suppressUrlPushRef.current) {
+      suppressUrlPushRef.current = false;
+      return;
+    }
+    if (window.location.search !== nextSearch) {
+      try {
+        window.history.pushState(null, "", nextUrl);
+      } catch {
+        // Ignore restricted history API in sandboxed environments.
+      }
+    }
+  }, [activeView, diffPanelOpen, workspaceFile, selectedId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPopState = () => {
+      const next = parseUrlLocation(window.location.search);
+      suppressUrlPushRef.current = true;
+      setWorkspaceFileInitialEdit(false);
+      setDiffPanelOpen(next.diff);
+      setActiveView(next.view ?? "wiki");
+      if (next.file) {
+        pendingUrlFileRef.current = next.file;
+      } else {
+        setWorkspaceFile(null);
+      }
+      if (next.page) {
+        setSelectedId(next.page);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [setActiveView]);
 
   messagesRef.current = messages;
 
@@ -665,6 +883,7 @@ export function AppShell() {
   }
 
   const selectedPage = pages.find((page) => page.page_id === selectedId);
+  const pageSwitching = Boolean(selectedId) && (pageQuery.isLoading || detail.page_id !== selectedId);
   const selectedTitle = String(detail.frontmatter.display_name ?? selectedPage?.title ?? selectedId.replaceAll("_", " "));
   const selectedPath = selectedPage?.path ?? (selectedId ? `wiki/cell_identities/${selectedId}.md` : "cellwiki");
   // 阅读页只保留一个大标题：正文自带不同的 H1 时，页头不再重复渲染文件名标题。
@@ -1469,6 +1688,7 @@ export function AppShell() {
         uploadsReady: true,
         onAccepted: () => {
           setDraft("");
+          setSelectedText("");
           setMessages((current) => [...current, {
             role: "user",
             text,
@@ -1716,6 +1936,7 @@ export function AppShell() {
     processedAgentEventsRef.current.clear();
     replaceAttachmentRecords([]);
     clearActiveAttachments();
+    setSelectedText("");
     setDraft("");
     try {
       const thread = await postJson<{ thread_id: string }>("/api/agent/threads", {});
@@ -1819,6 +2040,7 @@ export function AppShell() {
     // 就会让关闭面板时看到的回答缺最后一段。
     agentChatScheduler.flush();
     // 打开前记录正在查看的页面/文件，关闭时恢复
+    setWorkspaceFileInitialEdit(false);
     diffReturnRef.current = { workspaceFile, selectedId };
     setDiffPanelOpen(true);
     setActiveView("wiki");
@@ -1849,6 +2071,55 @@ export function AppShell() {
       <header className="app-titlebar">
         <div className="titlebar-brand">
           <strong>CellWiki</strong>
+          {currentKb && (
+            <div className="titlebar-kb" ref={kbMenuRef}>
+              <button
+                type="button"
+                className="titlebar-kb-button"
+                data-testid="titlebar-kb-switcher"
+                aria-haspopup="menu"
+                aria-expanded={kbMenuOpen}
+                title={`${t("kb.switchLabel")}: ${currentKb.name}`}
+                onClick={() => {
+                  setKbSwitchError(null);
+                  setKbMenuOpen((open) => !open);
+                }}
+              >
+                <Database size={12} />
+                <span>{currentKb.name}</span>
+                <ChevronDown size={12} />
+              </button>
+              {kbMenuOpen && (
+                <div className="titlebar-kb-menu" role="menu">
+                  {kbSwitchError && <div className="titlebar-kb-error" role="alert">{kbSwitchError}</div>}
+                  {kbList.map((kb) => (
+                    <button
+                      key={kb.name}
+                      type="button"
+                      role="menuitem"
+                      className={kb.is_current ? "titlebar-kb-item active" : "titlebar-kb-item"}
+                      disabled={kbSwitchingName !== null}
+                      onClick={() => void quickSwitchKb(kb.name)}
+                    >
+                      <span>{kb.name}</span>
+                      <small>{kb.total_pages} {t("explorer.pages")}</small>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="titlebar-kb-manage"
+                    onClick={() => {
+                      setKbMenuOpen(false);
+                      openSettings("workspace");
+                    }}
+                  >
+                    {t("kb.manage")}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
         <div className="titlebar-status">
           <span className={apiOnline ? "connection online" : "connection"}><i />{apiOnline ? t("app.apiConnected") : t("app.localPreview")}</span>
@@ -1887,16 +2158,27 @@ export function AppShell() {
               className={activeView === "wiki" ? "rail-button active" : "rail-button"}
               onClick={() => {
                 if (diffPanelOpen) leaveDiffPanelForNavigation();
-                setActiveView("wiki");
+                if (activeView === "wiki" && !diffPanelOpen) {
+                  toggleExplorer();
+                } else {
+                  setActiveView("wiki");
+                  setExplorerOpen(true);
+                }
               }}
               title={t("nav.wiki")}
               aria-label={t("nav.wiki")}
             ><PanelLeft size={19} /></button>
             <button
-              className="rail-button"
+              className={agentOpen && activeView !== "settings" ? "rail-button active" : "rail-button"}
               onClick={() => {
                 if (activeView === "settings") {
                   setActiveView("wiki");
+                  setAgentOpen(true);
+                  window.requestAnimationFrame(() => {
+                    document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
+                  });
+                } else if (!agentOpen) {
+                  setAgentOpen(true);
                   window.requestAnimationFrame(() => {
                     document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
                   });
@@ -1908,22 +2190,15 @@ export function AppShell() {
               aria-label={t("nav.agent")}
             ><MessageSquareText size={19} /></button>
             <button className={activeView === "search" ? "rail-button active" : "rail-button"} onClick={() => setActiveView("search")} title={t("nav.search")} aria-label={t("nav.search")}><Search size={19} /></button>
-            <button
-              className={jobsDrawerOpen ? "rail-button active rail-jobs-button" : "rail-button rail-jobs-button"}
-              data-testid="rail-jobs-button"
-              onClick={() => setJobsDrawerOpen((open) => !open)}
-              title={t("nav.jobs")}
-              aria-label={t("nav.jobs")}
-            >
-              <Layers size={19} />
-              {backgroundJobs.badgeCount > 0 && <b className="rail-badge">{backgroundJobs.badgeCount}</b>}
-            </button>
           </div>
           <div className="rail-bottom">
             <span className={apiOnline ? "rail-health online" : "rail-health"} title={apiOnline ? t("runtime.online") : t("runtime.offline")} />
             <button
               className={activeView === "settings" ? "rail-button active" : "rail-button"}
-              onClick={() => setActiveView(activeView === "settings" ? "wiki" : "settings")}
+              onClick={() => {
+                if (activeView !== "settings") setSettingsSection("model");
+                setActiveView(activeView === "settings" ? "wiki" : "settings");
+              }}
               title={t("nav.settings")}
               aria-label={t("nav.settings")}
             ><Settings size={18} /></button>
@@ -1932,51 +2207,69 @@ export function AppShell() {
 
         {activeView === "settings" ? (
           <Suspense fallback={<div className="feature-state">{t("workspace.loading")}</div>}>
-            <SettingsView onClose={() => setActiveView("wiki")} onWorkspaceSwitched={handleWorkspaceSwitched} />
+            <SettingsView
+              initialSection={settingsSection}
+              onClose={() => setActiveView("wiki")}
+              onWorkspaceSwitched={handleWorkspaceSwitched}
+            />
           </Suspense>
         ) : (
         <div className="workbench" ref={workbenchRef}>
-          <aside className="file-panel" ref={filePanelRef} style={{ width: leftWidth }}>
-              <>
-            <div className="panel-toolbar">
-              <span>{t("explorer.title")}</span>
-            </div>
-            <div className="file-search">
-              <Search size={14} />
-              <input ref={filterRef} value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("explorer.filter")} />
-            </div>
+          {explorerOpen && (
+            <>
+              <aside className="file-panel" ref={filePanelRef} style={{ width: leftWidth }}>
+                  <>
+                <div className="panel-toolbar">
+                  <span>{t("explorer.title")}</span>
+                </div>
+                <div className="file-search">
+                  <Search size={14} />
+                  <input ref={filterRef} value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("explorer.filter")} />
+                </div>
 
-            <div className="file-tree-scroll">
-              <div className="tree-label">{t("explorer.workspace")}</div>
-              <div className="workspace-browser-section">
-                <WorkspaceFileBrowser
-                  filter={filter}
-                  selectedPath={workspaceSelectedPath}
-                  onOpenFile={openWorkspaceFile}
-                  refreshSignal={treeRefreshSignal}
-                />
-              </div>
-            </div>
+                <div className="file-tree-scroll">
+                  <div className="tree-label">{t("explorer.workspace")}</div>
+                  <div className="workspace-browser-section">
+                    <WorkspaceFileBrowser
+                      filter={filter}
+                      selectedPath={workspaceSelectedPath}
+                      onOpenFile={openWorkspaceFile}
+                      refreshSignal={treeRefreshSignal}
+                    />
+                  </div>
+                </div>
 
-            <div className="file-panel-footer">
-              <span>{pages.length} {t("explorer.pages")}</span>
-              <button
-                className={diffPanelOpen ? "diff-entry active" : "diff-entry"}
-                onClick={() => (diffPanelOpen ? closeDiffPanel() : openDiffPanel())}
-                title={t("explorer.pendingDiffsTitle")}
-              >
-                <GitPullRequest size={13} /> {t("explorer.pendingDiffs")}
-                {pendingDiffCount > 0 && <b>{pendingDiffCount}</b>}
-              </button>
-            </div>
-                        </>
-          </aside>
+                <div className="file-panel-footer">
+                  <span>{pages.length} {t("explorer.pages")}</span>
+                  <button
+                    className={diffPanelOpen ? "diff-entry active" : "diff-entry"}
+                    onClick={() => (diffPanelOpen ? closeDiffPanel() : openDiffPanel())}
+                    title={t("explorer.pendingDiffsTitle")}
+                  >
+                    <GitPullRequest size={13} /> {t("explorer.pendingDiffs")}
+                    {pendingDiffCount > 0 && <b>{pendingDiffCount}</b>}
+                  </button>
+                </div>
+                            </>
+              </aside>
 
-          <div className="resize-handle" onMouseDown={(event) => beginResize("left", event)} role="separator" aria-label={t("explorer.resize")} />
+              <div className="resize-handle" onMouseDown={(event) => beginResize("left", event)} role="separator" aria-label={t("explorer.resize")} />
+            </>
+          )}
 
           <section className="reader-panel">
             <div className="reader-toolbar">
               <div className="breadcrumb-path" title={contextPath}>
+                <button
+                  type="button"
+                  className={explorerOpen ? "reader-pane-toggle active" : "reader-pane-toggle"}
+                  onClick={toggleExplorer}
+                  title={t("reader.toggleExplorer")}
+                  aria-label={t("reader.toggleExplorer")}
+                  aria-pressed={explorerOpen}
+                >
+                  <PanelLeft size={14} />
+                </button>
                 <Library size={14} />
                 {contextPath.split("/").map((part, index, parts) => (
                   <span key={`${part}-${index}`}>{part}{index < parts.length - 1 && <ChevronRight size={12} />}</span>
@@ -2002,7 +2295,19 @@ export function AppShell() {
                     <Pencil size={12} /> {t("viewer.edit")}
                   </button>
                 )}
-                <span className="published-state"><i />{t("reader.published")}</span>
+                {!diffPanelOpen && activeView === "wiki" && !workspaceFile && Boolean(selectedId) && (
+                  <span className="published-state"><i />{t("reader.published")}</span>
+                )}
+                <button
+                  type="button"
+                  className={agentOpen ? "reader-pane-toggle active" : "reader-pane-toggle"}
+                  onClick={toggleAgent}
+                  title={t("reader.toggleAgent")}
+                  aria-label={t("reader.toggleAgent")}
+                  aria-pressed={agentOpen}
+                >
+                  <PanelRight size={14} />
+                </button>
               </div>
             </div>
 
@@ -2025,7 +2330,7 @@ export function AppShell() {
                     refreshSignal={treeRefreshSignal}
                     initialEditing={workspaceFileInitialEdit}
                     onCancelEdit={() => { setWorkspaceFileInitialEdit(false); setWorkspaceFile(null); }}
-                    onStagedEdit={() => { void refreshWorkspaceState(); }}
+                    onStagedEdit={() => { setWorkspaceFileInitialEdit(false); void refreshWorkspaceState(); }}
                     onWikiLink={(pageId) => { setWorkspaceFileInitialEdit(false); void openWikiTarget(pageId); }}
                   />
                 </div>
@@ -2034,9 +2339,31 @@ export function AppShell() {
                   <Library size={28} />
                   <strong>{t("reader.emptyTitle")}</strong>
                   <span>{t("reader.emptyBody")}</span>
-                  <button onClick={() => setActiveView("search")}><Search size={14} />{t("nav.search")}</button>
+                  <div className="onboarding-actions">
+                    {hasEnabledModel ? (
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => {
+                          setAgentOpen(true);
+                          window.requestAnimationFrame(() => {
+                            document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
+                          });
+                        }}
+                      >
+                        <MessageSquareText size={14} />{t("reader.emptyStartChat")}
+                      </button>
+                    ) : (
+                      <button type="button" className="primary" onClick={() => openSettings("model")}>
+                        <Settings size={14} />{t("reader.emptyConfigureModel")}
+                      </button>
+                    )}
+                    <button type="button" onClick={() => openSettings("workspace")}>
+                      <Database size={14} />{t("reader.emptySwitchKb")}
+                    </button>
+                  </div>
                 </div>
-              ) : pageQuery.isLoading ? (
+              ) : pageSwitching ? (
                 <div className="feature-state">{t("reader.pageLoading")}</div>
               ) : pageQuery.isError ? (
                 <div className="feature-state error">{t("reader.pageError")}</div>
@@ -2055,14 +2382,17 @@ export function AppShell() {
                     title={selectedTitle}
                     onWikiLink={(pageId) => { void openWikiTarget(pageId); }}
                     onAskSelection={(text) => {
+                      setAgentOpen(true);
                       setSelectedText(text);
                       setDraft(text);
                     }}
                     onCheckEvidence={(text) => {
+                      setAgentOpen(true);
                       setSelectedText(text);
                       setDraft(`${t("selection.evidence")}: ${text}`);
                     }}
                     onProposeRevision={(text) => {
+                      setAgentOpen(true);
                       setSelectedText(text);
                       setDraft(`${t("selection.revise")}: ${text}`);
                     }}
@@ -2072,44 +2402,51 @@ export function AppShell() {
             </div>
           </section>
 
-          <div className="resize-handle" onMouseDown={(event) => beginResize("right", event)} role="separator" aria-label={t("chat.resize")} />
+          {agentOpen && (
+            <>
+              <div className="resize-handle" onMouseDown={(event) => beginResize("right", event)} role="separator" aria-label={t("chat.resize")} />
 
-          <aside className="agent-panel" ref={agentPanelRef} style={{ width: rightWidth }}>
-            <div className="agent-toolbar">
-              <div className="agent-title"><strong>CewiPilot</strong><small>{t("chat.subtitle")}</small></div>
-              <div className="agent-toolbar-actions">
-                <button className="icon-button" disabled={attachmentUploadBusy} onClick={startNewChat} title={t("chat.new")} aria-label={t("chat.new")}><CirclePlus size={16} /></button>
-              </div>
-            </div>
-            <ThreadList
-              currentThreadId={activeThreadId}
-              onDelete={deleteAgentThread}
-              onSelect={(thread) => {
-                // 零 run 会话没有 latest_run_id；恢复线索回落到该线程的 localStorage 键。
-                // 点当前会话时 activeThreadId 值不变、effect 不会重跑，滞留的线索会被
-                // 下一次切换（典型是紧接着点 `+`）消费掉，把用户弹回旧会话，因此只在
-                // 真的换会话时武装它。
-                threadRestorePrefRef.current = thread.threadId === activeThreadId
-                  ? null
-                  : thread.latestRunId;
-                setActiveThreadId(thread.threadId);
-              }}
-            />
-            {/* 只列真正挂在这次提问上的东西（引用页/附件/选中片段）；都没有时整条不占位 */}
-            {(composerPageRef || activeAttachments.length > 0 || selectedText) && (
-              <div className="agent-context">
-                {composerPageRef && (
-                  <>
-                    <strong>{composerPageRef.title}</strong>
-                    <small>{composerPageRef.path ?? composerPageRef.page_id}</small>
-                  </>
+              <aside className="agent-panel" ref={agentPanelRef} style={{ width: rightWidth }}>
+                <div className="agent-toolbar">
+                  <div className="agent-title"><strong>CewiPilot</strong><small>{t("chat.subtitle")}</small></div>
+                  <div className="agent-toolbar-actions">
+                    <button className="icon-button" disabled={attachmentUploadBusy} onClick={startNewChat} title={t("chat.new")} aria-label={t("chat.new")}><CirclePlus size={16} /></button>
+                  </div>
+                </div>
+                <ThreadList
+                  currentThreadId={activeThreadId}
+                  onDelete={deleteAgentThread}
+                  onSelect={(thread) => {
+                    // 零 run 会话没有 latest_run_id；恢复线索回落到该线程的 localStorage 键。
+                    // 点当前会话时 activeThreadId 值不变、effect 不会重跑，滞留的线索会被
+                    // 下一次切换（典型是紧接着点 `+`）消费掉，把用户弹回旧会话，因此只在
+                    // 真的换会话时武装它。
+                    threadRestorePrefRef.current = thread.threadId === activeThreadId
+                      ? null
+                      : thread.latestRunId;
+                    if (thread.threadId !== activeThreadId) {
+                      setSelectedText("");
+                    }
+                    setActiveThreadId(thread.threadId);
+                  }}
+                />
+                {/* 引用页与附件已在底部输入框 chip 中展示，顶部仅保留划词引用块避免重复占位 */}
+                {selectedText && (
+                  <div className="agent-context">
+                    <div className="agent-context-selection">
+                      <blockquote>{selectedText}</blockquote>
+                      <button
+                        type="button"
+                        className="agent-context-clear"
+                        onClick={() => setSelectedText("")}
+                        title={t("chat.clearReference")}
+                        aria-label={t("chat.clearReference")}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  </div>
                 )}
-                {activeAttachments.length > 0 && (
-                  <small>{t("chat.attachmentsAttached").replace("{count}", String(activeAttachments.length))}</small>
-                )}
-                {selectedText && <blockquote>{selectedText}</blockquote>}
-              </div>
-            )}
 
             <div className="chat-area">
               <ChatTimeline messages={messages} onJump={jumpToMessage} scrollRef={chatScrollRef} />
@@ -2208,11 +2545,15 @@ export function AppShell() {
                       <CirclePlus size={14} />
                     </button>
                     {activeAttachments.length > 0 && (
-                      <span>{t("chat.attachmentsAttached").replace("{count}", String(activeAttachments.length))}</span>
+                      <span>
+                        {language === "en" && activeAttachments.length === 1
+                          ? "1 attachment attached"
+                          : t("chat.attachmentsAttached").replace("{count}", String(activeAttachments.length))}
+                      </span>
                     )}
                   </div>
                   <ContextUsage threadId={activeThreadId} />
-                  <ModelSwitcher />
+                  <ModelSwitcher onOpenSettings={() => openSettings("model")} />
                   {composerAction.kind === "stop" && (
                     // 运行中把发送键**原位**换成停止键：同一个位置、同一个尺寸，只换
                     // 语义色与图标。中断入口必须在注意力焦点上，且要能被读屏与自动化
@@ -2259,6 +2600,8 @@ export function AppShell() {
               </div>
             </div>
           </aside>
+            </>
+          )}
         </div>
         )}
       </div>
@@ -2272,6 +2615,8 @@ export function AppShell() {
         >
           <BackgroundJobsPanel
             onClose={() => setJobsDrawerOpen(false)}
+            onOpenSettings={() => openSettings("literature")}
+            rawSources={rawPdfSources}
             jobs={backgroundJobs.jobs}
             loading={backgroundJobs.loading}
             error={backgroundJobs.error}

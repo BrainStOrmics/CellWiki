@@ -127,7 +127,7 @@ export function MarkdownReader({
           h2: ({ children }) => {
             const heading = textContent(children);
             const curated = /curat|人工|编者/i.test(heading);
-            return <h2 id={slug(children)} data-origin={curated ? "curation" : "generated"}>{children}</h2>;
+            return <h2 id={slug(children)} data-origin={curated ? "curation" : undefined}>{children}</h2>;
           },
           h3: ({ children }) => <h3 id={slug(children)}>{children}</h3>,
           a: ({ href, children }) => {

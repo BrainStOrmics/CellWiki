@@ -11,7 +11,13 @@ import { useI18n } from "../../i18n";
 // 在输入框选择仅作当前会话临时覆盖（不持久化进 localStorage），同时支持一键
 // “设为全局默认”或“恢复默认模型”。
 // ---------------------------------------------------------------------------
-export function ModelSwitcher({ disabled }: { disabled?: boolean }) {
+export function ModelSwitcher({
+  disabled,
+  onOpenSettings,
+}: {
+  disabled?: boolean;
+  onOpenSettings?: () => void;
+}) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -174,7 +180,21 @@ export function ModelSwitcher({ disabled }: { disabled?: boolean }) {
               {catalog.isLoading && <div className="command-state">{t("settings.loading")}</div>}
               {catalog.isError && <div className="command-state error">{t("chat.modelLoadError")}</div>}
               {!catalog.isLoading && !catalog.isError && flattened.length === 0 && (
-                <div className="command-state">{t("chat.modelEmpty")}</div>
+                <div className="command-state model-switcher-empty">
+                  <span>{t("chat.modelEmpty")}</span>
+                  {onOpenSettings && (
+                    <button
+                      type="button"
+                      className="inline-settings-jump"
+                      onClick={() => {
+                        setOpen(false);
+                        onOpenSettings();
+                      }}
+                    >
+                      {t("chat.modelOpenSettings")}
+                    </button>
+                  )}
+                </div>
               )}
               {selectable.map((entry) => (
                 <div key={entry.provider.id} className="model-group">

@@ -352,7 +352,9 @@ def test_auth_is_separate_and_does_not_initialize_runtime(workspace, monkeypatch
 
 def test_disabled_and_malformed(workspace):
     with TestClient(create_app(workspace, annotation_token="")) as client:
-        assert client.post(PATH, json=payload()).json()["error"]["code"] == "SERVICE_DISABLED"
+        body = client.post(PATH, json=payload()).json()
+        assert body["error"]["code"] == "SERVICE_DISABLED"
+        assert body["error"]["retryable"] is False
     with TestClient(create_app(workspace, annotation_token="evidence")) as client:
         headers = {"Authorization": "Bearer evidence"}
         assert client.post(PATH, content="{", headers=headers).status_code == 400

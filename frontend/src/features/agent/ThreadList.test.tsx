@@ -75,9 +75,10 @@ describe("ThreadList", () => {
     expect(selected).toEqual([{ threadId: "thread_0000000001", latestRunId: null }]);
   });
 
-  it("shows the session id once the first run exists and prefers a title when present", async () => {
+  it("shows localized status, filters internal edit thread, and prefers a title when present", async () => {
     const getJsonMock = vi.mocked(getJson);
     getJsonMock.mockResolvedValue([
+      thread({ thread_id: "thread_workspace_edits", title: "internal" }),
       thread({ thread_id: "thread_finished_1", latest_status: "failed" }),
       thread({ thread_id: "thread_named_1", title: "胰岛细胞综述" }),
     ]);
@@ -85,8 +86,9 @@ describe("ThreadList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /对话/ }));
     expect(await screen.findByText("finished_1")).toBeInTheDocument();
-    expect(screen.getByText(/failed · 1 次运行/)).toBeInTheDocument();
+    expect(screen.getByText(/失败 · 1 次运行/)).toBeInTheDocument();
     expect(screen.getByText("胰岛细胞综述")).toBeInTheDocument();
+    expect(screen.queryByText("internal")).not.toBeInTheDocument();
     expect(screen.queryByText("named_1")).not.toBeInTheDocument();
   });
 });

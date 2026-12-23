@@ -30,17 +30,26 @@ function dataText(diff: PendingDiffRecord, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/**
- * 卡片主行：LLM 标题 → 发布时物化的确定性回退 → run id。
- * 回退标题由后端在发布时算好（提交 subject 要读 git，渲染时算不了）。
- */
-export function unitTitle(diff: PendingDiffRecord): string {
-  return dataText(diff, "unit_title") || dataText(diff, "unit_title_fallback") || diff.run_id;
+export function isManualWorkspaceEdit(diff: PendingDiffRecord): boolean {
+  return diff.thread_id === "thread_workspace_edits" || diff.data?.source === "workspace_edit";
 }
 
-/** 没有真名字（命名失败、无模型，或本功能上线前的历史单元）。 */
+/**
+ * 卡片主行：LLM 标题 → 发布时物化的确定性回退 → 手工编辑文件名 → run id。
+ * 回退标题由后端在发布时算好（提交 subject 要读 git，渲染时算不了）。
+ */
+export function unitTitle(diff: PendingDiffRecord, manualPrefix = ""): string {
+  const named = dataText(diff, "unit_title") || dataText(diff, "unit_title_fallback");
+  if (named) return named;
+  if (isManualWorkspaceEdit(diff) && diff.files.length > 0) {
+    return manualPrefix ? `${manualPrefix}: ${diff.files[0]}` : diff.files[0];
+  }
+  return diff.run_id;
+}
+
+/** 没有真名字（命名失败、无模型，或本功能上线前的历史单元）；手工编辑无需 LLM 命名。 */
 export function isUnnamed(diff: PendingDiffRecord): boolean {
-  return !dataText(diff, "unit_title");
+  return !isManualWorkspaceEdit(diff) && !dataText(diff, "unit_title");
 }
 
 /**
@@ -133,6 +142,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
   const [patch, setPatch] = useState<string | null>(null);
   // 默认全部折叠：展开集合为空，点击文件头才展开对应文件
   const [expandedFiles, setExpandedFiles] = useState<ReadonlySet<string>>(new Set());
+  const [confirmRejectId, setConfirmRejectId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -153,11 +163,14 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
 
   async function open(diff: PendingDiffRecord) {
     setSelected(diff);
+    setConfirmRejectId(null);
     setPatch(null);
     setError(null);
     try {
       // /patch 接口返回 { diff_id, patch } JSON 包壳，需取出 patch 字段后再解析
       const payload = await getJson<{ patch: string }>(`/api/pending-diffs/${encodeURIComponent(diff.diff_id)}/patch`);
+      const parsed = parsePatch(payload.patch);
+      setExpandedFiles(parsed.length === 1 ? new Set([parsed[0].path]) : new Set());
       setPatch(payload.patch);
     } catch (cause) {
       setError(String(cause));
@@ -178,6 +191,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
     setError(null);
     try {
       await postJson<{ status: string }>(`/api/pending-diffs/${encodeURIComponent(diffId)}/${action}`, {});
+      setConfirmRejectId(null);
       setSelected(null);
       setPatch(null);
       await load();
@@ -195,6 +209,10 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
       await postJson<{ status: string }>(`/api/pending-diffs/${encodeURIComponent(diffId)}/rename`, {});
       const updated = await getJson<PendingDiffRecord>(`/api/pending-diffs/${encodeURIComponent(diffId)}`);
       setSelected((current) => (current?.diff_id === diffId ? updated : current));
+      if (!dataText(updated, "unit_title")) {
+        const reason = dataText(updated, "unit_title_error");
+        setError(reason ? `${t("diff.renameFailed")}: ${reason}` : t("diff.renameFailed"));
+      }
       await load();
     } catch (cause) {
       setError(String(cause));
@@ -203,12 +221,22 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
     }
   }
 
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const files = patch ? parsePatch(patch) : [];
   const pending = diffs?.filter((d) => d.status === "pending") ?? [];
   const pendingCount = pending.length;
   const resolved = diffs?.filter((d) => d.status !== "pending") ?? [];
   const [historyOpen, setHistoryOpen] = useState(false);
+
+  function filesLabel(count: number) {
+    return language === "en" && count === 1 ? "1 file" : `${count} ${t("diff.files")}`;
+  }
+  function commitsLabel(count: number) {
+    return language === "en" && count === 1 ? "1 commit" : `${count} ${t("diff.commits")}`;
+  }
+  function wrapParen(text: string | number) {
+    return language === "zh-CN" ? `（${text}）` : ` (${text})`;
+  }
 
   function unitBadge(d: PendingDiffRecord) {
     const unit = approvalUnitIndex(d.diff_id, d.run_id);
@@ -241,8 +269,8 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
                   {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || t("diff.unnamedHint")}>{t("diff.unnamed")}</span>}
                 </span>
                 <span className="diff-card-main">
-                  <strong>{unitTitle(d)}</strong>
-                  <small>{d.run_id} · +{d.insertions} −{d.deletions} · {d.files.length} {t("diff.files")} · {d.commits.length} {t("diff.commits")}</small>
+                  <strong>{unitTitle(d, t("diff.manualEdit"))}</strong>
+                  <small>{d.run_id} · +{d.insertions} −{d.deletions} · {filesLabel(d.files.length)} · {commitsLabel(d.commits.length)}</small>
                 </span>
               </button>
             ))}
@@ -251,7 +279,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
             <div className="diff-history">
               <button type="button" className="diff-history-toggle" onClick={() => setHistoryOpen((open) => !open)}>
                 {historyOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                {t("diff.historyToggle")}（{resolved.length}）
+                {t("diff.historyToggle")}{wrapParen(resolved.length)}
               </button>
               {historyOpen && (
                 <div className="diff-list diff-history-list">
@@ -264,8 +292,8 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
                         {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || t("diff.unnamedHint")}>{t("diff.unnamed")}</span>}
                       </span>
                       <span className="diff-card-main">
-                        <strong>{unitTitle(d)}</strong>
-                        <small>{d.run_id} · +{d.insertions} −{d.deletions} · {d.files.length} {t("diff.files")}</small>
+                        <strong>{unitTitle(d, t("diff.manualEdit"))}</strong>
+                        <small>{d.run_id} · +{d.insertions} −{d.deletions} · {filesLabel(d.files.length)}</small>
                       </span>
                     </button>
                   ))}
@@ -277,7 +305,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
             <div className="diff-detail">
               <div className="diff-detail-toolbar">
                 <div className="diff-detail-heading">
-                  <strong>{unitTitle(selected)}</strong>
+                  <strong>{unitTitle(selected, t("diff.manualEdit"))}</strong>
                   <small>{selected.run_id}</small>
                   {dataText(selected, "unit_summary") && <small>{dataText(selected, "unit_summary")}</small>}
                   {isUnnamed(selected) && (
@@ -291,20 +319,39 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
                   <span className="diff-history-notice">{t("diff.resolvedReadonly")}</span>
                 )}
                 <div className="diff-detail-actions">
-                  <button
-                    className="diff-rename"
-                    onClick={() => void regenerate(selected.diff_id)}
-                    disabled={busy}
-                    title={t("diff.renameTitle")}
-                  ><RefreshCw size={13} /> {t("diff.rename")}</button>
+                  {!isManualWorkspaceEdit(selected) && (
+                    <button
+                      className="diff-rename"
+                      onClick={() => void regenerate(selected.diff_id)}
+                      disabled={busy}
+                      title={t("diff.renameTitle")}
+                    ><RefreshCw size={13} /> {t("diff.rename")}</button>
+                  )}
                   {selected.status === "pending" && (
                     <div className="diff-actions">
-                      <button
-                        onClick={() => void resolve(selected.diff_id, "reject")}
-                        disabled={busy}
-                        title={t("diff.rejectHint")}
-                      ><ShieldX size={13} /> {t("diff.rejectUnit")}（{selected.commits.length} {t("diff.commits")}）</button>
-                      <button onClick={() => void resolve(selected.diff_id, "accept")} disabled={busy}><ShieldCheck size={13} /> {t("diff.accept")}</button>
+                      {confirmRejectId === selected.diff_id ? (
+                        <>
+                          <span className="inline-confirm-text">{t("diff.rejectConfirm")}</span>
+                          <button
+                            className="danger-confirm"
+                            onClick={() => void resolve(selected.diff_id, "reject")}
+                            disabled={busy}
+                          ><ShieldX size={13} /> {t("diff.confirmReject")}</button>
+                          <button
+                            onClick={() => setConfirmRejectId(null)}
+                            disabled={busy}
+                          >{t("viewer.cancel")}</button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => setConfirmRejectId(selected.diff_id)}
+                            disabled={busy}
+                            title={t("diff.rejectHint")}
+                          ><ShieldX size={13} /> {t("diff.rejectUnit")}{wrapParen(commitsLabel(selected.commits.length))}</button>
+                          <button onClick={() => void resolve(selected.diff_id, "accept")} disabled={busy}><ShieldCheck size={13} /> {t("diff.accept")}</button>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>

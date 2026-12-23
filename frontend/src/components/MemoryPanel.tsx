@@ -57,6 +57,7 @@ export function MemoryPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<EntryDraft>();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -101,6 +102,7 @@ export function MemoryPanel() {
   }
 
   async function toggleEntry(entry: MemoryPanelEntry) {
+    setConfirmDeleteId(null);
     if (selectedEntry?.memory_id === entry.memory_id) {
       setSelectedEntry(undefined);
       setEditing(undefined);
@@ -143,6 +145,7 @@ export function MemoryPanel() {
   async function remove(memoryId: string) {
     try {
       await deleteJson(`/api/memory/${memoryId}`);
+      setConfirmDeleteId(null);
       setSelectedEntry(undefined);
       setEditing(undefined);
       await load();
@@ -273,14 +276,29 @@ export function MemoryPanel() {
                     </small>
                   ) : null}
                   <div className="memory-entry-actions">
-                    <button type="button" onClick={() => startEdit(selectedEntry!)}>
-                      <Pencil size={12} />
-                      {t("memory.edit")}
-                    </button>
-                    <button type="button" onClick={() => void remove(entry.memory_id)}>
-                      <Trash2 size={12} />
-                      {t("memory.delete")}
-                    </button>
+                    {confirmDeleteId === entry.memory_id ? (
+                      <>
+                        <span className="inline-confirm-text">{t("memory.deleteConfirm")}</span>
+                        <button type="button" className="danger-confirm" onClick={() => void remove(entry.memory_id)}>
+                          <Trash2 size={12} />
+                          {t("memory.confirmDelete")}
+                        </button>
+                        <button type="button" onClick={() => setConfirmDeleteId(null)}>
+                          {t("memory.cancel")}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => { setConfirmDeleteId(null); startEdit(selectedEntry!); }}>
+                          <Pencil size={12} />
+                          {t("memory.edit")}
+                        </button>
+                        <button type="button" onClick={() => setConfirmDeleteId(entry.memory_id)}>
+                          <Trash2 size={12} />
+                          {t("memory.delete")}
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               ) : null}

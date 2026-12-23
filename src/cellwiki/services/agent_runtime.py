@@ -2427,6 +2427,8 @@ class AgentRuntimeManager:
                 forced = self._take_forced_close(run_id)
                 if forced is not None:
                     self._finish_forced_close(run_id, forced)
+                elif self.store.get_run(run_id).status == AgentRunStatus.CANCELLING:
+                    self._finalize_user_stop(run_id)
                 else:
                     self._finish_failed(run_id, error)
             self._publish_segment_unit_locked(run_id)
@@ -2946,6 +2948,20 @@ class AgentRuntimeManager:
                     budget,
                     continue_from_checkpoint=continue_from_checkpoint,
                 )
+        except Exception as error:  # noqa: BLE001 - 兜底任何在 _execute_bound 内 try 外逃逸的异常
+            try:
+                current = self.store.get_run(run_id)
+                if current.status in {
+                    AgentRunStatus.QUEUED,
+                    AgentRunStatus.RUNNING,
+                    AgentRunStatus.RETRYING,
+                    AgentRunStatus.CANCELLING,
+                }:
+                    self._finalize_segment_exception(run_id, error)
+            except Exception:  # noqa: BLE001 - 终态兜底不得阻断 finally 释放串行锁
+                logger.exception(
+                    "failed to finalize run %s after unexpected error", run_id
+                )
         finally:
             self._finish_run_segment(run_id, thread_id)
             self._reconcile_waiting_job_if_terminal(run_id)
@@ -2976,8 +2992,6 @@ class AgentRuntimeManager:
 
         if not continue_from_checkpoint and run_id not in self._run_dirty_baselines:
             self._capture_dirty_baseline(run_id)
-        self._equip_run_scope(run)
-        adapter = self._ensure_adapter_for_run(run)
         # 墙钟预算跨段累计——续跑段继承已消耗的时间而不是重新计时，
         # "崩溃恢复继承剩余预算"因此可测。
         started_at = time.monotonic() - (
@@ -2986,6 +3000,8 @@ class AgentRuntimeManager:
         seen: set[tuple[str, AgentEventType]] = set()
         prompt_token = None
         try:
+            self._equip_run_scope(run)
+            adapter = self._ensure_adapter_for_run(run)
             if continue_from_checkpoint:
                 # 续跑段从该 run 自己的 checkpoint 继续，
                 # 不重放 transcript，也不再落一条重复的用户消息。

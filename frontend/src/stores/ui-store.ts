@@ -37,6 +37,8 @@ type UiState = {
   selectedText: string;
   leftWidth: number;
   rightWidth: number;
+  explorerOpen: boolean;
+  agentOpen: boolean;
   activeThreadId: string | null;
   composerPageRef: PageRef | null;
   activeAttachmentIds: string[];
@@ -48,6 +50,10 @@ type UiState = {
   setCommandPaletteOpen: (open: boolean) => void;
   setSelectedText: (text: string) => void;
   setPanelWidth: (side: "left" | "right", width: number) => void;
+  setExplorerOpen: (open: boolean) => void;
+  setAgentOpen: (open: boolean) => void;
+  toggleExplorer: () => void;
+  toggleAgent: () => void;
   setActiveThreadId: (threadId: string | null) => void;
   setComposerPageRef: (pageRef: PageRef | null) => void;
   setActiveAttachmentIds: (ids: string[]) => void;
@@ -80,6 +86,8 @@ export const useUiStore = create<UiState>()(persist(
     selectedText: "",
     leftWidth: 252,
     rightWidth: 390,
+    explorerOpen: true,
+    agentOpen: true,
     activeThreadId: null,
     composerPageRef: null,
     activeAttachmentIds: [],
@@ -90,6 +98,10 @@ export const useUiStore = create<UiState>()(persist(
     setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
     setSelectedText: (selectedText) => set({ selectedText }),
     setPanelWidth: (side, width) => set(side === "left" ? { leftWidth: width } : { rightWidth: width }),
+    setExplorerOpen: (explorerOpen) => set({ explorerOpen }),
+    setAgentOpen: (agentOpen) => set({ agentOpen }),
+    toggleExplorer: () => set((state) => ({ explorerOpen: !state.explorerOpen })),
+    toggleAgent: () => set((state) => ({ agentOpen: !state.agentOpen })),
     setActiveThreadId: (activeThreadId) => set({ activeThreadId }),
     setComposerPageRef: (composerPageRef) => set({ composerPageRef }),
     setActiveAttachmentIds: (activeAttachmentIds) => set({ activeAttachmentIds }),

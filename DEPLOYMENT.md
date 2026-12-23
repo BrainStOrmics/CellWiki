@@ -16,14 +16,14 @@ git clone -b main https://github.com/BrainStOrmics/CellWiki.git
 cd CellWiki
 uv tool install "$PWD"
 
-# Build the React/Sigma.js frontend once
+# Build the React Web frontend once
 cd frontend && npm ci && npm run build && cd ..
 
 # Serve any v3 knowledge base on loopback
 cellwiki serve --workspace /path/to/kb --host 127.0.0.1 --port 8765 --web
 ```
 
-Open `http://127.0.0.1:8765` in any modern browser. Read-only browsing, graph exploration, multi-KB switching, and `POST /api/v1/annotation-support` work without an LLM API key.
+Open `http://127.0.0.1:8765` in any modern browser. Read-only Wiki browsing, full-text search, multi-KB switching, and `POST /api/v1/annotation-support` work without an LLM API key.
 
 ## Docker
 

@@ -1460,6 +1460,17 @@ def create_app(
                 raise HTTPException(status_code=404, detail=str(error)) from None
             except ModelCatalogError as error:
                 raise HTTPException(status_code=422, detail=str(error)) from None
+            if (
+                model_spec is None
+                and runtime.adapter is None
+                and getattr(runtime._build_agent, "__func__", None)
+                is AgentRuntimeManager._build_agent
+                and not (active_settings().openai_api_key or "").strip()
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="No model provider or OPENAI_API_KEY is configured. Configure a model in Settings -> Model first.",
+                )
             run, replayed = runtime.start_idempotent(
                 thread_id=thread_id,
                 message=request.message,

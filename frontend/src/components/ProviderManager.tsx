@@ -452,7 +452,6 @@ export function ProviderManager({
   const draftFetchReady =
     (draft.api_key.trim().length > 0 || draft.api_key_env.trim().length > 0)
     && (draft.base_url.trim().length > 0 || draft.protocol === "anthropic");
-  // 草稿态的行内下拉在拉取成功（且结果非空）后才可用。
   const availableModelsReady = (available.data?.length ?? 0) > 0;
   // 空行（新建后未填调用名）在保存时丢弃
   const draftModels = draft.models
@@ -463,6 +462,14 @@ export function ProviderManager({
       max_input_tokens: model.max_input_tokens ?? null,
     }))
     .filter((model) => model.id);
+  const fetchDisabledReason = creating && !draftFetchReady
+    ? t("settings.providerFetchHint")
+    : undefined;
+  const saveDisabledReason = !draft.name.trim()
+    ? t("settings.providerSaveNeedName")
+    : draftModels.length === 0
+      ? t("settings.providerSaveNeedModel")
+      : undefined;
 
   return (
     <div className="provider-manager">
@@ -512,17 +519,21 @@ export function ProviderManager({
                 <Box size={15} />
                 {/* 新建时标题就是输入框；已保存的供应商按参考稿只读，改名走 ⋯ 菜单。 */}
                 {creating || renaming ? (
-                  <input
-                    className="provider-rename-input"
-                    autoFocus={renaming}
-                    value={draft.name}
-                    placeholder="OpenRouter"
-                    onChange={(event) => updateDraft({ name: event.target.value })}
-                    onBlur={() => setRenaming(false)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") setRenaming(false);
-                    }}
-                  />
+                  <label className="provider-rename-field">
+                    <span className="provider-rename-label">{t("settings.providerName")}</span>
+                    <input
+                      className="provider-rename-input"
+                      autoFocus={renaming}
+                      value={draft.name}
+                      placeholder="OpenRouter"
+                      aria-label={t("settings.providerName")}
+                      onChange={(event) => updateDraft({ name: event.target.value })}
+                      onBlur={() => setRenaming(false)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") setRenaming(false);
+                      }}
+                    />
+                  </label>
                 ) : (
                   <strong>{draft.name.trim() || t("settings.providerName")}</strong>
                 )}
@@ -651,6 +662,7 @@ export function ProviderManager({
                   className="provider-models-fetch"
                   onClick={() => void refreshAvailableModels()}
                   disabled={available.isFetching || (creating && !draftFetchReady)}
+                  title={fetchDisabledReason}
                 >
                   {available.isFetching && <LoaderCircle className="spin" size={12} />}
                   {available.isFetching ? t("settings.providerFetching") : t("settings.providerFetchModels")}
@@ -700,7 +712,7 @@ export function ProviderManager({
                         <button
                           type="button"
                           className={isDefault ? "provider-model-default active" : "provider-model-default"}
-                          title={isDefault ? t("chat.modelDefault") : t("settings.providerSetDefault")}
+                          title={creating ? t("settings.providerSaveFirstHint") : (isDefault ? t("chat.modelDefault") : t("settings.providerSetDefault"))}
                           aria-label={`${t("settings.providerSetDefault")}: ${model.id}`}
                           disabled={creating || !model.id.trim()}
                           onClick={() => selectedId && void setDefault(selectedId, model.id)}
@@ -710,6 +722,7 @@ export function ProviderManager({
                         <button
                           type="button"
                           className="provider-model-panel-toggle"
+                          title={creating && !availableModelsReady ? t("settings.providerFetchFirstHint") : undefined}
                           aria-label={`${t("settings.providerModelOptions")}: ${model.id}`}
                           aria-expanded={panelOpen}
                           disabled={creating && !availableModelsReady}
@@ -720,7 +733,7 @@ export function ProviderManager({
                         <button
                           type="button"
                           className="provider-model-test"
-                          title={`${t("settings.providerTest")}: ${model.id}`}
+                          title={creating ? t("settings.providerSaveFirstHint") : `${t("settings.providerTest")}: ${model.id}`}
                           aria-label={`${t("settings.providerTest")}: ${model.id}`}
                           disabled={creating || testingIndex !== null || !model.id.trim()}
                           onClick={() => void testProvider(index, model.id.trim())}
@@ -804,10 +817,18 @@ export function ProviderManager({
             </label>
 
             <div className="provider-actions">
-              <button className="provider-save" type="button" onClick={() => void saveProvider()} disabled={saving || !draft.name.trim() || draftModels.length === 0}>
+              <button
+                className="provider-save"
+                type="button"
+                onClick={() => void saveProvider()}
+                disabled={saving || !draft.name.trim() || draftModels.length === 0}
+                title={saveDisabledReason}
+              >
                 {saving ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />}
                 {t("settings.providerSave")}
               </button>
+              {saveDisabledReason && <small className="provider-disabled-hint">{saveDisabledReason}</small>}
+              {!saveDisabledReason && fetchDisabledReason && <small className="provider-disabled-hint">{fetchDisabledReason}</small>}
             </div>
           </>
         )}

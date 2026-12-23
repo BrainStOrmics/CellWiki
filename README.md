@@ -5,7 +5,7 @@ CellWiki is a local-first, human-audited, multi-omics knowledge base platform fo
 The cross-platform Web UI, Windows desktop app (Tauri), and terminal client (`cellwiki-tui`) share the same local runtime and knowledge bases.
 
 > [!NOTE]
-> Read-only browsing, multi-KB hot switching, Sigma.js graph exploration, and `POST /api/v1/annotation-support` work **without any LLM API key**. External LLM API keys are only required when compiling new literature or running interactive agent curation.
+> Read-only Wiki browsing, full-text search, multi-KB hot switching, and `POST /api/v1/annotation-support` work **without any LLM API key**. External LLM API keys are only required when compiling new literature or running interactive agent curation.
 > Processing sensitive or unpublished materials with an external model sends chunks to your configured provider; see [SECURITY.md](SECURITY.md).
 
 ## Quick Start

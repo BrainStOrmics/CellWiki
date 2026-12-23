@@ -163,10 +163,8 @@ describe("DiffBrowser rendering", () => {
 
     render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     fireEvent.click(await screen.findByText("run_1"));
-    // 默认折叠：先出现文件头，内容需要点击才展示
-    const header1 = await screen.findByRole("button", { name: "wiki/a.md" });
-    expect(screen.queryByText("new")).toBeNull();
-    fireEvent.click(header1);
+    // 单文件 diff 默认自动展开，无需多点一次文件头
+    await screen.findByRole("button", { name: "wiki/a.md" });
     await screen.findByText("new");
 
     const oldRow = screen.getByText("old").closest(".diff-line");
@@ -175,7 +173,7 @@ describe("DiffBrowser rendering", () => {
     expect(screen.getByText("+").className).toContain("diff-line-marker");
   });
 
-  it("collapses and re-expands a single file diff via its header", async () => {
+  it("auto-expands a single file diff and lets the user collapse and re-expand via its header", async () => {
     const getJsonMock = vi.mocked(getJson);
     const patch = [
       "diff --git a/wiki/a.md b/wiki/a.md",
@@ -210,11 +208,7 @@ describe("DiffBrowser rendering", () => {
     render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
     fireEvent.click(await screen.findByText("run_1"));
     const header = await screen.findByRole("button", { name: "wiki/a.md" });
-    // 默认折叠：打开后不显示任何内容
-    expect(screen.queryByText("new")).toBeNull();
-    expect(screen.queryByText("old")).toBeNull();
-
-    fireEvent.click(header);
+    // 单文件默认展开
     await screen.findByText("new");
 
     fireEvent.click(header);
@@ -223,6 +217,39 @@ describe("DiffBrowser rendering", () => {
 
     fireEvent.click(header);
     expect(screen.getByText("new")).toBeTruthy();
+  });
+
+  it("asks for inline confirmation before rejecting a pending diff", async () => {
+    const getJsonMock = vi.mocked(getJson);
+    const postJsonMock = vi.mocked(postJson);
+    postJsonMock.mockResolvedValue({ status: "rejected" });
+    getJsonMock.mockImplementation((url: string) => {
+      if (url.endsWith("/patch")) return Promise.resolve({ diff_id: "diff_1", patch: "" });
+      return Promise.resolve({
+        pending_diffs: [{
+          diff_id: "diff_1",
+          run_id: "run_1",
+          thread_id: "thread_workspace_edits",
+          commits: ["c1"],
+          files: ["wiki/a.md"],
+          insertions: 1,
+          deletions: 0,
+          status: "pending",
+          created_at: "2026-08-25T00:00:00Z",
+        }],
+      });
+    });
+
+    render(<LanguageProvider initialLanguage="zh-CN"><DiffBrowser /></LanguageProvider>);
+    // 手工编辑不标"未命名"也不展示 LLM 重命名按钮
+    fireEvent.click(await screen.findByText(/手工编辑: wiki\/a\.md/));
+    expect(screen.queryByText("未命名")).toBeNull();
+    expect(screen.queryByRole("button", { name: /重新生成标题/ })).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: /拒绝本单元/ }));
+    expect(postJsonMock).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: /确认拒绝/ }));
+    expect(postJsonMock).toHaveBeenCalledWith("/api/pending-diffs/diff_1/reject", {});
   });
 });
 

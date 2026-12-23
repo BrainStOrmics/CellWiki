@@ -17,7 +17,7 @@ type AgentRunDiagnosticsProps = {
  * freely with the sidebar width; clicking it expands that table.
  */
 export function AgentRunDiagnostics({ runId, usageSegments }: AgentRunDiagnosticsProps) {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const [diagnostics, setDiagnostics] = useState<AgentDiagnostics | null>(null);
 
   useEffect(() => {
@@ -45,6 +45,12 @@ export function AgentRunDiagnostics({ runId, usageSegments }: AgentRunDiagnostic
   if (segments.length === 0) return null;
 
   const thread = diagnostics.thread_summary;
+  const inLabel = t("diag.in");
+  const outLabel = t("diag.out");
+  const cachedLabel = t("diag.cached");
+  const runsLabel = thread
+    ? (language === "en" && thread.run_count === 1 ? "1 run" : `${thread.run_count} ${t("threads.runs")}`)
+    : "";
 
   return (
     <details className="agent-run-diagnostics">
@@ -58,36 +64,36 @@ export function AgentRunDiagnostics({ runId, usageSegments }: AgentRunDiagnostic
       </summary>
       <div className="agent-run-detail">
         <dl>
-          <dt>Model</dt><dd>{diagnostics.model || "No model call"}</dd>
-          <dt>Latency</dt><dd>{Math.round(usage.elapsed_seconds * 1000)} ms</dd>
-          <dt>Tokens</dt>
-          <dd title={`${usage.input_tokens} in · ${usage.output_tokens} out${
-            usage.cached_input_tokens ? ` · ${usage.cached_input_tokens} cached` : ""
+          <dt>{t("diag.model")}</dt><dd>{diagnostics.model || t("diag.noModelCall")}</dd>
+          <dt>{t("diag.latency")}</dt><dd>{Math.round(usage.elapsed_seconds * 1000)} ms</dd>
+          <dt>{t("diag.tokens")}</dt>
+          <dd title={`${usage.input_tokens} ${inLabel} · ${usage.output_tokens} ${outLabel}${
+            usage.cached_input_tokens ? ` · ${usage.cached_input_tokens} ${cachedLabel}` : ""
           }`}>
-            {formatTokens(usage.input_tokens)} in · {formatTokens(usage.output_tokens)} out
+            {formatTokens(usage.input_tokens)} {inLabel} · {formatTokens(usage.output_tokens)} {outLabel}
             {usage.cached_input_tokens
-              ? ` · ${formatTokens(usage.cached_input_tokens)} cached (${hitRate(usage.cached_input_tokens, usage.input_tokens)})`
+              ? ` · ${formatTokens(usage.cached_input_tokens)} ${cachedLabel} (${hitRate(usage.cached_input_tokens, usage.input_tokens)})`
               : ""}
           </dd>
-          <dt>Tools</dt>
+          <dt>{t("diag.tools")}</dt>
           <dd>
-            {usage.tool_calls_started ?? usage.tool_calls} started ·{" "}
-            {usage.tool_calls_completed ?? usage.tool_calls} completed ·{" "}
-            {usage.tool_calls_failed ?? 0} failed ·{" "}
-            {usage.tool_calls_cancelled ?? 0} cancelled
+            {usage.tool_calls_started ?? usage.tool_calls} {t("diag.started")} ·{" "}
+            {usage.tool_calls_completed ?? usage.tool_calls} {t("diag.completed")} ·{" "}
+            {usage.tool_calls_failed ?? 0} {t("diag.failed")} ·{" "}
+            {usage.tool_calls_cancelled ?? 0} {t("diag.cancelled")}
           </dd>
           {(usageSegments?.length ?? 0) > 0 && (
             <>
-              <dt>Segments</dt>
+              <dt>{t("diag.segments")}</dt>
               <dd>
                 {usageSegments?.map((entry, index) => (
                   <span
                     key={entry.event_id ?? `segment-${index}`}
-                    title={`${entry.segment.input_tokens} in / ${entry.segment.output_tokens} out`}
+                    title={`${entry.segment.input_tokens} ${inLabel} / ${entry.segment.output_tokens} ${outLabel}`}
                   >
                     {index > 0 && " · "}
-                    #{index + 1} {formatTokens(entry.segment.input_tokens)} in /{" "}
-                    {formatTokens(entry.segment.output_tokens)} out (
+                    #{index + 1} {formatTokens(entry.segment.input_tokens)} {inLabel} /{" "}
+                    {formatTokens(entry.segment.output_tokens)} {outLabel} (
                     {formatSeconds(entry.segment.elapsed_seconds * 1000)})
                   </span>
                 ))}
@@ -96,10 +102,10 @@ export function AgentRunDiagnostics({ runId, usageSegments }: AgentRunDiagnostic
           )}
           {diagnostics.checkpoint && (
             <>
-              <dt>Checkpoint</dt>
+              <dt>{t("diag.checkpoint")}</dt>
               <dd>
                 {diagnostics.checkpoint.backend} ·{" "}
-                {diagnostics.checkpoint.id ?? "none"} ·{" "}
+                {diagnostics.checkpoint.id ?? t("diag.none")} ·{" "}
                 {formatBytes(diagnostics.checkpoint.file_bytes)}
               </dd>
             </>
@@ -107,17 +113,17 @@ export function AgentRunDiagnostics({ runId, usageSegments }: AgentRunDiagnostic
         </dl>
         {thread && (
           <p className="agent-run-thread-summary">
-            {thread.run_count} runs · {formatTokens(thread.total_input_tokens)} in ·{" "}
-            {formatTokens(thread.total_output_tokens)} out ·{" "}
-            {formatTokens(thread.total_cached_input_tokens)} cached ·{" "}
-            avg hit {Math.round(thread.avg_cache_hit_rate * 100)}%
+            {runsLabel} · {formatTokens(thread.total_input_tokens)} {inLabel} ·{" "}
+            {formatTokens(thread.total_output_tokens)} {outLabel} ·{" "}
+            {formatTokens(thread.total_cached_input_tokens)} {cachedLabel} ·{" "}
+            {t("diag.avgHit")} {Math.round(thread.avg_cache_hit_rate * 100)}%
           </p>
         )}
         {modelSpans.length > 0 && (
           <table className="agent-run-spans">
             <thead>
               <tr>
-                <th>Round</th><th>In</th><th>Out</th><th>Cached</th><th>Hit</th><th>Duration</th>
+                <th>{t("diag.round")}</th><th>{inLabel}</th><th>{outLabel}</th><th>{cachedLabel}</th><th>{t("diag.hit")}</th><th>{t("diag.duration")}</th>
               </tr>
             </thead>
             <tbody>

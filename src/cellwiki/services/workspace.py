@@ -226,8 +226,6 @@ _SEED_WIKI_DIR = Path(__file__).resolve().parent.parent / "data" / "seed_wiki"
 
 def seed_workspace_knowledge(root: Path, *, overwrite: bool = False) -> list[str]:
     """Copy bundled v3 assays/, features/, and CL-anchored lineage seed pages into `root/wiki/`."""
-    import shutil
-
     from cellwiki.services.workspace_maintenance import rebuild_derived_indices
 
     layout = ensure_workspace(root)
@@ -248,7 +246,11 @@ def seed_workspace_knowledge(root: Path, *, overwrite: bool = False) -> list[str
             dst = layout.wiki_dir / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             if overwrite or not dst.exists():
-                shutil.copyfile(src, dst)
+                dst.write_text(
+                    src.read_text(encoding="utf-8").replace("\r\n", "\n"),
+                    encoding="utf-8",
+                    newline="\n",
+                )
                 written.append(f"wiki/{rel.as_posix()}")
     rebuild_derived_indices(layout.root)
     return written

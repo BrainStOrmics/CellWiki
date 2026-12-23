@@ -47,6 +47,7 @@ const zh = {
   "search.loading": "正在扫描 Wiki 页面…",
   "search.error": "搜索请求失败，请确认本地服务正在运行。",
   "search.empty": "没有匹配结果。",
+  "search.resultCount": "共找到 {count} 条结果",
   "search.hint": "输入关键词以搜索全部 Wiki 页面。",
   "search.navigate": "↑↓ 选择",
   "search.open": "↵ 打开",
@@ -72,6 +73,8 @@ const zh = {
   "threads.deleteFailed": "删除对话失败",
   "threads.untitled": "新会话",
   "threads.notStarted": "未开始",
+  "threads.searchPlaceholder": "筛选对话…",
+  "threads.showMore": "显示更多（剩余 {count} 条）",
   "agent.formalUnchanged": "在你批准此 ChangeSet 前，正式知识不会改变。",
   "settings.restartBackend": "重启后端",
   "settings.openLogs": "打开日志",
@@ -100,6 +103,9 @@ const zh = {
   "viewer.saveAndSubmit": "保存并提交审批",
   "viewer.submitting": "提交中…",
   "viewer.cancel": "取消",
+  "viewer.discardConfirm": "有未保存的修改，确定放弃吗？",
+  "viewer.discard": "放弃修改",
+  "viewer.keepEditing": "继续编辑",
   "viewer.readFailed": "读取失败",
   "viewer.editSubmitted": "已提交审批",
   "viewer.editFailed": "提交失败",
@@ -110,8 +116,16 @@ const zh = {
   "reader.published": "已发布",
   "reader.properties": "属性",
   "reader.viewGraph": "查看关系图",
-  "reader.emptyTitle": "还没有 Wiki 页面",
-  "reader.emptyBody": "先注册一篇论文或 Markdown 来源。Agent 运行产出的改动经你接受之后才会出现在这里。",
+  "reader.emptyTitle": "当前知识库还没有 Wiki 页面",
+  "reader.emptyBody": "配置模型后即可在右侧 CewiPilot 中创建或导入知识条目，也可以切换到其他已有知识库。",
+  "reader.emptyConfigureModel": "配置模型",
+  "reader.emptyStartChat": "在 CewiPilot 中开始",
+  "reader.emptySwitchKb": "切换知识库",
+  "reader.toggleExplorer": "切换文件侧栏",
+  "reader.toggleAgent": "切换 CewiPilot 面板",
+  "kb.switchLabel": "当前知识库",
+  "kb.manage": "管理知识库…",
+  "kb.switchFailed": "切换知识库失败",
   "reader.addSource": "注册第一个来源",
   "reader.pageLoading": "正在加载 Wiki 页面…",
   "reader.pageError": "该页面无法读取；未显示任何替代或示例知识。",
@@ -236,7 +250,7 @@ const zh = {
   "chat.commitMeta": "提交 · 已验证",
   "chat.rejectedMeta": "审核 · 已拒绝",
   "chat.sourceReadyMeta": "来源注册 · 就绪",
-  "chat.sourceErrorMeta": "来源注册 · 错误",
+  "chat.sourceErrorMeta": "附件 · 错误",
   "source.registered": "已注册来源",
   "source.parser": "解析器",
   "source.pageCount": "页数",
@@ -309,12 +323,12 @@ const zh = {
   "workflow.lintFixReady": "Lint 修复已生成 ChangeSet，请审核后再应用。",
   "workflow.agentNoAnswer": "Agent 未返回答案。",
   "workflow.runtimeDesktop": "桌面端仍在启动 Agent Runtime。请稍后重试，或检查本地服务状态。",
-  "workflow.runtimeWeb": "Agent Runtime 尚未连接。请确认 Product API 正在 8000 端口运行。",
+  "workflow.runtimeWeb": "Agent Runtime 尚未连接。请确认本地 Product API 服务正在运行。",
   "workflow.approvalRequired": "发布 {id} 前需要批准。请在审核面板检查提案。",
   "chat.researchTopicRequired": "外部研究与本地 Lint 已分离。请先告诉我具体检索主题、时间范围或目标问题；外部结果只会作为候选来源，不会直接写入正式知识。",
   "workflow.newConversation": "已围绕 {context} 开启新对话。",
   "workflow.sourceRegistered": "来源已注册：{name}。已打开来源审核面板。",
-  "workflow.sourceRegistrationFailed": "来源注册失败。请确认 Product API 正在 8000 端口运行。",
+  "workflow.sourceRegistrationFailed": "提交失败。请确认本地 Product API 服务正在运行。",
   "quality.title": "投影检查",
   "quality.pages": "页",
   "quality.errors": "错误",
@@ -526,7 +540,23 @@ const zh = {
   "memory.loadError": "读取记忆失败",
   "memory.readError": "读取记忆正文失败",
   "memory.saveError": "保存记忆失败",
-  "memory.deleteError": "删除记忆失败",  "runtime.online": "在线",
+  "memory.deleteError": "删除记忆失败",
+  "memory.deleteConfirm": "永久删除这条记忆？此操作不可恢复。",
+  "memory.confirmDelete": "确认删除",
+  "diff.rejectConfirm": "将通过 git revert 撤销本单元全部提交，确认拒绝？",
+  "diff.confirmReject": "确认拒绝",
+  "diff.manualEdit": "手工编辑",
+  "diff.renameFailed": "标题生成未成功",
+  "chat.modelOpenSettings": "前往配置模型",
+  "jobs.openConverterSettings": "前往配置转换器",
+  "settings.runtimeWebHint": "当前运行在 Web 服务模式，后端重启与日志查看由启动终端管理。",
+  "settings.unsavedGlobalBeforeKbSwitch": "存在未保存的全局设置。请先点击保存，或再次点击该知识库以放弃未保存修改并切换。",
+  "settings.providerFetchHint": "请先填写 API Key（或环境变量名）与 Base URL 再拉取可用模型。",
+  "settings.providerFetchFirstHint": "请先点击「获取可用模型」拉取候选列表。",
+  "settings.providerSaveNeedName": "请先填写供应商名称再保存。",
+  "settings.providerSaveNeedModel": "请先添加至少一个模型调用名再保存。",
+  "settings.providerSaveFirstHint": "请先保存该供应商后再测试连接或设为默认。",
+  "runtime.online": "在线",
   "runtime.offline": "离线",
 
   // ---- 供应商目录与 composer 模型切换 ----
@@ -655,6 +685,35 @@ const zh = {
   "jobs.stage.prepare": "准备",
   "jobs.stage.extract": "提取",
   "jobs.stage.assemble": "组装",
+  "question.title": "确认任务",
+  "question.expand": "展开",
+  "question.collapse": "收起",
+  "question.skipAria": "跳过本题（不回答）",
+  "question.skipTitle": "跳过本题：不回答，把 run 停在可继续的中断态",
+  "question.optionsLabel": "固定选项",
+  "question.recommended": "推荐",
+  "question.freeTextPlaceholder": "输入你的答案",
+  "question.skip": "跳过本题",
+  "question.submit": "提交",
+  "diag.model": "模型",
+  "diag.noModelCall": "无模型调用",
+  "diag.latency": "耗时",
+  "diag.tokens": "Token",
+  "diag.tools": "工具",
+  "diag.segments": "流段",
+  "diag.checkpoint": "检查点",
+  "diag.none": "无",
+  "diag.round": "轮次",
+  "diag.in": "输入",
+  "diag.out": "输出",
+  "diag.cached": "缓存",
+  "diag.hit": "命中",
+  "diag.duration": "耗时",
+  "diag.started": "启动",
+  "diag.completed": "完成",
+  "diag.failed": "失败",
+  "diag.cancelled": "取消",
+  "diag.avgHit": "平均命中",
 } as const;
 
 export type MessageKey = keyof typeof zh;
@@ -703,6 +762,7 @@ const en: Record<MessageKey, string> = {
   "search.loading": "Searching wiki pages…",
   "search.error": "Search request failed. Check that the local service is running.",
   "search.empty": "No matching page.",
+  "search.resultCount": "{count} matching pages",
   "search.hint": "Type to search all wiki pages.",
   "search.navigate": "↑↓ navigate",
   "search.open": "↵ open",
@@ -728,6 +788,8 @@ const en: Record<MessageKey, string> = {
   "threads.deleteFailed": "Failed to delete conversation",
   "threads.untitled": "New session",
   "threads.notStarted": "Not started",
+  "threads.searchPlaceholder": "Filter threads…",
+  "threads.showMore": "Show more ({count} remaining)",
   "agent.formalUnchanged": "Formal knowledge remains unchanged until you approve this ChangeSet.",
   "settings.restartBackend": "Restart backend",
   "settings.openLogs": "Open logs",
@@ -756,6 +818,9 @@ const en: Record<MessageKey, string> = {
   "viewer.saveAndSubmit": "Save and submit for review",
   "viewer.submitting": "Submitting…",
   "viewer.cancel": "Cancel",
+  "viewer.discardConfirm": "Discard unsaved changes?",
+  "viewer.discard": "Discard",
+  "viewer.keepEditing": "Keep editing",
   "viewer.readFailed": "Failed to read",
   "viewer.editSubmitted": "Submitted for review",
   "viewer.editFailed": "Failed to submit",
@@ -767,7 +832,15 @@ const en: Record<MessageKey, string> = {
   "reader.properties": "Properties",
   "reader.viewGraph": "View relations",
   "reader.emptyTitle": "No Wiki pages yet",
-  "reader.emptyBody": "Register a paper or Markdown source first. Changes produced by an Agent run appear here once you accept them.",
+  "reader.emptyBody": "Configure a model and use CewiPilot on the right to build or import pages, or switch to an existing knowledge base.",
+  "reader.emptyConfigureModel": "Configure model",
+  "reader.emptyStartChat": "Start in CewiPilot",
+  "reader.emptySwitchKb": "Switch knowledge base",
+  "reader.toggleExplorer": "Toggle file explorer",
+  "reader.toggleAgent": "Toggle CewiPilot panel",
+  "kb.switchLabel": "Active knowledge base",
+  "kb.manage": "Manage knowledge bases…",
+  "kb.switchFailed": "Failed to switch knowledge base",
   "reader.addSource": "Register first source",
   "reader.pageLoading": "Loading Wiki page…",
   "reader.pageError": "This page could not be read; no fallback or sample knowledge is being shown.",
@@ -892,7 +965,7 @@ const en: Record<MessageKey, string> = {
   "chat.commitMeta": "COMMIT · VERIFIED",
   "chat.rejectedMeta": "REVIEW · REJECTED",
   "chat.sourceReadyMeta": "SOURCE REGISTRY · READY",
-  "chat.sourceErrorMeta": "SOURCE REGISTRY · ERROR",
+  "chat.sourceErrorMeta": "ATTACHMENT · ERROR",
   "source.registered": "Registered source",
   "source.parser": "Parser",
   "source.pageCount": "Pages",
@@ -965,12 +1038,12 @@ const en: Record<MessageKey, string> = {
   "workflow.lintFixReady": "A lint-fix ChangeSet is ready for review before it is applied.",
   "workflow.agentNoAnswer": "The agent returned no answer.",
   "workflow.runtimeDesktop": "The desktop shell is still starting the Agent Runtime. Try again in a moment, or check the local service status.",
-  "workflow.runtimeWeb": "The Agent Runtime is not connected yet. Check that the Product API is running on port 8000.",
+  "workflow.runtimeWeb": "The Agent Runtime is not connected yet. Check that the local Product API server is running.",
   "workflow.approvalRequired": "Approval is required before publishing {id}. Review the proposal in the review panel.",
   "chat.researchTopicRequired": "External research is separate from local Lint. Provide a concrete topic, time range, or target question first; external results remain candidate sources and never modify formal knowledge directly.",
   "workflow.newConversation": "New conversation started with {context} in context.",
   "workflow.sourceRegistered": "Source registered: {name}. Opened the source review panel.",
-  "workflow.sourceRegistrationFailed": "Source registration failed. Check that the Product API is running on port 8000.",
+  "workflow.sourceRegistrationFailed": "Request failed. Check that the local Product API server is running.",
   "quality.title": "Projection lint",
   "quality.pages": "pages",
   "quality.errors": "errors",
@@ -1182,7 +1255,23 @@ const en: Record<MessageKey, string> = {
   "memory.loadError": "Could not load memories",
   "memory.readError": "Could not read the memory body",
   "memory.saveError": "Could not save the memory",
-  "memory.deleteError": "Could not delete the memory",  "runtime.online": "Online",
+  "memory.deleteError": "Could not delete the memory",
+  "memory.deleteConfirm": "Permanently delete this memory? This cannot be undone.",
+  "memory.confirmDelete": "Confirm delete",
+  "diff.rejectConfirm": "Rejecting runs git revert on all commits in this unit. Continue?",
+  "diff.confirmReject": "Confirm reject",
+  "diff.manualEdit": "Manual edit",
+  "diff.renameFailed": "Could not generate title",
+  "chat.modelOpenSettings": "Configure model in Settings",
+  "jobs.openConverterSettings": "Open converter settings",
+  "settings.runtimeWebHint": "Running in Web server mode. Manage server restarts and logs from the terminal where CellWiki was started.",
+  "settings.unsavedGlobalBeforeKbSwitch": "You have unsaved global settings. Save first, or click the knowledge base again to discard changes and switch.",
+  "settings.providerFetchHint": "Enter an API key (or env var) and Base URL to fetch available models.",
+  "settings.providerFetchFirstHint": "Click Fetch available models first.",
+  "settings.providerSaveNeedName": "Enter a provider name before saving.",
+  "settings.providerSaveNeedModel": "Add at least one model ID before saving.",
+  "settings.providerSaveFirstHint": "Save this provider first to test or set a default model.",
+  "runtime.online": "Online",
   "runtime.offline": "Offline",
 
   // ---- Provider catalog and composer model switcher ----
@@ -1311,6 +1400,35 @@ const en: Record<MessageKey, string> = {
   "jobs.stage.prepare": "Prepare",
   "jobs.stage.extract": "Extract",
   "jobs.stage.assemble": "Assemble",
+  "question.title": "Confirm task",
+  "question.expand": "Expand",
+  "question.collapse": "Collapse",
+  "question.skipAria": "Skip question (no answer)",
+  "question.skipTitle": "Skip without answering; pauses the run in a resumable state",
+  "question.optionsLabel": "Options",
+  "question.recommended": "Recommended",
+  "question.freeTextPlaceholder": "Type your answer",
+  "question.skip": "Skip",
+  "question.submit": "Submit",
+  "diag.model": "Model",
+  "diag.noModelCall": "No model call",
+  "diag.latency": "Latency",
+  "diag.tokens": "Tokens",
+  "diag.tools": "Tools",
+  "diag.segments": "Segments",
+  "diag.checkpoint": "Checkpoint",
+  "diag.none": "none",
+  "diag.round": "Round",
+  "diag.in": "In",
+  "diag.out": "Out",
+  "diag.cached": "Cached",
+  "diag.hit": "Hit",
+  "diag.duration": "Duration",
+  "diag.started": "started",
+  "diag.completed": "completed",
+  "diag.failed": "failed",
+  "diag.cancelled": "cancelled",
+  "diag.avgHit": "avg hit",
 };
 
 type LanguageContextValue = {
@@ -1333,6 +1451,7 @@ export function LanguageProvider({
   useEffect(() => {
     let disposed = false;
     let loaded = false;
+    let timer: number | undefined;
     const load = async () => {
       if (loaded) return;
       try {
@@ -1342,16 +1461,17 @@ export function LanguageProvider({
         if (!disposed && (payload.app_language === "zh-CN" || payload.app_language === "en")) {
           setLanguage(payload.app_language);
           loaded = true;
+          if (timer !== undefined) window.clearInterval(timer);
         }
       } catch {
         // Product API may still be starting; the default English UI remains usable meanwhile.
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 2000);
+    timer = window.setInterval(() => void load(), 2000);
     return () => {
       disposed = true;
-      window.clearInterval(timer);
+      if (timer !== undefined) window.clearInterval(timer);
     };
   }, []);
 
@@ -1376,4 +1496,13 @@ export function useI18n() {
   const context = useContext(LanguageContext);
   if (!context) throw new Error("useI18n must be used inside LanguageProvider");
   return context;
+}
+
+export function useOptionalI18n(fallback: AppLanguage = "zh-CN"): LanguageContextValue {
+  const context = useContext(LanguageContext);
+  return useMemo(() => context ?? ({
+    language: fallback,
+    setLanguage: () => undefined,
+    t: (key) => translate(fallback, key),
+  }), [context, fallback]);
 }

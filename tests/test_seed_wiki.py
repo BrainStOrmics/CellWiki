@@ -33,6 +33,10 @@ def test_seed_workspace_passes_zero_l0_and_zero_l1(tmp_path: Path):
     assert "FOXP3" in fidx["features"]
     assert "S100B" in fidx["features"]
 
+    # UX-03: seed Markdown 文件统一使用 LF，避免 Windows 改 1 行出现全文件 diff
+    for rel in all_wiki:
+        assert b"\r\n" not in (ws / rel).read_bytes(), f"CRLF found in {rel}"
+
 
 def test_seed_workspace_annotation_support_queries(tmp_path: Path):
     ws = tmp_path / "seeded_query"

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QuestionCard } from "./QuestionCard";
 import type { PendingQuestion } from "./QuestionCard";
+import { LanguageProvider } from "../../i18n";
 
 vi.mock("../../lib/product-api", () => ({
   getJson: vi.fn(),
@@ -204,5 +205,18 @@ describe("QuestionCard", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("renders localized English UI copy inside an English LanguageProvider", async () => {
+    mockedGet.mockResolvedValue(question());
+    render(
+      <LanguageProvider initialLanguage="en">
+        <QuestionCard runId="run_1" />
+      </LanguageProvider>,
+    );
+    expect(await screen.findByText("Confirm task")).toBeInTheDocument();
+    expect(screen.getByText("Recommended")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
   });
 });
