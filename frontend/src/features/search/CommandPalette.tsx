@@ -57,7 +57,16 @@ export function CommandPalette({ onOpen }: { onOpen: (result: SearchResult) => v
     if (!open) return;
     setActiveIndex(0);
     window.requestAnimationFrame(() => inputRef.current?.focus());
-  }, [open]);
+    // Capture Escape even after focus leaves the search input, without cancelling an active Agent run.
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    };
+    window.addEventListener("keydown", onWindowKeyDown, true);
+    return () => window.removeEventListener("keydown", onWindowKeyDown, true);
+  }, [open, setOpen]);
 
   if (!open) return null;
   const items = results.data ?? [];
@@ -79,7 +88,6 @@ export function CommandPalette({ onOpen }: { onOpen: (result: SearchResult) => v
             placeholder={t("search.palettePlaceholder")}
             onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }}
             onKeyDown={(event) => {
-              if (event.key === "Escape") setOpen(false);
               if (event.key === "ArrowDown") {
                 event.preventDefault();
                 setActiveIndex((index) => Math.min(index + 1, items.length - 1));

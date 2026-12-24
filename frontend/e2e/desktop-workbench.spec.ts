@@ -96,6 +96,9 @@ test("Agent composer references stay separate from threads and temporary attachm
   await page.goto("/", { waitUntil: "domcontentloaded", timeout: 120_000 });
   await expect(page.getByText("CellWiki", { exact: true }).first()).toBeVisible();
   await expect(page.locator(".chat-compose textarea")).toBeVisible();
+  await expect(page.locator('.tree-folder-row[title="wiki/cell_types"]')).toBeVisible();
+  await page.getByRole("button", { name: /Wiki 浏览器|Wiki explorer/ }).click();
+  await expect(page.locator(".file-panel")).toHaveCount(0);
   await page.getByRole("button", { name: /Wiki 浏览器|Wiki explorer/ }).click();
   await expect(page.locator('.tree-folder-row[title="wiki/cell_types"]')).toBeVisible();
 

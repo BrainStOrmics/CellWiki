@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPropertyValue } from "./AppShell";
+import { formatPropertyValue, resolveInitialViewFromUrl } from "./AppShell";
 import { translate } from "../i18n";
 
 describe("UAT frontend regression fixes", () => {
@@ -29,5 +29,13 @@ describe("UAT frontend regression fixes", () => {
     expect(translate("en", "chat.error.timeout")).toContain("retry");
     expect(translate("zh-CN", "settings.providerModelWindowFallbackHint")).toContain("256K");
     expect(translate("en", "settings.providerModelWindowFallbackHint")).toContain("256K");
+  });
+
+  it("forces wiki view when deep-linking directly to a page, file, or diff without ?view=", () => {
+    expect(resolveInitialViewFromUrl({ view: null, page: "microglia", file: null, diff: false, query: "" })).toBe("wiki");
+    expect(resolveInitialViewFromUrl({ view: null, page: null, file: "wiki/microglia.md", diff: false, query: "" })).toBe("wiki");
+    expect(resolveInitialViewFromUrl({ view: null, page: null, file: null, diff: true, query: "" })).toBe("wiki");
+    expect(resolveInitialViewFromUrl({ view: "search", page: null, file: null, diff: false, query: "FOXP3" })).toBe("search");
+    expect(resolveInitialViewFromUrl({ view: null, page: null, file: null, diff: false, query: "" })).toBeNull();
   });
 });

@@ -693,6 +693,14 @@ export function ProviderManager({
                   {available.isFetching ? t("settings.providerFetching") : t("settings.providerFetchModels")}
                 </button>
               </div>
+              {draft.models.length > 0 && (
+                <div className="provider-models-columns" aria-hidden="true">
+                  <span className="provider-model-col-id">{t("settings.providerModelPlaceholder")}</span>
+                  <span className="provider-model-col-display">{t("settings.providerModelDisplayName")}</span>
+                  <span className="provider-model-col-window">{t("settings.providerModelMaxInputTokens")}</span>
+                  <span className="provider-model-col-actions" />
+                </div>
+              )}
               <div className="provider-models-list">
                 {draft.models.map((model, index) => {
                   const isDefault = !creating

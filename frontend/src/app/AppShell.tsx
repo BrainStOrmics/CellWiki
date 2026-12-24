@@ -320,6 +320,12 @@ function parseUrlLocation(search: string): UrlLocationState {
   return { view, page, file, diff, query };
 }
 
+export function resolveInitialViewFromUrl(loc: UrlLocationState): "wiki" | "search" | "settings" | null {
+  if (loc.view) return loc.view;
+  if (loc.page || loc.file || loc.diff) return "wiki";
+  return null;
+}
+
 export function AppShell() {
   const { language, t } = useI18n();
   const initialUrlRef = useRef<UrlLocationState>(
@@ -550,10 +556,11 @@ export function AppShell() {
     }
   }
 
-  // 启动时将 URL 中的初始视图（如 ?view=settings / ?view=search）同步到 UI 状态。
+  // 启动时将 URL 中的初始视图（含 ?page=/?file=/?diff=1 隐含的 wiki 视图）同步到 UI 状态。
   useEffect(() => {
-    if (initialUrlRef.current.view && initialUrlRef.current.view !== activeView) {
-      setActiveView(initialUrlRef.current.view);
+    const initialUrlView = resolveInitialViewFromUrl(initialUrlRef.current);
+    if (initialUrlView && initialUrlView !== activeView) {
+      setActiveView(initialUrlView);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -672,6 +679,10 @@ export function AppShell() {
   // 原生 URL query 同步（不引入 Router 库）：刷新保留当前页，浏览器前进/后退在应用内跳转。
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const expectedInitialView = resolveInitialViewFromUrl(initialUrlRef.current);
+    if (!urlSyncInitializedRef.current && expectedInitialView && activeView !== expectedInitialView) {
+      return;
+    }
     const params = new URLSearchParams();
     if (activeView !== "wiki") {
       params.set("view", activeView);
@@ -2466,7 +2477,14 @@ export function AppShell() {
                 </button>
                 <Library size={14} />
                 {contextPath.split("/").map((part, index, parts) => (
-                  <span key={`${part}-${index}`}>{part}{index < parts.length - 1 && <ChevronRight size={12} />}</span>
+                  <span
+                    key={`${part}-${index}`}
+                    className={index === parts.length - 1 ? "breadcrumb-leaf" : "breadcrumb-ancestor"}
+                    title={part}
+                  >
+                    <span className="breadcrumb-part-text">{part}</span>
+                    {index < parts.length - 1 && <ChevronRight size={12} />}
+                  </span>
                 ))}
               </div>
               <div className="reader-toolbar-actions">
@@ -2713,9 +2731,11 @@ export function AppShell() {
                 <div className="composer-diff-banner" role="status" data-testid="composer-pending-diff-banner">
                   <GitPullRequest size={13} />
                   <span>{t("diff.composerBanner").replace("{count}", String(pendingDiffCount))}</span>
-                  <button type="button" className="inline-settings-jump" onClick={openDiffPanel}>
-                    {t("diff.reviewAction")}
-                  </button>
+                  {!diffPanelOpen && (
+                    <button type="button" className="inline-settings-jump" onClick={openDiffPanel}>
+                      {t("diff.reviewAction")}
+                    </button>
+                  )}
                 </div>
               )}
               <div className="chat-compose">
