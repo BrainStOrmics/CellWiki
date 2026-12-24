@@ -445,4 +445,44 @@ describe("approval units", () => {
       expect.anything(),
     );
   });
+
+  it("renders localized status labels and calls onResolved after accepting a diff", async () => {
+    const getJsonMock = vi.mocked(getJson);
+    const postJsonMock = vi.mocked(postJson);
+    const onResolved = vi.fn();
+    let accepted = false;
+    getJsonMock.mockImplementation((url: string) => {
+      if (url.endsWith("/patch")) {
+        return Promise.resolve({ diff_id: "diff_run_loc_1", patch: "" });
+      }
+      return Promise.resolve({
+        pending_diffs: [{
+          diff_id: "diff_run_loc_1",
+          run_id: "run_loc",
+          thread_id: "thread_loc",
+          commits: ["c1"],
+          files: ["wiki/a.md"],
+          insertions: 1,
+          deletions: 0,
+          status: accepted ? "accepted" : "pending",
+          created_at: "2026-09-22T00:00:00Z",
+          data: { unit_title: "测试单元" },
+        }],
+      });
+    });
+    postJsonMock.mockImplementation(async () => {
+      accepted = true;
+      return { status: "accepted" };
+    });
+
+    render(
+      <LanguageProvider initialLanguage="zh-CN">
+        <DiffBrowser onResolved={onResolved} />
+      </LanguageProvider>,
+    );
+    expect(await screen.findByText("待审")).toBeTruthy();
+    fireEvent.click(screen.getByText("测试单元"));
+    fireEvent.click(await screen.findByRole("button", { name: /^接受$/ }));
+    await vi.waitFor(() => expect(onResolved).toHaveBeenCalledTimes(1));
+  });
 });

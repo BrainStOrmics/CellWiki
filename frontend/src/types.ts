@@ -102,6 +102,8 @@ export type ChatMessage = {
   /** 每段流的用量。只喂给 AgentRunDiagnostics，
    *  绝不进聊天气泡的 text / timeline。 */
   usageSegments?: AgentUsageSegment[];
+  /** 消息附带的快捷入口（如待审 Diff 拦截时直达审批面板）。 */
+  action?: "open_diff";
 };
 
 export type AgentTimelineStatusTone = "info" | "success" | "warning" | "danger";

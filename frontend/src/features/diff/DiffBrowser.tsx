@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, GitPullRequest, RefreshCw, ShieldCheck, ShieldX, X } from "lucide-react";
 import { getJson, postJson } from "../../lib/product-api";
-import { useI18n } from "../../i18n";
+import { useI18n, type MessageKey } from "../../i18n";
+
+const DIFF_STATUS_KEYS: Record<PendingDiffRecord["status"], MessageKey> = {
+  pending: "diff.status.pending",
+  accepted: "diff.status.accepted",
+  rejected: "diff.status.rejected",
+};
 
 export type PendingDiffRecord = {
   diff_id: string;
@@ -134,9 +140,10 @@ export function parsePatch(patch: string): PatchFile[] {
 type Props = {
   onExit?: () => void;
   onCountChange?: (count: number) => void;
+  onResolved?: () => void;
 };
 
-export function DiffBrowser({ onExit, onCountChange }: Props) {
+export function DiffBrowser({ onExit, onCountChange, onResolved }: Props) {
   const [diffs, setDiffs] = useState<PendingDiffRecord[] | null>(null);
   const [selected, setSelected] = useState<PendingDiffRecord | null>(null);
   const [patch, setPatch] = useState<string | null>(null);
@@ -195,6 +202,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
       setSelected(null);
       setPatch(null);
       await load();
+      onResolved?.();
     } catch (cause) {
       setError(String(cause));
     } finally {
@@ -264,7 +272,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
             ) : pending.map((d) => (
               <button key={d.diff_id} className={selected?.diff_id === d.diff_id ? "diff-card selected" : "diff-card"} onClick={() => void open(d)}>
                 <span className="diff-card-top">
-                  <span className={`diff-status ${d.status}`}>{d.status}</span>
+                  <span className={`diff-status ${d.status}`}>{t(DIFF_STATUS_KEYS[d.status])}</span>
                   {unitBadge(d)}
                   {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || t("diff.unnamedHint")}>{t("diff.unnamed")}</span>}
                 </span>
@@ -286,7 +294,7 @@ export function DiffBrowser({ onExit, onCountChange }: Props) {
                   {resolved.map((d) => (
                     <button key={d.diff_id} className={selected?.diff_id === d.diff_id ? "diff-card selected readonly" : "diff-card readonly"} onClick={() => void open(d)}>
                       <span className="diff-card-top">
-                        <span className={`diff-status ${d.status}`}>{d.status}</span>
+                        <span className={`diff-status ${d.status}`}>{t(DIFF_STATUS_KEYS[d.status])}</span>
                         {unitBadge(d)}
                         {isAutoAccepted(d) && <span className="diff-auto-badge">{t("diff.autoAccepted")}</span>}
                         {isUnnamed(d) && <span className="diff-unnamed-badge" title={dataText(d, "unit_title_error") || t("diff.unnamedHint")}>{t("diff.unnamed")}</span>}

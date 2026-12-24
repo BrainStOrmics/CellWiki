@@ -306,6 +306,7 @@ type UrlLocationState = {
   page: string | null;
   file: string | null;
   diff: boolean;
+  query: string;
 };
 
 function parseUrlLocation(search: string): UrlLocationState {
@@ -315,7 +316,8 @@ function parseUrlLocation(search: string): UrlLocationState {
   const page = params.get("page")?.trim() || null;
   const file = params.get("file")?.trim() || null;
   const diff = params.get("diff") === "1";
-  return { view, page, file, diff };
+  const query = params.get("q") ?? "";
+  return { view, page, file, diff, query };
 }
 
 export function AppShell() {
@@ -336,7 +338,13 @@ export function AppShell() {
   const [filter, setFilter] = useState("");
   const [workspaceFile, setWorkspaceFile] = useState<WorkspaceTreeEntry | null>(null);
   const [workspaceFileInitialEdit, setWorkspaceFileInitialEdit] = useState(false);
-  const [wikiLinkNotice, setWikiLinkNotice] = useState<string | null>(null);
+  const [wikiLinkNotice, setWikiLinkNotice] = useState<{ text: string; showDiffAction?: boolean } | null>(null);
+  const [searchQuery, setSearchQuery] = useState(() => initialUrlRef.current.query);
+  const [isNarrowViewport, setIsNarrowViewport] = useState(() => (
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 860px)").matches
+      : false
+  ));
   const [diffPanelOpen, setDiffPanelOpen] = useState(() => initialUrlRef.current.diff);
   const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>("model");
@@ -381,8 +389,6 @@ export function AppShell() {
   const agentOpen = useUiStore((state) => state.agentOpen);
   const setExplorerOpen = useUiStore((state) => state.setExplorerOpen);
   const setAgentOpen = useUiStore((state) => state.setAgentOpen);
-  const toggleExplorer = useUiStore((state) => state.toggleExplorer);
-  const toggleAgent = useUiStore((state) => state.toggleAgent);
   const selectedText = useUiStore((state) => state.selectedText);
   const setSelectedText = useUiStore((state) => state.setSelectedText);
   const setPanelWidth = useUiStore((state) => state.setPanelWidth);
@@ -418,6 +424,9 @@ export function AppShell() {
   // 流式平滑层：delta 的聊天渲染按帧投放，进入稳定态前先 flush（agent-event-scheduler）。
   const agentChatScheduler = useMemo(() => createAgentEventScheduler(), []);
   const messagesRef = useRef<ChatMessage[]>(messages);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const lastAutoSyncedPageIdRef = useRef("");
   const attachmentRecordsRef = useRef<AttachmentRecord[]>([]);
   const attachmentUploadRef = useRef<Promise<void> | null>(null);
   const attachmentUploadErrorRef = useRef<Error | null>(null);
@@ -516,6 +525,7 @@ export function AppShell() {
       uiState.setActiveThreadId(null);
       uiState.clearActiveAttachments();
       uiState.setSelectedText("");
+      uiState.setSelectedModel(null);
       handleWorkspaceSwitched();
       setActiveView("wiki");
       setKbMenuOpen(false);
@@ -529,7 +539,12 @@ export function AppShell() {
         queryClient.invalidateQueries({ queryKey: ["agent-context-usage"] }),
       ]);
     } catch (error) {
-      setKbSwitchError(error instanceof Error ? error.message : t("kb.switchFailed"));
+      if (error instanceof ProductApiError && error.status === 409) {
+        setKbSwitchError(t("kb.switchBlocked"));
+        void loadPendingDiffCount();
+      } else {
+        setKbSwitchError(error instanceof Error ? error.message : t("kb.switchFailed"));
+      }
     } finally {
       setKbSwitchingName(null);
     }
@@ -579,12 +594,90 @@ export function AppShell() {
     };
   }, [kbMenuOpen]);
 
+  // 监听 <= 860px 窄屏断点：窄屏下左右浮层互斥，初始若同时打开则先收起让出阅读区。
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 860px)");
+    const sync = (matches: boolean) => {
+      setIsNarrowViewport(matches);
+      if (matches) {
+        const ui = useUiStore.getState();
+        if (ui.explorerOpen && ui.agentOpen) {
+          ui.setExplorerOpen(false);
+          ui.setAgentOpen(false);
+        }
+      }
+    };
+    sync(mql.matches);
+    const onChange = (event: MediaQueryListEvent) => sync(event.matches);
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    }
+    return undefined;
+  }, []);
+
+  // 窄屏浮层开着时按 Esc 优先关闭浮层，不误触取消运行。
+  useEffect(() => {
+    if (!isNarrowViewport || (!explorerOpen && !agentOpen)) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (commandPaletteOpen || jobsDrawerOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setExplorerOpen(false);
+      setAgentOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [isNarrowViewport, explorerOpen, agentOpen, commandPaletteOpen, jobsDrawerOpen, setExplorerOpen, setAgentOpen]);
+
+  function handleToggleExplorer() {
+    if (explorerOpen) {
+      setExplorerOpen(false);
+      return;
+    }
+    if (isNarrowViewport) setAgentOpen(false);
+    setExplorerOpen(true);
+  }
+
+  function handleToggleAgent() {
+    if (agentOpen) {
+      setAgentOpen(false);
+      return;
+    }
+    if (isNarrowViewport) setExplorerOpen(false);
+    setAgentOpen(true);
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
+    });
+  }
+
+  function openAgentPane() {
+    if (isNarrowViewport) setExplorerOpen(false);
+    setAgentOpen(true);
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
+    });
+  }
+
+  function openAgentForSelection(text: string, presetPrompt?: string) {
+    openAgentPane();
+    setSelectedText(text);
+    if (presetPrompt && !draftRef.current.trim()) {
+      setDraft(presetPrompt);
+    }
+  }
+
   // 原生 URL query 同步（不引入 Router 库）：刷新保留当前页，浏览器前进/后退在应用内跳转。
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams();
     if (activeView !== "wiki") {
       params.set("view", activeView);
+      if (activeView === "search" && searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
+      }
     } else if (diffPanelOpen) {
       params.set("diff", "1");
     } else if (workspaceFile) {
@@ -609,12 +702,19 @@ export function AppShell() {
     }
     if (window.location.search !== nextSearch) {
       try {
-        window.history.pushState(null, "", nextUrl);
+        const currentParams = new URLSearchParams(window.location.search);
+        const onlySearchQueryChanged =
+          activeView === "search" && currentParams.get("view") === "search";
+        if (onlySearchQueryChanged) {
+          window.history.replaceState(null, "", nextUrl);
+        } else {
+          window.history.pushState(null, "", nextUrl);
+        }
       } catch {
         // Ignore restricted history API in sandboxed environments.
       }
     }
-  }, [activeView, diffPanelOpen, workspaceFile, selectedId]);
+  }, [activeView, diffPanelOpen, workspaceFile, selectedId, searchQuery]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -624,6 +724,9 @@ export function AppShell() {
       setWorkspaceFileInitialEdit(false);
       setDiffPanelOpen(next.diff);
       setActiveView(next.view ?? "wiki");
+      if (next.view === "search") {
+        setSearchQuery(next.query);
+      }
       if (next.file) {
         pendingUrlFileRef.current = next.file;
       } else {
@@ -700,6 +803,22 @@ export function AppShell() {
     }
   }, [workspaceQuery.data, selectedId, composerPageRef, setComposerPageRef]);
 
+  // 首次落地或切换阅读页时（草稿为空且不在查看非 Wiki 文件），自动同步 composer 页面引用；
+  // 同一页内用户手动点 × 清除引用后不会再自动吸回。
+  useEffect(() => {
+    if (workspaceFile || !selectedId || pages.length === 0) return;
+    if (selectedId === lastAutoSyncedPageIdRef.current) return;
+    const page = pages.find((candidate) => candidate.page_id === selectedId);
+    if (!page) return;
+    lastAutoSyncedPageIdRef.current = selectedId;
+    if (draftRef.current.trim()) return;
+    setComposerPageRef({
+      page_id: page.page_id,
+      title: page.title ?? fileNameForPage(page),
+      path: page.path,
+    });
+  }, [pages, selectedId, workspaceFile, setComposerPageRef]);
+
   useEffect(() => {
     if (workspaceQuery.isError) setApiOnline(false);
   }, [workspaceQuery.isError]);
@@ -731,6 +850,8 @@ export function AppShell() {
     threadReplayRef.current.clear();
     renderedThreadIdRef.current = null;
     agentThreadIdRef.current = null;
+    lastAutoSyncedPageIdRef.current = "";
+    useUiStore.getState().setSelectedModel(null);
     setPages([]);
     setSelectedId("");
     setDetail(emptyPageDetail);
@@ -855,6 +976,8 @@ export function AppShell() {
     if (!node || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       if (!chatPinnedToBottomRef.current) return;
+      // 挂起问题卡打开时让位给卡片顶部对齐，避免选项较长把题干顶出视口上方。
+      if (node.querySelector("[data-testid='question-card']")) return;
       node.scrollTop = node.scrollHeight;
     });
     for (const child of node.children) {
@@ -1625,7 +1748,6 @@ export function AppShell() {
   }
 
   async function deleteAgentThread(threadId: string) {
-    if (!window.confirm(t("threads.deleteConfirm"))) return;
     try {
       await deleteJson<{ thread_id: string; deleted_runs: number }>(
         `/api/agent/threads/${encodeURIComponent(threadId)}`,
@@ -1698,15 +1820,28 @@ export function AppShell() {
         },
       });
     } catch (error) {
-      const failure = agentRequestFailure(
-        error,
-        isDesktopRuntime ? t("workflow.runtimeDesktop") : t("workflow.runtimeWeb"),
-      );
-      setMessages((current) => [...current, {
-        role: "agent",
-        text: failure.text,
-        meta: failure.meta,
-      }]);
+      const isPendingDiffConflict = error instanceof ProductApiError
+        && error.status === 409
+        && /pending diff/i.test(error.message);
+      if (isPendingDiffConflict) {
+        void loadPendingDiffCount();
+        setMessages((current) => [...current, {
+          role: "agent",
+          text: t("diff.blockedChat"),
+          meta: "AGENT REQUEST FAILED · HTTP 409",
+          action: "open_diff",
+        }]);
+      } else {
+        const failure = agentRequestFailure(
+          error,
+          isDesktopRuntime ? t("workflow.runtimeDesktop") : t("workflow.runtimeWeb"),
+        );
+        setMessages((current) => [...current, {
+          role: "agent",
+          text: failure.text,
+          meta: failure.meta,
+        }]);
+      }
     } finally {
       setAgentBusy(false);
     }
@@ -1938,6 +2073,7 @@ export function AppShell() {
     clearActiveAttachments();
     setSelectedText("");
     setDraft("");
+    useUiStore.getState().setSelectedModel(null);
     try {
       const thread = await postJson<{ thread_id: string }>("/api/agent/threads", {});
       agentThreadIdRef.current = thread.thread_id;
@@ -1962,7 +2098,10 @@ export function AppShell() {
     if (result.page_id) {
       if (diffPanelOpen) leaveDiffPanelForNavigation();
       setSelectedId(result.page_id);
-      setComposerPageRef({ page_id: result.page_id, title: result.title });
+      lastAutoSyncedPageIdRef.current = result.page_id;
+      if (!draftRef.current.trim()) {
+        setComposerPageRef({ page_id: result.page_id, title: result.title });
+      }
       setActiveView("wiki");
     }
   }
@@ -1970,6 +2109,7 @@ export function AppShell() {
   // 工作区文件树打开：wiki 页面走现有阅读器，其余文件走工作区查看器
   function openWorkspaceFile(entry: WorkspaceTreeEntry) {
     if (diffPanelOpen) leaveDiffPanelForNavigation();
+    if (isNarrowViewport) setExplorerOpen(false);
     setWorkspaceFileInitialEdit(false);
     setActiveView("wiki");
     if (entry.kind === "file" && entry.type === "md" && entry.path.startsWith("wiki/")) {
@@ -1977,13 +2117,20 @@ export function AppShell() {
       if (page) {
         setWorkspaceFile(null);
         setSelectedId(page.page_id);
-        setComposerPageRef({
-          page_id: page.page_id,
-          title: page.title ?? fileNameForPage(page),
-          path: entry.path,
-        });
+        lastAutoSyncedPageIdRef.current = page.page_id;
+        if (!draftRef.current.trim()) {
+          setComposerPageRef({
+            page_id: page.page_id,
+            title: page.title ?? fileNameForPage(page),
+            path: entry.path,
+          });
+        }
         return;
       }
+    }
+    lastAutoSyncedPageIdRef.current = "";
+    if (!draftRef.current.trim()) {
+      setComposerPageRef(null);
     }
     setWorkspaceFile(entry);
   }
@@ -2009,13 +2156,15 @@ export function AppShell() {
       setWorkspaceFile(null);
       setWorkspaceFileInitialEdit(false);
       setSelectedId(page.page_id);
-      // Navigating the reader must keep the composer reference in sync; the
-      // tree and workspace-file paths already do this via openWorkspaceFile.
-      setComposerPageRef({
-        page_id: page.page_id,
-        title: page.title ?? fileNameForPage({ page_id: page.page_id }),
-        path: page.path,
-      });
+      lastAutoSyncedPageIdRef.current = page.page_id;
+      // Navigating the reader keeps the composer reference in sync when not mid-draft.
+      if (!draftRef.current.trim()) {
+        setComposerPageRef({
+          page_id: page.page_id,
+          title: page.title ?? fileNameForPage({ page_id: page.page_id }),
+          path: page.path,
+        });
+      }
       return;
     }
     try {
@@ -2029,9 +2178,9 @@ export function AppShell() {
         openWorkspaceFile(match);
         return;
       }
-      setWikiLinkNotice(`${t("reader.missingLink")}: ${trimmed}`);
+      setWikiLinkNotice({ text: `${t("reader.missingLink")}: ${trimmed}` });
     } catch {
-      setWikiLinkNotice(`${t("reader.missingLink")}: ${trimmed}`);
+      setWikiLinkNotice({ text: `${t("reader.missingLink")}: ${trimmed}` });
     }
   }
 
@@ -2091,7 +2240,24 @@ export function AppShell() {
               </button>
               {kbMenuOpen && (
                 <div className="titlebar-kb-menu" role="menu">
-                  {kbSwitchError && <div className="titlebar-kb-error" role="alert">{kbSwitchError}</div>}
+                  {kbSwitchError && (
+                    <div className="titlebar-kb-error" role="alert">
+                      <span>{kbSwitchError}</span>
+                      {pendingDiffCount > 0 && (
+                        <button
+                          type="button"
+                          className="inline-settings-jump"
+                          onClick={() => {
+                            setKbMenuOpen(false);
+                            setKbSwitchError(null);
+                            openDiffPanel();
+                          }}
+                        >
+                          {t("diff.reviewAction")}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {kbList.map((kb) => (
                     <button
                       key={kb.name}
@@ -2124,6 +2290,20 @@ export function AppShell() {
         <div className="titlebar-status">
           <span className={apiOnline ? "connection online" : "connection"}><i />{apiOnline ? t("app.apiConnected") : t("app.localPreview")}</span>
           {isDesktopRuntime && <span>{t("app.desktop")}</span>}
+          <button
+            type="button"
+            className={`titlebar-diff${diffPanelOpen ? " active" : ""}${pendingDiffCount > 0 ? " has-pending" : ""}`}
+            data-testid="topbar-diff-button"
+            onClick={() => (diffPanelOpen ? closeDiffPanel() : openDiffPanel())}
+            title={t("explorer.pendingDiffsTitle")}
+            aria-label={t("explorer.pendingDiffs")}
+          >
+            <GitPullRequest size={13} />
+            <span>{t("explorer.pendingDiffs")}</span>
+            {pendingDiffCount > 0 && (
+              <b className="diff-badge" data-testid="topbar-diff-count">{pendingDiffCount}</b>
+            )}
+          </button>
           <button
             type="button"
             className={jobsDrawerOpen ? "titlebar-jobs active" : "titlebar-jobs"}
@@ -2159,9 +2339,10 @@ export function AppShell() {
               onClick={() => {
                 if (diffPanelOpen) leaveDiffPanelForNavigation();
                 if (activeView === "wiki" && !diffPanelOpen) {
-                  toggleExplorer();
+                  handleToggleExplorer();
                 } else {
                   setActiveView("wiki");
+                  if (isNarrowViewport) setAgentOpen(false);
                   setExplorerOpen(true);
                 }
               }}
@@ -2173,23 +2354,23 @@ export function AppShell() {
               onClick={() => {
                 if (activeView === "settings") {
                   setActiveView("wiki");
-                  setAgentOpen(true);
-                  window.requestAnimationFrame(() => {
-                    document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
-                  });
-                } else if (!agentOpen) {
-                  setAgentOpen(true);
-                  window.requestAnimationFrame(() => {
-                    document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
-                  });
+                  openAgentPane();
                 } else {
-                  document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
+                  handleToggleAgent();
                 }
               }}
               title={t("nav.agent")}
               aria-label={t("nav.agent")}
             ><MessageSquareText size={19} /></button>
-            <button className={activeView === "search" ? "rail-button active" : "rail-button"} onClick={() => setActiveView("search")} title={t("nav.search")} aria-label={t("nav.search")}><Search size={19} /></button>
+            <button
+              className={activeView === "search" ? "rail-button active" : "rail-button"}
+              onClick={() => {
+                if (diffPanelOpen) leaveDiffPanelForNavigation();
+                setActiveView("search");
+              }}
+              title={t("nav.search")}
+              aria-label={t("nav.search")}
+            ><Search size={19} /></button>
           </div>
           <div className="rail-bottom">
             <span className={apiOnline ? "rail-health online" : "rail-health"} title={apiOnline ? t("runtime.online") : t("runtime.offline")} />
@@ -2215,6 +2396,16 @@ export function AppShell() {
           </Suspense>
         ) : (
         <div className="workbench" ref={workbenchRef}>
+          {isNarrowViewport && (explorerOpen || agentOpen) && (
+            <div
+              className="workbench-drawer-backdrop"
+              data-testid="narrow-drawer-backdrop"
+              onClick={() => {
+                setExplorerOpen(false);
+                setAgentOpen(false);
+              }}
+            />
+          )}
           {explorerOpen && (
             <>
               <aside className="file-panel" ref={filePanelRef} style={{ width: leftWidth }}>
@@ -2225,6 +2416,17 @@ export function AppShell() {
                 <div className="file-search">
                   <Search size={14} />
                   <input ref={filterRef} value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("explorer.filter")} />
+                  {filter && (
+                    <button
+                      type="button"
+                      className="file-search-clear"
+                      onClick={() => setFilter("")}
+                      title={t("explorer.clearFilter")}
+                      aria-label={t("explorer.clearFilter")}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
                 </div>
 
                 <div className="file-tree-scroll">
@@ -2241,14 +2443,6 @@ export function AppShell() {
 
                 <div className="file-panel-footer">
                   <span>{pages.length} {t("explorer.pages")}</span>
-                  <button
-                    className={diffPanelOpen ? "diff-entry active" : "diff-entry"}
-                    onClick={() => (diffPanelOpen ? closeDiffPanel() : openDiffPanel())}
-                    title={t("explorer.pendingDiffsTitle")}
-                  >
-                    <GitPullRequest size={13} /> {t("explorer.pendingDiffs")}
-                    {pendingDiffCount > 0 && <b>{pendingDiffCount}</b>}
-                  </button>
                 </div>
                             </>
               </aside>
@@ -2263,7 +2457,7 @@ export function AppShell() {
                 <button
                   type="button"
                   className={explorerOpen ? "reader-pane-toggle active" : "reader-pane-toggle"}
-                  onClick={toggleExplorer}
+                  onClick={handleToggleExplorer}
                   title={t("reader.toggleExplorer")}
                   aria-label={t("reader.toggleExplorer")}
                   aria-pressed={explorerOpen}
@@ -2301,7 +2495,7 @@ export function AppShell() {
                 <button
                   type="button"
                   className={agentOpen ? "reader-pane-toggle active" : "reader-pane-toggle"}
-                  onClick={toggleAgent}
+                  onClick={handleToggleAgent}
                   title={t("reader.toggleAgent")}
                   aria-label={t("reader.toggleAgent")}
                   aria-pressed={agentOpen}
@@ -2317,9 +2511,17 @@ export function AppShell() {
               ) : workspaceQuery.isError ? (
                 <div className="feature-state error">{t("workspace.offline")}</div>
               ) : diffPanelOpen ? (
-                <DiffBrowser onExit={closeDiffPanel} onCountChange={setPendingDiffCount} />
+                <DiffBrowser
+                  onExit={closeDiffPanel}
+                  onCountChange={setPendingDiffCount}
+                  onResolved={() => { void refreshWorkspaceState(); }}
+                />
               ) : activeView === "search" ? (
-                <SearchWorkspace onOpen={openSearchResult} />
+                <SearchWorkspace
+                  onOpen={openSearchResult}
+                  query={searchQuery}
+                  onQueryChange={setSearchQuery}
+                />
               ) : workspaceFile ? (
                 <div className="workspace-file-preview">
                   <div className="workspace-file-preview-bar">
@@ -2330,7 +2532,18 @@ export function AppShell() {
                     refreshSignal={treeRefreshSignal}
                     initialEditing={workspaceFileInitialEdit}
                     onCancelEdit={() => { setWorkspaceFileInitialEdit(false); setWorkspaceFile(null); }}
-                    onStagedEdit={() => { setWorkspaceFileInitialEdit(false); void refreshWorkspaceState(); }}
+                    onOpenDiffs={openDiffPanel}
+                    onStagedEdit={(diffId) => {
+                      setWorkspaceFileInitialEdit(false);
+                      if (workspaceFile.path.startsWith("wiki/")) {
+                        setWorkspaceFile(null);
+                        setWikiLinkNotice({
+                          text: diffId ? `${t("viewer.editSubmitted")} (${diffId})` : t("viewer.editSubmitted"),
+                          showDiffAction: true,
+                        });
+                      }
+                      void refreshWorkspaceState();
+                    }}
                     onWikiLink={(pageId) => { setWorkspaceFileInitialEdit(false); void openWikiTarget(pageId); }}
                   />
                 </div>
@@ -2338,18 +2551,13 @@ export function AppShell() {
                 <div className="feature-state onboarding-empty">
                   <Library size={28} />
                   <strong>{t("reader.emptyTitle")}</strong>
-                  <span>{t("reader.emptyBody")}</span>
+                  <span>{hasEnabledModel ? t("reader.emptyBodyReady") : t("reader.emptyBody")}</span>
                   <div className="onboarding-actions">
                     {hasEnabledModel ? (
                       <button
                         type="button"
                         className="primary"
-                        onClick={() => {
-                          setAgentOpen(true);
-                          window.requestAnimationFrame(() => {
-                            document.querySelector<HTMLTextAreaElement>(".chat-compose textarea")?.focus();
-                          });
-                        }}
+                        onClick={openAgentPane}
                       >
                         <MessageSquareText size={14} />{t("reader.emptyStartChat")}
                       </button>
@@ -2371,8 +2579,22 @@ export function AppShell() {
                 <article className="wiki-document">
                   {wikiLinkNotice && (
                     <div className="wiki-link-notice" role="status">
-                      <span>{wikiLinkNotice}</span>
-                      <button type="button" onClick={() => setWikiLinkNotice(null)} aria-label={t("diff.close")}><X size={13} /></button>
+                      <span>{wikiLinkNotice.text}</span>
+                      <div className="wiki-link-notice-actions">
+                        {wikiLinkNotice.showDiffAction && (
+                          <button
+                            type="button"
+                            className="inline-settings-jump"
+                            onClick={() => {
+                              setWikiLinkNotice(null);
+                              openDiffPanel();
+                            }}
+                          >
+                            {t("diff.reviewAction")}
+                          </button>
+                        )}
+                        <button type="button" className="wiki-link-notice-close" onClick={() => setWikiLinkNotice(null)} aria-label={t("diff.close")}><X size={13} /></button>
+                      </div>
                     </div>
                   )}
                   <PageProperties frontmatter={detail.frontmatter} label={t("reader.properties")} />
@@ -2382,19 +2604,13 @@ export function AppShell() {
                     title={selectedTitle}
                     onWikiLink={(pageId) => { void openWikiTarget(pageId); }}
                     onAskSelection={(text) => {
-                      setAgentOpen(true);
-                      setSelectedText(text);
-                      setDraft(text);
+                      openAgentForSelection(text);
                     }}
                     onCheckEvidence={(text) => {
-                      setAgentOpen(true);
-                      setSelectedText(text);
-                      setDraft(`${t("selection.evidence")}: ${text}`);
+                      openAgentForSelection(text, t("selection.evidencePrompt"));
                     }}
                     onProposeRevision={(text) => {
-                      setAgentOpen(true);
-                      setSelectedText(text);
-                      setDraft(`${t("selection.revise")}: ${text}`);
+                      openAgentForSelection(text, t("selection.revisePrompt"));
                     }}
                   />
                 </article>
@@ -2426,6 +2642,7 @@ export function AppShell() {
                       : thread.latestRunId;
                     if (thread.threadId !== activeThreadId) {
                       setSelectedText("");
+                      useUiStore.getState().setSelectedModel(null);
                     }
                     setActiveThreadId(thread.threadId);
                   }}
@@ -2470,6 +2687,7 @@ export function AppShell() {
                   }}
                   onStopWaitingJob={() => { void cancelActiveAgentRun(); }}
                   onOpenJobs={() => setJobsDrawerOpen(true)}
+                  onOpenDiffs={openDiffPanel}
                   liveJobsById={liveJobsById}
                 />
               ))}
@@ -2491,6 +2709,15 @@ export function AppShell() {
             </div>
 
             <div className="composer-wrap">
+              {pendingDiffCount > 0 && (
+                <div className="composer-diff-banner" role="status" data-testid="composer-pending-diff-banner">
+                  <GitPullRequest size={13} />
+                  <span>{t("diff.composerBanner").replace("{count}", String(pendingDiffCount))}</span>
+                  <button type="button" className="inline-settings-jump" onClick={openDiffPanel}>
+                    {t("diff.reviewAction")}
+                  </button>
+                </div>
+              )}
               <div className="chat-compose">
                 {(composerPageRef || activeAttachments.length > 0) && (
                   <div className="composer-reference-row">

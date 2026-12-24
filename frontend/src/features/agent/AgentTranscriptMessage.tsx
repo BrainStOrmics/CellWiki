@@ -7,6 +7,7 @@ import {
   FileCode2,
   FileText,
   GitBranch,
+  GitPullRequest,
   LoaderCircle,
   Search,
   Terminal,
@@ -48,6 +49,7 @@ type AgentTranscriptMessageProps = {
   onJobWaitDetached?: (runId: string) => void;
   onStopWaitingJob?: () => void;
   onOpenJobs?: () => void;
+  onOpenDiffs?: () => void;
   liveJobsById?: ReadonlyMap<string, BackgroundJob>;
   /** 该消息在转录里的下标：左侧时间线靠它定位跳转锚点。 */
   anchorIndex?: number;
@@ -67,9 +69,11 @@ export function AgentTranscriptMessage({
   onJobWaitDetached,
   onStopWaitingJob,
   onOpenJobs,
+  onOpenDiffs,
   liveJobsById,
   anchorIndex,
 }: AgentTranscriptMessageProps) {
+  const { t } = useI18n();
   const isAgent = message.role === "agent";
   const nodes = timelineNodes(message);
   const timeLabel = formatMessageTime(message.at);
@@ -115,6 +119,13 @@ export function AgentTranscriptMessage({
           <p>{message.text}</p>
         )}
       </div>
+      {isAgent && message.action === "open_diff" && onOpenDiffs && (
+        <div className="message-action-row">
+          <button type="button" className="inline-settings-jump" onClick={onOpenDiffs}>
+            <GitPullRequest size={12} /> {t("diff.reviewAction")}
+          </button>
+        </div>
+      )}
       {message.meta && <small className="message-meta">{message.meta}</small>}
       {/* 提问时刻：贴着用户那一小块（右对齐），回答时刻跟着 run 的脚注走 */}
       {!isAgent && timeLabel && (

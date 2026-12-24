@@ -225,6 +225,10 @@ export function SettingsView({
   const [draft, setDraft] = useState<SettingsDraft>(emptyDraft);
   const [kbDraft, setKbDraft] = useState<KbOverrideDraft>(emptyKbDraft);
   const [kbDirtyKeys, setKbDirtyKeys] = useState<Set<keyof KbOverrideDraft>>(new Set());
+  const [providerDirty, setProviderDirty] = useState(false);
+  const [pendingNavAction, setPendingNavAction] = useState<
+    null | { kind: "section"; section: SettingsSection } | { kind: "close" }
+  >(null);
   const [pendingKbSwitchKey, setPendingKbSwitchKey] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<ModelProviderCatalog>();
   const [loading, setLoading] = useState(true);
@@ -252,14 +256,44 @@ export function SettingsView({
   const kbContextIndex = Math.max(0, contextPresets.indexOf(kbDraft.agent_context_max_tokens));
   const globalDirty = stored !== undefined
     && JSON.stringify(draft) !== JSON.stringify(globalDraftFromSettings(stored));
+  const anyDirty = globalDirty || kbDirtyKeys.size > 0 || providerDirty;
 
   useEffect(() => {
     setSection(initialSection);
     setNotice(undefined);
+    setPendingNavAction(null);
   }, [initialSection]);
 
   function selectSection(next: SettingsSection) {
+    if (next === section) return;
+    if (section === "model" && providerDirty) {
+      setPendingNavAction({ kind: "section", section: next });
+      return;
+    }
+    setPendingNavAction(null);
     setSection(next);
+    setNotice(undefined);
+    setPendingKbSwitchKey(null);
+  }
+
+  function handleBackClick() {
+    if (anyDirty) {
+      setPendingNavAction({ kind: "close" });
+      return;
+    }
+    onClose();
+  }
+
+  function confirmDiscardAndNavigate() {
+    const action = pendingNavAction;
+    setPendingNavAction(null);
+    if (!action) return;
+    setProviderDirty(false);
+    if (action.kind === "close") {
+      onClose();
+      return;
+    }
+    setSection(action.section);
     setNotice(undefined);
     setPendingKbSwitchKey(null);
   }
@@ -391,6 +425,7 @@ export function SettingsView({
       setKbDraft(kbDraftFromSettings(payload));
       setKbDirtyKeys(new Set());
       setPendingKbSwitchKey(null);
+      setPendingNavAction(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["settings"] }),
         queryClient.invalidateQueries({ queryKey: ["model-providers"] }),
@@ -546,6 +581,7 @@ export function SettingsView({
     uiState.setActiveThreadId(null);
     uiState.clearActiveAttachments();
     uiState.setSelectedText("");
+    uiState.setSelectedModel(null);
     // Clear active page/thread state and bump switch generation BEFORE invalidating queries
     // so React Query never refetches the previous KB's page_id against the new KB (404).
     onWorkspaceSwitched?.();
@@ -754,7 +790,7 @@ export function SettingsView({
             <BrainCircuit size={15} /><span><b>{t("memory.title")}</b></span>
           </button>
         </nav>
-        <button className="settings-back" onClick={onClose}><ArrowLeft size={14} />{t("settings.back")}</button>
+        <button className="settings-back" onClick={handleBackClick}><ArrowLeft size={14} />{t("settings.back")}</button>
       </aside>
 
       <div className="settings-scroll">
@@ -773,6 +809,20 @@ export function SettingsView({
             <span className="settings-scope-path" title={stored.paths.global_settings}>
               <code>{stored.paths.global_settings}</code>
             </span>
+          </div>
+        )}
+
+        {pendingNavAction && (
+          <div className="settings-unsaved-bar" role="alert" data-testid="settings-unsaved-guard">
+            <span>{t("settings.unsavedGuard")}</span>
+            <div className="settings-unsaved-actions">
+              <button type="button" className="danger-confirm" onClick={confirmDiscardAndNavigate}>
+                {t("settings.discardAndLeave")}
+              </button>
+              <button type="button" onClick={() => setPendingNavAction(null)}>
+                {t("settings.stayAndEdit")}
+              </button>
+            </div>
           </div>
         )}
 
@@ -1367,6 +1417,7 @@ export function SettingsView({
             <section className="settings-card provider-catalog-card">
               <ProviderManager
                 onNotice={setNotice}
+                onDirtyChange={setProviderDirty}
                 onCatalogChanged={() => {
                   void loadCatalog();
                   void loadSettings();

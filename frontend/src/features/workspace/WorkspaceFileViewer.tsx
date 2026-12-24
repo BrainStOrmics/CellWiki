@@ -36,6 +36,7 @@ type Props = {
   initialEditing?: boolean;
   onCancelEdit?: () => void;
   onStagedEdit?: (diffId: string) => void;
+  onOpenDiffs?: () => void;
   onWikiLink?: (pageId: string) => void;
 };
 
@@ -49,6 +50,7 @@ export function WorkspaceFileViewer({
   initialEditing = false,
   onCancelEdit,
   onStagedEdit,
+  onOpenDiffs,
   onWikiLink,
 }: Props) {
   const { t } = useI18n();
@@ -57,6 +59,7 @@ export function WorkspaceFileViewer({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [stagedDiffId, setStagedDiffId] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showFullLargeFile, setShowFullLargeFile] = useState(false);
   const preserveNoticeOnRefreshRef = useRef(false);
@@ -84,6 +87,7 @@ export function WorkspaceFileViewer({
       setContent(null);
       setEditing(false);
       setNotice(null);
+      setStagedDiffId(null);
       setShowFullLargeFile(false);
     }
     if (entry.type === "pdf" || entry.type === "binary") return;
@@ -115,6 +119,7 @@ export function WorkspaceFileViewer({
   async function saveEdit() {
     setBusy(true);
     setNotice(null);
+    setStagedDiffId(null);
     setConfirmDiscard(false);
     try {
       const result = await postJson<{ pending_diff_id?: string }>("/api/workspace/edit", {
@@ -124,6 +129,7 @@ export function WorkspaceFileViewer({
       preserveNoticeOnRefreshRef.current = true;
       setEditing(false);
       setContent(draft);
+      setStagedDiffId(result.pending_diff_id ?? "staged");
       setNotice(result.pending_diff_id ? `${t("viewer.editSubmitted")} (${result.pending_diff_id})` : t("viewer.editSubmitted"));
       onStagedEdit?.(result.pending_diff_id ?? "");
     } catch (cause) {
@@ -163,7 +169,16 @@ export function WorkspaceFileViewer({
           </button>
         )}
       </div>
-      {notice && <div className="workspace-notice">{notice}</div>}
+      {notice && (
+        <div className="workspace-notice">
+          <span>{notice}</span>
+          {stagedDiffId && onOpenDiffs && (
+            <button type="button" className="inline-settings-jump" onClick={onOpenDiffs}>
+              {t("diff.reviewAction")}
+            </button>
+          )}
+        </div>
+      )}
       {entry.type === "pdf" && (
         <div className="workspace-pdf-wrap">
           <object data={fileUrl} type="application/pdf" className="workspace-pdf-object">

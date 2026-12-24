@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Pencil, X } from "lucide-react";
 import { getJson, postJson } from "../../lib/product-api";
 import { useOptionalI18n } from "../../i18n";
@@ -49,6 +49,17 @@ export function QuestionCard({
   const [collapsed, setCollapsed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!question?.question_id) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (typeof cardRef.current?.scrollIntoView === "function") {
+        cardRef.current.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [question?.question_id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,7 +121,7 @@ export function QuestionCard({
   const answerable = selected !== null || freeText.trim().length > 0;
 
   return (
-    <div className="question-card" role="region" data-testid="question-card">
+    <div ref={cardRef} className="question-card" role="region" data-testid="question-card">
       <div className="question-card-head">
         <span className="question-card-title">{t("question.title")}</span>
         <span className="question-card-head-actions">

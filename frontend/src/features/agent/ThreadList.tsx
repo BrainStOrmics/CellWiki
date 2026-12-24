@@ -41,6 +41,7 @@ export function ThreadList({
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(THREAD_PAGE_SIZE);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const threads = useQuery({
     queryKey: ["agent-threads"],
     queryFn: () => getJson<AgentThreadEntry[]>("/api/agent/threads?limit=200"),
@@ -53,6 +54,7 @@ export function ThreadList({
     } else {
       setQuery("");
       setVisibleLimit(THREAD_PAGE_SIZE);
+      setConfirmDeleteId(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expanded]);
@@ -125,14 +127,36 @@ export function ThreadList({
                   <MessageSquareText size={13} />
                   <span><strong>{label}</strong><small>{started ? `${statusLabel(thread.latest_status)} · ${runCountLabel(thread.run_count)}` : t("threads.notStarted")}</small></span>
                 </button>
-                <button
-                  className="thread-list-delete"
-                  title={t("threads.delete")}
-                  aria-label={t("threads.delete")}
-                  onClick={() => void onDelete(thread.thread_id).then(() => threads.refetch())}
-                >
-                  <Trash2 size={12} />
-                </button>
+                {confirmDeleteId === thread.thread_id ? (
+                  <span className="thread-list-confirm">
+                    <button
+                      type="button"
+                      className="thread-list-confirm-yes"
+                      onClick={() => {
+                        setConfirmDeleteId(null);
+                        void onDelete(thread.thread_id).then(() => threads.refetch());
+                      }}
+                    >
+                      {t("threads.confirmDelete")}
+                    </button>
+                    <button
+                      type="button"
+                      className="thread-list-confirm-no"
+                      onClick={() => setConfirmDeleteId(null)}
+                    >
+                      {t("threads.cancelDelete")}
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    className="thread-list-delete"
+                    title={t("threads.delete")}
+                    aria-label={t("threads.delete")}
+                    onClick={() => setConfirmDeleteId(thread.thread_id)}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
               </div>
             );
           })}

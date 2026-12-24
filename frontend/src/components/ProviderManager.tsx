@@ -101,9 +101,11 @@ function emptyDraft(baseUrl = ""): ProviderDraft {
 export function ProviderManager({
   onNotice,
   onCatalogChanged,
+  onDirtyChange,
 }: {
   onNotice: (notice: { kind: "ok" | "error"; text: string } | undefined) => void;
   onCatalogChanged?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { t } = useI18n();
   const [catalog, setCatalog] = useState<ModelProviderCatalog>();
@@ -131,6 +133,29 @@ export function ProviderManager({
     [catalog, selectedId],
   );
   const editorVisible = creating || selected !== undefined;
+  const providerDirty = useMemo(() => {
+    if (loading || !editorVisible) return false;
+    if (creating) {
+      return Boolean(
+        draft.name.trim()
+        || draft.base_url.trim()
+        || draft.api_key.trim()
+        || draft.api_key_env.trim()
+        || draft.overrides_text.trim()
+        || draft.models.some((model) => model.id.trim() || model.display_name?.trim()),
+      );
+    }
+    if (!selected) return false;
+    return JSON.stringify(draft) !== JSON.stringify(draftFromProvider(selected));
+  }, [loading, editorVisible, creating, selected, draft]);
+
+  useEffect(() => {
+    onDirtyChange?.(providerDirty);
+  }, [providerDirty, onDirtyChange]);
+
+  useEffect(() => () => {
+    onDirtyChange?.(false);
+  }, [onDirtyChange]);
 
   // 可用清单只读缓存：顶部按钮或 › 面板触发拉取，拉取结果不自动并入模型目录。
   // 草稿（新建）还没有 provider id，走草稿端点（key 只随该次请求发往草稿

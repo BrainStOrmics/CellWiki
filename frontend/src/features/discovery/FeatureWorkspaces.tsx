@@ -8,9 +8,22 @@ import { HighlightedSnippet } from "../search/CommandPalette";
 
 type OpenResult = (result: SearchResult) => void;
 
-export function SearchWorkspace({ onOpen }: { onOpen: OpenResult }) {
+export function SearchWorkspace({
+  onOpen,
+  query: controlledQuery,
+  onQueryChange,
+}: {
+  onOpen: OpenResult;
+  query?: string;
+  onQueryChange?: (next: string) => void;
+}) {
   const { t } = useI18n();
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const query = controlledQuery !== undefined ? controlledQuery : localQuery;
+  const setQuery = (next: string) => {
+    if (controlledQuery === undefined) setLocalQuery(next);
+    onQueryChange?.(next);
+  };
   const trimmed = query.trim();
   const results = useQuery({
     queryKey: ["search-workspace", trimmed],

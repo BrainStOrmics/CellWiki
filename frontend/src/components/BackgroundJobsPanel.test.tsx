@@ -310,4 +310,15 @@ describe("JobWaitCard (WAITING_JOB detach flow)", () => {
     fireEvent.click(screen.getByTestId("stop-waiting-job-btn"));
     expect(onStop).toHaveBeenCalledTimes(1);
   });
+
+  it("closes BackgroundJobsPanel when Escape is pressed", () => {
+    const onClose = vi.fn();
+    render(
+      <LanguageProvider initialLanguage="zh-CN">
+        <BackgroundJobsPanel jobs={[]} loading={false} error={null} onClose={onClose} />
+      </LanguageProvider>,
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

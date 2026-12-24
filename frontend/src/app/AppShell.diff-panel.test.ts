@@ -22,12 +22,16 @@ describe("Diff review panel toggle and view restore", () => {
     expect(closeSource).toContain("setSelectedId(saved.selectedId);");
   });
 
-  it("toggles from the footer button and routes the diff close button through the same restore", () => {
+  it("toggles from the topbar button and routes the diff close button through the same restore", () => {
+    expect(appShellSource).toContain('data-testid="topbar-diff-button"');
+    expect(appShellSource).not.toContain('className={diffPanelOpen ? "diff-entry active" : "diff-entry"}');
     expect(appShellSource).toContain("onClick={() => (diffPanelOpen ? closeDiffPanel() : openDiffPanel())}");
-    expect(appShellSource).toContain("<DiffBrowser onExit={closeDiffPanel}");
+    expect(appShellSource).toContain("<DiffBrowser");
+    expect(appShellSource).toContain("onExit={closeDiffPanel}");
+    expect(appShellSource).toContain("onResolved={() => { void refreshWorkspaceState(); }}");
   });
 
-  it("lets new navigation take over from an open diff panel instead of swallowing it", () => {
+  it("lets new navigation (including search rail) take over from an open diff panel instead of swallowing it", () => {
     // 工作区按 CRLF 检出，?raw 里带 \r\n；多行片段断言前先归一化。
     const source = appShellSource.replaceAll("\r\n", "\n");
     expect(source).toContain("function leaveDiffPanelForNavigation()");
@@ -40,5 +44,16 @@ describe("Diff review panel toggle and view restore", () => {
     expect(source).toContain(
       "if (result.page_id) {\n      if (diffPanelOpen) leaveDiffPanelForNavigation();",
     );
+    expect(source).toContain(
+      'if (diffPanelOpen) leaveDiffPanelForNavigation();\n                setActiveView("search");',
+    );
+  });
+
+  it("guards composer draft on selection/navigation, resets session model across threads/KBs, and enforces narrow drawer mutual exclusion", () => {
+    expect(appShellSource).toContain('data-testid="composer-pending-diff-banner"');
+    expect(appShellSource).toContain("function openAgentForSelection(");
+    expect(appShellSource).toContain("if (presetPrompt && !draftRef.current.trim())");
+    expect(appShellSource).toContain("useUiStore.getState().setSelectedModel(null);");
+    expect(appShellSource).toContain('data-testid="narrow-drawer-backdrop"');
   });
 });

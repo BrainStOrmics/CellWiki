@@ -232,14 +232,22 @@ vi.mock("../runtime", () => ({
   runtimeConfig: () => ({ productApiOrigin: "http://127.0.0.1:8000", mode: "development", logsDir: "logs", ready: true }),
 }));
 
-function renderSettings(options?: { onWorkspaceSwitched?: () => void }) {
+function renderSettings(options?: {
+  onWorkspaceSwitched?: () => void;
+  onClose?: () => void;
+  initialSection?: "model" | "literature" | "interface" | "runtime" | "workspace" | "memory";
+}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return {
     queryClient,
     ...render(
       <QueryClientProvider client={queryClient}>
         <LanguageProvider initialLanguage="zh-CN">
-          <SettingsView onClose={vi.fn()} onWorkspaceSwitched={options?.onWorkspaceSwitched} />
+          <SettingsView
+            initialSection={options?.initialSection}
+            onClose={options?.onClose ?? vi.fn()}
+            onWorkspaceSwitched={options?.onWorkspaceSwitched}
+          />
         </LanguageProvider>
       </QueryClientProvider>,
     ),
@@ -444,6 +452,7 @@ describe("SettingsView knowledge base & unified settings", () => {
       composerPageRef: { page_id: "old_cell", title: "Old Cell" },
       activeAttachmentIds: ["att_1"],
       selectedText: "stale quote",
+      selectedModel: { provider_id: "p1", model_id: "m1" },
     });
     const { queryClient } = renderSettings({ onWorkspaceSwitched });
     const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
@@ -469,5 +478,25 @@ describe("SettingsView knowledge base & unified settings", () => {
     expect(useUiStore.getState().composerPageRef).toBeNull();
     expect(useUiStore.getState().activeAttachmentIds).toEqual([]);
     expect(useUiStore.getState().selectedText).toBe("");
+    expect(useUiStore.getState().selectedModel).toBeNull();
+  });
+
+  it("warns inline before discarding unsaved edits on Back", async () => {
+    const onClose = vi.fn();
+    renderSettings({ initialSection: "interface", onClose });
+    await waitFor(() => expect(screen.getByTestId("settings-interface-section")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("外观主题"), { target: { value: "dark" } });
+    fireEvent.click(screen.getByRole("button", { name: /返回/ }));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId("settings-unsaved-guard")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "继续编辑" }));
+    expect(screen.queryByTestId("settings-unsaved-guard")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /返回/ }));
+    fireEvent.click(screen.getByRole("button", { name: "放弃更改" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

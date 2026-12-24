@@ -91,4 +91,32 @@ describe("ThreadList", () => {
     expect(screen.queryByText("internal")).not.toBeInTheDocument();
     expect(screen.queryByText("named_1")).not.toBeInTheDocument();
   });
+
+  it("uses inline confirmation instead of window.confirm when deleting a conversation", async () => {
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+    const getJsonMock = vi.mocked(getJson);
+    getJsonMock.mockResolvedValue([thread({ thread_id: "thread_del_1", title: "待删对话" })]);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LanguageProvider initialLanguage="zh-CN">
+          <ThreadList currentThreadId={null} onSelect={() => undefined} onDelete={onDelete} />
+        </LanguageProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /对话/ }));
+    expect(await screen.findByText("待删对话")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "删除对话" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "确认删除" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("button", { name: "确认删除" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "删除对话" }));
+    fireEvent.click(screen.getByRole("button", { name: "确认删除" }));
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith("thread_del_1"));
+  });
 });
